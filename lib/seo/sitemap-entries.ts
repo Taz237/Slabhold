@@ -52,9 +52,13 @@ function sitemapHandle(username: string): string | null {
  * Test, QA and review accounts stay out of search, along with their cards.
  * Official accounts (KEPT_ACCOUNT_HANDLES) are always listed.
  */
+function officialAccount(username: string): boolean {
+  return (KEPT_ACCOUNT_HANDLES as readonly string[]).includes(normalizeAccountHandle(username));
+}
+
 function hiddenAccount(profile: SitemapProfile): boolean {
   const handle = normalizeAccountHandle(profile.username);
-  if ((KEPT_ACCOUNT_HANDLES as readonly string[]).includes(handle)) return false;
+  if (officialAccount(handle)) return false;
   if (profile.isTest === true) return true;
   return isTestAccount(handle) || isReviewAccount(handle);
 }
@@ -69,7 +73,8 @@ function lastModified(value: string | null): Date | undefined {
  * Landing and leaderboard, then profiles, public collections, player pages
  * and public cards. A card is listed only when it is marked public and its
  * owner is a known account that is not a test or review account. A profile
- * is listed only when it has a public card or a public post. A player page
+ * is listed only when it has a public card or a public post; the official
+ * accounts are always listed. A player page
  * is listed only when a listed card is of that player and the name looks
  * like a real player (sitemap-player.ts).
  */
@@ -111,7 +116,7 @@ export function buildSitemapEntries(input: {
     { url: `${origin}/leaderboard`, changeFrequency: "daily", priority: 0.8 },
   ];
   for (const [id, handle] of owners) {
-    if (!active.has(id)) continue;
+    if (!active.has(id) && !officialAccount(handle)) continue;
     entries.push({ url: `${origin}${userHref(handle)}`, changeFrequency: "daily", priority: 0.6 });
   }
   for (const [id, handle] of owners) {

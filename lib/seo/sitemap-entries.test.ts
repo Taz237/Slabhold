@@ -90,6 +90,23 @@ describe("sitemap entries", () => {
     assert.ok(list.includes(`${ORIGIN}/u/slabholdupdates`));
   });
 
+  it("always lists the official accounts, even with no cards or posts", () => {
+    const list = urls(
+      [
+        { id: "o1", username: "slabhold" },
+        { id: "o2", username: "slabholdupdates" },
+        { id: "o3", username: "grokbotreview" },
+        { id: "u5", username: "justsignedup" },
+      ],
+      [],
+    );
+    assert.deepEqual(list.slice(2), [
+      `${ORIGIN}/u/slabhold`,
+      `${ORIGIN}/u/slabholdupdates`,
+      `${ORIGIN}/u/grokbotreview`,
+    ]);
+  });
+
   it("leaves out a handle that is not a plain username", () => {
     const odd: SitemapProfile = { id: "u8", username: "bad name/../x" };
     assert.deepEqual(urls([odd], [card("c8", "u8")]), [`${ORIGIN}/`, `${ORIGIN}/leaderboard`]);
