@@ -1,16 +1,16 @@
 import { parallelSwatch } from "@/lib/cards/parallel-swatch";
 import type { CatalogCard } from "@/lib/card-catalog";
 import { parallelMatchKey, parallelSetFamily, parallelsForSet, sameParallelLoosely } from "@/lib/cards/parallels";
-import { baseSetHits, checklistNumberKey, isBaseSection, playersAt, sameChecklistProduct, toppsMade, type ChecklistHit, type ChecklistProduct } from "@/lib/cards/checklists";
+import { baseSetHits, checklistNumberKey, checklistPhrase, isBaseSection, playersAt, sameChecklistProduct, toppsMade, type ChecklistHit, type ChecklistProduct } from "@/lib/cards/checklists";
 import { parallelsIn, productForSet, productPhrase, sameSeason, type ProductParallel, type ProductRecord } from "@/lib/cards/product-data";
 import { setMatchPhrase } from "@/lib/comps/match";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { compactNorm, normInterest } from "@/lib/social/follow-rank";
-import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, findPlayers, looksLikeCatalogSku, nameBesideTeam, readRawCardText, type RawCardRead, type RawPlayerHit } from "./raw-text";
+import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, readRawCardText, type RawCardRead, type RawPlayerHit } from "./raw-text";
 
 export { looksLikeCatalogSku };
 import type { SlabLabelRead } from "./slab-label";
-import { MARKET_ALONE_MIN_VOTES, marketPlayer, nameKey, namesAgree, surnameAgrees, withoutSuffix, type LookupCard } from "./player-lookup";
+import { MARKET_ALONE_MIN_VOTES, marketPlayer, nameKey, namesAgree, namesNearlyAgree, surnameAgrees, teamsAgree, withoutSuffix, type LookupCard } from "./player-lookup";
 import { TITLE_LOT, titleRuns } from "./title-facts";
 import { rankVersionsByLook, type PhotoLook } from "./photo-look";
 import { backMakerOf, setMakerOf, type CardMaker } from "./maker";
@@ -260,6 +260,10 @@ type Evidence = {
   /** A slab's printed set when it isn't one of SETS. */
   setText: string;
   cardNumber: string;
+  /** The card # was read off the front only: the back, where the # lives, printed none the usual way. */
+  numberFromFront?: boolean;
+  /** The team line the card printed ("New York Giants"), for a checklist row to agree with. */
+  teamName?: string;
   /**
    * Numbers alone on a line of the back ("47"). Never the card # by themselves (a jersey or an age
    * prints the same way), only a tie-break between real cards the sold titles name.
@@ -475,7 +479,11 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     ? [read.back, read.front].flatMap((side) => side?.letterCodes ?? []).find((code) => code.split("-")[1] === initialsOf(lockedName)) ?? ""
     : "";
   const cardNumber = backNumber || read.front.cardNumber || initialCode;
-  const setNames = mergedSetNames(sides, cardNumber);
+  // A product line that names a product we list only part of ("DONRUSS ELITE"): the front's logo
+  // read ("DONRUSS") is that same card, never the shorter set.
+  const productLine = sides.map((side) => side.productText ?? "").find(Boolean) ?? "";
+  const merged = mergedSetNames(sides, cardNumber);
+  const setNames = merged.some((name) => checklistPhrase(name) === checklistPhrase(productLine)) ? merged : merged.filter((name) => !namesAnotherProduct(productLine, name));
   const numberPrefix = /^([A-Z]+)-/.exec(cardNumber)?.[1] ?? "";
   const yearLabel = sides.map((side) => side.yearLabel).find(Boolean) ?? "";
   const copyrightYear = sides.map((side) => side.copyrightYear).find(Boolean) ?? "";
@@ -511,6 +519,8 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     // No set on our list was read, and the back's product line names its product in full: that is the set.
     setText: setNames.length === 0 ? (sides.map((side) => side.productText ?? "").find(Boolean) ?? "") : "",
     cardNumber,
+    ...(cardNumber && !backNumber && cardNumber === read.front.cardNumber ? { numberFromFront: true } : {}),
+    ...(teamHints[0] ? { teamName: teamHints[0] } : {}),
     backNumbers: loneNumbers(read.back),
     checklistNumbers: checklistNumbers(read.back),
     codeHints: [...(read.back?.codeHints ?? []), ...read.front.codeHints].filter((code, index, all) => all.indexOf(code) === index),
@@ -745,8 +755,11 @@ export function scanChecklistKey(read: ScanRead, directory: readonly IndexedDire
   // The same back with a name printed that we don't list, and nothing giving the sport: each sport's
   // flagship Topps for those years, to find the one with that name at this # (withPlayerFromToppsNumber).
   if (toppsNumberReady(evidence, years)) return { years, setBrand: "Topps", sport: "", family: "topps" };
-  const setBrand = evidence.setNames[0] ?? "";
-  if (evidence.slab || !setBrand || !bestPlayerName(evidence)) return null;
+  // The set as read, or the product the back's own product line names.
+  const setBrand = evidence.setNames[0] ?? (evidence.setText ? titleCase(evidence.setText) : "");
+  if (evidence.slab || !setBrand) return null;
+  // No name read: a bare back number can still be the card # when the checklist's player there is on the team the card printed.
+  if (!bestPlayerName(evidence)) return years.length > 0 && evidence.teamName && numbersToCheck(evidence).length > 0 ? { years, setBrand, sport: evidence.sport } : null;
   // No year at all: every year of the set, in the sport the card names, to find the one with him at this #.
   if (years.length === 0) {
     if (!evidence.sport || (!evidence.cardNumber && evidence.backNumbers.length === 0)) return null;
@@ -754,7 +767,8 @@ export function scanChecklistKey(read: ScanRead, directory: readonly IndexedDire
     return { years: [], setBrand, sport: evidence.sport, ...(/[a-z]/i.test(evidence.cardNumber) ? { allYears: true } : {}) };
   }
   // Worth a load only when the checklist can settle something: a bare back number, or a year by the stats.
-  if (evidence.backNumbers.length === 0 && !(statYear(evidence) && evidence.cardNumber)) return null;
+  // A back read cell by cell (a stat table) counts too: its numbers are checked, never trusted.
+  if (numbersToCheck(evidence).length === 0 && !(statYear(evidence) && evidence.cardNumber)) return null;
   return { years, setBrand, sport: evidence.sport };
 }
 
@@ -891,7 +905,7 @@ function productsForCard(evidence: Evidence, checklists: readonly ChecklistProdu
   return checklists.filter((product) => {
     if (sport && product.sport.toLowerCase() !== sport) return false;
     if (!years.some((yearLabel) => sameSeason(product.yearLabel, yearLabel))) return false;
-    if (setBrand) return productPhrase(product.product) === productPhrase(setBrand);
+    if (setBrand) return checklistPhrase(product.product) === checklistPhrase(setBrand);
     return Boolean(evidence.toppsBack) && toppsMade(product);
   });
 }
@@ -1044,6 +1058,49 @@ export function tierParallels(options: ProductParallel[], printedLines: readonly
   return options.filter((option, index) => keys[index] === "base" || keys[index] === tier || keys[index].startsWith(`${tier} `));
 }
 
+/** A base set under any of its names ("Base", "Base Rookies", "Base Concourse"): never a variation, an autograph or a relic of it. */
+function plainBaseSection(name: string): boolean {
+  return /^base\b/i.test(name.trim()) && !/\b(?:variations?|autographs?|signatures?|relics?|memorabilia|image|photo|sp|ssp)\b/i.test(name);
+}
+
+/** The one player every section of the checklists puts on this card #, for the one year that has it. Null when sections or years disagree. */
+function onePlayerAt(checklists: readonly ChecklistProduct[], card: { years: readonly string[]; setBrand: string; cardNumber: string; sport: string }): ChecklistHit | null {
+  const hits = card.years.flatMap((yearLabel) => playersAt(checklists, { yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber, sport: card.sport || undefined }));
+  if (hits.length === 0) return null;
+  if (new Set(hits.map((hit) => nameKey(hit.player))).size !== 1) return null;
+  return new Set(hits.map((hit) => hit.yearLabel)).size === 1 ? hits[0] : null;
+}
+
+/** The names a card printed that our list doesn't have exactly: its name line, and the text a near match was read from. */
+function shakyNames(evidence: Evidence): string[] {
+  return [evidence.playerText, ...evidence.players.filter((hit) => hit.score < 1).map((hit) => hit.line)].filter(Boolean);
+}
+
+/**
+ * The front's # is empty or shaky and the name is shaky or missing, but the back was scanned and
+ * prints bare numbers. One of them is the card # when the checklist agrees: every section puts one
+ * player on it, and that player is the shaky name the card printed (namesNearlyAgree) or plays for
+ * the team the card printed. Exactly one such number, or nothing changes. A # the back printed the
+ * usual way ("No. 47") is never replaced.
+ */
+function withBackNumberByChecklist(evidence: Evidence, checklists: readonly ChecklistProduct[], setBrand: string, years: readonly string[]): Evidence {
+  if (years.length === 0 || (evidence.cardNumber && !evidence.numberFromFront)) return evidence;
+  const numbers = numbersToCheck(evidence);
+  if (numbers.length === 0) return evidence;
+  const printed = shakyNames(evidence);
+  const agreed = (number: string) => {
+    const hit = onePlayerAt(checklists, { years, setBrand, cardNumber: number, sport: evidence.sport });
+    if (!hit) return false;
+    // A back read cell by cell: only a base card's number, and never from the team alone.
+    if (evidence.backNumbers.length === 0 && number !== evidence.cardNumber && (!plainBaseSection(hit.section) || printed.length === 0)) return false;
+    if (printed.length > 0) return printed.some((text) => namesNearlyAgree(text, hit.player));
+    return Boolean(evidence.teamName) && teamsAgree(evidence.teamName!, hit.team);
+  };
+  if (evidence.cardNumber && agreed(evidence.cardNumber)) return evidence;
+  const found = numbers.filter(agreed);
+  return found.length === 1 ? { ...evidence, cardNumber: found[0], numberFromFront: false } : evidence;
+}
+
 /**
  * No card # read, but the back has bare numbers and the card names its player: a number is the card
  * # when the checklist for the year and set the card read has this player at it. Exactly one such
@@ -1061,16 +1118,27 @@ function withChecklistNumber(
   evidence = withSetFromProspectCode(evidence, checklists, name);
   evidence = withNumberFromInsertName(evidence, checklists, name, frontText);
   evidence = withSetFromToppsBack(evidence, checklists, name);
-  const setBrand = evidence.setNames[0] ?? "";
+  const setBrand = evidence.setNames[0] ?? (evidence.setText ? titleCase(evidence.setText) : "");
   const years = checklistYears(evidence);
-  if (!name || !setBrand) return evidence;
+  if (!setBrand) return evidence;
+  if (!name || evidence.playerUnverified || !evidence.players.some((hit) => hit.score === 1)) evidence = withBackNumberByChecklist(evidence, checklists, setBrand, years);
+  if (!name) return evidence;
   if (years.length === 0) return withYearFromChecklists(evidence, checklists, name, setBrand);
   const his = (number: string) =>
     years.some((yearLabel) => playersAt(checklists, { yearLabel, setBrand, cardNumber: number, sport: evidence.sport || undefined }).some((hit) => namesAgree(hit.player, name)));
   let next = evidence;
-  if (!next.cardNumber && numbersToCheck(next).length > 0) {
+  // No # read, or one read off the front that isn't his on this checklist (a jersey number, a
+  // draft pick): the back is where the # lives, so the one bare number there that is his is the #.
+  if ((!next.cardNumber || (next.numberFromFront && !his(next.cardNumber))) && numbersToCheck(next).length > 0) {
     const numbers = numbersToCheck(next).filter(his);
-    if (numbers.length === 1) next = { ...next, cardNumber: numbers[0] };
+    // A back read cell by cell (more bare numbers than a clean back prints): a stat can land on one
+    // of his insert numbers, so only his base card's number counts there.
+    const tableBack = next.backNumbers.length === 0;
+    const hisBase = (number: string) =>
+      years.some((yearLabel) =>
+        playersAt(checklists, { yearLabel, setBrand, cardNumber: number, sport: evidence.sport || undefined }).some((hit) => namesAgree(hit.player, name) && plainBaseSection(hit.section)),
+      );
+    if (numbers.length === 1 && (!tableBack || hisBase(numbers[0]))) next = { ...next, cardNumber: numbers[0], numberFromFront: false };
   }
   // The # read isn't his on this checklist (a lone "3" whose "RC" read on its own line, a bio's #),
   // and exactly one loose code is: that code is the card #.
@@ -1087,7 +1155,7 @@ function withChecklistNumber(
   if (!next.yearLabel && next.cardNumber && years.length === 2) {
     const [copyright, before] = years;
     const made = (yearLabel: string) =>
-      checklists.some((product) => productPhrase(product.product) === productPhrase(setBrand) && sameSeason(product.yearLabel, yearLabel) && (!next.sport || product.sport.toLowerCase() === next.sport.toLowerCase()));
+      checklists.some((product) => checklistPhrase(product.product) === checklistPhrase(setBrand) && sameSeason(product.yearLabel, yearLabel) && (!next.sport || product.sport.toLowerCase() === next.sport.toLowerCase()));
     const seasons = new Set(
       playersAt(checklists, { yearLabel: before, setBrand, cardNumber: next.cardNumber, sport: next.sport || undefined })
         .filter((hit) => namesAgree(hit.player, name))
@@ -1188,9 +1256,13 @@ function withLookedUpPlayer(
     const both = listed.find((item) => namesAgree(item.player, market.name));
     if (both) return named(both.player, "checklist", both.sport);
   }
+  const people = new Set(listed.map((item) => nameKey(item.player)));
+  // A shaky name (letters off, or cut short) and a checklist that agrees with itself: every section
+  // puts one player on this #, and the printed name is a near read of that player. Sections that
+  // disagree, or a name that is someone else's: open.
+  if (!evidence.slab && people.size === 1 && printed.some((text) => namesNearlyAgree(text, listed[0].player))) return named(listed[0].player, "checklist", listed[0].sport);
   // A name was read and no source agrees with it: never swapped for someone else.
   if (printed.length > 0 || evidence.slab) return evidence;
-  const people = new Set(listed.map((item) => nameKey(item.player)));
   if (card.yearPrinted && people.size === 1) return named(listed[0].player, "checklist", listed[0].sport);
   // A number inserts share: the base card's player, when nothing says the card is anything else.
   if (card.yearPrinted && people.size > 1 && !evidence.isAuto && !evidence.subset && !evidence.insert) {

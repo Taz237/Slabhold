@@ -1,6 +1,6 @@
 import index from "@/lib/cards/data/checklists/index.json";
-import { sameChecklistProduct, toppsMade, type ChecklistIndexEntry, type ChecklistProduct } from "./checklists";
-import { productPhrase, sameSeason } from "./product-data";
+import { checklistPhrase, sameChecklistProduct, toppsMade, type ChecklistIndexEntry, type ChecklistProduct } from "./checklists";
+import { sameSeason } from "./product-data";
 
 /**
  * Loads checklist files on demand, the way product-data.ts loads the parallel lists: a dynamic
@@ -56,7 +56,7 @@ export function checklistFilesFor(
     // with the name the card printed at its card #. Flagship only, so the load stays small.
     if (!card.sport) {
       return entries
-        .filter((entry) => productPhrase(entry.product) === productPhrase("Topps"))
+        .filter((entry) => checklistPhrase(entry.product) === checklistPhrase("Topps"))
         .filter((entry) => card.years.some((yearLabel) => sameSeason(entry.yearLabel, yearLabel)))
         .map((entry) => entry.file)
         .slice(0, MAX_FAMILY_FILES);
@@ -70,9 +70,9 @@ export function checklistFilesFor(
   }
   if (card.years.length === 0) {
     if (!card.sport) return [];
-    const phrase = productPhrase(card.setBrand);
+    const phrase = checklistPhrase(card.setBrand);
     return entries
-      .filter((entry) => Boolean(phrase) && productPhrase(entry.product) === phrase && entry.sport.toLowerCase() === card.sport!.toLowerCase())
+      .filter((entry) => Boolean(phrase) && checklistPhrase(entry.product) === phrase && entry.sport.toLowerCase() === card.sport!.toLowerCase())
       .filter((entry) => card.allYears || Number(/^\d{4}/.exec(entry.yearLabel)?.[0] ?? Number.NaN) <= LAST_YEARLESS_YEAR)
       .map((entry) => entry.file)
       .slice(0, MAX_ANY_YEAR_FILES);

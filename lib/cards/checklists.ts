@@ -70,16 +70,28 @@ export function checklistFileName(product: { sport: string; yearLabel: string; p
   return [slug(product.yearLabel), slug(product.sport), slug(product.product)].join("-");
 }
 
-/** "Topps Series 2" and "Upper Deck Series 1" are one checklist each in the store: "Topps", "Upper Deck". */
-const FLAGSHIP_SERIES = /^((?:topps|upper\s+deck))\s+series\s+[12]$/i;
+/**
+ * "Topps Series 2", "Topps Series One", "Topps Flagship" and "Upper Deck Series 1" are one checklist
+ * each in the store: "Topps", "Upper Deck". "Topps Update Series" is "Topps Update".
+ */
+const FLAGSHIP_SERIES = /^(topps|upper deck) (?:series (?:[12]|one|two)|flagship)$/;
+const UPDATE_SERIES = /^(topps(?: chrome)? update) series$/;
+
+/**
+ * A product's name as the checklist store files it: productPhrase, with a flagship's series and an
+ * Update's "Series" taken off. Two names with one phrase are one checklist.
+ */
+export function checklistPhrase(name: string): string {
+  return productPhrase(name).replace(FLAGSHIP_SERIES, "$1").replace(UPDATE_SERIES, "$1");
+}
 
 /** The same product: the same release year and the same set name ("Prizm" is "Panini Prizm"). */
 export function sameChecklistProduct(
   entry: { yearLabel: string; product: string },
   card: { yearLabel: string; setBrand: string },
 ): boolean {
-  const phrase = productPhrase(card.setBrand.trim().replace(FLAGSHIP_SERIES, "$1"));
-  return Boolean(phrase) && sameSeason(entry.yearLabel, card.yearLabel) && productPhrase(entry.product) === phrase;
+  const phrase = checklistPhrase(card.setBrand);
+  return Boolean(phrase) && sameSeason(entry.yearLabel, card.yearLabel) && checklistPhrase(entry.product) === phrase;
 }
 
 /** First year of Hoops under Topps: from 2025-26 its backs sign "© THE TOPPS COMPANY" too. */
@@ -91,7 +103,7 @@ const TOPPS_HOOPS_FROM = 2025;
  */
 export function toppsMade(entry: { product: string; yearLabel: string }): boolean {
   const phrase = productPhrase(entry.product);
-  if (/^(?:topps|bowman)\b/.test(phrase)) return true;
+  if (/^(?:topps|bowmans?)\b/.test(phrase)) return true;
   return phrase === productPhrase("Hoops") && Number(/^\d{4}/.exec(entry.yearLabel)?.[0] ?? 0) >= TOPPS_HOOPS_FROM;
 }
 
