@@ -5,6 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAnonReader } from "@/lib/supabase/anon";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { wantLabel } from "@/lib/wants/label";
+import { cardSeoName } from "@/lib/seo/card-meta";
 import { feedChipPrice, resolvePriceRead, type PriceRead } from "@/lib/value/price-fallback";
 import { attachPriceContext, knownPriceCard } from "@/lib/value/price-context";
 import { getCardValue, getCardValues } from "@/lib/value/getCardValue";
@@ -51,10 +52,18 @@ async function publicCardCount(
   return count;
 }
 
-export type PublicCardPreview = LinkPreview & { updatedAt: string | null };
+export type PublicCardPreview = LinkPreview & {
+  updatedAt: string | null;
+  /** Search title name, e.g. "2024 Panini Prizm Malik Nabers PSA 10". Null for a private or missing card. */
+  seoName: string | null;
+};
 
-function cardPreview(preview: LinkPreview, updatedAt: string | null = null): PublicCardPreview {
-  return { ...preview, updatedAt };
+function cardPreview(
+  preview: LinkPreview,
+  updatedAt: string | null = null,
+  seoName: string | null = null,
+): PublicCardPreview {
+  return { ...preview, updatedAt, seoName };
 }
 
 /** Logged-out readers only see public_cards, so a missing row stays generic. */
@@ -79,6 +88,7 @@ export const loadPublicCardPreview = cache(async (id: string): Promise<PublicCar
       valueLabel: await previewValueLabel(card.id, card.createdAt, data),
     }),
     updatedAt,
+    cardSeoName(card) || null,
   );
 });
 

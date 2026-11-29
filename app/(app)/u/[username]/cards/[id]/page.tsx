@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PublicCardView } from "@/components/public-card-view";
 import { getPublicCardComps } from "@/lib/comps/public";
+import { cardSeoMeta } from "@/lib/seo/card-meta";
 import { cardOgImagePath, previewMetadata, withCardOgImage } from "@/lib/social/link-preview";
 import { loadPublicCardPreview } from "@/lib/social/link-preview-load";
 import { requirePublicCard } from "@/lib/social/require-record";
@@ -27,10 +28,16 @@ export function generateStaticParams(): { username: string; id: string }[] {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username, id } = await params;
   const preview = await loadPublicCardPreview(id);
-  return withCardOgImage(
+  const meta = withCardOgImage(
     previewMetadata(preview),
     cardOgImagePath(id, preview.updatedAt, username),
   );
+  // Search title and description. A private card has no seoName, so it
+  // keeps the generic copy and its sales are never read.
+  if (!preview.seoName) return meta;
+  const comps = await getPublicCardComps(id);
+  const seo = cardSeoMeta({ name: preview.seoName, latestSale: comps.sales[0] ?? null });
+  return seo ? { ...meta, ...seo } : meta;
 }
 
 export default async function PublicCardPage({ params }: Props) {
