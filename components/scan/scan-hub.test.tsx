@@ -1316,6 +1316,24 @@ describe("every scan ends with a card added: the miss path", () => {
     }
   });
 
+  it("a scan whose kind is missing or unknown is never saved as raw: a search hit goes through Add card to ask the grade", async () => {
+    for (const kind of [null, undefined, "unknown"]) {
+      const seen = fresh();
+      const view = await mountInCollection(seen, missDeps(seen, { scan: async () => ({ ...FRONT, kind }) as ScanCapture }));
+      try {
+        await until(() => foundRows().length === 2);
+        await act(async () => foundRows()[0].click());
+        assert.equal(seen.added.length, 0, `kind ${String(kind)}: not saved right here`);
+        assert.equal(win.document.querySelector("[data-added-pop]"), null);
+        assert.ok(pushed.some((path) => path.startsWith("/cards/new")), pushed.join(", "));
+        assert.match(win.sessionStorage.getItem("cardflip.scan-match") ?? "", /"autoSave":false/, "Add card opens to ask, it doesn't save on open");
+        assert.deepEqual(seen.finishes, ["search 1985-86 Topps Hockey"], "still logged as found by search");
+      } finally {
+        view.unmount();
+      }
+    }
+  });
+
   it("typed: Add it step by step holds the miss for the card typed in next, and a new scan lets it go", async () => {
     const seen = fresh();
     const held: (string | null)[] = [];

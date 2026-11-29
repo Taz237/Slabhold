@@ -663,11 +663,12 @@ export function ScanHub({
   /**
    * One tap on a "Find your card" result. The collector named the card, so it goes the way every
    * scanned card goes: saved right here when nothing is left to ask, else Add card asks for it. A
-   * slab's grade was never read into a search result, so a slab always goes through Add card.
+   * search result carries no grade, so it only saves here when the scan was surely a raw card. A
+   * slab, or a scan whose kind the camera couldn't tell, goes through Add card, which asks the grade.
    */
   function addFound(match: ScanMatch) {
-    const slab = lastCapture.current?.kind === "slab";
-    toAddCard(match, { save: !slab && readyToSave(match), found: true });
+    const raw = lastCapture.current?.kind === "card";
+    toAddCard(match, { save: raw && readyToSave(match), found: true });
   }
 
   /**

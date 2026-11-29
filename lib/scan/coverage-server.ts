@@ -46,7 +46,7 @@ export function logScanMissFinish(finish: ScanMissFinish): void {
 }
 
 /**
- * public.scan_miss_finishes (supabase/migrations/20261129120000_scan_miss_finishes.sql, unapplied).
+ * public.scan_miss_finishes (supabase/migrations/20261129180000_scan_miss_finishes.sql, unapplied).
  * Throws until that table is there; the route treats it as "not stored" and the log line stands.
  */
 export async function storeScanMissFinish(finish: ScanMissFinish): Promise<void> {
