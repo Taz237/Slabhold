@@ -423,3 +423,101 @@ export const PREVIEW_SOLDS_NAMES_BLACK: SoldsState = {
   comp: { status: "split", groups: [{ label: "Black", nSales: 1, lastPriceCents: 4000, lastSoldAt: "2026-11-08T18:00:00.000Z" }] },
   query: "preview",
 };
+
+/**
+ * A patch auto whose sideways serial didn't read (the 2023 Illusions First Impressions #131, /10):
+ * the version is open, and "Pick your version" lists every version on the checklist.
+ */
+export const PREVIEW_VERSIONS: ScanMatch = {
+  ...PREVIEW_UNNUMBERED,
+  catalogId: null,
+  playerName: "Sam LaPorta",
+  sport: "Football",
+  yearLabel: "2023",
+  setBrand: "Panini Illusions",
+  cardNumber: "131",
+  insertName: "First Impressions",
+  isRookie: true,
+  isAuto: true,
+  isRelic: true,
+  grade: null,
+  versions: [
+    { name: "Base", serialRun: 399 },
+    { name: "Red", serialRun: 199 },
+    { name: "Blue", serialRun: 99 },
+    { name: "Black", serialRun: 50 },
+    { name: "FOTL Black Ice", serialRun: 50 },
+    { name: "Gold", serialRun: 25 },
+    { name: "FOTL Green", serialRun: 10 },
+    { name: "Green", serialRun: 10 },
+    { name: "FOTL Purple", serialRun: 1 },
+    { name: "Purple", serialRun: 1 },
+  ],
+};
+
+/** Its recent sales: two versions named, the rest not. */
+export const PREVIEW_SOLDS_VERSIONS: SoldsState = {
+  status: "done",
+  comp: {
+    status: "split",
+    groups: [
+      { label: "Base", nSales: 3, lastPriceCents: 4200, lastSoldAt: "2026-11-10T12:00:00Z" },
+      { label: "Red", nSales: 2, lastPriceCents: 6100, lastSoldAt: "2026-11-08T12:00:00Z" },
+    ],
+  },
+  query: "preview",
+};
+
+/** Hit reveals (lib/scan/hit.ts), on made-up cards. A 1/1: Crystal Shatter, the full show. */
+export const PREVIEW_HIT_ONE_OF_ONE: ScanMatch = {
+  ...PREVIEW_NUMBERED,
+  playerName: "Fixture Player",
+  parallel: "Gold Vinyl",
+  serialRun: 1,
+  runRead: 1,
+  serialNo: "1",
+  parallelOptions: [{ name: "Gold Vinyl", serialRun: 1 }],
+};
+
+/** An on-card auto with a patch: Storm Strike. */
+export const PREVIEW_HIT_AUTO: ScanMatch = {
+  ...PREVIEW_NUMBERED,
+  playerName: "Fixture Player",
+  parallel: "Base",
+  serialRun: 99,
+  serialNo: "41",
+  isAuto: true,
+  isRelic: true,
+  subset: "Rookie Patch Autographs",
+  parallelOptions: [{ name: "Base", serialRun: 99 }],
+};
+
+/** Numbered /25: Pixel Rebuild, the quick version. Also the card the "first hit" preview plays. */
+export const PREVIEW_HIT_NUMBERED: ScanMatch = {
+  ...PREVIEW_NUMBERED,
+  playerName: "Fixture Player",
+  parallel: "Orange",
+  serialRun: 25,
+  runRead: 25,
+  serialNo: "12",
+  parallelOptions: [{ name: "Orange", serialRun: 25 }],
+};
+
+/** A plain card with small sales: not a hit, so it gets the normal reveal. */
+export const PREVIEW_PLAIN: ScanMatch = {
+  ...PREVIEW_NUMBERED,
+  playerName: "Fixture Player",
+  parallel: "Base",
+  serialRun: null,
+  serialNo: "",
+  parallelOptions: [{ name: "Base", serialRun: null }],
+};
+
+export const PREVIEW_SOLDS_SMALL: SoldsState = {
+  status: "done",
+  comp: summarizeSales(
+    [4, 5, 5, 6].map((price, index) => ({ price, soldAt: `2026-11-${String(index + 1).padStart(2, "0")}T12:00:00Z` })),
+    { asOf: "2026-11-08T12:00:00Z", source: "live" },
+  ),
+  query: "preview",
+};

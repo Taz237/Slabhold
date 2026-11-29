@@ -1,33 +1,34 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { PriceFallbackText } from "@/components/price-readout";
 import { ValueChart, type ChartDot, type ChartPoint } from "@/components/charts/value-chart";
 import { medianLayers } from "@/components/charts/median-layer";
 import {
   COMP_PLOT_HEIGHT,
-  CompCardSkeleton,
   GhostPlot,
   compCaption,
   compCard,
   compHeroValue,
   compLabel,
-  compSectionValue,
   compTile,
   saleDate,
 } from "@/components/comp-basis";
-import { formatPct, pctTone, rangeStart, type RangeId } from "@/lib/chart/range";
+import { formatPct, pctTone } from "@/lib/chart/range";
+import {
+  COMP_RANGES,
+  TREND_MIN_SALES,
+  compRanges,
+  salesInCompRange,
+  shortAgo,
+  type CompRange,
+} from "@/lib/chart/comp-ranges";
 import { middleFifty } from "@/lib/comps/stats";
 import { headlineRange, latestSale, saleTrend, splitOutliers, vsDaysAgo, type ChartSale } from "@/lib/chart/sales";
 import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 import { money } from "@/lib/format";
-import { NOT_ENOUGH_SALES_LABEL } from "@/lib/value/format";
-import { mockValueHistory, type ValuePoint } from "@/lib/value-history";
+import { mockValueHistory } from "@/lib/value-history";
 import { MOVE_PILL } from "@/lib/chart/theme";
-import { PRICE_BASIS_LINE } from "@/lib/comps/price-basis";
-
-/** A trend needs this many sales on the line. */
-export const TREND_MIN_SALES = 3;
+import { PRICE_BASIS_LINE, TRAWL_ATTRIBUTION } from "@/lib/comps/price-basis";
 
 const CHART_HEIGHT = COMP_PLOT_HEIGHT;
 /** The hero counts up once, about this long. */
@@ -40,23 +41,12 @@ export function moreSalesText(count: number): string {
 }
 
 export { saleDate };
+export { COMP_RANGES, TREND_MIN_SALES, compRanges, salesInCompRange, type CompRange };
 
-export const TRAWL_ATTRIBUTION = "Sold data via Trawl (third-party, not affiliated with eBay)";
+export { TRAWL_ATTRIBUTION };
 /** Under a real median: what currency and market the comps come from. */
 export { PRICE_BASIS_LINE };
-
-/** "2h ago", "3d ago", "just now". Empty when there is no real time. */
-export function shortAgo(iso: string | null | undefined, now: number = Date.now()): string {
-  if (!iso) return "";
-  const then = new Date(iso).getTime();
-  if (Number.isNaN(then)) return "";
-  const minutes = Math.max(0, Math.round((now - then) / 60_000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
-}
+export { shortAgo };
 
 /** "▲ 4.2%", "▼ 3.1%" or "– 0%". The period goes in the caption. */
 export function DeltaChip({ pct, className = "" }: { pct: number; className?: string }) {
@@ -165,43 +155,6 @@ export function tappedSaleLine(sale: ChartSale, today?: string): string {
   return [`Sold ${money(sale.price)}`, saleMeta(sale, today)].filter(Boolean).join(" · ");
 }
 
-/** The comp chart's zoom ranges. All is the default and always today's read. */
-export const COMP_RANGES: { id: Extract<RangeId, "30d" | "90d" | "all">; label: string; days: number | null; phrase: string }[] = [
-  { id: "30d", label: "30D", days: 30, phrase: "past 30 days" },
-  { id: "90d", label: "90D", days: 90, phrase: "past 90 days" },
-  { id: "all", label: "All", days: null, phrase: "" },
-];
-
-export type CompRange = (typeof COMP_RANGES)[number]["id"];
-
-function dayCount(from: string, to: string): number {
-  return Math.round((Date.parse(`${to.slice(0, 10)}T12:00:00Z`) - Date.parse(`${from.slice(0, 10)}T12:00:00Z`)) / 86_400_000);
-}
-
-/**
- * Ranges worth a chip: a shorter window shows only when the sales span more
- * than it and at least TREND_MIN_SALES of them fall inside. Empty (no chips)
- * when only All would show, which is most comps (about 30 days of sales).
- */
-export function compRanges(sales: { date: string }[], today: string): CompRange[] {
-  if (sales.length < TREND_MIN_SALES) return [];
-  const dates = sales.map((sale) => sale.date).sort();
-  const span = dayCount(dates[0], dates[dates.length - 1]);
-  const shorter = COMP_RANGES.filter((range) => {
-    if (range.days == null) return false;
-    const start = rangeStart(range.id, today) ?? "";
-    const inside = dates.filter((date) => date >= start).length;
-    return span > range.days && inside >= TREND_MIN_SALES && inside < dates.length;
-  }).map((range) => range.id);
-  return shorter.length ? [...shorter, "all"] : [];
-}
-
-/** The sales inside a comp range. All is every sale. */
-export function salesInCompRange<T extends { date: string }>(sales: T[], range: CompRange, today: string): T[] {
-  const start = range === "all" ? null : rangeStart(range, today);
-  return start == null ? sales : sales.filter((sale) => sale.date >= start);
-}
-
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /**
@@ -247,31 +200,23 @@ function HeroMoney({ value }: { value: number }) {
  */
 export function SalesChart({
   card,
-  points: pointsProp,
   sales: salesProp,
   selectedSaleId = null,
   onSelectSale,
   fetchedAt,
   source = "sample",
-  loading = false,
   median = null,
   p25 = null,
   p75 = null,
   count = 0,
   sample = true,
-  unavailable = false,
-  noSalesLabel,
   /** Headline and count come from the comps on this card, not a separate estimate. */
   lockedToComps = false,
   heading,
   stableLayout = false,
-  /** Replaces the dollar headline. A fallback must set headlineIsEstimate false. */
-  headlineLabel,
-  headlineIsEstimate = true,
   lowConfidence: lowConfidenceProp,
 }: {
   card: { id: string; estimatedSellPrice: number; purchasePrice: number };
-  points?: ValuePoint[] | null;
   /** The sales listed under the chart, one dot each. */
   sales?: ChartSale[] | null;
   selectedSaleId?: string | null;
@@ -279,24 +224,16 @@ export function SalesChart({
   /** When we last checked for sales. */
   fetchedAt?: string | null;
   source?: "trawl" | "sample" | "off";
-  loading?: boolean;
   median?: number | null;
   p25?: number | null;
   p75?: number | null;
   count?: number;
   sample?: boolean;
-  unavailable?: boolean;
-  noSalesLabel?: string;
   lockedToComps?: boolean;
-  /** Kept for callers; empty comps show "Not enough sales yet". */
-  hideStatusLabel?: boolean;
   /** The eyebrow: "Last sale", "Recent sales", "Estimated value" or similar cards. */
   heading?: string;
   /** Keep the plot box mounted so an empty result does not collapse the page. */
   stableLayout?: boolean;
-  headlineLabel?: string | null;
-  /** False when headlineLabel is a last sale, a range, or another fallback. */
-  headlineIsEstimate?: boolean;
   /** The caller's call on the amber "Low confidence" tag, so its page never shows it twice. */
   lowConfidence?: boolean;
 }) {
@@ -305,8 +242,8 @@ export function SalesChart({
   const showSample = !lockedToComps && (sample || source === "sample" || source === "off");
 
   const allSales = useMemo<ChartSale[]>(
-    () => (live ? (salesProp ?? (pointsProp ?? []).map((point, index) => ({ id: `p${index}`, price: point.value, date: point.date }))) : []),
-    [live, salesProp, pointsProp],
+    () => (live ? (salesProp ?? []) : []),
+    [live, salesProp],
   );
   const today = snapshotDateInNewYork();
   const ranges = useMemo(() => compRanges(allSales, today), [allSales, today]);
@@ -346,13 +283,12 @@ export function SalesChart({
   const n = windowRead ? sales.length : live ? count : samplePoints.length;
   const lowConfidence = lowConfidenceProp ?? (live && n > 0 && n < 5);
   const noSales = live && (n === 0 || displayMedian == null);
-  const showEstimate = headlineIsEstimate !== false;
-  const estimateShown = showEstimate && live && !noSales;
+  const estimateShown = live && !noSales;
   const vs = estimateShown && displayMedian != null ? vsDaysAgo(trend, displayMedian, 30, today) : null;
   const vsTone = pctTone(vs);
   const selected = selectedSaleId ? allSales.find((sale) => sale.id === selectedSaleId) : null;
   const linePoints = showSample ? samplePoints : trend;
-  const showPlot = (live && sales.length > 0 && (!noSales || !showEstimate)) || (showSample && samplePoints.length > 1);
+  const showPlot = (live && sales.length > 0 && !noSales) || (showSample && samplePoints.length > 1);
   const outlierCount = split.outliers.length;
   const refValue = estimateShown ? displayMedian : null;
   const refLine = useMemo(
@@ -367,7 +303,7 @@ export function SalesChart({
     : `Recent sales${displayMedian != null && estimateShown ? `, median ${money(displayMedian)}` : ""}, ${sales.length} sale${sales.length === 1 ? "" : "s"}${
         vs == null ? "" : vsTone === "flat" ? ", unchanged vs 30 days ago" : `, ${vsTone} ${formatPct(vs, false)} vs 30 days ago`
       }`;
-  const eyebrow = heading ?? (showEstimate ? "Estimated value" : "Recent sales");
+  const eyebrow = heading ?? "Estimated value";
   const ago = usingLive ? shortAgo(fetchedAt) : "";
   const freshness = showSample ? "Sample" : ago ? `Recent sold · ${ago}` : null;
   const fewSales = split.inliers.length < TREND_MIN_SALES;
@@ -382,20 +318,12 @@ export function SalesChart({
   );
   const phrase = COMP_RANGES.find((item) => item.id === range)?.phrase ?? "";
 
-  if (unavailable && !loading) {
-    return null;
-  }
-
-  if (loading) {
-    return <CompCardSkeleton range={showEstimate} />;
-  }
-
   // An estimate keeps its headline; the tapped sale moves to the small line under it.
   const caption = selected && !estimateShown ? (
     saleMeta(selected, today)
   ) : showSample ? (
     "Sample history from recent months"
-  ) : noSales && showEstimate ? (
+  ) : noSales ? (
     "We'll show a value once this card has a recent sale."
   ) : fewSales ? (
     moreSalesText(split.inliers.length)
@@ -417,10 +345,6 @@ export function SalesChart({
           <p key={`sale-${selected.id}`} data-comp-value="" className={`comp-fade ${compHeroValue}`}>
             {money(selected.price)}
           </p>
-        ) : !showEstimate ? (
-          <p key="label" className={`comp-fade max-w-full py-1.5 ${compSectionValue}`}>
-            <PriceFallbackText text={headlineLabel || noSalesLabel || NOT_ENOUGH_SALES_LABEL} />
-          </p>
         ) : noSales ? (
           <p className="text-lg font-semibold tracking-tight leading-10 text-zinc-500">No sales yet</p>
         ) : (
@@ -437,7 +361,7 @@ export function SalesChart({
         <span key={selected && !estimateShown ? `c-${selected.id}` : "c"} className="comp-fade min-w-0 truncate tabular-nums">
           {caption}
         </span>
-        {(!selected || estimateShown) && showEstimate && lowConfidence && !noSales ? (
+        {(!selected || estimateShown) && lowConfidence && !noSales ? (
           <span className="shrink-0 rounded-md bg-amber-500/15 px-1.5 text-11 leading-4 font-semibold text-amber-800 dark:text-amber-200">
             Low confidence
           </span>
@@ -504,7 +428,7 @@ export function SalesChart({
             minimal
           />
         </div>
-      ) : stableLayout || (noSales && showEstimate) ? (
+      ) : stableLayout || noSales ? (
         <GhostPlot />
       ) : null}
 

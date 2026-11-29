@@ -6,7 +6,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DeltaChip, RangeBar, SalesChart, TRAWL_ATTRIBUTION } from "@/components/sales-chart";
 import { CompsList } from "@/components/comps-list";
-import { CompEmpty } from "@/components/comp-basis";
+import { CompCardSkeleton, CompEmpty } from "@/components/comp-basis";
 import { SalesChartPending } from "@/components/card-detail-shell";
 import { addDays } from "@/lib/chart/range";
 import type { ChartSale } from "@/lib/chart/sales";
@@ -116,10 +116,6 @@ describe("quick comp: one comp card", () => {
     assert.match(estimate, /Low \$33\.00/);
     assert.match(estimate, /High \$37\.00/);
     assert.doesNotMatch(chart({ p25: null, p75: null }), /data-range-bar/);
-    assert.doesNotMatch(
-      chart({ headlineIsEstimate: false, headlineLabel: "Last sold $36.00 on Oct 9" }),
-      /data-range-bar/,
-    );
     const bar = renderToStaticMarkup(createElement(RangeBar, { low: 10, high: 20, median: 15 }));
     assert.match(bar, /bg-violet-600\/25/);
     assert.match(bar, /bg-violet-600/);
@@ -169,8 +165,9 @@ describe("quick comp: states", () => {
     const html = renderToStaticMarkup(createElement(SalesChartPending, {}));
     assert.match(html, /skeleton-shimmer/);
     assert.match(html, /data-skeleton="hero"/);
-    assert.match(html, /data-skeleton="chip"/);
     assert.match(html, /data-skeleton="plot"/);
+    // The plot's skeleton is the plot's height.
+    assert.match(html, /height:208px/);
   });
 });
 
@@ -181,6 +178,14 @@ describe("quick comp: brand and motion", () => {
     "components/comp-basis.tsx",
     "components/card-detail-shell.tsx",
     "components/public-card-view.tsx",
+    "components/card-detail.tsx",
+    "components/card-page/card-value.tsx",
+    "components/card-page/sale-plot.tsx",
+    "components/card-page/value-head.tsx",
+    "components/card-page/card-stage.tsx",
+    "components/card-page/card-stage-frame.tsx",
+    "components/card-page/card-heading.tsx",
+    "components/card-talk-frame.tsx",
   ];
 
   it("has no teal or cyan class anywhere in the comp section", () => {
@@ -217,7 +222,8 @@ describe("quick comp: brand and motion", () => {
 
 describe("quick comp: Trawl attribution never drops with live rows on screen", () => {
   it("leaves the comp card's skeleton without the Trawl line", () => {
-    const html = chart({ loading: true });
+    // Quick Comp draws the skeleton itself while the chart's chunk loads.
+    const html = renderToStaticMarkup(createElement(CompCardSkeleton, {}));
     assert.equal(html.includes(TRAWL_ATTRIBUTION), false);
   });
 
@@ -225,13 +231,13 @@ describe("quick comp: Trawl attribution never drops with live rows on screen", (
     const view = read("components/public-card-view.tsx");
     assert.match(
       view,
-      /const chartShowsAttribution =\s*chartCard && Boolean\(SalesChart\) && !chartFailed && !valueLoading && shownValue\?\.status !== "sample";/,
+      /const chartShowsAttribution =\s*chartCard && Boolean\(CardValueView\) && !chartFailed && !valueLoading && shownValue\?\.status !== "sample";/,
     );
     assert.match(view, /usingLive && !compsLoading && !authRequired && !chartShowsAttribution/);
     const detail = read("components/card-detail.tsx");
     assert.match(
       detail,
-      /usingLive && !compsLoading && !authRequired && !\(showChart && SalesChart && shownValue\?\.status !== "sample"\)/,
+      /usingLive && !compsLoading && !authRequired && !\(showChart && CardValueView && shownValue\?\.status !== "sample"\)/,
     );
   });
 });

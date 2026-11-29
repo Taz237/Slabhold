@@ -19,6 +19,8 @@ Object.defineProperty(globalThis, "fetch", {
   },
 });
 
+const ownedCard = { id: "owned-1", playerName: "Fixture Player", accent: "#7C3AED", photoDataUrl: null };
+
 const require = createRequire(process.cwd() + "/package.json");
 const { AppRouterContext } = require("next/dist/shared/lib/app-router-context.shared-runtime") as {
   AppRouterContext: { Provider: (props: { value: unknown; children?: ReactNode }) => ReactNode };
@@ -128,7 +130,9 @@ function providers(pathname: string, child: ReactNode) {
         createElement(
           mods.SocialContext.Provider,
           { value: homeSocial() },
-          createElement(mods.CollectionContext.Provider, { value: { cards: [], ready: true, syncError: null } }, child),
+          // A collector with a card: an empty account's Home also gets the Catalog row and
+          // the leaderboard line (components/home/home-first-scan.test.tsx).
+          createElement(mods.CollectionContext.Provider, { value: { cards: [ownedCard], ready: true, syncError: null } }, child),
         ),
       ),
     ),

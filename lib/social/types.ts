@@ -1,4 +1,6 @@
+import type { SignupSourceMeta } from "@/lib/invites/signup-source";
 import type { PostGif } from "./gifs";
+import type { PostPoll } from "./poll-meta";
 import type { PostVideo } from "./videos";
 
 export type Profile = {
@@ -96,6 +98,8 @@ export type Post = {
   threadId?: string | null;
   /** Place in the thread, 0 first. Timelines show the post at 0 only. */
   threadPosition?: number | null;
+  /** A poll, from posts.meta.poll. A poll post has text only. */
+  poll?: PostPoll | null;
 };
 
 export type FollowEdge = {
@@ -140,7 +144,13 @@ export type NotificationKind =
   | "want_alert"
   | "deal_confirm"
   /** Someone reacted to your DM. Quiet: never a push. */
-  | "dm_reaction";
+  | "dm_reaction"
+  /** Your poll ended. No actor. Quiet: never a push. */
+  | "poll_ended"
+  /** Someone vouched for you. Quiet: never a push. */
+  | "vouch"
+  /** The person you vouched for replied to your vouch. Quiet: never a push. */
+  | "vouch_reply";
 
 export type Notification = {
   id: string;
@@ -220,6 +230,8 @@ export type SignUpInput = {
   next?: string;
   /** Cloudflare Turnstile token. Omitted when the site key is not set. */
   captchaToken?: string;
+  /** Where the signup came from (lib/invites/signup-source), saved in auth user metadata. */
+  source?: SignupSourceMeta;
 };
 
 export type ProfilePatch = {

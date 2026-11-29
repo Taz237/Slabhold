@@ -13,7 +13,10 @@ import { solidButton } from "@/components/button-styles";
 import { useCollection } from "@/components/collection-provider";
 import { AddToHomeTip } from "@/components/add-to-home-tip";
 import { AttachCardField } from "@/components/attach-card-field";
-import { HomeFirstCardPrompt } from "@/components/home-first-card-prompt";
+import { FirstScanBanner } from "@/components/home/first-scan-banner";
+import { HomeBrowse } from "@/components/home/home-browse";
+import { HomeInviteRow } from "@/components/invite/invite-moment";
+import { homeInviteEligible } from "@/lib/invites/moments";
 import { GetStartedCard, useGetStartedDismissed, useRememberNewUser } from "@/components/get-started";
 import { useOnboardingBusy } from "@/components/onboarding/use-onboarding";
 import { useSocial } from "@/components/social-provider";
@@ -45,6 +48,8 @@ import { VideoDraftTile } from "@/components/post-video";
 import { useVideoDraft } from "@/components/use-video-draft";
 import { libraryAccept, planMediaPick, postsSupportVideo } from "@/lib/social/videos";
 import { composeDraftKey, keepComposeDraft, threadDraftFromHome } from "@/lib/social/compose-draft";
+import { inlinePollButton, startPollInComposer } from "@/lib/social/inline-poll";
+import { InlinePollButton } from "@/components/inline-poll-button";
 import type { PostGif } from "@/lib/social/gifs";
 import { postsSupportGifsAndThreads } from "@/lib/social/threads";
 import { PhotoFileInputs } from "@/components/photo-file-inputs";
@@ -205,18 +210,16 @@ export function FeedView({
       wasNewUser,
       createdAt: user?.createdAt ?? null,
     });
+  // No cards yet: cards to browse right away, and from a later visit one small
+  // scan banner (at most twice). Never a popup, and nothing once a card is in.
   const showWelcome =
     Boolean(user) &&
     !onboardingBusy &&
-    (serverScreen || !started.visible) &&
     shouldShowFirstCardWelcome({
       cardCount,
       ready: cardsKnown,
       syncError,
     });
-  // On the server's screen the first-card prompt is drawn under Get started
-  // too, and CSS shows exactly one of them once the hint script has run.
-  const welcomeAfterGetStarted = serverScreen && started.visible;
   useEffect(() => {
     if (!seededScreen) delete document.documentElement.dataset.getStartedHidden;
   }, [seededScreen]);
@@ -444,6 +447,15 @@ export function FeedView({
       {serverScreen && seed && started.visible ? (
         <script dangerouslySetInnerHTML={{ __html: getStartedHintScript(seed.viewer.id, seed.newNow, seed.zeroNow) }} />
       ) : null}
+      {homeInviteEligible({
+        ready: countsReady,
+        signedIn: Boolean(user),
+        following,
+        // Get started already asks for follows; one card at a time.
+        busy: onboardingBusy || started.visible,
+      }) ? (
+        <HomeInviteRow />
+      ) : null}
       {user && started.visible && !onboardingBusy ? (
         <GetStartedCard
           state={started}
@@ -456,7 +468,8 @@ export function FeedView({
         />
       ) : null}
       {showAddToHome && user ? <AddToHomeTip userId={user.id} /> : null}
-      {showWelcome ? <HomeFirstCardPrompt afterGetStarted={welcomeAfterGetStarted} /> : null}
+      {showWelcome && user ? <FirstScanBanner userId={user.id} cardCount={cardCount} ready={cardsReady} /> : null}
+      {showWelcome ? <HomeBrowse /> : null}
       {postCardValuesMessage ? (
         <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           {postCardValuesMessage}
@@ -606,6 +619,8 @@ function Composer({ onPosted }: { onPosted?: () => void }) {
   const [extrasOn, setExtrasOn] = useState(mode !== "supabase");
   /** Videos need Supabase Storage and the posts.video column. */
   const [videoOn, setVideoOn] = useState(false);
+  /** Polls need their tables. Until the database has them the button stays hidden. */
+  const [pollsOn, setPollsOn] = useState(mode !== "supabase");
   const video = useVideoDraft(user?.id);
   const [composePhoto] = useState(() => takeComposePrefill());
   const {
@@ -637,6 +652,13 @@ function Composer({ onPosted }: { onPosted?: () => void }) {
       void postsSupportVideo(supabase).then((ok) => {
         if (!cancelled) setVideoOn(ok);
       });
+      // Its own small chunk, read after the box is up.
+      void import("@/lib/social/poll-support")
+        .then(({ postsSupportPolls }) => postsSupportPolls(supabase))
+        .then((ok) => {
+          if (!cancelled) setPollsOn(ok);
+        })
+        .catch(() => {});
     }).catch(() => {
       // supabase-js failed to load: the photo limit stays at its default.
     });
@@ -719,6 +741,24 @@ function Composer({ onPosted }: { onPosted?: () => void }) {
     clear();
     router.push("/compose");
   }
+
+  /** The poll button: the text goes to /compose, which opens with the poll editor. This box is cleared. */
+  function startPoll() {
+    if (overLimit) return;
+    startPollInComposer(body, (href) => router.push(href));
+    clear();
+  }
+
+  // This box is never a quote, and a thread is written on /compose, so it is always one post.
+  const pollButton = inlinePollButton({
+    pollsOn,
+    quoting: false,
+    posts: 1,
+    photos: images.length,
+    gif: Boolean(gif),
+    video: video.active,
+    card: Boolean(cardId),
+  });
 
   return (
     <form
@@ -810,6 +850,7 @@ function Composer({ onPosted }: { onPosted?: () => void }) {
               <option value="">Attach a card</option>
             </select>
           )}
+          <InlinePollButton state={readingPhoto && pollButton === "on" ? "disabled" : pollButton} onStart={startPoll} />
           <span className="ml-auto flex min-h-11 items-center">
             <CharacterRing length={body.length} limit={POST_LIMIT} />
             <span className="sr-only" aria-live="polite">

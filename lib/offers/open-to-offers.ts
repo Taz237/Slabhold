@@ -2,6 +2,7 @@ import { signupPath } from "@/lib/auth/safe-next";
 import { BLOCKED_INTERACTION } from "@/lib/safety/block";
 import { inboxPreviewText } from "@/lib/social/dm-inbox";
 import type { CardMessagePreview } from "@/lib/social/types";
+import type { CardCategory } from "@/lib/types";
 import { userHref } from "@/lib/social/user-href";
 import { gradedLabel } from "@/lib/ui/timeline";
 import { resolvePriceRead, tilePriceText } from "@/lib/value/price-fallback";
@@ -116,15 +117,66 @@ export function filterOpenToOffers<T extends { openToOffers?: boolean | null }>(
   return cards.filter((card) => card.openToOffers === true);
 }
 
-/** Keep the flag off when the card is private. Omit it when the column is unknown. */
+/**
+ * Keep the flag off when the card is private. Making a card Public turns the
+ * badge on when it sits in the Open to offers pile (saved as `flipping`), the
+ * same rule as a move into that pile. A Personal card keeps its own switch.
+ * The flag is left out when the column is unknown.
+ */
 export function publicTogglePatch(
-  card: { openToOffers?: boolean | null },
+  card: { category?: string | null; openToOffers?: boolean | null },
   isPublic: boolean,
 ): { isPublic: boolean; openToOffers?: boolean } {
-  if (card.openToOffers != null && !isPublic) {
-    return { isPublic, openToOffers: false };
-  }
+  if (card.openToOffers == null) return { isPublic };
+  if (!isPublic) return { isPublic, openToOffers: false };
+  if (card.category === "flipping") return { isPublic, openToOffers: true };
   return { isPublic };
+}
+
+/**
+ * Edit form only. Turning Public on for a card you already have in the Open
+ * to offers pile (saved as `flipping`) turns the switch on, the same rule as
+ * `publicTogglePatch`. Only a real change to Public does it, so a switch the
+ * owner turned off by hand stays off. A Personal card keeps its own switch,
+ * and nothing happens while the column is unknown.
+ */
+export function editFormPublicTurnsOffersOn(input: {
+  isEdit: boolean;
+  columnKnown: boolean;
+  category: CardCategory;
+  wasPublic: boolean;
+  isPublic: boolean;
+}): boolean {
+  if (!input.isEdit || !input.columnKnown) return false;
+  return input.isPublic && !input.wasPublic && input.category === "flipping";
+}
+
+/**
+ * A new card added straight to the Open to offers pile (saved as `flipping`)
+ * carries the badge when it is Public. A Personal card sends no flag at all.
+ */
+export function newCardOffersPatch(card: {
+  category: CardCategory;
+  isPublic: boolean;
+}): { openToOffers?: boolean } {
+  if (card.category !== "flipping") return {};
+  return { openToOffers: Boolean(card.isPublic) };
+}
+
+/**
+ * Moving a card between piles moves its Open to offers badge with it: into
+ * the Open to offers pile (saved as `flipping`) turns the badge on, out of it
+ * turns the badge off. Only a real move does this, so the owner's own switch
+ * on the card is left alone otherwise. A private card can't carry the badge,
+ * and the flag is left out when the column is unknown.
+ */
+export function categoryMovePatch(
+  card: { category?: string | null; isPublic?: boolean | null; openToOffers?: boolean | null },
+  category: CardCategory,
+): { category: CardCategory; openToOffers?: boolean } {
+  const from: CardCategory = card.category === "pc" ? "pc" : "flipping";
+  if (card.openToOffers == null || from === category) return { category };
+  return { category, openToOffers: category === "flipping" && Boolean(card.isPublic) };
 }
 
 export function withOpenToOffersColumn<T extends Record<string, unknown>>(

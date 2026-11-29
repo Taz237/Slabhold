@@ -1,389 +1,295 @@
 import "@/lib/test/image-env";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, it } from "node:test";
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { ImageConfigContext } from "next/dist/shared/lib/image-config-context.shared-runtime";
-import { imageConfigDefault } from "next/dist/shared/lib/image-config";
-import nextConfig from "@/next.config";
 import { installDom } from "@/lib/test/dom";
+import { EMPTY_MEDIA } from "@/lib/landing/media";
+import { ALL_SCREEN_FILES, FIXTURE_POSTS, htmlText, mediaRoot, withLandingContexts } from "@/lib/test/landing-fixtures";
 
-const { win, state } = installDom();
+const { win } = installDom();
 
-const require = createRequire(process.cwd() + "/package.json");
-const { SearchParamsContext } = require("next/dist/shared/lib/hooks-client-context.shared-runtime") as {
-  SearchParamsContext: { Provider: (props: { value: unknown; children?: ReactNode }) => ReactNode };
-};
+const ROOT = process.cwd();
+const read = (path: string) => readFileSync(join(ROOT, path), "utf8");
 
-function read(path: string) {
-  return readFileSync(join(process.cwd(), path), "utf8");
-}
-
-function text(html: string) {
-  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
-}
-
-let cleanup: (() => void) | null = null;
+const FLAG = process.env.NEXT_PUBLIC_QUICK_COMP;
 afterEach(() => {
-  cleanup?.();
-  cleanup = null;
-  state.reducedMotion = false;
+  if (FLAG === undefined) delete process.env.NEXT_PUBLIC_QUICK_COMP;
+  else process.env.NEXT_PUBLIC_QUICK_COMP = FLAG;
 });
 
-async function landingHtml() {
+async function landing(props: Record<string, unknown> = {}, search = "") {
   const { LandingPage } = await import("@/components/landing-page");
-  return renderToStaticMarkup(
-    createElement(SearchParamsContext.Provider, { value: new URLSearchParams("next=/leaderboard") }, createElement(LandingPage)),
-  );
-}
-
-async function mountPanels() {
-  const { FeaturePanels } = await import("@/components/landing/feature-panels");
-  const { createRoot } = await import("react-dom/client");
-  const host = win.document.createElement("div");
-  win.document.body.appendChild(host);
-  const root = createRoot(host);
-  await act(async () => {
-    root.render(createElement(FeaturePanels));
-  });
-  cleanup = () => {
-    act(() => root.unmount());
-    host.remove();
-  };
-  return host;
+  return renderToStaticMarkup(withLandingContexts(createElement(LandingPage, { media: EMPTY_MEDIA, ...props }), search));
 }
 
 describe("landing page", () => {
-  it("leads with the headline, Open Slabhold and Log in, carrying next, and closes on Create account", async () => {
-    const html = await landingHtml();
-    assert.match(text(html), /Track your cards\. Comp them\. Show them off\./);
-    assert.match(html, /href="\/signup\?next=%2Fleaderboard"[^>]*>Open Slabhold</);
-    assert.match(html, /href="\/signup\?next=%2Fleaderboard"[^>]*>Create account</);
-    assert.match(html, /href="\/login\?next=%2Fleaderboard"/);
-    assert.match(text(html), /Join Slabhold/);
-    assert.equal((html.match(/>Open Slabhold</g) ?? []).length, 1, "the hero's one primary action");
-    assert.equal((html.match(/>Create account</g) ?? []).length, 1, "the final call to action");
-    assert.ok(html.indexOf(">Open Slabhold<") < html.indexOf(">Create account<"));
-    assert.match(html, /data-hero-slabs/);
+  it("leads with Talk cards here, the timeline, then the five features and Join Slabhold, in order", async () => {
+    const board = mediaRoot(["leaderboard.png"]);
+    const html = await landing({ posts: FIXTURE_POSTS, media: board.media() });
+    board.remove();
+    assert.deepEqual([...html.matchAll(/class="lp-count">(\d\d\/\d\d)</g)].map((match) => match[1]), ["01/06", "02/06", "03/06", "04/06", "05/06", "06/06"]);
+    const sections = [...html.matchAll(/data-section="([a-z-]+)"/g)].map((match) => match[1]);
+    assert.deepEqual(sections, ["hero", "timeline", "profile-cards", "scan", "collection", "catalog", "board", "join"]);
+    const headings = [...html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/g)].map((match) => htmlText(match[1]).trim());
+    assert.deepEqual(headings, [
+      "Talk cards here.",
+      "A timeline that's only cards.",
+      "Your cards, front and center",
+      "Scan a card. See what it sold for.",
+      "Your cards, and what they're worth.",
+      "Swipe the catalog.",
+      "The weekly board.",
+      "Join Slabhold",
+    ]);
+    assert.equal((html.match(/<h1/g) ?? []).length, 1);
   });
 
-  it("makes no made-up claims and doesn't sell", async () => {
-    const all = [await landingHtml(), read("components/landing/feature-panels.tsx")].join("\n");
-    assert.doesNotMatch(all, /\d[\d,.]*\+?\s*(k\s*)?(collectors|users|members|people)\b/i);
-    assert.doesNotMatch(all, /join (thousands|\d)/i);
-    assert.doesNotMatch(all, /marketplace|buy now|for sale|sell your/i);
-    assert.doesNotMatch(all, /pok[eé]mon|tcg|mail day/i);
-    assert.doesNotMatch(all, /eBay data|eBay logo/i);
+  it("keeps Log in and Open Slabhold, carrying ?next=", async () => {
+    const html = await landing({}, "next=/leaderboard");
+    assert.equal((html.match(/href="\/login\?next=%2Fleaderboard"/g) ?? []).length, 1, "the nav's Log in");
+    assert.equal((html.match(/href="\/signup\?next=%2Fleaderboard"/g) ?? []).length, 2, "Open Slabhold in the hero and the close");
+    assert.equal((htmlText(html).match(/Open Slabhold/g) ?? []).length, 2);
+    assert.match(htmlText(html), /Log in/);
   });
 
-  it("loads the feature panels lazily, below the hero, with a skeleton", () => {
-    const landing = read("components/landing-page.tsx");
-    const links = read("components/landing/landing-links.tsx");
-    // Drawn in the server HTML; the code loads and hydrates once the page is idle.
-    assert.match(links, /lazy\(\(\) =>[\s\S]*afterFirstIdle\(resolve\)[\s\S]*import\("@\/components\/landing\/feature-panels"\)/);
-    assert.match(links, /<Suspense fallback=\{<PanelsSkeleton \/>\}>\s*<LazyPanels \/>/);
-    assert.doesNotMatch(links, /from "next\/dynamic"/);
-    assert.match(landing, /<FeaturePanels \/>/);
-    assert.doesNotMatch(landing, /next\/image|\.png/);
-    for (const file of ["components/landing-page.tsx", "components/landing/feature-panels.tsx", "components/landing/hero-slabs.tsx"]) {
-      assert.doesNotMatch(read(file), /from "(framer-motion|motion|gsap|lottie|swiper|embla)/);
-    }
+  it("keeps the footer links and the tagline", async () => {
+    const html = await landing();
+    for (const href of ["/privacy", "/terms", "/support"]) assert.match(html, new RegExp(`<a[^>]*href="${href}"`));
+    assert.match(htmlText(html), /Privacy\s+Terms\s+Support\s+Built by collectors, for collectors\./);
+    assert.match(read("app/welcome/page.tsx"), /alternates: \{ canonical: "\/" \}/);
   });
 
-  it("shows the sample-marked chapters: the scanner, the carousel (Comp with its flag on) and the tiers", async () => {
-    const flag = process.env.NEXT_PUBLIC_QUICK_COMP;
-    const realObserver = globalThis.IntersectionObserver;
-    // Every chapter is near the viewport, so each demo chunk loads.
-    class NearObserver {
-      constructor(private readonly callback: IntersectionObserverCallback) {}
-      observe(target: Element) {
-        this.callback([{ isIntersecting: true, intersectionRatio: 1, target } as IntersectionObserverEntry], this as never);
-      }
-      unobserve() {}
-      disconnect() {}
-      takeRecords() {
-        return [];
-      }
-    }
-    process.env.NEXT_PUBLIC_QUICK_COMP = "1";
-    Object.defineProperty(globalThis, "IntersectionObserver", { configurable: true, writable: true, value: NearObserver });
-    try {
-      const host = await mountPanels();
-      for (let tries = 0; tries < 20 && !host.querySelector('[data-showcase-demo="quick-comp"]'); tries += 1) {
-        await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
-      }
-      const chapters = [...host.querySelectorAll("[data-chapter]")];
-      assert.deepEqual(
-        chapters.map((chapter) => chapter.getAttribute("data-chapter")),
-        ["scan", "scan-result", "quick-comp", "graphs", "timeline", "leaderboard", "achievements"],
-      );
-      assert.deepEqual(
-        chapters.map((chapter) => chapter.querySelector("h2, h3")?.textContent),
-        [
-          "Scan a card, see what it sold for",
-          "Scan to comp",
-          "Quick Comp",
-          "Your collection, over time",
-          "Collectors talking cards",
-          "Weekly leaderboards",
-          "Earn every tier",
-        ],
-      );
-      for (const chapter of chapters) assert.match(chapter.textContent ?? "", /Sample/);
-      const quickComp = chapters[2];
-      assert.match(quickComp.textContent ?? "", /via Trawl/);
-      const signup = quickComp.querySelector<HTMLAnchorElement>('a[href="/signup?next=%2Fcomp"]');
-      assert.equal(signup?.textContent?.trim(), "Sign up to comp any card");
-      const achievements = chapters[6];
-      const slides = achievements.querySelectorAll('[aria-roledescription="slide"]');
-      assert.equal(slides.length, 6);
-      assert.equal(achievements.querySelectorAll("[data-badge]").length, 6);
-      assert.equal(achievements.querySelectorAll(".badge-legendary").length, 1, "only Legendary glows");
-      const dots = host.querySelectorAll('[aria-label="Choose a panel"] button');
-      assert.equal(dots.length, 6);
-      assert.equal(dots[0].getAttribute("aria-current"), "true");
-      for (const dot of dots) assert.ok(dot.getAttribute("aria-label")?.startsWith("Show "));
-      cleanup?.();
-      cleanup = null;
-
-      delete process.env.NEXT_PUBLIC_QUICK_COMP;
-      const off = await mountPanels();
-      assert.deepEqual(
-        [...off.querySelectorAll("[data-chapter]")].map((chapter) => chapter.getAttribute("data-chapter")),
-        ["scan", "scan-result", "graphs", "timeline", "leaderboard", "achievements"],
-      );
-      assert.equal(off.querySelector('[data-chapter="quick-comp"]'), null);
-    } finally {
-      if (flag === undefined) delete process.env.NEXT_PUBLIC_QUICK_COMP;
-      else process.env.NEXT_PUBLIC_QUICK_COMP = flag;
-      Object.defineProperty(globalThis, "IntersectionObserver", { configurable: true, writable: true, value: realObserver });
-    }
-  });
-
-  it("jumps without smooth scrolling for reduced motion", async () => {
-    const host = await mountPanels();
-    const scroller = host.querySelector<HTMLElement>('[data-chapter="achievements"] .snap-x');
-    assert.ok(scroller);
-    const calls: ScrollToOptions[] = [];
-    scroller.scrollTo = ((options: ScrollToOptions) => calls.push(options)) as typeof scroller.scrollTo;
-    const dots = host.querySelectorAll<HTMLButtonElement>('[aria-label="Choose a panel"] button');
-
-    await act(async () => dots[2].click());
-    assert.equal(calls.at(-1)?.behavior, "smooth");
-    assert.equal(dots[2].getAttribute("aria-current"), "true");
-
-    state.reducedMotion = true;
-    await act(async () => dots[3].click());
-    assert.equal(calls.at(-1)?.behavior, "auto");
-  });
-
-  it("uses brand purple, not teal, for the sample gain and an available username", () => {
-    const panels = read("components/landing/feature-panels.tsx");
-    const auth = read("components/auth-form.tsx");
-    for (const source of [panels, auth]) assert.doesNotMatch(source, /#34C1AE|#1f9e8c/i);
-    assert.match(panels, /text-\[#A78BFA\] tabular-nums">\+\$38 · 10\.2%/);
-    assert.match(auth, /text-\[#7C3AED\] dark:text-\[#A78BFA\]">\s*@\{check\.value\} is available/);
-  });
-
-  it("tilts the hero slabs with a static transform and no float loop", () => {
-    const css = read("app/globals.css");
-    assert.doesNotMatch(css, /@keyframes landing-float/);
-    assert.match(css, /\.landing-float \{\s*transform: rotate\(var\(--tilt, 0deg\)\);\s*\}/);
-  });
-});
-
-const PHOTOS = "https://knuwflptobyutrauxblj.supabase.co/storage/v1/object/public/card-photos";
-
-function founderCard(id: string, playerName: string) {
-  return {
-    id,
-    photoUrl: `${PHOTOS}/owner/${id}.jpg`,
-    playerName,
-    year: 2023,
-    yearLabel: "2023",
-    setBrand: "Prizm",
-    grade: "PSA 10",
-    gradeQualifier: "",
-    certNumber: "",
-    accent: "#7c5cff",
-    conditionType: "graded" as const,
-    grader: "PSA",
-  };
-}
-
-const FOUNDER = {
-  cards: [founderCard("a", "Top Card"), founderCard("b", "Second Card"), founderCard("c", "Third Card")],
-};
-
-describe("landing founder touch", () => {
-  it("holds the hero slabs hidden while the founder's cards load", async () => {
-    const html = await landingHtml();
-    assert.match(html, /data-hero-slabs="sample"/);
-    assert.match(html, /opacity-0/);
-    assert.match(html, /data-founder-note="plain"/);
-  });
-
-  it("draws the founder's slabs and the plain brand note on first paint when the server sends the showcase", async () => {
-    const { LandingPage } = await import("@/components/landing-page");
-    const html = renderToStaticMarkup(
-      createElement(
-        ImageConfigContext.Provider,
-        { value: { ...imageConfigDefault, ...nextConfig.images } },
-        createElement(
-          SearchParamsContext.Provider,
-          { value: new URLSearchParams() },
-          createElement(LandingPage, { founder: FOUNDER }),
-        ),
-      ),
-    );
-    assert.match(html, /data-hero-slabs="founder"/);
-    assert.match(html, /data-founder-note="plain"/);
-    assert.doesNotMatch(html, /From the founder|Follow on Slabhold|donnietaz|Donnie/i);
-    assert.match(text(html), /From a Slabhold collection/);
-    assert.match(html, /data-hero-slabs="founder"><div[^>]*><\/div><div class="[^"]*transition-opacity[^"]*opacity-100"/);
-  });
-
-  it("keeps the sample slabs when the server showcase is empty, with no client fetch", async () => {
-    const calls: string[] = [];
-    const realFetch = globalThis.fetch;
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-      calls.push(String(input));
-      return new Response("{}");
-    }) as typeof fetch;
-    try {
-      const { LandingPage } = await import("@/components/landing-page");
-      const { createRoot } = await import("react-dom/client");
-      const host = win.document.createElement("div");
-      win.document.body.appendChild(host);
-      const root = createRoot(host);
-      await act(async () => {
-        root.render(
-          createElement(
-            SearchParamsContext.Provider,
-            { value: new URLSearchParams() },
-            createElement(LandingPage, { founder: { cards: [] } }),
-          ),
-        );
-      });
-      cleanup = () => {
-        act(() => root.unmount());
-        host.remove();
-      };
-      assert.equal(host.querySelector("[data-hero-slabs]")?.getAttribute("data-hero-slabs"), "sample");
-      assert.equal(host.querySelector("[data-founder-note]")?.getAttribute("data-founder-note"), "plain");
-      assert.deepEqual(calls.filter((url) => url.includes("/api/landing/founder")), []);
-    } finally {
-      globalThis.fetch = realFetch;
-    }
-  });
-
-  it("loads the showcase on the server through the hour cache and preloads the hero photos", () => {
-    const page = read("app/(app)/page.tsx");
-    assert.match(read("lib/landing/founder-page.ts"), /cachedFounderShowcase\(\)/);
-    assert.match(read("app/welcome/page.tsx"), /await welcomeFounderShowcase\(\)/);
-    assert.match(page, /<HomeGate landing=\{<LandingPage founder=\{founder\} \/>\}/);
-    const loader = read("lib/landing/founder-load.ts");
-    assert.match(loader, /unstable_cache\(\s*loadFounderShowcase,\s*\["landing-founder"\],\s*\{\s*revalidate: 3600/);
-    assert.match(read("app/api/landing/founder/route.ts"), /founderResponse\(cachedFounderShowcase\)/);
-    assert.doesNotMatch(read("components/app-shell.tsx"), /<LandingPage/);
-    assert.match(read("components/landing/hero-slabs.tsx"), /preload/);
-  });
-
-  it("puts the founder's 3 public card photos in the hero, best in the center", async () => {
-    const { HeroSlabs } = await import("@/components/landing/hero-slabs");
-    const html = renderToStaticMarkup(
-      createElement(
-        ImageConfigContext.Provider,
-        { value: { ...imageConfigDefault, ...nextConfig.images } },
-        createElement(HeroSlabs, { cards: FOUNDER.cards }),
-      ),
-    );
-    assert.match(html, /data-hero-slabs="founder"/);
-    const images = [...html.matchAll(/<img[^>]+src="([^"]+)"/g)].map((match) => decodeURIComponent(match[1]));
-    assert.equal(images.length, 3);
-    assert.ok(images.every((src) => src.startsWith("/_next/image?url=") && src.includes("/card-photos/owner/")));
-    const order = ["Second Card", "Top Card", "Third Card"].map((name) => html.indexOf(name));
-    assert.ok(order.every((at) => at > 0) && order[0] < order[1] && order[1] < order[2], "left, center, right");
-    assert.match(text(html), /From a Slabhold collection/);
-    assert.doesNotMatch(text(html), /From @|donnietaz/);
-    assert.doesNotMatch(html, /Your grail/);
-  });
-
-  it("asks for the center slab's photo first and loads none of the hero lazily", async () => {
-    const { HeroSlabs } = await import("@/components/landing/hero-slabs");
-    const html = renderToStaticMarkup(
-      createElement(
-        ImageConfigContext.Provider,
-        { value: { ...imageConfigDefault, ...nextConfig.images } },
-        createElement(HeroSlabs, { cards: FOUNDER.cards }),
-      ),
-    );
-    const imgs = [...html.matchAll(/<img[^>]+>/g)].map((match) => match[0]);
-    assert.equal(imgs.length, 3);
-    // Left, center, right. The center slab is the widest: the Home LCP.
+  it("states the app's schema.org facts, with no rating", async () => {
+    const { APP_JSON_LD } = await import("@/components/landing-page");
     assert.deepEqual(
-      imgs.map((img) => /fetchPriority="high"/i.test(img)),
-      [false, true, false],
+      { ...APP_JSON_LD, url: "" },
+      {
+        "@context": "https://schema.org",
+        "@type": "MobileApplication",
+        name: "Slabhold",
+        operatingSystem: "iOS",
+        applicationCategory: "LifestyleApplication",
+        url: "",
+        installUrl: "https://apps.apple.com/app/id6831357026",
+      },
     );
-    assert.ok(imgs.every((img) => !/loading="lazy"/.test(img)), "no hero photo lazy-loads");
-    assert.ok(imgs.every((img) => /sizes="\(min-width: 1024px\) 140px, 38vw"/.test(img)));
+    assert.match(await landing(), /<script type="application\/ld\+json">/);
+    assert.match(read("app/layout.tsx"), /itunes: \{ appId: "6831357026" \}/, "the smart app banner stays");
   });
 
-  it("falls back to the sample slabs, marked as samples, with no founder cards", async () => {
-    const { HeroSlabs, heroSlots } = await import("@/components/landing/hero-slabs");
-    const html = renderToStaticMarkup(createElement(HeroSlabs, { cards: [] }));
-    assert.match(html, /data-hero-slabs="sample"/);
-    assert.match(text(html), /Your grail.*Rookie auto.*Short print/);
-    assert.match(text(html), /Sample slabs/);
-    assert.doesNotMatch(html, /<img/);
-    const mixed = heroSlots(FOUNDER.cards.slice(0, 1));
-    assert.deepEqual(mixed.map((slot) => Boolean(slot.photo)), [false, true, false]);
+  it("has no Quick Comp, with the flag on or off", async () => {
+    for (const flag of ["1", undefined] as const) {
+      if (flag) process.env.NEXT_PUBLIC_QUICK_COMP = flag;
+      else delete process.env.NEXT_PUBLIC_QUICK_COMP;
+      const fixture = mediaRoot(ALL_SCREEN_FILES, { hero: true });
+      try {
+        const html = await landing({ posts: FIXTURE_POSTS, media: fixture.media() });
+        assert.doesNotMatch(html, /Quick Comp|quick-comp|see its comps|comp it in the app|via Trawl|eBay/i);
+        assert.doesNotMatch(htmlText(html), /\$\s?\d/, "no price is drawn");
+      } finally {
+        fixture.remove();
+      }
+    }
+    for (const gone of [
+      "components/landing/quick-comp-section.tsx",
+      "components/landing/showcase/quick-comp-demo.tsx",
+      "lib/landing/founder-comp.ts",
+      "lib/landing/founder-comp-load.ts",
+    ]) {
+      assert.equal(existsSync(join(ROOT, gone)), false, gone);
+    }
+    for (const file of ["components/landing-page.tsx", "components/landing/sections.tsx", "components/landing/landing-links.tsx", "app/welcome/page.tsx", "app/(app)/page.tsx"]) {
+      assert.doesNotMatch(read(file), /QUICK_COMP|QuickComp|LandingCompProvider|LandingCompContext/, file);
+    }
   });
 
-  it("keeps the side slabs clear of the center slab's space", async () => {
-    const { HERO_PLACES } = await import("@/components/landing/hero-slabs");
-    const pct = (className: string, prop: string) => Number(className.match(new RegExp(`${prop}-\\[([\\d.]+)%\\]`))?.[1]);
-    const centerStart = 50 - pct(HERO_PLACES[1].className, "w") / 2;
-    assert.ok(pct(HERO_PLACES[0].className, "left") + pct(HERO_PLACES[0].className, "w") <= centerStart);
-    assert.ok(pct(HERO_PLACES[2].className, "right") + pct(HERO_PLACES[2].className, "w") <= centerStart);
+  it("is the rebuilt page: none of the Glass Slab parts are drawn or left in the tree", async () => {
+    const fixture = mediaRoot(ALL_SCREEN_FILES, { hero: true });
+    try {
+      const html = await landing({ posts: FIXTURE_POSTS, media: fixture.media() });
+      assert.doesNotMatch(html, /class="lg[" -]|lg-glass|lg-galaxy|lg-shard|lg-glow|lg-pause|lg-panel|data-glass-hero|feDisplacementMap/);
+      assert.doesNotMatch(html, /<button/, "no pause or play control");
+      assert.doesNotMatch(htmlText(html), /Scan it\. Know the exact version|you pick the exact version|Straightened on the spot|Every parallel|The weekly arena|Cards first\.|Coming soon|Get the app/);
+      assert.doesNotMatch(html, /Painter|Lawrence/i);
+    } finally {
+      fixture.remove();
+    }
+    for (const gone of [
+      "components/landing/landing-galaxy.tsx",
+      "components/landing/glass-hero.tsx",
+      "components/landing/glass-island.tsx",
+      "components/landing/tilt.tsx",
+      "components/landing/feature-clip.tsx",
+      "components/landing/feature-clip-player.tsx",
+      "components/landing/app-store-link.tsx",
+      "lib/landing/founder-showcase.ts",
+      "lib/landing/pulls.ts",
+    ]) {
+      assert.equal(existsSync(join(ROOT, gone)), false, gone);
+    }
+    assert.doesNotMatch(read("components/landing/sections.tsx"), /hitReveals|HIT_REVEALS|Coming soon/);
   });
 
-  it("always shows the plain brand note, with no founder name, handle, avatar or follow link", async () => {
-    const { FounderNote } = await import("@/components/landing/founder-note");
-    const html = renderToStaticMarkup(createElement(FounderNote));
-    assert.match(html, /data-founder-note="plain"/);
-    assert.match(text(html), /Built by collectors, for collectors\./);
-    // The slogan is the page's big statement: a heading in display type, right under the hero.
-    assert.match(html, /<h2 class="[^"]*lg:text-\[5\.5rem\]/);
-    const landing = read("components/landing-page.tsx");
-    assert.ok(landing.indexOf("<FounderNote />") < landing.indexOf("<FeaturePanels />"));
-    assert.doesNotMatch(html, /<a |rounded-full|avatar|From the founder|Follow on Slabhold/);
-    const source = read("components/landing/founder-note.tsx");
-    assert.doesNotMatch(source, /showcase|profile|avatar|founder_follow/);
-  });
-
-  it("drops off-site photos and any profile from the payload", async () => {
-    const { readFounderShowcase } = await import("@/lib/landing/founder-showcase");
-    const read = readFounderShowcase({
-      profile: { username: "donnietaz", displayName: "", avatarUrl: "http://x/a.png" },
-      cards: [{ ...founderCard("a", "Ok") }, { ...founderCard("b", "Off"), photoUrl: "https://evil.example/b.jpg" }, null],
-    });
-    assert.deepEqual(Object.keys(read), ["cards"]);
-    assert.doesNotMatch(JSON.stringify(read), /donnietaz|avatar/);
-    assert.deepEqual(read.cards.map((card) => card.id), ["a"]);
-    assert.deepEqual(readFounderShowcase("nope"), { cards: [] });
+  it("draws the page on the server: only the links, the badge and the clip are client code", () => {
+    for (const file of ["components/landing-page.tsx", "components/landing/sections.tsx", "components/landing/landing-timeline.tsx"]) {
+      assert.doesNotMatch(read(file), /^"use client";/m, file);
+      assert.doesNotMatch(read(file), /useState|useEffect|supabase|social-provider|@\/components\/(home-feed|feed-view|post-view|composer)/, file);
+    }
+    for (const file of ["components/landing/landing-links.tsx", "components/landing/app-store-badge.tsx", "components/landing/screen-clip.tsx"]) {
+      assert.match(read(file), /^"use client";/m, file);
+      assert.doesNotMatch(read(file), /supabase|social-provider/, file);
+    }
+    const welcome = read("app/welcome/page.tsx");
+    assert.match(welcome, /export const revalidate = 1800;/);
+    assert.match(welcome, /const posts = await welcomeTimelinePosts\(\);/);
+    assert.match(read("app/(app)/page.tsx"), /const landing = <LandingPage posts=\{posts\} \/>;/);
   });
 });
 
-describe("panel index", () => {
-  it("rounds to the nearest panel and stays in range", async () => {
-    const { panelIndexAt } = await import("@/components/landing/feature-panels");
-    assert.equal(panelIndexAt(0, 358, 5), 0);
-    assert.equal(panelIndexAt(200, 358, 5), 1);
-    assert.equal(panelIndexAt(5000, 358, 5), 4);
-    assert.equal(panelIndexAt(100, 0, 5), 0);
+describe("landing hero card", () => {
+  it("shows the real card photo flat beside the copy when the file is there", async () => {
+    const fixture = mediaRoot([], { hero: true });
+    try {
+      const html = await landing({ media: fixture.media() });
+      const img = html.match(/<img[^>]*class="lp-hero-card"[^>]*>/)?.[0] ?? "";
+      assert.match(decodeURIComponent(img), /landing\/hero-card\.jpg/);
+      assert.match(img, /alt="A Jaxson Dart rookie card, orange and numbered 091\/199, in a one-touch case"/);
+      assert.match(html, /data-hero-card="real"/);
+    } finally {
+      fixture.remove();
+    }
+    assert.ok(existsSync(join(ROOT, "public/landing/hero-card.jpg")), "the photo is committed");
+    const css = read("app/landing.css");
+    const rule = css.match(/\.lp-hero-card \{[^}]*\}/)?.[0] ?? "";
+    assert.doesNotMatch(rule, /transform|filter|shadow|rotate|perspective/);
+  });
+
+  it("hides the photo when the file is missing: no broken src", async () => {
+    const html = await landing();
+    assert.match(html, /data-hero-card="none"/);
+    assert.doesNotMatch(html, /lp-hero-card|hero-card\.jpg/);
+  });
+});
+
+describe("landing App Store badge", () => {
+  it("is Apple's official artwork, linked to the listing, as the main action in the nav, the hero and the close", async () => {
+    const html = await landing();
+    const badges = [...html.matchAll(/<div data-app-store-badge="(nav|primary)"[^>]*>([\s\S]*?)<\/div>/g)];
+    assert.deepEqual(badges.map((match) => match[1]), ["nav", "primary", "primary"]);
+    for (const [, , inner] of badges) {
+      assert.match(inner, /<a href="https:\/\/apps\.apple\.com\/app\/id6831357026"/);
+      assert.match(inner, /<img src="\/landing\/app-store-badge\.svg" alt="Download on the App Store"/);
+      assert.equal(htmlText(inner).trim(), "", "the badge is the artwork, with no drawn label");
+    }
+    // In each pair of actions the badge comes first, ahead of Open Slabhold.
+    for (const group of html.split('class="lp-ctas"').slice(1)) {
+      assert.ok(group.indexOf("data-app-store-badge") < group.indexOf("Open Slabhold"));
+    }
+    const svg = read("public/landing/app-store-badge.svg");
+    assert.match(svg, /<title>Download_on_the_App_Store_Badge_US-UK_RGB_blk_4SVG_092917<\/title>/, "Apple's own file, unchanged");
+    const source = read("components/landing/app-store-badge.tsx");
+    assert.doesNotMatch(source, /Get the app|<svg|<path/, "no hand-drawn Apple mark or custom label");
+  });
+
+  it("is hidden inside the iOS app, before the first paint and after", async () => {
+    assert.match(read("app/landing.css"), /html\[data-native\] \[data-app-store-badge\] \{\s*display: none;\s*\}/);
+    const { AppStoreBadge } = await import("@/components/landing/app-store-badge");
+    const { createRoot } = await import("react-dom/client");
+    const host = win.document.createElement("div");
+    win.document.body.appendChild(host);
+    const root = createRoot(host);
+    const native = win as unknown as { Capacitor?: unknown };
+    native.Capacitor = { isNativePlatform: () => true, getPlatform: () => "ios" };
+    try {
+      await act(async () => {
+        root.render(createElement(AppStoreBadge, { variant: "primary" }));
+      });
+      assert.equal(host.querySelectorAll("a").length, 0);
+      assert.equal(host.querySelectorAll("img").length, 0);
+      assert.equal(host.querySelectorAll("[data-app-store-badge]").length, 1, "the hidden wrapper stays, so nothing jumps");
+    } finally {
+      delete native.Capacitor;
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+});
+
+describe("landing screen slots", () => {
+  it("draws no screen and no box while the files are missing", async () => {
+    const html = await landing({ posts: FIXTURE_POSTS });
+    assert.doesNotMatch(html, /data-landing-screen|lp-screens|landing\/screens|landing%2Fscreens|<video/);
+    for (const id of ["profile-cards", "scan", "collection", "catalog"]) {
+      assert.match(html, new RegExp(`data-section="${id}" data-media="none"`), id);
+    }
+    const images = [...html.matchAll(/<img[^>]+src="([^"]*)"/g)].map((match) => match[1]);
+    assert.ok(images.every((src) => src.length > 0));
+  });
+
+  it("draws each still once its file exists, lazily, at its own size, in the plain frame", async () => {
+    for (const name of ALL_SCREEN_FILES) {
+      const fixture = mediaRoot([name]);
+      try {
+        const html = await landing({ media: fixture.media() });
+        const screens = [...html.matchAll(/<div class="lp-screen" data-landing-screen="still">(<img[^>]+>)<\/div>/g)].map((match) => match[1]);
+        assert.equal(screens.length, 1, name);
+        assert.ok(decodeURIComponent(screens[0]).includes(`/landing/screens/${name}`), name);
+        assert.match(screens[0], /loading="lazy"/);
+        assert.match(screens[0], /width="1170"/);
+        assert.match(screens[0], /height="2532"/);
+        assert.match(screens[0], /alt="[^"]{12,}"/);
+        assert.doesNotMatch(screens[0], /fetchPriority="high"/i);
+      } finally {
+        fixture.remove();
+      }
+    }
+  });
+
+  it("shows reveal and sales when only those two scan screens are there, and the older sales name still works", async () => {
+    const { scanShots } = await import("@/components/landing/sections");
+    const two = mediaRoot(["scan-reveal.png", "card-sales.png"]);
+    const old = mediaRoot(["scan-camera.png", "scan-sales.png"]);
+    try {
+      assert.deepEqual(scanShots(two.media()).map((shot) => shot.slot?.src), ["/landing/screens/scan-reveal.png", "/landing/screens/card-sales.png"]);
+      assert.deepEqual(scanShots(old.media()).map((shot) => shot.slot?.src ?? null), ["/landing/screens/scan-camera.png", null, "/landing/screens/scan-sales.png"]);
+    } finally {
+      two.remove();
+      old.remove();
+    }
+  });
+
+  it("hides the weekly board section until leaderboard.png or invite.png exists, and counts the sections that show", async () => {
+    const without = await landing({ posts: FIXTURE_POSTS });
+    assert.doesNotMatch(without, /data-section="board"/);
+    assert.doesNotMatch(htmlText(without), /The weekly board|Climb it each week/);
+    assert.deepEqual([...without.matchAll(/class="lp-count">(\d\d\/\d\d)</g)].map((match) => match[1]), ["01/05", "02/05", "03/05", "04/05", "05/05"]);
+    for (const name of ["leaderboard.png", "invite.png"]) {
+      const fixture = mediaRoot([name]);
+      try {
+        const html = await landing({ media: fixture.media() });
+        assert.match(html, /data-section="board" data-media="real"/, name);
+        assert.match(htmlText(html), /06\/06\s*The weekly board\.\s*Climb it each week, and bring a buddy with you\./, name);
+      } finally {
+        fixture.remove();
+      }
+    }
+    assert.doesNotMatch(read("components/landing/sections.tsx"), /out of five/);
+  });
+
+  it("gives the profile cards screen the big spot, right after the timeline", async () => {
+    const fixture = mediaRoot(["profile-cards.png", "profile-cards.mp4"]);
+    try {
+      const html = await landing({ media: fixture.media() });
+      const section = html.slice(html.indexOf('data-section="profile-cards"'), html.indexOf('data-section="scan"'));
+      assert.match(section, /data-media="real"/);
+      assert.match(section, /class="lp-screens" data-screens="1" data-big=""/);
+      assert.match(section, /data-landing-screen="clip"/);
+      assert.match(htmlText(section), /Your cards, front and center\s+Your profile opens on your cards, in a row you can scroll\./);
+    } finally {
+      fixture.remove();
+    }
   });
 });

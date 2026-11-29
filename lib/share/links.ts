@@ -62,8 +62,16 @@ export function cardShareState(input: {
   };
 }
 
-/** What an invite says, next to the link. */
-export const INVITE_SHARE_TEXT = "Join me on Slabhold, the home for your card collection";
+/**
+ * What an invite says. The share sheet puts the link right after it, and the
+ * collector can edit it there before sending.
+ */
+export const INVITE_SHARE_TEXT = "I'm putting my cards on Slabhold. Come talk cards with me:";
+
+/** The whole invite as it reads once sent: the line, then the link. */
+export function inviteShareMessage(url: string): string {
+  return `${INVITE_SHARE_TEXT} ${url}`;
+}
 
 /**
  * Personal invite link: /i/<username>?c=<code>. Only a link with the
@@ -84,6 +92,25 @@ export function collectionSharePath(username: string): string {
 /** 1080×1920 PNG for Instagram Stories. */
 export function collectionStoryPath(username: string): string {
   return `/api/share-image/collection/${encodeURIComponent(handle(username))}`;
+}
+
+/** 1080×1920 PNG of one post, for Instagram and TikTok Stories. */
+export function postStoryPath(postId: string): string {
+  return `/api/share-image/post/${encodeURIComponent(postId)}`;
+}
+
+/** Saved file name for a post's Story image. */
+export function postStoryFilename(username: string): string {
+  const name = handle(username).replace(/[^a-z0-9_]/g, "");
+  return name ? `slabhold-${name}-post.png` : "slabhold-post.png";
+}
+
+/**
+ * The invite line printed on a post's Story image: "slabhold.app/i/ada".
+ * The code is only passed in when the viewer is the author.
+ */
+export function postStoryLink(username: string, code?: string | null): string {
+  return `slabhold.app${invitePath(username, code)}`;
 }
 
 /** Saved file name for the Story image. */

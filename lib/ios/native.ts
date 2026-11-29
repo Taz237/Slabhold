@@ -286,7 +286,44 @@ export async function shareSheet(data: NativeShareData): Promise<void> {
 /** Which taps are a success buzz; the rest are a light impact. */
 const SUCCESS_MOMENTS: ReadonlySet<HapticMoment> = new Set<HapticMoment>(["post", "save"]);
 
+/** The reveal's sweep takes ~900ms to cross the card: this many soft ticks, spread across it. */
+const SWEEP_TICKS = 4;
+const SWEEP_TICK_GAP_MS = 190;
+
+/** A hit reveal's big moment: a heavy thump, then a second beat right behind it. */
+async function playHit(second: () => Promise<void>, gapMs: number): Promise<void> {
+  await Haptics.impact({ style: ImpactStyle.Heavy });
+  await new Promise((resolve) => setTimeout(resolve, gapMs));
+  await second();
+}
+
+/** A soft purr: selection ticks (the lightest haptic iOS has), spaced across the sweep. */
+async function playSweep(): Promise<void> {
+  await Haptics.selectionStart();
+  for (let tick = 0; tick < SWEEP_TICKS; tick += 1) {
+    if (tick > 0) await new Promise((resolve) => setTimeout(resolve, SWEEP_TICK_GAP_MS));
+    await Haptics.selectionChanged();
+  }
+  await Haptics.selectionEnd();
+}
+
+/**
+ * One selection tick, the lightest haptic iOS has. The plugin only ticks
+ * after selectionStart, and the sweep ends its own run, so each tick starts one.
+ */
+async function playSelect(): Promise<void> {
+  await Haptics.selectionStart();
+  await Haptics.selectionChanged();
+}
+
 export function playHaptic(moment: HapticMoment): Promise<void> {
+  if (moment === "sweep") return playSweep();
+  if (moment === "select") return playSelect();
+  if (moment === "lock") return Haptics.impact({ style: ImpactStyle.Medium });
+  if (moment === "lockSure") return Haptics.notification({ type: NotificationType.Success });
+  if (moment === "hit") return Haptics.impact({ style: ImpactStyle.Heavy });
+  if (moment === "hitBig") return playHit(() => Haptics.impact({ style: ImpactStyle.Heavy }), 90);
+  if (moment === "hitFull") return playHit(() => Haptics.notification({ type: NotificationType.Success }), 140);
   return SUCCESS_MOMENTS.has(moment)
     ? Haptics.notification({ type: NotificationType.Success })
     : Haptics.impact({ style: ImpactStyle.Light });

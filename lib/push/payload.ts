@@ -1,11 +1,12 @@
-import { notificationAction } from "@/lib/social/group-notifications";
+import { notificationAction } from "@/lib/social/notification-copy";
 import { notificationHref } from "@/lib/social/notification-href";
 import { inboxPreviewText } from "@/lib/social/dm-inbox";
 import type { NotificationKind } from "@/lib/social/types";
 import { pushKindOf, type PushKind, type SourceKind } from "./prefs";
 import { dmSummaryLine, pushGroupKey, summaryLine } from "./group";
 
-export type PushPayloadKind = PushKind | "test";
+/** "reminder": the one-time first-scan nudge (lib/push/first-scan.ts). */
+export type PushPayloadKind = PushKind | "test" | "reminder";
 
 /** What the service worker reads. Version 1. Small: the push services cap it near 4 KB. */
 export type PushPayload = {

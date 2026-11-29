@@ -153,10 +153,12 @@ export const PAGE_PATTERNS = [
   "/u/[username]",
   "/u/[username]/badges",
   "/u/[username]/badges/[category]/[tier]",
+  "/u/[username]/cards",
   "/u/[username]/cards/[id]",
   "/u/[username]/collection",
   "/u/[username]/followers",
   "/u/[username]/following",
+  "/u/[username]/vouches",
 ] as const;
 
 function normalizePath(pathname: string): string {

@@ -3,7 +3,6 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 import { LANDSCAPE, shareNode, type Canvas } from "@/components/og-share";
-import { siteUrlFrom } from "@/lib/site-url";
 import { cleanImageUrl, type LinkPreview } from "@/lib/social/link-preview";
 import { leaderboardCacheControl } from "@/lib/leaderboard/cache";
 import type { LeaderboardShareModel, RankShareModel } from "@/lib/leaderboard/share";
@@ -61,83 +60,8 @@ const iconSrc = dataUrl(
   "image/png",
 );
 
-/**
- * Home preview screenshot. The ignore comment keeps the tracer from copying
- * `public/landing/2.png` into every page. The fetch fallback uses the public
- * production origin. Preview hosts are behind Deployment Protection.
- */
-function readHomeShotFile(): Buffer | null {
-  // Tests turn the local file off so the fetch fallback runs without renaming it.
-  if (process.env.SLABHOLD_HOME_SHOT_DISK === "off") return null;
-  try {
-    return readFileSync(
-      join(/* turbopackIgnore: true */ process.cwd(), "public", "landing", "2.png"),
-    );
-  } catch {
-    return null;
-  }
-}
-
 function isPng(bytes: Buffer): boolean {
   return bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
-}
-
-/** Public production domain. Preview `VERCEL_URL` is not fetched. */
-function deploymentOrigin(): string {
-  const raw = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  const host = raw?.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  if (host) return `https://${host}`;
-  return siteUrlFrom(process.env.NEXT_PUBLIC_SITE_URL);
-}
-
-let homeShotPromise: Promise<string | null> | null = null;
-
-async function loadHomeShot(): Promise<string | null> {
-  const local = readHomeShotFile();
-  if (local && isPng(local)) return dataUrl(local, "image/png");
-  let response: Response;
-  try {
-    response = await fetch(`${deploymentOrigin()}/landing/2.png`, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(5000),
-    });
-  } catch {
-    return null;
-  }
-  let consumed = false;
-  try {
-    if (response.status !== 200) return null;
-    const type = (response.headers.get("content-type") ?? "").toLowerCase();
-    if (!type.startsWith("image/png")) return null;
-    const lengthHeader = response.headers.get("content-length");
-    if (lengthHeader != null) {
-      const length = Number(lengthHeader);
-      if (!Number.isFinite(length) || length > MAX_FETCH_BYTES) return null;
-    }
-    const bytes = Buffer.from(await response.arrayBuffer());
-    consumed = true;
-    if (bytes.length === 0 || bytes.length > MAX_FETCH_BYTES || !isPng(bytes)) return null;
-    return dataUrl(bytes, "image/png");
-  } catch {
-    return null;
-  } finally {
-    if (!consumed) await response.body?.cancel().catch(() => undefined);
-  }
-}
-
-function homeShotSrc(): Promise<string | null> {
-  if (homeShotPromise) return homeShotPromise;
-  const attempt = loadHomeShot().then((src) => {
-    if (!src && homeShotPromise === attempt) homeShotPromise = null;
-    return src;
-  });
-  homeShotPromise = attempt;
-  return attempt;
-}
-
-/** Drops a cached screenshot so the next render reads disk or fetches again. */
-export function resetHomeShotCache(): void {
-  homeShotPromise = null;
 }
 
 /**
@@ -310,43 +234,6 @@ function Left({ children }: { children: ReactNode }) {
   );
 }
 
-function PhoneShot({ src }: { src: string }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        width: 360,
-        height: "100%",
-        alignItems: "center",
-        justifyContent: "center",
-        paddingRight: 52,
-      }}
-    >
-      <div
-        style={{
-          display: "flex",
-          width: 268,
-          height: 548,
-          padding: 8,
-          borderRadius: 36,
-          background: "#1b1530",
-          border: "2px solid rgba(196,181,253,0.55)",
-          boxShadow: "0 22px 48px rgba(0,0,0,0.5)",
-        }}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={src}
-          alt=""
-          width={252}
-          height={532}
-          style={{ objectFit: "cover", borderRadius: 28 }}
-        />
-      </div>
-    </div>
-  );
-}
-
 function lines(text: string, size: number, weight: number, color: string, clamp: number) {
   return (
     <div
@@ -378,7 +265,6 @@ function respond(node: ReactNode, cacheControl = PUBLIC_OG_CACHE_CONTROL) {
 function paint(
   model: ShareImage,
   cacheControl: string,
-  homeShot: string | null,
   canvas: Canvas = LANDSCAPE,
 ): ImageResponse {
   const forced = nextOgPaintErrors.shift();
@@ -394,23 +280,16 @@ function paint(
   const send = (node: ReactNode) => respond(node, cacheControl);
 
   if (model.kind === "home") {
+    // The logo and the landing headline on one solid dark purple field.
     return send(
-      <div style={{ display: "flex", width: "100%", height: "100%" }}>
+      <div style={{ display: "flex", width: "100%", height: "100%", backgroundColor: "#0E0A1A" }}>
         <Left>
           <Brand />
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ display: "flex", fontSize: 22, color: "#a1a1aa", marginBottom: 18 }}>
-              {model.kicker}
-            </div>
-            {lines(model.title, 76, 700, "#fafafa", 3)}
-            {model.detail ? (
-              <div style={{ display: "flex", marginTop: 22, fontSize: 30, color: "#e4e4e7" }}>
-                {model.detail}
-              </div>
-            ) : null}
+            {lines(model.title, 104, 700, "#F4F4F5", 2)}
+            {model.detail ? lines(model.detail, 104, 700, "#A78BFA", 2) : null}
           </div>
         </Left>
-        {homeShot ? <PhoneShot src={homeShot} /> : null}
       </div>,
     );
   }
@@ -485,13 +364,12 @@ function packOg(bytes: Buffer, response: ImageResponse): ImageResponse {
 async function paintWithinBudget(
   model: ShareImage,
   cacheControl: string,
-  homeShot: string | null,
   canvas: Canvas,
 ): Promise<ImageResponse> {
-  const first = paint(model, cacheControl, homeShot, canvas);
+  const first = paint(model, cacheControl, canvas);
   const bytes = await ogBytes(first);
   if (bytes.length <= OG_BYTE_BUDGET || canvas.compact || canvas.height > canvas.width) return packOg(bytes, first);
-  const smaller = paint(model, cacheControl, homeShot, { ...canvas, compact: true });
+  const smaller = paint(model, cacheControl, { ...canvas, compact: true });
   const compact = await ogBytes(smaller);
   return compact.length < bytes.length ? packOg(compact, smaller) : packOg(bytes, first);
 }
@@ -522,16 +400,14 @@ export async function renderOg(
 ): Promise<ImageResponse> {
   const isShapingError = (e: unknown) =>
     e instanceof Error && /lookupType: \d+ - substFormat: \d+ is not yet supported/.test(e.message);
-  const homeShot = model.kind === "home" ? await homeShotSrc() : null;
   try {
-    return await paintWithinBudget(model, cacheControl, homeShot, canvas);
+    return await paintWithinBudget(model, cacheControl, canvas);
   } catch (error) {
     console.error("[og] share image render failed", { kind: model.kind, stage: "render" }, error);
     if (isShapingError(error)) {
       try {
         const stripped = readableShareImage(model);
-        const shot = stripped.kind === "home" ? (homeShot ?? (await homeShotSrc())) : null;
-        return await paintWithinBudget(stripped, cacheControl, shot, canvas);
+        return await paintWithinBudget(stripped, cacheControl, canvas);
       } catch (stripError) {
         console.error(
           "[og] share image render failed",
@@ -540,7 +416,7 @@ export async function renderOg(
         );
       }
     }
-    return consumeOg(paint(homeShareImage(), ogFailureCache(cacheControl), await homeShotSrc()));
+    return consumeOg(paint(homeShareImage(), ogFailureCache(cacheControl)));
   }
 }
 
@@ -554,12 +430,12 @@ export async function renderProfileOg(
     return await renderOg(profileShareImage(preview, kicker, extra), cacheControl);
   } catch (error) {
     console.error("[og] share image render failed", { kind: "profile", stage: "render" }, error);
-    return consumeOg(paint(homeShareImage(), ogFailureCache(cacheControl), await homeShotSrc()));
+    return consumeOg(paint(homeShareImage(), ogFailureCache(cacheControl)));
   }
 }
 
 export async function renderHomeOg() {
-  return paint(homeShareImage(), PUBLIC_OG_CACHE_CONTROL, await homeShotSrc());
+  return paint(homeShareImage(), PUBLIC_OG_CACHE_CONTROL);
 }
 
 /** Catalog share image. Same frame, fonts, and brand as the other Open Graph cards. */

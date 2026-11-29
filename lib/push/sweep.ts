@@ -1,17 +1,20 @@
-import { flushForActor, logCounts, sweepTails, type Dispatcher } from "./dispatch";
+import { deliverToUser, flushForActor, logCounts, sweepTails, type Dispatcher } from "./dispatch";
+import { runFirstScanReminders, type FirstScanStore } from "./first-scan";
 
 /** An actor id that matches nothing: only the overdue sweep claims rows. */
 const NO_ACTOR = "00000000-0000-0000-0000-000000000000";
 
 /**
- * The daily cron. With push on: overdue rows, trailing summaries, then the
- * 7-day prune. Without VAPID keys but with the service role, the outbox
+ * The daily cron. With push on: overdue rows, trailing summaries, the
+ * 7-day prune, then the one-time first-scan reminder. Without VAPID keys but with the service role, the outbox
  * triggers still fill private.push_outbox, so it only prunes and sends
  * nothing. Without the service role it does nothing.
  */
 export async function runPushSweep(input: {
   dispatcher: Dispatcher | null;
   prune: (() => Promise<void>) | null;
+  /** The one-time first-scan reminder. Left out, it doesn't run. */
+  firstScan?: FirstScanStore | null;
 }): Promise<Record<string, unknown>> {
   const { dispatcher } = input;
   if (!dispatcher) {
@@ -23,5 +26,12 @@ export async function runPushSweep(input: {
   await sweepTails(dispatcher, counts);
   await dispatcher.store.prune();
   logCounts("sweep", counts);
-  return { ok: true, ...counts, pruned: true };
+  const firstScan = input.firstScan
+    ? await runFirstScanReminders({
+        store: input.firstScan,
+        deliver: (userId, payload) => deliverToUser(dispatcher, userId, payload, payload.ts),
+        now: dispatcher.now?.() ?? Date.now(),
+      })
+    : null;
+  return { ok: true, ...counts, pruned: true, ...(firstScan ? { firstScan } : {}) };
 }

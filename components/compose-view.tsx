@@ -11,10 +11,11 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { Camera, ImagePlus, Layers, Plus, X } from "lucide-react";
+import { Camera, ChartBarBig, ImagePlus, Layers, Plus, X } from "lucide-react";
 import { AttachCardField } from "@/components/attach-card-field";
 import { Avatar } from "@/components/avatar";
 import { ComposePhotoDrafts } from "@/components/compose-photo-drafts";
+import { ComposePoll } from "@/components/compose-poll";
 import { GifPicker } from "@/components/gif-picker";
 import { GifDraft } from "@/components/post-gif";
 import { savedVideoDraft, VideoDraftTile } from "@/components/post-video";
@@ -48,6 +49,8 @@ import {
   postsSupportMultipleImages,
 } from "@/lib/social/post-photos";
 import type { PostGif } from "@/lib/social/gifs";
+import { emptyPollDraft, POLL_QUESTION_REQUIRED, pollChoices, pollDraftProblem, type PollDraft } from "@/lib/social/poll-draft";
+import { postsSupportPolls } from "@/lib/social/poll-support";
 import {
   addSegmentAfter,
   canAddToThread,
@@ -108,6 +111,13 @@ export function ComposeView() {
   /** Videos need Supabase Storage and the posts.video column. Until then the library takes photos only. */
   const [videoOn, setVideoOn] = useState(false);
   const video = useVideoDraft(user?.id);
+  /** A poll on the post being written. A poll post is text only, like X. */
+  // ?poll=1 (the home feed's poll button) opens with the poll editor, on a plain new post only.
+  const [poll, setPoll] = useState<PollDraft | null>(() =>
+    params.has("poll") && !editId && !quoteParam && !attachCardParam ? emptyPollDraft() : null,
+  );
+  /** Polls need their tables. Until the database has them the button stays hidden. */
+  const [pollsOn, setPollsOn] = useState(mode !== "supabase");
   /**
    * Every post of the thread being written. The one at `active` is edited
    * through body, images and gif above, so its slot here is stale until
@@ -126,7 +136,7 @@ export function ComposeView() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const textRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const { frame, inset } = useVisualViewport();
+  const { frame, inset, keyboardOpen } = useVisualViewport();
   const toolbarRef = useRef<HTMLDivElement>(null);
   const [toolbarHeight, setToolbarHeight] = useState(48);
   // While the sheet slides in it is transformed, so a fixed toolbar would be
@@ -272,6 +282,9 @@ export function ComposeView() {
       void postsSupportVideo(supabase).then((ok) => {
         if (!cancelled) setVideoOn(ok);
       });
+      void postsSupportPolls(supabase).then((ok) => {
+        if (!cancelled) setPollsOn(ok);
+      });
     }).catch(() => {
       // supabase-js failed to load: the photo limit stays at its default.
     });
@@ -325,14 +338,14 @@ export function ComposeView() {
   }
 
   function openCamera() {
-    if (gif || video.active) return;
+    if (gif || video.active || poll) return;
     if (photoAttachFull(images.length, limit)) return;
     photoSource.current = "camera";
     cameraRef.current?.click();
   }
 
   function openLibrary() {
-    if (gif || video.active) return;
+    if (gif || video.active || poll) return;
     if (photoAttachFull(images.length, limit)) return;
     photoSource.current = "library";
     libraryRef.current?.click();
@@ -357,7 +370,14 @@ export function ComposeView() {
     const leadVideo = editing ? null : video.draft.video;
     if (video.busy) return;
 
-    if (quoteId) {
+    if (poll && !editing) {
+      // A poll is one post, never a quote: it goes out through the single-post save below.
+      const problem = !body.trim() ? POLL_QUESTION_REQUIRED : pollDraftProblem(poll);
+      if (problem) {
+        setError(problem);
+        return;
+      }
+    } else if (quoteId) {
       const quoteError = validateQuoteContent({
         body: lead.body,
         imageDataUrl: lead.images[0] ?? lead.gif?.still ?? leadVideo?.poster ?? null,
@@ -395,7 +415,7 @@ export function ComposeView() {
       ? await updatePost(editing.id, { body, imageDataUrl: image, images, gif, video: editing.video ?? null })
       : inputs.length > 1
         ? await createThread(inputs)
-        : await createPost(inputs[0]!);
+        : await createPost({ ...inputs[0]!, poll });
     setSending(false);
     if (result.error) {
       // A failed save deleted the uploaded video too: clear the tile so it's added again.
@@ -430,7 +450,7 @@ export function ComposeView() {
   useLayoutEffect(() => {
     const height = toolbarRef.current?.offsetHeight;
     if (height) setToolbarHeight(height);
-  }, [extrasOn, inset, loading, photosFull]);
+  }, [extrasOn, inset, keyboardOpen, loading, photosFull]);
 
   /** X-style: a tap anywhere in the empty part of the body goes to the text. */
   function focusFromBody(event: React.MouseEvent<HTMLDivElement>) {
@@ -454,7 +474,10 @@ export function ComposeView() {
 
   const overLimit = thread.some((segment) => isOverLimit(segment.body, POST_LIMIT));
   const videoReady = video.draft.phase === "ready" && Boolean(video.draft.video);
-  const canPost = !overLimit && !video.busy && (quoteId
+  const pollReady = Boolean(poll) && Boolean(body.trim()) && !pollDraftProblem(poll!);
+  const canPost = !overLimit && !video.busy && (poll && !editing
+    ? pollReady && !sending
+    : quoteId
     ? !isQuoteSubmitDisabled({
         body: first.body,
         imageDataUrl: first.images[0] ?? first.gif?.still ?? video.draft.video?.poster ?? null,
@@ -465,7 +488,13 @@ export function ComposeView() {
   const canThread = extrasOn && !editing;
   const threadFull = !canAddToThread(thread.length);
   // A video goes on a single post for now, so a post with one can't start a thread.
-  const canAddPost = canThread && !threadFull && !video.active && !segmentIsEmpty(thread[active] ?? EMPTY_SEGMENT);
+  const canAddPost =
+    canThread && !threadFull && !video.active && !poll && !segmentIsEmpty(thread[active] ?? EMPTY_SEGMENT);
+  // A poll goes on a single post with text only: no photos, GIF, video, card or quote.
+  const canPoll = pollsOn && !editing && !threaded && !quoteId;
+  const pollBlocked =
+    // An attached card always sets cardId, so that covers the card too.
+    images.length > 0 || Boolean(gif) || video.active || readingPhoto || Boolean(cardId);
 
   function leave() {
     leaveCompose(router);
@@ -481,8 +510,8 @@ export function ComposeView() {
       shouldConfirmDiscard({
         body: thread.map((segment) => segment.body).join(""),
         imageDataUrl: thread.map((segment) => segment.images[0] ?? segment.gif?.still ?? null).find(Boolean) ?? null,
-        // A picked video counts like a card: worth asking before it's thrown away.
-        hasCard: Boolean(attachedPreview) || video.active,
+        // A picked video or a poll with a choice typed counts like a card: worth asking before it's thrown away.
+        hasCard: Boolean(attachedPreview) || video.active || Boolean(poll && pollChoices(poll).some(Boolean)),
       })
     ) {
       setConfirmDiscard(true);
@@ -492,7 +521,8 @@ export function ComposeView() {
   }
 
   const showCardButton = !editing && !externalCard;
-  const cardsUsable = cardsReady && !syncError;
+  // A poll post carries no card, so the card button rests while a poll is on.
+  const cardsUsable = cardsReady && !syncError && !poll;
 
   return (
     <ComposeSheet
@@ -607,7 +637,7 @@ export function ComposeView() {
                       autoGrow
                       autoFocus
                       menu="inline"
-                      placeholder={index > 0 ? "Add another post" : quoteId ? "Add a comment" : "What's happening?"}
+                      placeholder={index > 0 ? "Add another post" : quoteId ? "Add a comment" : poll ? "Ask a question" : "What's happening?"}
                       className={`block w-full resize-none overflow-hidden bg-transparent pt-2 text-17 leading-6 caret-[#7C3AED] outline-none placeholder:text-zinc-500 ${threaded ? "pr-10" : ""}`}
                     />
                     {error ? <p className="mt-3 text-sm text-rose-600 dark:text-rose-400">{error}</p> : null}
@@ -636,6 +666,20 @@ export function ComposeView() {
                     {gif ? <GifDraft gif={gif} onRemove={() => setGif(null)} /> : null}
                     {editing?.video ? <VideoDraftTile draft={savedVideoDraft(editing.video)} /> : null}
                     {!editing ? <VideoDraftTile draft={video.draft} onRemove={video.remove} /> : null}
+                    {poll && index === 0 && !editing ? (
+                      <ComposePoll
+                        draft={poll}
+                        onChange={(next) => {
+                          setPoll(next);
+                          setError(null);
+                        }}
+                        onRemove={() => {
+                          setPoll(null);
+                          setError(null);
+                          requestAnimationFrame(() => textRef.current?.focus({ preventScroll: true }));
+                        }}
+                      />
+                    ) : null}
                     {readingPhoto ? <p className="mt-2 text-sm text-zinc-500">Reading photo…</p> : null}
                     {quoteId && index === 0 ? (
                       <div className="mt-3 w-full">
@@ -677,10 +721,10 @@ export function ComposeView() {
           <div
             ref={toolbarRef}
             data-slot="compose-toolbar"
-            data-keyboard={inset > 0 ? "open" : "closed"}
+            data-keyboard={keyboardOpen ? "open" : "closed"}
             style={{ bottom: entered ? inset : 0 }}
             className={`${entered ? "fixed" : "absolute"} inset-x-0 z-[61] shrink-0 border-t-[0.5px] border-zinc-300 bg-white md:static md:z-auto md:border-t md:border-zinc-200 dark:border-white/15 dark:bg-[#09090B] md:dark:border-white/10 ${
-              inset > 0 ? "" : "pb-[env(safe-area-inset-bottom)]"
+              keyboardOpen ? "" : "pb-[env(safe-area-inset-bottom)]"
             }`}
           >
             {pickerOpen && showCardButton && cardsReady && !syncError ? (
@@ -740,7 +784,7 @@ export function ComposeView() {
               <button
                 type="button"
                 aria-label="Photo library"
-                disabled={photosFull || Boolean(gif) || video.active || Boolean(editing?.video)}
+                disabled={photosFull || Boolean(gif) || video.active || Boolean(editing?.video) || Boolean(poll)}
                 aria-describedby={photosFull ? "compose-photo-cap" : undefined}
                 onClick={openLibrary}
                 className={TOOL_BUTTON}
@@ -750,7 +794,7 @@ export function ComposeView() {
               <button
                 type="button"
                 aria-label="Camera"
-                disabled={photosFull || Boolean(gif) || video.active || Boolean(editing?.video)}
+                disabled={photosFull || Boolean(gif) || video.active || Boolean(editing?.video) || Boolean(poll)}
                 aria-describedby={photosFull ? "compose-photo-cap" : undefined}
                 onClick={openCamera}
                 className={TOOL_BUTTON}
@@ -761,7 +805,7 @@ export function ComposeView() {
                 <button
                   type="button"
                   aria-label="Add a GIF"
-                  disabled={Boolean(gif) || images.length > 0 || readingPhoto || video.active || Boolean(editing?.video)}
+                  disabled={Boolean(gif) || images.length > 0 || readingPhoto || video.active || Boolean(editing?.video) || Boolean(poll)}
                   onClick={() => {
                     void GifPicker.preload().catch(() => {});
                     setPickerOpen(false);
@@ -770,6 +814,23 @@ export function ComposeView() {
                   className={TOOL_BUTTON}
                 >
                   <GifGlyph />
+                </button>
+              ) : null}
+              {canPoll && active === 0 ? (
+                <button
+                  type="button"
+                  aria-label={poll ? "Poll added" : "Add a poll"}
+                  aria-pressed={Boolean(poll)}
+                  disabled={Boolean(poll) || pollBlocked}
+                  onPointerDown={ComposePoll.warm}
+                  onClick={() => {
+                    setPickerOpen(false);
+                    setPoll(emptyPollDraft());
+                    setError(null);
+                  }}
+                  className={TOOL_BUTTON}
+                >
+                  <ChartBarBig className="h-[22px] w-[22px]" />
                 </button>
               ) : null}
               {showCardButton && active === 0 ? (

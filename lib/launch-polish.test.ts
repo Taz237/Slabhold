@@ -35,9 +35,9 @@ const complete = {
 };
 
 describe("label mapping", () => {
-  it("shows Personal and Flipping while storing pc and flipping", () => {
+  it("shows Personal and Open to offers while storing pc and flipping", () => {
     assert.equal(categoryLabel("pc"), "Personal");
-    assert.equal(categoryLabel("flipping"), "Flipping");
+    assert.equal(categoryLabel("flipping"), "Open to offers");
     assert.equal(cardCategory({ category: "pc" }), "pc");
     assert.equal(cardCategory({ category: "flipping" }), "flipping");
     assert.equal(cardCategory({ category: null }), "flipping");
@@ -183,7 +183,7 @@ describe("manifest", () => {
       /mx-auto flex h-full w-full max-w-lg flex-col bg-\[var\(--background\)\] pt-\[env\(safe-area-inset-top\)\]/,
     );
     // The DM thread's height now follows the keyboard (lib/ui/thread-height.ts).
-    assert.match(read("components/message-thread.tsx"), /style=\{\{ height: threadHeight\(keyboardInset\) \}\}/);
+    assert.match(read("components/message-thread.tsx"), /style=\{\{ height: threadHeight\(keyboardInset, keyboardOpen\) \}\}/);
     assert.match(
       read("lib/ui/thread-height.ts"),
       /calc\(100dvh - 3\.5rem - 6\.15rem - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\)\)/,

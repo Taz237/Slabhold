@@ -8,6 +8,7 @@ import { PrimaryButton, QuietButton, focusRing } from "@/components/add-card/flo
 import { PhotoFileInputs } from "@/components/photo-file-inputs";
 import type { CompLookup } from "@/components/scan/comp-sheet";
 import { ConfirmSheet, type ConfirmSheetState } from "@/components/scan/confirm-sheet";
+import { HitRevealsSetting, HitStreakBadge } from "@/components/scan/hit-reveal";
 import { AddedPop } from "@/components/scan/added-pop";
 import { CollectionContext } from "@/components/collection-provider";
 import { haptic } from "@/lib/ios/haptics";
@@ -22,12 +23,14 @@ import { closestCards, closestMatch, onlyPlayerRead, readKeyOf, withPickedCard, 
 import { CAMERA_OFF_COPY } from "@/lib/scan/camera-off";
 import { compQueryString, type ScanCompResult } from "@/lib/scan/comp";
 import { newScanId, scanAddPath, scanHandoffFrom } from "@/lib/scan/handoff";
+import { firstPickupFromScan, saveFirstPickup } from "@/lib/cards/first-pickup";
 import { HUB_ERRORS } from "@/lib/scan/hub-errors";
 import type { LiveSoldsResult } from "@/lib/scan/live-solds";
 import type { ScanMatch, ScanMatchResult, SoldTitle } from "@/lib/scan/match";
 import { downgradesPin, keepPinned, pinOf } from "@/lib/scan/pin";
 import type { PhotoLook } from "@/lib/scan/photo-look";
 import { versionRereadSheet } from "@/lib/scan/version-reread";
+import type { RevealRead } from "@/lib/scan/reveal";
 import { HUB_COPY, scanReadFrom, sheetStateFrom, withVersionLine, type ScanCapture } from "@/lib/scan/session";
 
 export type ScanHubDeps = {
@@ -42,6 +45,8 @@ export type ScanHubDeps = {
   pickAndRead: () => Promise<ScanCapture | null>;
   /** The photo's look (border color, rainbow sheen), read on the phone. Null when unclear. Only orders "Which version?". */
   look: (image: string) => Promise<PhotoLook | null>;
+  /** What the phone's own read gives before the card is matched: the reveal shows each field as it is known. Null: nothing yet. */
+  peek: (capture: ScanCapture) => Promise<RevealRead | null>;
   /** Fills open fields from the phone's alternate readings, before anything reads the capture. */
   settle: (capture: ScanCapture) => Promise<ScanCapture>;
   /** Read and match against the catalog. Null when the search failed. */
@@ -120,6 +125,17 @@ async function defaultSettle(capture: ScanCapture): Promise<ScanCapture> {
   if (!capture.alternates?.length && !capture.backAlternates?.length) return capture;
   const [{ SCAN_DIRECTORY }, { withAlternates }] = await Promise.all([import("@/lib/players/scan-directory"), import("@/lib/scan/alternates")]);
   return withAlternates(capture, SCAN_DIRECTORY);
+}
+
+/** The player, set, card # and serial as the phone read them. Nothing is looked up. */
+async function defaultPeek(capture: ScanCapture): Promise<RevealRead | null> {
+  const [{ SCAN_DIRECTORY }, { scanPlayerName }, { revealReadFromScan }] = await Promise.all([
+    import("@/lib/players/scan-directory"),
+    import("@/lib/scan/match"),
+    import("@/lib/scan/reveal"),
+  ]);
+  const read = scanReadFrom(capture, SCAN_DIRECTORY);
+  return revealReadFromScan(read, scanPlayerName(read, SCAN_DIRECTORY));
 }
 
 async function defaultIdentify(capture: ScanCapture, signal: AbortSignal): Promise<ScanMatchResult | null> {
@@ -209,6 +225,7 @@ const defaultDeps: ScanHubDeps = {
   openSettings: async () => (await loadNative()).openAppSettings(),
   pickAndRead: defaultPickAndRead,
   look: async (image) => (await import("@/lib/scan/photo-look-browser")).readPhotoLook(image),
+  peek: defaultPeek,
   settle: defaultSettle,
   identify: defaultIdentify,
   solds: defaultSolds,
@@ -230,6 +247,18 @@ const ADDED_PAUSE_REDUCED_MS = 250;
  * collector who only wanted the price backs out. Without the scanner (the web, or an older app
  * build) it says so and falls back to a photo and a search, so no button is a dead end.
  */
+/**
+ * The sold prices on the sheet, only when they are surely this card's: the top match, priced,
+ * for its own parallel and not re-read as another version. Anything less hands over none.
+ */
+function shownCompFor(sheet: ConfirmSheetState | null, match: ScanMatch) {
+  if (sheet?.kind !== "ready" || sheet.matches[0] !== match || sheet.solds?.status !== "done" || sheet.solds.version) return null;
+  const comp = sheet.solds.comp;
+  if (comp.status !== "ok") return null;
+  if (comp.parallel && comp.parallel.trim().toLowerCase() !== match.parallel.trim().toLowerCase()) return null;
+  return comp;
+}
+
 export function ScanHub({
   start = "camera",
   search = null,
@@ -342,6 +371,13 @@ export function ScanHub({
       // Alternates are settled once, here, so the phone and the server read the same lines.
       const settled = await deps.settle(scanned).catch(() => scanned);
       if (controller.signal.aborted) return;
+      // What the phone itself read shows under the card while the match is looked up. Never waited on.
+      void deps.peek(settled).then(
+        (read) => {
+          if (read && !controller.signal.aborted) setSheet((now) => (now?.kind === "matching" ? { kind: "matching", read } : now));
+        },
+        () => {},
+      );
       // A raw card's photo look orders "Which version?". A slab's photo is mostly its case and label.
       // Read once per photo: a front kept for "Flip it over" carries its look (or null) back in.
       const look = settled.look === undefined && settled.image && settled.kind !== "slab" ? await deps.look(settled.image).catch(() => null) : (settled.look ?? null);
@@ -523,7 +559,10 @@ export function ScanHub({
     }
     const input = collection && options.save ? cardInputFromScan(match, { photo, accent: nextAccent(collection.cards.length), isPublic: false }) : null;
     if (collection && input) {
-      collection.addCard(input);
+      const firstCard = collection.ready && collection.cards.length === 0;
+      const saved = collection.addCard(input);
+      // A first card gets "Nice pickup" on Collection, with the sales this sheet showed for it.
+      if (firstCard) saveFirstPickup(window.sessionStorage, firstPickupFromScan(saved.card.id, shownCompFor(sheet, match), Date.now()));
       haptic("add");
       run.current?.abort();
       setSheet(null);
@@ -565,7 +604,10 @@ export function ScanHub({
 
   return (
     <div className="flex flex-col">
-      <h1 className="text-2xl font-semibold tracking-tight">{HUB_COPY.title}</h1>
+      <div className="flex min-h-8 items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold tracking-tight">{HUB_COPY.title}</h1>
+        <HitStreakBadge />
+      </div>
       <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{HUB_COPY.body}</p>
       <p className="mt-3 text-13 text-zinc-500 dark:text-zinc-400">{HUB_COPY.unlimited}</p>
 
@@ -650,6 +692,10 @@ export function ScanHub({
           <div className="mt-3">{search}</div>
         </section>
       ) : null}
+
+      <div className="mt-8 border-t border-zinc-200 pt-5 dark:border-white/10">
+        <HitRevealsSetting />
+      </div>
 
       {added ? <AddedPop photo={photo} /> : null}
       {sheet ? (

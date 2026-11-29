@@ -50,6 +50,8 @@ import {
 } from "./post-photos";
 import { GIFS_UNAVAILABLE, gifColumnMissing, gifForSave, type PostGif } from "./gifs";
 import { postExtrasFromRow } from "./post-extras";
+import { POLL_QUESTION_REQUIRED, pollChoices, pollDraftProblem, type PollDraft } from "./poll-draft";
+import { remoteCreatePollPost, settleEndedPollsInBackground } from "./poll-remote";
 import {
   VIDEO_BUCKET,
   VIDEOS_UNAVAILABLE,
@@ -71,6 +73,7 @@ import { BLOCKED_INTERACTION } from "@/lib/safety/block";
 import { contentProblem, usernameProblem } from "@/lib/safety/content-filter";
 import { canNotify, supabaseSafety } from "@/lib/safety/can-notify";
 import { applyAuthorSafety, loadHiddenAuthorIds, withAuthorSafety } from "@/lib/safety/filters";
+import { signupSourceData } from "@/lib/invites/signup-source";
 import { loadPostEngagement } from "./load-feed-page";
 import {
   loadMessagePage,
@@ -375,6 +378,10 @@ export async function loadSocialSnapshot(supabase: SupabaseClient): Promise<Soci
       loadUnreadMessages(supabase, viewer, blockedHidden),
     ]);
 
+  // "Your poll ended" notices: in the background, never holding up the inbox,
+  // at most every 5 minutes. If any were written the provider reads the inbox again.
+  if (viewerId) void settleEndedPollsInBackground(supabase, viewerId);
+
   const [postsRes, homePostsRes, followsRes, notesInbox, messagesInbox, repostsRes, homeRepostsRes, myBlocksRes, myMutesRes] =
     await Promise.all([
       guard(
@@ -609,7 +616,8 @@ export async function remoteSignUp(
     email: input.email.trim(),
     password: input.password,
     options: {
-      data: { username, display_name: displayName },
+      // The signup source rides along in user metadata. The handle and name always win.
+      data: { ...signupSourceData(input.source), username, display_name: displayName },
       emailRedirectTo:
         typeof window === "undefined"
           ? undefined
@@ -1134,6 +1142,7 @@ export async function remoteCreatePost(
   authorId: string,
   input: PostWrite,
 ): Promise<AuthResult & { postId?: string; videoRemoved?: boolean }> {
+  if (input.poll) return remoteCreatePoll(supabase, authorId, input.body, input.poll);
   const prepared = await preparePost(supabase, authorId, input);
   if ("error" in prepared) return { error: prepared.error };
   const { post } = prepared;
@@ -1187,6 +1196,27 @@ export async function remoteCreatePost(
   const mentionProblem = await syncMentionNotifications(supabase, authorId, created.id, post.body);
   if (mentionProblem) return { notice: mentionProblem, postId: created.id };
   return { postId: created.id };
+}
+
+/** A poll post: text and a poll, nothing else (like X). Saved in one call. */
+async function remoteCreatePoll(
+  supabase: SupabaseClient,
+  authorId: string,
+  text: string,
+  poll: PollDraft,
+): Promise<AuthResult & { postId?: string }> {
+  const body = text.trim();
+  if (!body) return { error: POLL_QUESTION_REQUIRED };
+  if (body.length > 280) return { error: "Keep it to 280 characters." };
+  const problem = pollDraftProblem(poll) ?? contentProblem(body) ?? pollChoices(poll).map(contentProblem).find(Boolean);
+  if (problem) return { error: problem };
+  const created = await remoteCreatePollPost(supabase, body, poll);
+  if (created.error || !created.postId) {
+    return { error: rlsBlocked({ message: created.error }) ? BLOCKED_INTERACTION : (created.error ?? "Could not save that post.") };
+  }
+  const mentionProblem = await syncMentionNotifications(supabase, authorId, created.postId, body);
+  if (mentionProblem) return { notice: mentionProblem, postId: created.postId };
+  return { postId: created.postId };
 }
 
 /**

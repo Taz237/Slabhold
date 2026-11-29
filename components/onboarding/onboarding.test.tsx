@@ -184,9 +184,9 @@ describe("first-run setup", () => {
     assert.equal(setupHeading(), "What do you collect?");
     await click("Continue");
     await click("Skip");
-    assert.equal(setupHeading(), "Add your first card");
+    assert.equal(setupHeading(), "Scan your first card");
 
-    await click("I'll do it later");
+    await click("Not now");
     assert.equal(setupHeading(), null);
     assert.equal(win.localStorage.getItem("slabhold.setup.user-ada"), "done");
     assert.deepEqual(pushed, ["/"]);
@@ -194,14 +194,28 @@ describe("first-run setup", () => {
     assert.equal(onboardingState().welcomePending, true);
   });
 
-  it("goes straight into Add card from the last step", async () => {
+  it("goes straight into Scan from the last step", async () => {
     const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
     win.localStorage.setItem("slabhold.setup.user-ada", "card");
     await mount(createElement(FirstRunSetup));
-    assert.equal(setupHeading(), "Add your first card", "resumes the step after a reload");
-    await click("Add a card");
-    assert.deepEqual(pushed, ["/cards/new"]);
+    assert.equal(setupHeading(), "Scan your first card", "resumes the step after a reload");
+    await click("Scan a card");
+    assert.deepEqual(pushed, ["/scan"]);
     assert.equal(win.localStorage.getItem("slabhold.setup.user-ada"), "done");
+  });
+
+  it("last step: Scan a card and Not now are two real buttons of the same size", async () => {
+    const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
+    win.localStorage.setItem("slabhold.setup.user-ada", "card");
+    await mount(createElement(FirstRunSetup));
+    assert.equal(win.document.querySelector("[data-first-run] p")?.textContent, "See what it sold for.");
+    const buttons = [...win.document.querySelectorAll<HTMLButtonElement>('[data-slot="first-scan-actions"] button')];
+    assert.deepEqual(buttons.map((b) => b.textContent?.trim()), ["Scan a card", "Not now"]);
+    for (const button of buttons) assert.match(button.className, /\bh-14\b/, `${button.textContent} is full size`);
+    assert.match(buttons[1].className, /\bborder\b/, "Not now is a real button, not a link");
+    assert.doesNotMatch(buttons.map((b) => b.className).join(" "), /teal/);
+    await click("Not now");
+    assert.deepEqual(pushed, ["/"], "Not now lands on Home");
   });
 
   it("stays away once done, and skips the first-card step for collectors with cards", async () => {

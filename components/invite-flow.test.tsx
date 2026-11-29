@@ -252,7 +252,7 @@ describe("invite a collector", () => {
     assert.deepEqual(shared, [
       {
         title: "Invite a collector",
-        text: "Join me on Slabhold, the home for your card collection",
+        text: "I'm putting my cards on Slabhold. Come talk cards with me:",
         url: "https://slabhold.app/i/maya?ref=share",
       },
     ]);
@@ -271,7 +271,7 @@ describe("invite a collector", () => {
     const dialog = win.document.querySelector('[role="dialog"]');
     assert.ok(dialog, "share sheet");
     const x = [...dialog.querySelectorAll("a")].find((link) => link.textContent?.includes("Post on X"));
-    assert.match(x?.getAttribute("href") ?? "", /^https:\/\/x\.com\/intent\/post\?text=Join%20me%20on%20Slabhold/);
+    assert.match(x?.getAttribute("href") ?? "", /^https:\/\/x\.com\/intent\/post\?text=I'm%20putting%20my%20cards%20on%20Slabhold/);
     const copy = [...dialog.querySelectorAll("button")].find((button) => button.textContent?.includes("Copy link"));
     await act(async () => {
       copy?.click();
@@ -298,12 +298,24 @@ describe("invite a collector", () => {
     const own = profile.slice(profile.indexOf("{isOwn ? ("), profile.indexOf("Edit profile"));
     assert.match(own, /<InviteButton username=\{profile\.username\}/);
     assert.equal(profile.match(/<InviteButton/g)?.length, 1);
-    assert.match(profile, /\{isOwn \? \(\s*<div className="mt-3">\s*<ShareCollectionCard \/>/);
+    // The profile has no share box. On your own profile the header's share control opens a sheet
+    // with Share profile and the same collection actions; on anyone else's it shares the link at once.
+    assert.doesNotMatch(profile, /ShareCollectionCard/);
+    assert.match(profile, /\{isOwn \? \(\s*(?:\/\/[^\n]*\n\s*)?<ProfileShareButton[\s\S]{0,260}path=\{userHref\(profile\.username\)\}[\s\S]{0,260}\) : \(\s*<ShareIconButton/);
+    const shareButton = readFileSync(join(process.cwd(), "components/profile/profile-share-button.tsx"), "utf8");
+    assert.match(shareButton, /lazyPart\(\s*\(\) => import\("@\/components\/profile\/profile-share-sheet-view"\)/);
+    assert.match(shareButton, /onPointerDown=\{ShareSheet\.warm\}/);
+    const shareSheet = readFileSync(join(process.cwd(), "components/profile/profile-share-sheet-view.tsx"), "utf8");
+    assert.match(shareSheet, /Share profile/);
+    assert.match(shareSheet, /<PreviewThumb src=\{`\$\{collectionSharePath\(username\)\}\/opengraph-image`\} \/>/);
+    assert.match(shareSheet, /<ShareCollectionActions \/>/);
+    // /u/<handle>/collection keeps its card.
+    assert.match(readFileSync(join(process.cwd(), "components/invite/public-collection.tsx"), "utf8"), /<ShareCollectionCard \/>/);
     // Collection has no share card in its scroll: one share control in the hero opens the same actions.
     const dash = readFileSync(join(process.cwd(), "components/dashboard.tsx"), "utf8");
     assert.doesNotMatch(dash, /ShareCollectionCard/);
     assert.match(dash, /<CollectionShareButton chart=\{chart\} \/>/);
-    const actions = readFileSync(join(process.cwd(), "components/collection-actions.tsx"), "utf8");
+    const actions = readFileSync(join(process.cwd(), "components/collection-share-sheet-view.tsx"), "utf8");
     assert.match(actions, /<ShareCollectionActions \/>/);
   });
 });

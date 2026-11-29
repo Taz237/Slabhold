@@ -1,32 +1,29 @@
 # Landing assets
 
-## `2.png`: the home share image backdrop
+## `hero-card.jpg`
 
-`components/og-frame.tsx` draws `2.png` inside the phone frame of the home
-Open Graph and Twitter image (`/opengraph-image`, `/twitter-image`). The
-signed-out home page itself doesn't show it: its chapters are live app
-components with sample data.
+The landing hero's card photo: a real card from a team member's collection,
+used with their OK. 2025 Panini Mosaic Jaxson Dart, Orange, 091/199, in a
+one-touch. 774x1200 JPEG, no filters. If the file is missing the hero shows
+no photo.
 
-How it was captured (Nov 2026):
+## `app-store-badge.svg`
 
-- **Screen:** Quick Comp (`/comp`) with a result, scrolled to the median,
-  the middle-half range, the sales chart, the stats, the "Sample prices, not
-  real sales" line and the first sold sales.
-- **Data:** a made-up card, "Sample Rookie", 2023 Prizm, Raw, entered with
-  "Can't find it? Enter player and year". `COMPS_SOURCE=sample` with
-  `NEXT_PUBLIC_QUICK_COMP=1`, so the prices are sample sales (the photo above
-  this frame is the neutral `public/quick-comp/sample-card.svg`). No Trawl
-  call.
-- **Account:** a local demo account (no Supabase) in a production build.
-  `/comp` needs a signed-in Supabase user, so the capture build stubbed the
-  server's user id. The stub was never committed.
-- **Size:** 390×823 CSS px at 2.2×, dark theme, saved as an 860×1815 PNG:
-  the same shape as the phone frame (252×532), so nothing is cropped.
+Apple's official "Download on the App Store" badge (US English, black), saved
+unchanged from developer.apple.com. Don't recolor, redraw or crop it.
+
+## `screens/`
+
+The real iPhone screenshot slots for signed-out Home. See
+`screens/README.md` for every slot and its exact file name. An empty slot
+shows nothing. The home Open Graph and Twitter image
+(`components/og-frame.tsx`) draws the logo and the headline on a solid dark
+purple field.
 
 ## `kitchen-table-card.webp`
 
 A team member's own card photo, used with their OK, on the sample kitchen-table pickup
-(Jake's post) in the landing timeline and on intro screen 4. A raw card in a
+(Jake's post) on onboarding intro screen 4. The landing page does not use it. A raw card in a
 top-loader on a stand: LaBaron Philon, Origins Memorabilia patch, 06/10,
 Panini NIL. It's a real card, so it shows the Panini NIL and Nike marks, and
 no team or league logos.
@@ -38,22 +35,20 @@ no next/image, no AVIF, no re-encoding.
 ## `avatars/`
 
 Eight fictional, AI-generated demo personas and `personas.md` (handles,
-names, bios), added unchanged from the design team's zip. The landing timeline
-and the onboarding intro use them, always labelled as sample accounts and
-never linked to a profile.
+names, bios), added unchanged from the design team's zip. Only the onboarding
+intro uses them, always labelled as sample accounts and never linked to a
+profile. The landing page shows none of them: real cards and real pulls only.
 
 ## Rules for anything in this folder
 
-- No real users by name. The hero slabs, Quick Comp and the timeline pickup
-  can show real public card photos from a team account, but never its name,
-  handle or avatar.
-- No team, league or NFL logos, in captures, card photos, avatars or art.
-- No generated pictures of the app: real captures of the current app with
-  demo data, or the live components themselves.
+- Real things only. The landing timeline shows real public posts with
+  their handle, read on the server. Nothing here stands in for a person.
+- No team, league or NFL logos added to captures, avatars or art. A real
+  card photo shows whatever is printed on the card.
+- No generated pictures of the app, and no demo data on the landing page:
+  real screenshots of the current app only.
 - No "free" in text drawn inside an image.
 
-## `sample-raw-card.svg`
+## PR screenshots
 
-The made-up raw card the scanner showcase scans: a silver frame and a purple
-panel drawn in SVG (250×350, 5:7, about 1 KB). No player, no text, no logos.
 PR screenshots never go in this folder, so they are never served.

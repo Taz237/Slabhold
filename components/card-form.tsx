@@ -129,7 +129,7 @@ import {
 import { OpenToOffersToggle } from "@/components/open-to-offers";
 import { VisibilityChoice } from "@/components/visibility-choice";
 import { cardCategory, categoryLabel } from "@/lib/card-category";
-import { showOpenToOffersToggle } from "@/lib/offers/open-to-offers";
+import { editFormPublicTurnsOffersOn, newCardOffersPatch, showOpenToOffersToggle } from "@/lib/offers/open-to-offers";
 import {
   PRIVATE_VISIBILITY_HINT,
   readBrowserVisibilityChoice,
@@ -785,6 +785,19 @@ export function CardForm({
       setOpenToOffers(false);
       setShareToFeed(false);
     }
+    // Public and the badge go together for a card in the Open to offers pile:
+    // the switch turns on, and can still be flipped by hand before saving.
+    if (
+      editFormPublicTurnsOffersOn({
+        isEdit: Boolean(existing),
+        columnKnown: offersKnown,
+        category,
+        wasPublic: share,
+        isPublic: next,
+      })
+    ) {
+      setOpenToOffers(true);
+    }
     // Guided Add: public turns "Also post to my feed" on (they can turn it off); private locks it off.
     if (guidedAdd) setFeedTouched(false);
   }
@@ -926,6 +939,8 @@ export function CardForm({
       category,
       isPublic: share,
       ...(offersKnown ? { openToOffers: Boolean(share && openToOffers) } : {}),
+      // A new card has no switch: the Open to offers pile brings the badge when the card is Public.
+      ...(existing ? {} : newCardOffersPatch({ category, isPublic: share })),
       // A scanned card keeps the insert the scan placed it in ("Rookie Code"), while its set and # are the scan's.
       ...insertNamePatch,
     };
@@ -1143,7 +1158,17 @@ export function CardForm({
       </div>
   );
 
-  const categoryNode = <CategoryPicker value={category} onChange={setCategory} />;
+  const categoryNode = (
+    <CategoryPicker
+      value={category}
+      onChange={(next) => {
+        // The pile and the badge move together on a card you already have: the
+        // switch follows the move, and can still be flipped by hand before saving.
+        if (existing && offersKnown && next !== category) setOpenToOffers(next === "flipping");
+        setCategory(next);
+      }}
+    />
+  );
 
   const sportOfferNode = sportOffer ? (
         <button

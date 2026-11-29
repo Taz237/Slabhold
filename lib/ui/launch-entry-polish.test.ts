@@ -6,7 +6,6 @@ import { describe, it } from "node:test";
 import { join } from "node:path";
 import { AttachCardField } from "@/components/attach-card-field";
 import { FirstCardPrivacyPrompt } from "@/components/first-card-privacy-prompt";
-import { HomeFirstCardPrompt } from "@/components/home-first-card-prompt";
 import { MentionText } from "@/components/mention-text";
 import {
   dismissFirstCardPrivacy,
@@ -87,22 +86,17 @@ describe("empty card prompts", () => {
     const feed = read("components/feed-view.tsx");
     assert.match(compose, /cardsReady && !syncError \? \([\s\S]*<AttachCardField/);
     assert.match(compose, /aria-label="Attach a card"[\s\S]*disabled=\{!cardsUsable\}/);
-    assert.match(compose, /const cardsUsable = cardsReady && !syncError;/);
+    // A poll post carries no card, so the button also rests while a poll is on.
+    assert.match(compose, /const cardsUsable = cardsReady && !syncError && !poll;/);
     assert.match(feed, /cardsReady && !syncError \? \([\s\S]*<AttachCardField/);
     assert.match(feed, /<select[\s\S]*disabled[\s\S]*Attach a card/);
   });
 
-  it("shows a small add-your-first-card prompt on an empty home", () => {
-    const html = renderToStaticMarkup(createElement(HomeFirstCardPrompt));
-    assert.match(html, /href="\/cards\/new"/);
-    assert.match(html, />Add your first card</);
-    assert.match(html, /min-h-11/);
-    assert.match(html, /recent sold prices/, "a full row with a reason, not a bare link");
-    assert.match(html, /rounded-2xl/);
-    assert.doesNotMatch(html, /underline/);
+  it("an empty home gets cards to browse and the small scan banner, not an Add card row", () => {
     const feed = read("components/feed-view.tsx");
-    assert.match(feed, /showWelcome \? <HomeFirstCardPrompt afterGetStarted=\{welcomeAfterGetStarted\} \/>/);
-    assert.doesNotMatch(feed, /<FirstCardWelcome/);
+    assert.match(feed, /showWelcome && user \? <FirstScanBanner userId=\{user\.id\} cardCount=\{cardCount\} ready=\{cardsReady\} \/> : null/);
+    assert.match(feed, /showWelcome \? <HomeBrowse \/> : null/);
+    assert.doesNotMatch(feed, /HomeFirstCardPrompt|<FirstCardWelcome/);
     const dash = read("components/dashboard.tsx");
     assert.match(dash, /<FirstCardWelcome \/>/);
   });

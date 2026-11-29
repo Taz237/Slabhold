@@ -165,9 +165,10 @@ describe("card search manual entry", () => {
 });
 
 describe("collection screens", () => {
-  it("gives Flipping and Personal their own empty states", () => {
-    assert.equal(collectionFilterEmpty("flipping").title, "No Flipping cards yet");
-    assert.match(collectionFilterEmpty("flipping").detail, /Flipping/);
+  it("gives Open to offers and Personal their own empty states", () => {
+    assert.equal(collectionFilterEmpty("flipping").title, "No cards open to offers yet");
+    assert.match(collectionFilterEmpty("flipping").detail, /Open to offers/);
+    assert.doesNotMatch(JSON.stringify(collectionFilterEmpty("flipping")), /flip/i);
     assert.equal(collectionFilterEmpty("pc").title, "No Personal cards yet");
     assert.match(collectionFilterEmpty("pc").detail, /Personal/);
     assert.notEqual(
@@ -181,7 +182,7 @@ describe("collection screens", () => {
     const personal = renderToStaticMarkup(
       createElement(CollectionLaneEmpty, { lane: "pc" }),
     );
-    assert.match(flipping, /No Flipping cards yet/);
+    assert.match(flipping, /No cards open to offers yet/);
     assert.match(personal, /No Personal cards yet/);
     assert.doesNotMatch(flipping, /Your collection starts here/);
     assert.doesNotMatch(personal, /Your collection starts here/);
@@ -202,8 +203,10 @@ describe("collection screens", () => {
   });
 
   it("shows the profile collection note only to the owner with no public cards", () => {
-    const profile = read("components/profile-view.tsx");
+    // The note moved with the grid, from the profile's Cards tab to /u/<handle>/cards.
+    const profile = read("components/profile/profile-cards-view.tsx");
     assert.doesNotMatch(profile, /Your book stays on this device/);
+    assert.doesNotMatch(read("components/profile-view.tsx"), /Cards are private by default/);
     assert.match(profile, /isOwn && cardsReady && collection\.length === 0/);
     assert.match(
       profile,
@@ -213,13 +216,11 @@ describe("collection screens", () => {
 });
 
 describe("signed-out landing overflow", () => {
-  it("keeps the feature panels inside the column without a visible scrollbar", () => {
-    const landing = (read("components/landing-page.tsx") + read("components/landing/landing-links.tsx"));
-    const panels = read("components/landing/feature-panels.tsx");
-    assert.match(landing, /overflow-x-clip/);
-    assert.match(panels, /flex min-w-0 snap-x snap-mandatory/);
-    assert.match(panels, /overflow-x-auto/);
-    assert.match(panels, /scrollbar-width:none/);
-    assert.match(panels, /w-full shrink-0 snap-start/);
+  it("clips the page sideways, so nothing on it can widen a phone screen", () => {
+    assert.match(read("components/landing-page.tsx"), /className="lp"/);
+    const css = read("app/landing.css");
+    assert.match(css, /\.lp \{[^}]*overflow-x: clip;/);
+    // Long words in a real post wrap inside the post.
+    assert.match(css, /\.lp-post-text \{[^}]*overflow-wrap: anywhere;/);
   });
 });

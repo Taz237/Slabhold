@@ -1,5 +1,6 @@
 import "@/lib/test/server-only-stub";
 import assert from "node:assert/strict";
+import { priceInfoLines } from "@/components/card-page/value-head";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -10,7 +11,8 @@ import { installDom } from "@/lib/test/dom";
 import { PRICE_BASIS_LINE, SalesChart, TRAWL_ATTRIBUTION } from "@/components/sales-chart";
 import { CompEmpty, compCaption } from "@/components/comp-basis";
 import { COLLECTION_LOAD_ERROR } from "@/components/collection-provider";
-import { APP_STORE_URL, AppStoreLink } from "@/components/landing/app-store-link";
+import { AppStoreBadge } from "@/components/landing/app-store-badge";
+import { APP_STORE_URL } from "@/lib/landing/app-store";
 import { addDays } from "@/lib/chart/range";
 import type { ChartSale } from "@/lib/chart/sales";
 import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
@@ -85,20 +87,19 @@ describe("launch copy: USD price basis", () => {
     assert.equal(count(chart({ selectedSaleId: "s2" }), PRICE_BASIS_LINE), 1);
   });
 
-  it("stays off sample, no-sales and fallback-label states", () => {
+  it("stays off sample and no-sales states", () => {
     assert.equal(count(chart({ source: "sample", sample: true, lockedToComps: false }), PRICE_BASIS_LINE), 0);
     // Quick Comp locks the chart to its comps, sample payloads included.
     assert.equal(count(chart({ source: "sample", sample: true }), PRICE_BASIS_LINE), 0);
     assert.equal(count(chart({ sales: [], count: 0, median: null, p25: null, p75: null }), PRICE_BASIS_LINE), 0);
-    assert.equal(
-      count(chart({ headlineIsEstimate: false, headlineLabel: "Last sale $30.00" }), PRICE_BASIS_LINE),
-      0,
-    );
   });
 
-  it("reaches the card page, the public card page and Quick Comp through SalesChart", () => {
-    assert.match(read("components/card-detail.tsx"), /<SalesChart\b/);
-    assert.match(read("components/public-card-view.tsx"), /<SalesChart\b/);
+  it("reaches the card page and the public card page behind ⓘ, and Quick Comp through SalesChart", () => {
+    // Both card pages draw the value section, whose ⓘ always carries the USD basis with live prices.
+    assert.match(read("components/card-detail.tsx"), /<CardValueView\b/);
+    assert.match(read("components/public-card-view.tsx"), /<CardValueView\b/);
+    assert.match(read("components/card-page/card-value.tsx"), /<PriceInfo lines=\{info\}/);
+    assert.ok(priceInfoLines().includes(PRICE_BASIS_LINE));
     assert.match(read("components/quick-comp/quick-comp-result.tsx"), /<Chart\b[\s\S]*heading="Median sold price"/);
   });
 });
@@ -173,40 +174,39 @@ describe("launch copy: about, privacy and metadata", () => {
 describe("launch copy: App Store link", () => {
   it("links to the App Store listing without saying free", () => {
     assert.equal(APP_STORE_URL, "https://apps.apple.com/app/id6831357026");
-    const source = read("components/landing/app-store-link.tsx");
+    const source = read("components/landing/app-store-badge.tsx");
     assert.doesNotMatch(source, /free/i);
     assert.match(source, /^"use client";/);
   });
 
-  it("holds its row but draws no link on the server, so the landing page stays server-rendered", () => {
-    const server = renderToStaticMarkup(createElement(AppStoreLink));
-    assert.match(server, /data-app-store-link=""[^>]*class="[^"]*min-h-11/);
-    assert.doesNotMatch(server, /<a\b/);
+  it("draws Apple's official badge in the nav, the hero and the close, ahead of Open Slabhold", () => {
     assert.doesNotMatch(read("components/landing-page.tsx"), /"use client"/);
-    // The landing page draws it as buttons now: the hero's "Get the app" and the closing store badge.
     const landing = read("components/landing-page.tsx");
-    assert.equal(count(landing, '<AppStoreBadge variant="button" />'), 1);
-    assert.equal(count(landing, '<AppStoreBadge variant="badge" />'), 1);
-    assert.ok(landing.indexOf('<AppStoreBadge variant="badge" />') > landing.indexOf("<LandingCta />"));
+    assert.equal(count(landing, '<AppStoreBadge variant="nav" />'), 1);
+    const sections = read("components/landing/sections.tsx");
+    assert.equal(count(sections, '<AppStoreBadge variant="primary" />'), 2);
+    for (const group of sections.split('<div className="lp-ctas">').slice(1)) {
+      assert.ok(group.indexOf('<AppStoreBadge variant="primary" />') < group.indexOf("<LandingOpen"), "the App Store comes first");
+    }
   });
 
-  it("shows the link on the web and hides it inside the iOS app", () => {
+  it("shows the badge on the web and hides it inside the iOS app", () => {
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
-    act(() => root.render(createElement(AppStoreLink)));
+    act(() => root.render(createElement(AppStoreBadge, { variant: "primary" })));
     const link = host.querySelector("a");
     assert.ok(link);
-    assert.match(link.className, /min-h-11/);
-    assert.equal(link.textContent, "Get Slabhold on the App Store");
     assert.equal(link.getAttribute("href"), APP_STORE_URL);
+    assert.equal(link.querySelector("img")?.getAttribute("src"), "/landing/app-store-badge.svg");
+    assert.equal(link.textContent, "", "the official artwork, with no label of our own");
     act(() => root.unmount());
 
     const win = window as Window & { Capacitor?: { isNativePlatform: () => boolean } };
     win.Capacitor = { isNativePlatform: () => true };
     try {
       const native = createRoot(host);
-      act(() => native.render(createElement(AppStoreLink)));
+      act(() => native.render(createElement(AppStoreBadge, { variant: "primary" })));
       assert.equal(host.querySelector("a"), null);
       act(() => native.unmount());
     } finally {
