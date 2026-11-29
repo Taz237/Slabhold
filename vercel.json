@@ -12,6 +12,14 @@
     {
       "path": "/api/cron/push-sweep",
       "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/push-sweep",
+      "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/push-sweep",
+      "schedule": "0 18 * * *"
     }
   ]
 }

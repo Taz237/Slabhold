@@ -5,7 +5,7 @@ import { runFirstScanReminders, type FirstScanStore } from "./first-scan";
 const NO_ACTOR = "00000000-0000-0000-0000-000000000000";
 
 /**
- * The daily cron. With push on: overdue rows, trailing summaries, the
+ * The push cron (11:00, 15:00 and 18:00 UTC). With push on: overdue rows, trailing summaries, the
  * 7-day prune, then the one-time first-scan reminder. Without VAPID keys but with the service role, the outbox
  * triggers still fill private.push_outbox, so it only prunes and sends
  * nothing. Without the service role it does nothing.
