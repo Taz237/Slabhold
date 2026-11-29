@@ -1,8 +1,13 @@
 import type { MetadataRoute } from "next";
-import { inviteHandle } from "@/lib/invites/attribution";
-import { linkedPlayerHref } from "@/lib/players/link-href";
 import { userHref } from "@/lib/social/user-href";
-import { isReviewAccount, isTestAccount } from "@/lib/test-accounts";
+import {
+  isReviewAccount,
+  isTestAccount,
+  KEPT_ACCOUNT_HANDLES,
+  normalizeAccountHandle,
+} from "@/lib/test-accounts";
+import { sitemapExcludesPlayer } from "./sitemap-exclude";
+import { sitemapPlayerHref } from "./sitemap-player";
 
 /** Most URLs the sitemap ever lists. */
 export const SITEMAP_URL_LIMIT = 5000;
@@ -27,12 +32,31 @@ export type SitemapCard = {
   sport?: string | null;
 };
 
-export type SitemapSource = { profiles: SitemapProfile[]; cards: SitemapCard[] };
+export type SitemapSource = {
+  profiles: SitemapProfile[];
+  cards: SitemapCard[];
+  /** User ids with at least one post a logged-out visitor can read. */
+  postAuthorIds: string[];
+};
 
-/** Test, QA and review accounts stay out of search, along with their cards. */
+/**
+ * Lowercase handle for a /u/ path, or null. Reserved names are fine here:
+ * the official accounts use them. Only the shape is checked.
+ */
+function sitemapHandle(username: string): string | null {
+  const handle = normalizeAccountHandle(username);
+  return /^[a-z0-9_.-]{1,40}$/.test(handle) ? handle : null;
+}
+
+/**
+ * Test, QA and review accounts stay out of search, along with their cards.
+ * Official accounts (KEPT_ACCOUNT_HANDLES) are always listed.
+ */
 function hiddenAccount(profile: SitemapProfile): boolean {
+  const handle = normalizeAccountHandle(profile.username);
+  if ((KEPT_ACCOUNT_HANDLES as readonly string[]).includes(handle)) return false;
   if (profile.isTest === true) return true;
-  return isTestAccount(profile.username) || isReviewAccount(profile.username);
+  return isTestAccount(handle) || isReviewAccount(handle);
 }
 
 function lastModified(value: string | null): Date | undefined {
@@ -44,13 +68,16 @@ function lastModified(value: string | null): Date | undefined {
 /**
  * Landing and leaderboard, then profiles, public collections, player pages
  * and public cards. A card is listed only when it is marked public and its
- * owner is a known account that is not a test or review account. A player
- * page is listed only when one of those cards is of that player.
+ * owner is a known account that is not a test or review account. A profile
+ * is listed only when it has a public card or a public post. A player page
+ * is listed only when a listed card is of that player and the name looks
+ * like a real player (sitemap-player.ts).
  */
 export function buildSitemapEntries(input: {
   origin: string;
   profiles: readonly SitemapProfile[];
   cards: readonly SitemapCard[];
+  postAuthorIds?: readonly string[];
   limit?: number;
 }): MetadataRoute.Sitemap {
   const limit = input.limit ?? SITEMAP_URL_LIMIT;
@@ -58,14 +85,21 @@ export function buildSitemapEntries(input: {
 
   const owners = new Map<string, string>();
   for (const profile of input.profiles) {
-    const handle = inviteHandle(profile.username);
+    const handle = sitemapHandle(profile.username);
     if (!profile.id || !handle || hiddenAccount(profile)) continue;
     owners.set(profile.id, handle);
+  }
+
+  // Any public card or public post makes the profile worth listing.
+  const active = new Set<string>(input.postAuthorIds ?? []);
+  for (const card of input.cards) {
+    if (card.isPublic === true && card.id) active.add(card.userId);
   }
 
   const seenCards = new Set<string>();
   const cards = input.cards.filter((card) => {
     if (card.isPublic !== true || !card.id || !owners.has(card.userId)) return false;
+    if (sitemapExcludesPlayer(card.player)) return false;
     if (seenCards.has(card.id)) return false;
     seenCards.add(card.id);
     return true;
@@ -76,7 +110,8 @@ export function buildSitemapEntries(input: {
     { url: `${origin}/`, changeFrequency: "daily", priority: 1 },
     { url: `${origin}/leaderboard`, changeFrequency: "daily", priority: 0.8 },
   ];
-  for (const handle of owners.values()) {
+  for (const [id, handle] of owners) {
+    if (!active.has(id)) continue;
     entries.push({ url: `${origin}${userHref(handle)}`, changeFrequency: "daily", priority: 0.6 });
   }
   for (const [id, handle] of owners) {
@@ -89,7 +124,7 @@ export function buildSitemapEntries(input: {
   }
   const players = new Set<string>();
   for (const card of cards) {
-    const href = card.player ? linkedPlayerHref(card.player, card.sport) : null;
+    const href = sitemapPlayerHref(card.player, card.sport);
     if (!href || players.has(href)) continue;
     players.add(href);
     entries.push({ url: `${origin}${href}`, changeFrequency: "daily", priority: 0.7 });
@@ -155,8 +190,22 @@ async function readProfiles(client: SitemapClient, max: number): Promise<Row[]> 
   }
 }
 
+/** Most post rows read to find who has a public post. */
+const POST_ROW_LIMIT = 20000;
+
+/** Authors of posts a logged-out visitor can read. A failed read is no authors, not an error. */
+async function readPostAuthors(client: SitemapClient): Promise<string[]> {
+  try {
+    const rows = await readPaged(client, "posts", "user_id", "created_at", POST_ROW_LIMIT);
+    return [...new Set(rows.map((row) => text(row.user_id)).filter(Boolean))];
+  } catch (error) {
+    console.warn("[sitemap] post read failed:", error instanceof Error ? error.message : error);
+    return [];
+  }
+}
+
 /**
- * Profiles and public cards, read as a logged-out visitor. Cards come only
+ * Profiles, public cards and post authors, read as a logged-out visitor. Cards come only
  * from the public_cards view, which never holds a private card. Any failure
  * returns nothing, so the sitemap falls back to the fixed pages.
  */
@@ -164,13 +213,15 @@ export async function readSitemapSource(
   client: SitemapClient | null,
   max = SITEMAP_URL_LIMIT,
 ): Promise<SitemapSource> {
-  if (!client) return { profiles: [], cards: [] };
+  if (!client) return { profiles: [], cards: [], postAuthorIds: [] };
   try {
-    const [profileRows, cardRows] = await Promise.all([
+    const [postAuthorIds, profileRows, cardRows] = await Promise.all([
+      readPostAuthors(client),
       readProfiles(client, max),
       readPaged(client, "public_cards", "id, user_id, is_public, updated_at, player, sport", "updated_at", max),
     ]);
     return {
+      postAuthorIds,
       profiles: profileRows
         .map((row) => ({ id: text(row.id), username: text(row.username), isTest: row.is_test === true }))
         .filter((profile) => profile.id && profile.username),
@@ -187,6 +238,6 @@ export async function readSitemapSource(
     };
   } catch (error) {
     console.warn("[sitemap] read failed:", error instanceof Error ? error.message : error);
-    return { profiles: [], cards: [] };
+    return { profiles: [], cards: [], postAuthorIds: [] };
   }
 }
