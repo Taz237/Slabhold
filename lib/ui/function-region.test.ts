@@ -10,7 +10,7 @@ describe("function region", () => {
       crons?: unknown[];
     };
     assert.deepEqual(vercel.regions, ["pdx1"]);
-    // The two value crons, plus the daily push sweep.
-    assert.equal(vercel.crons?.length, 3, "the crons are unchanged");
+    // The two value crons, plus the push sweep at 11:00 and 15:00 UTC.
+    assert.equal(vercel.crons?.length, 4, "the crons are unchanged");
   });
 });
