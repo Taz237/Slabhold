@@ -7,6 +7,7 @@ import {
   FIRST_SCAN_TITLE,
   firstScanPayload,
   firstScanSkip,
+  inSendHours,
   runFirstScanReminders,
   type FirstScanStore,
 } from "./first-scan";
@@ -157,6 +158,86 @@ describe("first-scan push", () => {
     assert.equal(firstScanSkip({ ...base, createdAt: ago(24) }), null);
     assert.equal(firstScanSkip({ ...base, createdAt: ago(80) }), "too_old");
     assert.equal(firstScanSkip({ ...base, createdAt: "not a date" }), "too_new");
+  });
+
+  describe("only between 10 AM and 8 PM in their own time zone", () => {
+    const base = { cardCount: 0, alreadySent: false, hasDevice: true };
+    const at = (utc: string) => Date.parse(utc);
+
+    it("sends from 10:00 up to 7:59 PM local, never outside it", () => {
+      const ny = { ...DEFAULT_PREFS, timeZone: "America/New_York" };
+      // November: New York is UTC-5.
+      for (const [utc, local, ok] of [
+        ["2026-11-29T11:00:00Z", "6:00 AM", false],
+        ["2026-11-29T14:59:00Z", "9:59 AM", false],
+        ["2026-11-29T15:00:00Z", "10:00 AM", true],
+        ["2026-11-29T19:30:00Z", "2:30 PM", true],
+        ["2026-11-30T00:59:00Z", "7:59 PM", true],
+        ["2026-11-30T01:00:00Z", "8:00 PM", false],
+        ["2026-11-30T04:00:00Z", "11:00 PM", false],
+      ] as const) {
+        const now = at(utc);
+        const skip = firstScanSkip({ ...base, now, createdAt: new Date(now - 30 * HOUR).toISOString(), prefs: ny });
+        assert.equal(skip, ok ? null : "outside_hours", `${local} in New York`);
+      }
+    });
+
+    it("uses the account's own zone", () => {
+      const now = at("2026-11-29T11:00:00Z");
+      const createdAt = new Date(now - 30 * HOUR).toISOString();
+      // 11:00 UTC: 12 PM in Berlin, 3 AM in Los Angeles.
+      assert.equal(firstScanSkip({ ...base, now, createdAt, prefs: { ...DEFAULT_PREFS, timeZone: "Europe/Berlin" } }), null);
+      assert.equal(
+        firstScanSkip({ ...base, now, createdAt, prefs: { ...DEFAULT_PREFS, timeZone: "America/Los_Angeles" } }),
+        "outside_hours",
+      );
+    });
+
+    it("falls back to New York with no zone, or one it can't read", () => {
+      assert.equal(inSendHours("", at("2026-11-29T15:00:00Z")), true, "10 AM New York");
+      assert.equal(inSendHours("", at("2026-11-29T11:00:00Z")), false, "6 AM New York");
+      assert.equal(inSendHours("Not/AZone", at("2026-11-29T15:00:00Z")), true);
+      assert.equal(inSendHours("Not/AZone", at("2026-11-29T11:00:00Z")), false);
+      assert.equal(inSendHours(null, at("2026-11-29T15:00:00Z")), true);
+    });
+
+    it("a sweep outside hours sends nothing, and a later one inside the window sends it once", async () => {
+      // Signed up 2026-11-28 13:00 UTC (8 AM New York). Sweeps at 11:00 and 15:00 UTC.
+      const { store } = fakeStore([{ id: "a", createdAt: "2026-11-28T13:00:00.000Z" }]);
+      const out = recorder();
+      const sweeps = ["2026-11-29T11:00:00Z", "2026-11-29T15:00:00Z", "2026-11-30T11:00:00Z", "2026-11-30T15:00:00Z"];
+      const sentAt: string[] = [];
+      for (const utc of sweeps) {
+        const before = out.sends.length;
+        await runFirstScanReminders({ store, deliver: out.deliver, now: at(utc) });
+        if (out.sends.length > before) sentAt.push(utc);
+      }
+      assert.deepEqual(sentAt, ["2026-11-29T15:00:00Z"], "26 hours in, at 10 AM their time, and never again");
+    });
+
+    it("New York always has a sweep in hours before the 72-hour window closes", () => {
+      const sweepHours = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"))
+        .crons.filter((cron: { path: string }) => cron.path === "/api/cron/push-sweep")
+        .map((cron: { schedule: string }) => {
+          const [minute, hour, ...rest] = cron.schedule.split(" ");
+          assert.deepEqual([minute, ...rest], ["0", "*", "*", "*"], "daily, on the hour");
+          return Number(hour);
+        });
+      // Sign-ups at every hour of a winter and a summer day.
+      for (const day of ["2026-01-15", "2026-07-15"]) {
+        for (let h = 0; h < 24; h += 1) {
+          const created = Date.parse(`${day}T${String(h).padStart(2, "0")}:00:00Z`);
+          const ok = [0, 1, 2, 3, 4].some((d) =>
+            sweepHours.some((hour: number) => {
+              const sweep = Date.parse(`${day}T00:00:00Z`) + d * 24 * HOUR + hour * HOUR;
+              const age = sweep - created;
+              return age >= 20 * HOUR && age <= 72 * HOUR && inSendHours("America/New_York", sweep);
+            }),
+          );
+          assert.ok(ok, `sign-up at ${day} ${h}:00 UTC gets a sweep in hours`);
+        }
+      }
+    });
   });
 
   it("runs from the daily push sweep, with nothing applied to the database", () => {

@@ -1,10 +1,11 @@
 import { FALLBACK_ICON, type PushPayload } from "./payload";
-import { PUSH_TOGGLES, type NotificationPrefs } from "./prefs";
-import { inQuietHours } from "./quiet-hours";
+import { DEFAULT_PREFS, PUSH_TOGGLES, type NotificationPrefs } from "./prefs";
+import { inQuietHours, localMinutes } from "./quiet-hours";
 
 /**
  * One push, ever, for a new account with no cards: "Got your cards handy?"
- * The daily push sweep sends it about a day after sign-up. A row in
+ * The push sweep (11:00 and 15:00 UTC) sends it about a day after sign-up,
+ * between 10 AM and 8 PM their time. A row in
  * public.first_scan_reminders is claimed before the send, so a second sweep
  * (or two at once) can never send it again.
  */
@@ -21,6 +22,21 @@ const HOUR = 60 * 60 * 1000;
  */
 export const FIRST_SCAN_MIN_AGE_MS = 20 * HOUR;
 export const FIRST_SCAN_MAX_AGE_MS = 72 * HOUR;
+/**
+ * Only from 10 AM up to 8 PM in the account's own time zone. The sweep runs at
+ * 11:00 and 15:00 UTC (vercel.json); one outside these hours waits for a later
+ * sweep inside the age window.
+ */
+export const SEND_FROM_MINUTES = 10 * 60;
+export const SEND_UNTIL_MINUTES = 20 * 60;
+
+/** Inside 10 AM to 8 PM there. No zone, or one we can't read, counts as New York. */
+export function inSendHours(timeZone: string | null | undefined, now: number): boolean {
+  const at = new Date(now);
+  const minutes = (timeZone ? localMinutes(at, timeZone) : null) ?? localMinutes(at, DEFAULT_PREFS.timeZone);
+  return minutes !== null && minutes >= SEND_FROM_MINUTES && minutes < SEND_UNTIL_MINUTES;
+}
+
 /** Accounts looked at per sweep. */
 export const FIRST_SCAN_LIMIT = 200;
 
@@ -33,7 +49,8 @@ export type FirstScanSkip =
   | "already_sent"
   | "push_off"
   | "all_types_off"
-  | "quiet_hours";
+  | "quiet_hours"
+  | "outside_hours";
 
 export interface FirstScanStore {
   /** Accounts created in [from, to], oldest first. */
@@ -70,6 +87,7 @@ export function firstScanSkip(input: {
   // There's no switch of its own: someone who turned every kind of push off wants none.
   if (!PUSH_TOGGLES.some((toggle) => input.prefs[toggle.kind])) return "all_types_off";
   if (inQuietHours(input.prefs, new Date(input.now))) return "quiet_hours";
+  if (!inSendHours(input.prefs.timeZone, input.now)) return "outside_hours";
   return null;
 }
 
