@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { inviteHandle } from "@/lib/invites/attribution";
+import { linkedPlayerHref } from "@/lib/players/link-href";
 import { userHref } from "@/lib/social/user-href";
 import { isReviewAccount, isTestAccount } from "@/lib/test-accounts";
 
@@ -21,6 +22,9 @@ export type SitemapCard = {
   /** public_cards.is_public. Anything but true keeps the card out. */
   isPublic: boolean | null;
   updatedAt: string | null;
+  /** public_cards.player and sport. Used for the player page link. */
+  player?: string | null;
+  sport?: string | null;
 };
 
 export type SitemapSource = { profiles: SitemapProfile[]; cards: SitemapCard[] };
@@ -38,9 +42,10 @@ function lastModified(value: string | null): Date | undefined {
 }
 
 /**
- * Landing and leaderboard, then profiles, public collections and public
- * cards. A card is listed only when it is marked public and its owner is a
- * known account that is not a test or review account.
+ * Landing and leaderboard, then profiles, public collections, player pages
+ * and public cards. A card is listed only when it is marked public and its
+ * owner is a known account that is not a test or review account. A player
+ * page is listed only when one of those cards is of that player.
  */
 export function buildSitemapEntries(input: {
   origin: string;
@@ -81,6 +86,13 @@ export function buildSitemapEntries(input: {
       changeFrequency: "daily",
       priority: 0.6,
     });
+  }
+  const players = new Set<string>();
+  for (const card of cards) {
+    const href = card.player ? linkedPlayerHref(card.player, card.sport) : null;
+    if (!href || players.has(href)) continue;
+    players.add(href);
+    entries.push({ url: `${origin}${href}`, changeFrequency: "daily", priority: 0.7 });
   }
   for (const card of cards) {
     const handle = owners.get(card.userId);
@@ -156,7 +168,7 @@ export async function readSitemapSource(
   try {
     const [profileRows, cardRows] = await Promise.all([
       readProfiles(client, max),
-      readPaged(client, "public_cards", "id, user_id, is_public, updated_at", "updated_at", max),
+      readPaged(client, "public_cards", "id, user_id, is_public, updated_at, player, sport", "updated_at", max),
     ]);
     return {
       profiles: profileRows
@@ -168,6 +180,8 @@ export async function readSitemapSource(
           userId: text(row.user_id),
           isPublic: typeof row.is_public === "boolean" ? row.is_public : null,
           updatedAt: text(row.updated_at) || null,
+          player: text(row.player) || null,
+          sport: text(row.sport) || null,
         }))
         .filter((card) => card.id && card.userId),
     };

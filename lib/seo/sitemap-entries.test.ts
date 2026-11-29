@@ -68,6 +68,29 @@ describe("sitemap entries", () => {
     assert.equal(list.some((url) => url.includes("orphan")), false);
   });
 
+  it("lists a player page once for players on listed public cards", () => {
+    const list = urls(
+      [real],
+      [
+        { ...card("c1", "u1"), player: "Malik Nabers", sport: "Football" },
+        { ...card("c2", "u1"), player: "Malik Nabers", sport: "Football" },
+      ],
+    );
+    assert.equal(list.filter((url) => url === `${ORIGIN}/p/malik-nabers`).length, 1);
+  });
+
+  it("has no player page from a private card or a test account's card", () => {
+    const list = urls(
+      [real, qa],
+      [
+        { ...card("c1", "u1", false), player: "Malik Nabers", sport: "Football" },
+        { ...card("c2", "u2"), player: "Jayden Daniels", sport: "Football" },
+        { ...card("c3", "u1"), player: "", sport: "Football" },
+      ],
+    );
+    assert.equal(list.some((url) => url.includes("/p/")), false);
+  });
+
   it("caps the list at 5,000 URLs", () => {
     assert.equal(SITEMAP_URL_LIMIT, 5000);
     const cards = Array.from({ length: 6000 }, (_, index) => card(`c${index}`, "u1"));
@@ -121,6 +144,7 @@ describe("sitemap source read", () => {
     assert.equal(client.calls.some((call) => call.table === "cards"), false);
     assert.deepEqual(source.profiles, [{ id: "u1", username: "cardguy", isTest: false }]);
     assert.equal(source.cards.length, 2);
+    assert.ok(client.calls.some((call) => call.table === "public_cards" && call.columns.includes("player")));
     const list = buildSitemapEntries({ origin: ORIGIN, ...source }).map((entry) => entry.url);
     assert.ok(list.includes(`${ORIGIN}/u/cardguy/cards/c1`));
     assert.equal(list.some((url) => url.includes("c2")), false);
