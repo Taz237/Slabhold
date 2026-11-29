@@ -17,22 +17,10 @@ describe("where a missing checklist may be read from", () => {
     assert.ok(plan.kind === "page" && plan.urls.includes("https://www.cardboardconnection.com/2022-panini-phoenix-football-nfl-cards"));
   });
 
-  it("2024 on with no CSV: skipped until the team says the page's terms allow it", () => {
+  it("2024 on with no CSV: skipped, with the file name to save the maker's checklist as", () => {
     const plan = healPlanFor({ sport: "Football", year: "2025", set: "Panini Phoenix" }, { csvFiles });
     assert.equal(plan.kind, "skip");
-    assert.ok(plan.kind === "skip" && /terms/.test(plan.why));
-  });
-
-  it("with the OK, the page is named the way that site names it", () => {
-    const urls = (sport: string, year: string, set: string) => {
-      const plan = healPlanFor({ sport, year, set }, { csvFiles: [], insiderOk: true });
-      return plan.kind === "insider" ? plan.urls : [];
-    };
-    assert.ok(urls("Football", "2025", "Panini Phoenix").includes("https://www.checklistinsider.com/2025-panini-phoenix-football"));
-    assert.ok(urls("Football", "2024", "Donruss Elite").includes("https://www.checklistinsider.com/2024-donruss-elite-football"));
-    assert.ok(urls("Basketball", "2025-26", "Bowman U Chrome").includes("https://www.checklistinsider.com/2025-26-bowman-university-chrome-basketball"));
-    assert.ok(urls("Basketball", "2024-25", "Hoops").includes("https://www.checklistinsider.com/2024-25-nba-hoops-basketball"));
-    assert.ok(urls("Baseball", "2025", "Topps Stadium Club").includes("https://www.checklistinsider.com/2025-topps-stadium-club-baseball"));
+    assert.ok(plan.kind === "skip" && plan.why.includes("scripts/checklist-csv/2025-football-panini-phoenix.csv"));
   });
 
   it("no sport, no year or no set: skipped, never guessed", () => {

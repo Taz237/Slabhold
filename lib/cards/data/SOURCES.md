@@ -330,14 +330,16 @@ npx tsx scripts/heal-checklists.ts --gaps gaps.json --run    # read them, one at
 
 Sources it will use, in order: a CSV saved in `scripts/checklist-csv/` (Panini's own download from
 paniniamerica.net/checklist.html, saved by hand: that page serves its files through its own app, so
-no script fetches them); a Cardboard Connection page through 2023; a Checklist Insider page from
-2024 on, only with `--insider-ok`. With no source the set is skipped and the player stays open.
+no script fetches them), named `<year>-<sport>-<product>.csv` (`2024-football-panini-absolute.csv`);
+then a Cardboard Connection page, through 2023. With no source the set is skipped, the skip line
+names the file to save, and the player stays open.
 
-**Checklist Insider's terms.** Read on 2026-11-29, https://www.checklistinsider.com/terms licenses
-its pages for "personal, non-commercial transitory viewing only" and says the materials may not be
-used "for any commercial purpose" or mirrored on another server. The 112 files already read from
-it are unchanged. No new page was read from it for this change, and `--insider-ok` is off by
-default until the team decides. Panini's own CSVs are the clean source for Panini sets.
+**Checklist Insider is no longer a source.** Read on 2026-11-29, https://www.checklistinsider.com/terms
+licenses its pages for "personal, non-commercial transitory viewing only" and says the materials
+may not be used "for any commercial purpose" or mirrored on another server. No new page is read
+from it and the heal script has no path to it. The files read from it earlier are unchanged; the
+team decides what to do with them, and with the older page converter
+(`scripts/checklist-insider-import.ts`), separately.
 
 `public.checklist_cache` (same unapplied SQL) holds a checklist for a set the repo has no file for,
 so a healed set can go live before its file ships. `loadChecklistsFor` reads it only when the store

@@ -2,14 +2,11 @@ import { checklistFileName, checklistPhrase } from "./checklists";
 
 /**
  * Where a missing checklist can be read from, for scripts/heal-checklists.ts. Pure: it only names
- * the source; the script reads it through the importers the store was built with. Only these:
+ * the source; the script reads it through the importer the store was built with. Only these:
  *
  *   1. a checklist CSV already saved in scripts/checklist-csv/ (the maker's own download from
  *      paniniamerica.net/checklist.html, saved by hand: that page has no file a script may fetch);
- *   2. a Cardboard Connection product page, through 2023 (its later pages have no player list);
- *   3. a Checklist Insider page, 2024 on, and only when the team has said its terms allow it
- *      (`insiderOk`). Its Terms of Use license the pages for personal, non-commercial viewing, so
- *      this is off until the team decides.
+ *   2. a Cardboard Connection product page, through 2023 (its later pages have no player list).
  *
  * No source that fits: the set is skipped and the player stays open. Nothing is guessed.
  */
@@ -19,7 +16,6 @@ export type HealGap = { sport: string; year: string; set: string };
 export type HealPlan =
   | { kind: "csv"; file: string }
   | { kind: "page"; urls: string[] }
-  | { kind: "insider"; urls: string[] }
   | { kind: "skip"; why: string };
 
 const LAST_PAGE_YEAR = 2023;
@@ -27,7 +23,7 @@ const HEAL_SPORTS = new Set(["baseball", "basketball", "football", "hockey"]);
 
 const slug = (text: string) => text.toLowerCase().replace(/&/g, " ").replace(/['’]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
-/** The product's name as the two sites spell it in a page address: maker first, "University" in full. */
+/** The product's name as the page's address spells it: maker first, "University" in full. */
 function pageNames(set: string): string[] {
   const phrase = checklistPhrase(set);
   const full = phrase.replace(/^bowman u\b/, "bowman university");
@@ -42,7 +38,7 @@ function pageNames(set: string): string[] {
 }
 
 /** A gap's plan: the saved CSV when there is one, else a page by its year, else skipped with the reason. */
-export function healPlanFor(gap: HealGap, options: { csvFiles: readonly string[]; insiderOk?: boolean }): HealPlan {
+export function healPlanFor(gap: HealGap, options: { csvFiles: readonly string[] }): HealPlan {
   const sport = gap.sport.trim().toLowerCase();
   const start = Number(/^\d{4}/.exec(gap.year.trim())?.[0] ?? 0);
   if (!HEAL_SPORTS.has(sport) || !start || !checklistPhrase(gap.set)) return { kind: "skip", why: "Needs a sport, a year and a set." };
@@ -54,8 +50,7 @@ export function healPlanFor(gap: HealGap, options: { csvFiles: readonly string[]
     const league = sport === "football" ? ["-nfl", ""] : sport === "basketball" ? ["-nba", ""] : [""];
     return { kind: "page", urls: pageNames(gap.set).flatMap((name) => league.map((mark) => `https://www.cardboardconnection.com/${year}-${name}-${sport}${mark}-cards`)).slice(0, 4) };
   }
-  if (!options.insiderOk) return { kind: "skip", why: "No saved CSV. A 2024+ page needs the team's OK on Checklist Insider's terms (--insider-ok)." };
-  return { kind: "insider", urls: pageNames(gap.set).map((name) => `https://www.checklistinsider.com/${year}-${name}-${sport}`).slice(0, 4) };
+  return { kind: "skip", why: `No saved CSV. Save the maker's checklist as scripts/checklist-csv/${file} and run this again.` };
 }
 
 /** A saved CSV named for this year, sport and product under another spelling of the set. */
