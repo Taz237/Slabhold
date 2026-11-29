@@ -43,7 +43,7 @@ describe("app route group", () => {
       (path) => !path.startsWith("app/(app)/") && !allowed(path) && /\.(tsx|ts|jsx|js)$/.test(path),
     );
     const other = outside.filter(
-      (path) => !/\/(opengraph-image|twitter-image)\.tsx$/.test(path) && path !== "app/manifest.ts",
+      (path) => !/\/(opengraph-image|twitter-image)\.tsx$/.test(path) && !["app/manifest.ts", "app/robots.ts", "app/sitemap.ts"].includes(path),
     );
     assert.deepEqual(other, [], `Unexpected route files outside app/(app)/: ${other.join(", ")}`);
   });
