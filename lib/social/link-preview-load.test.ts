@@ -206,7 +206,7 @@ describe("share image loaders", () => {
     );
     assert.match(priced, /knownPriceCard\(/);
     assert.doesNotMatch(priced, /from\("cards"\)/);
-    assert.match(source, /if \(!row\.is_public\) return cardShareImage\(\{ found: false \}\)/);
+    assert.match(source, /if \(!row\.is_public\) return none;/);
     assert.doesNotMatch(source, /private card keeps its photo and name/i);
     assert.match(source, /valueLabel: null/);
 

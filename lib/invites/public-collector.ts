@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapPublicCard, PUBLIC_CARD_SELECT } from "@/lib/social/cards";
 import type { PublicCard } from "@/lib/social/types";
+import { userHref } from "@/lib/social/user-href";
 import { inviteHandle } from "./attribution";
 
 /** Everything the invite and collection pages, OG images and Story may show. Public data only. */
@@ -74,6 +75,31 @@ export async function readPublicCollector(
       // public_cards only ever holds public cards. Keep only this collector's, in case.
       cards: rows.filter((row) => row.user_id === profile.id).map((row) => mapPublicCard(row)),
     };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * A shared card's page, for an invite link with ?card=<id>: only when the card
+ * is public and belongs to this collector. Read as a logged-out visitor
+ * (public_cards), so a private, deleted or someone else's card is null and the
+ * link is a plain invite. Never throws.
+ */
+export async function readInviteCardPath(
+  supabase: SupabaseClient | null,
+  collector: Pick<PublicCollector, "id" | "username"> | null,
+  cardId: string | null,
+): Promise<string | null> {
+  if (!supabase || !collector || !cardId) return null;
+  try {
+    const { data, error } = await supabase
+      .from("public_cards")
+      .select("id, user_id")
+      .eq("id", cardId)
+      .maybeSingle<{ id: string; user_id: string | null }>();
+    if (error || !data || data.user_id !== collector.id) return null;
+    return `${userHref(collector.username)}/cards/${data.id}`;
   } catch {
     return null;
   }

@@ -648,6 +648,98 @@ function CardPortrait({ model, canvas }: { model: ShareImage; canvas: Canvas }) 
   );
 }
 
+/**
+ * One card on a 1080×1920 Story: the photo in the slab frame, the player and
+ * set, the latest sold price from the app's own Recent sales, and
+ * slabhold.app at the bottom. Dark, purple only. Nothing sits in the top or
+ * bottom STORY_SAFE px, where Instagram draws its own chrome.
+ */
+function CardStory({ model, canvas }: { model: ShareImage; canvas: Canvas }) {
+  const slab = model.slabs[0] ?? null;
+  const story = model.cardStory;
+  let width = 560;
+  while (slabHeight(asPortrait(slab), width) > 800 && width > 320) width -= 10;
+  width = heroSlabWidth(slab, width, canvas.width - 200);
+  const line = [model.yearSet, model.chip].filter(Boolean).join(" · ").toUpperCase();
+  return (
+    <Stage canvas={canvas}>
+      <Pattern canvas={canvas} />
+      <Glow size={1500} x={canvas.width / 2} y={760} strength={0.6} />
+      <BrandFrame canvas={canvas} inset={28} />
+      <div
+        style={{
+          ...col,
+          position: "absolute",
+          left: 0,
+          top: STORY_SAFE,
+          width: canvas.width,
+          height: canvas.height - STORY_SAFE * 2,
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "8px 72px",
+        }}
+      >
+        <Handle handle={model.authorHandle} size={34} />
+        <Slab slab={slab} width={width} />
+        <div style={{ ...col, alignItems: "center" }}>
+          {line ? (
+            <div
+              style={{
+                display: "block",
+                maxWidth: 900,
+                fontFamily: MONO,
+                fontSize: 26,
+                letterSpacing: 3,
+                color: C.accent,
+                textAlign: "center",
+                whiteSpace: "nowrap",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+              }}
+            >
+              {line}
+            </div>
+          ) : null}
+          <div
+            style={{
+              display: "block",
+              marginTop: 14,
+              maxWidth: 900,
+              fontSize: model.player.length > 22 ? 68 : 84,
+              lineHeight: 1.05,
+              fontWeight: 700,
+              letterSpacing: -2,
+              lineClamp: 2,
+              textAlign: "center",
+            }}
+          >
+            {model.player}
+          </div>
+          {model.grade && !slab?.graded ? (
+            <div style={{ display: "flex", marginTop: 20 }}>
+              <Chip text={model.grade.toUpperCase()} size={24} maxWidth={420} />
+            </div>
+          ) : null}
+          {story?.sold ? (
+            <div style={{ ...col, marginTop: 34, alignItems: "center" }}>
+              <div style={{ display: "flex", fontFamily: MONO, fontSize: 22, letterSpacing: 3, color: C.muted }}>
+                LATEST SOLD · RECENT SALES
+              </div>
+              <div style={{ display: "flex", marginTop: 8, fontSize: 92, lineHeight: 1, fontWeight: 700, letterSpacing: -3 }}>
+                {story.sold}
+              </div>
+              {story.soldOn ? (
+                <div style={{ display: "flex", marginTop: 10, fontSize: 28, color: C.muted }}>{story.soldOn}</div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+        <Footer size={56} />
+      </div>
+    </Stage>
+  );
+}
+
 // Profiles
 
 function ProfileLandscape({ model, canvas }: { model: ShareImage; canvas: Canvas }) {
@@ -1131,7 +1223,10 @@ function PostStory({ model, canvas }: { model: ShareImage; canvas: Canvas }) {
 export function shareNode(model: ShareImage, canvas: Canvas): ReactNode | null {
   const portrait = canvas.height > canvas.width;
   if (model.kind === "badge") return portrait ? <BadgePortrait model={model} canvas={canvas} /> : <BadgeLandscape model={model} canvas={canvas} />;
-  if (model.kind === "card") return portrait ? <CardPortrait model={model} canvas={canvas} /> : <CardLandscape model={model} canvas={canvas} />;
+  if (model.kind === "card") {
+    if (model.cardStory && canvas.height >= canvas.width * 1.7) return <CardStory model={model} canvas={canvas} />;
+    return portrait ? <CardPortrait model={model} canvas={canvas} /> : <CardLandscape model={model} canvas={canvas} />;
+  }
   if (model.kind === "profile" || model.kind === "player") return <ProfileLandscape model={model} canvas={canvas} />;
   if (model.kind === "invite") return <InviteLandscape model={model} canvas={canvas} />;
   if (model.kind === "collection") {

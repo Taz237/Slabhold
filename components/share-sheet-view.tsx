@@ -3,11 +3,14 @@
 import { useSheetDrag } from "@/lib/ui/use-sheet-drag";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Check, Download, Link2, X } from "lucide-react";
+import { Check, Download, Link2, Share, Smartphone, X } from "lucide-react";
 import { copyText } from "@/components/share-button";
 import { shareUrl, type ShareTarget } from "@/components/share-sheet";
 import { trackEvent } from "@/lib/analytics";
+import { shareFunction } from "@/lib/ios/share";
 import { xIntentUrl } from "@/lib/share/links";
+import { shareImage } from "@/lib/share/share-image";
+import { isShareAbort } from "@/lib/share/sheet";
 
 /*
  * The fallback share sheet (Post on X, Copy link, Save image). It only draws
@@ -36,7 +39,10 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
   const dismiss = useSheetDrag(dialogRef, rootRef, onClose);
   const onCloseRef = useRef(onClose);
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
+  const [story, setStory] = useState<"idle" | "loading" | "failed">("idle");
   const url = shareUrl(target.path);
+  // The phone's own sheet for the link. Only offered when this sheet opened first.
+  const nativeShare = target.sheetFirst ? shareFunction() : undefined;
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -79,6 +85,40 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
     if (ok) trackEvent("share", { source: target.source, method: "copy" });
   }
 
+  async function onShareLink() {
+    if (!nativeShare) return;
+    try {
+      await nativeShare({ title: target.title, text: target.text, url });
+      trackEvent("share", { source: target.source, method: "native" });
+      onCloseRef.current();
+    } catch (error) {
+      // Cancel leaves the sheet open. Anything else: the link is still one tap away.
+      if (!isShareAbort(error)) void onCopy();
+    }
+  }
+
+  /** The 1080×1920 image, handed to the phone's sheet (Save Image, Instagram) or saved as a file. */
+  async function onStory() {
+    const src = target.storyPath;
+    if (!src || story === "loading") return;
+    setStory("loading");
+    try {
+      const response = await fetch(src);
+      if (!response.ok) throw new Error("story");
+      const blob = await response.blob();
+      await shareImage({
+        blob,
+        filename: target.storyFilename ?? "slabhold-story.png",
+        title: target.title,
+        src,
+        source: target.source,
+      });
+      setStory("idle");
+    } catch {
+      setStory("failed");
+    }
+  }
+
   if (typeof document === "undefined") return null;
   return createPortal(
     <div
@@ -113,6 +153,16 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
           </button>
         </div>
         <ul className="mt-1">
+          {nativeShare ? (
+            <li>
+              <button type="button" data-share-link="" onClick={() => void onShareLink()} className={rowClass}>
+                <span className={`${iconWell} bg-violet-600 text-white`}>
+                  <Share aria-hidden className="h-4 w-4" />
+                </span>
+                Share link
+              </button>
+            </li>
+          ) : null}
           <li>
             <a
               href={xIntentUrl({ text: target.text, url })}
@@ -153,9 +203,32 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
               </a>
             </li>
           ) : null}
+          {target.storyPath ? (
+            <li>
+              <button
+                type="button"
+                data-share-story=""
+                aria-busy={story === "loading"}
+                onClick={() => void onStory()}
+                className={rowClass}
+              >
+                <span className={`${iconWell} bg-violet-500/15 text-violet-700 dark:text-[#A78BFA]`}>
+                  <Smartphone aria-hidden className="h-4 w-4" />
+                </span>
+                <span className="flex flex-col">
+                  {story === "loading" ? "Making your Story" : "Save for Stories"}
+                  <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">Tall image for Instagram and TikTok</span>
+                </span>
+              </button>
+            </li>
+          ) : null}
         </ul>
         <p role="status" className="min-h-5 px-3 text-xs text-zinc-500">
-          {copied === "failed" ? "Couldn't copy. Press and hold the link to copy it." : ""}
+          {copied === "failed"
+            ? "Couldn't copy. Press and hold the link to copy it."
+            : story === "failed"
+              ? "Couldn't make the Story image. Try again."
+              : ""}
         </p>
       </div>
       {copied === "copied" ? (

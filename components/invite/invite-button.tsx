@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { UserPlus } from "lucide-react";
 import { useShareSheet, type ShareTarget } from "@/components/share-sheet";
-import { useSocial } from "@/components/social-provider";
+import { SocialContext } from "@/components/social-provider";
 import { fetchInviteCode as readInviteCode } from "@/lib/invites/code";
 import { INVITE_SHARE_TEXT, invitePath } from "@/lib/share/links";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
@@ -65,8 +65,9 @@ function subscribe(listener: () => void) {
  * while it loads; the link then has no code and gets no follow-back.
  */
 export function useInviteCode(): { code: string | null; loading: boolean } {
-  const { mode, user } = useSocial();
-  const userId = mode === "supabase" ? (user?.id ?? null) : null;
+  // Read without throwing: a card's Share button can draw outside the app's providers, with no code.
+  const social = useContext(SocialContext);
+  const userId = social?.mode === "supabase" ? (social.user?.id ?? null) : null;
   const current = useSyncExternalStore(subscribe, () => version, () => 0);
   const [loaded, setLoaded] = useState<{ userId: string; version: number; code: string | null } | null>(null);
 
@@ -104,8 +105,8 @@ export function InviteButton({ username, className }: { username: string; classN
   return (
     <>
       <button type="button" data-invite-button="" onClick={() => void share()} className={className}>
-        <UserPlus aria-hidden className="mr-1.5 h-4 w-4" />
-        Invite
+        <UserPlus aria-hidden className="mr-1.5 h-4 w-4 shrink-0" />
+        Invite a collector
       </button>
       {sheet}
     </>

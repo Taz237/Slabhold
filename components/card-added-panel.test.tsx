@@ -253,7 +253,7 @@ describe("reveal fits one phone screen", () => {
       const share = actions.querySelector('button[aria-label="Share card"]');
       assert.match(share?.className ?? "", /min-h-12/);
       assert.doesNotMatch(share?.className ?? "", /bg-violet-600/, "one main button");
-      assert.equal(share?.textContent, "Share");
+      assert.equal(share?.textContent, "Share this card");
     } finally {
       view.unmount();
     }
