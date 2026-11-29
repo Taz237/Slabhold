@@ -41,6 +41,8 @@ export const metadata: Metadata = {
   applicationName: "Slabhold",
   // Safari's Smart App Banner for the iOS app. Safari only, so never inside the app.
   itunes: { appId: "6831357026" },
+  // Google Search Console ownership check for slabhold.app.
+  verification: { google: "Ggk-vKv6n_tZKKP-_oxg1vSLAoBIBpRGJljoMzbHo0M" },
   appleWebApp: {
     capable: true,
     title: "Slabhold",
