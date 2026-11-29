@@ -24,7 +24,9 @@ import { compQueryString, type ScanCompResult } from "@/lib/scan/comp";
 import { newScanId, scanAddPath, scanHandoffFrom } from "@/lib/scan/handoff";
 import { firstPickupFromScan, saveFirstPickup } from "@/lib/cards/first-pickup";
 import type { LiveSoldsResult } from "@/lib/scan/live-solds";
-import type { ScanMatch, ScanMatchResult, SoldTitle } from "@/lib/scan/match";
+import type { ChecklistProduct } from "@/lib/cards/checklists";
+import type { ChecklistCacheReader } from "@/lib/cards/checklist-load";
+import type { ScanMatch, ScanMatchResult, ScanRead, SoldTitle } from "@/lib/scan/match";
 import { readyToSave } from "@/lib/scan/confirm";
 import { EMPTY_MISS_READ, missReadFromMatch, type MissFinishPath, type MissRead } from "@/lib/scan/miss-finder";
 import { downgradesPin, keepPinned, pinOf } from "@/lib/scan/pin";
@@ -200,14 +202,26 @@ async function defaultIdentify(capture: ScanCapture, signal: AbortSignal): Promi
     import("@/lib/cards/checklist-load"),
   ]);
   const read = scanReadFrom(capture, SCAN_DIRECTORY);
-  return matchScan(read, {
+  let loaded: readonly ChecklistProduct[] = [];
+  const result = await matchScan(read, {
     soldTitles: defaultSoldTitles,
     directory: SCAN_DIRECTORY,
     search: searchCatalogRemote,
     products: loadProductData,
-    checklists: loadChecklistsFor,
+    // The store's files, and the cache for a set the store has none for (never past CACHE_WAIT_MS).
+    checklists: async (card) => (loaded = await loadChecklistsFor(card, { cache: cachedChecklists })),
     signal,
   });
+  if (result) askForChecklist(read, loaded);
+  return result;
+}
+
+/** GET /api/scan/checklists, loaded only when a scan's set has no file in the store. */
+const cachedChecklists: ChecklistCacheReader = async (card) => (await import("@/lib/cards/checklist-cache-client")).fetchCachedChecklists(card);
+
+/** Self-heal (lib/scan/checklist-ask.ts): never awaited, so the scan's answer is already on its way. A failure is silent. */
+function askForChecklist(read: ScanRead, loaded: readonly ChecklistProduct[]): void {
+  void import("@/lib/scan/checklist-ask").then((ask) => ask.askForChecklist(read, loaded, (gap) => postQuietly("/api/scan/checklist-gap", gap))).catch(() => {});
 }
 
 /** Cached eBay sold titles for a player: GET /api/scan/sold-titles. A cache read, never Trawl. */

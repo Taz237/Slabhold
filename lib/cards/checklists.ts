@@ -1,4 +1,9 @@
+import { checklistPhrase } from "@/lib/cards/checklist-phrase";
 import { productPhrase, sameSeason } from "@/lib/cards/product-data";
+
+import { checklistNumberKey } from "@/lib/cards/checklist-number";
+
+export { checklistNumberKey, checklistPhrase };
 
 /**
  * The checklist store: who is on each card number of a product. One JSON file per product and
@@ -59,10 +64,6 @@ export type ChecklistHit = {
   product: string;
 };
 
-/** "BCP-52", "bcp 52" and "#BCP52" are one number. */
-export function checklistNumberKey(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
 
 /** "2023-football-panini-prizm": the file a product and year are stored in. */
 export function checklistFileName(product: { sport: string; yearLabel: string; product: string }): string {
@@ -70,16 +71,13 @@ export function checklistFileName(product: { sport: string; yearLabel: string; p
   return [slug(product.yearLabel), slug(product.sport), slug(product.product)].join("-");
 }
 
-/** "Topps Series 2" and "Upper Deck Series 1" are one checklist each in the store: "Topps", "Upper Deck". */
-const FLAGSHIP_SERIES = /^((?:topps|upper\s+deck))\s+series\s+[12]$/i;
-
 /** The same product: the same release year and the same set name ("Prizm" is "Panini Prizm"). */
 export function sameChecklistProduct(
   entry: { yearLabel: string; product: string },
   card: { yearLabel: string; setBrand: string },
 ): boolean {
-  const phrase = productPhrase(card.setBrand.trim().replace(FLAGSHIP_SERIES, "$1"));
-  return Boolean(phrase) && sameSeason(entry.yearLabel, card.yearLabel) && productPhrase(entry.product) === phrase;
+  const phrase = checklistPhrase(card.setBrand);
+  return Boolean(phrase) && sameSeason(entry.yearLabel, card.yearLabel) && checklistPhrase(entry.product) === phrase;
 }
 
 /** First year of Hoops under Topps: from 2025-26 its backs sign "© THE TOPPS COMPANY" too. */
@@ -91,7 +89,7 @@ const TOPPS_HOOPS_FROM = 2025;
  */
 export function toppsMade(entry: { product: string; yearLabel: string }): boolean {
   const phrase = productPhrase(entry.product);
-  if (/^(?:topps|bowman)\b/.test(phrase)) return true;
+  if (/^(?:topps|bowmans?)\b/.test(phrase)) return true;
   return phrase === productPhrase("Hoops") && Number(/^\d{4}/.exec(entry.yearLabel)?.[0] ?? 0) >= TOPPS_HOOPS_FROM;
 }
 

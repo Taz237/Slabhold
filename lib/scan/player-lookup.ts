@@ -98,6 +98,43 @@ export function surnameAgrees(printed: string, full: string): boolean {
   return false;
 }
 
+/**
+ * A shaky read of the same name: "JAXON DAAT" for Jaxson Dart, "SMYTH-NJIGBA" for Jaxon
+ * Smith-Njigba. Looser than namesAgree, so it is only ever asked about the one player every
+ * section of a checklist puts on the exact year, set and card # the card printed (match.ts). The
+ * whole name is within a quarter of its letters (three at most), or the surname reads within one
+ * letter and every other printed word is a word of the name (or its initial), give or take one.
+ */
+export function namesNearlyAgree(printed: string, full: string): boolean {
+  if (namesAgree(printed, full) || surnameAgrees(printed, full)) return true;
+  const read = plainWords(printed).filter((word) => !SUFFIX.has(word));
+  const name = plainWords(full).filter((word) => !SUFFIX.has(word));
+  if (read.length === 0 || name.length < 2) return false;
+  const a = read.join("");
+  const b = name.join("");
+  const shorter = Math.min(a.length, b.length);
+  const slips = Math.min(3, Math.floor(shorter / 4));
+  if (shorter >= 8 && slips >= 2 && editDistance(a, b, slips) <= slips) return true;
+  const near = (left: string, right: string) => left === right || (Math.min(left.length, right.length) >= 4 && editDistance(left, right, 1) <= 1);
+  const surname = name[name.length - 1];
+  if (surname.length < 5 || !read.some((word) => near(word, surname))) return false;
+  return read.filter((word) => !near(word, surname)).every((word) => name.some((part) => near(word, part) || (word.length === 1 && part.startsWith(word))));
+}
+
+/**
+ * The card's team line is the team a checklist row names: "New York Giants" both ways, or the
+ * nickname alone ("GIANTS") against the full name. Words only, case and punctuation aside.
+ */
+export function teamsAgree(cardTeam: string, listTeam: string): boolean {
+  const words = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  const a = words(cardTeam);
+  const b = words(listTeam);
+  if (a.length === 0 || b.length === 0) return false;
+  const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+  if (short.join("").length < 4) return false;
+  return long.slice(long.length - short.length).join(" ") === short.join(" ");
+}
+
 /** The card a scan read, as far as the lookup needs it. */
 export type LookupCard = {
   /** The years the card can be: the one it printed, or its © year and the year before. */

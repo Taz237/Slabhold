@@ -49,9 +49,19 @@ describe("a bare number on the back, checked against the checklist", () => {
     assert.equal((await top(["PACKERS", "SELECT"], ["47", "QUARTERBACK", "© 2020 Panini America, Inc."]))?.cardNumber ?? "", "");
   });
 
-  it("a stat table read cell by cell (many bare numbers): none of them counts, even one that is his", async () => {
+  it("a stat table read cell by cell (many bare numbers): only the one that is his base card counts", async () => {
     const match = await top(FRONT, ["JORDAN LOVE", "QUARTERBACK", "13", "47", "293", "3402", "© 2020 Panini America, Inc."]);
-    assert.equal(match?.cardNumber, "");
+    assert.equal(match?.cardNumber, "47");
+    assert.equal(match?.playerName, "Jordan Love");
+  });
+
+  it("a stat table with none of his numbers, or only an insert's number (11): open", async () => {
+    assert.equal((await top(FRONT, ["JORDAN LOVE", "QUARTERBACK", "13", "293", "3402", "© 2020 Panini America, Inc."]))?.cardNumber, "");
+    assert.equal((await top(FRONT, ["JORDAN LOVE", "QUARTERBACK", "13", "11", "293", "3402", "© 2020 Panini America, Inc."]))?.cardNumber, "");
+  });
+
+  it("a stat table with two of his base numbers (47 and 147): open, never a pick", async () => {
+    assert.equal((await top(FRONT, ["JORDAN LOVE", "QUARTERBACK", "13", "47", "147", "3402", "© 2020 Panini America, Inc."]))?.cardNumber, "");
   });
 
   it("two bare numbers that are both his (47 and 11): open, never a pick", async () => {

@@ -301,6 +301,50 @@ Still not in the store, because no page with a player list was found for them (c
 Left out on purpose, so a row is always one player on one card: cards with two or more players,
 team cards, league leaders, checklists, empty slots, and mascots and cartoon characters.
 
+### Matching, the back's number and self-heal (2026-11-29)
+
+No set was added on this day. The scan-miss audit pointed at files we already had that did not
+load, so the work was in the matching:
+
+- One spelling per product (`checklistPhrase`, `lib/cards/checklist-phrase.ts`): case, accents, "&", apostrophes,
+  hyphens, a year in front and the sport behind drop out, and a college Bowman reads the same with
+  "University" or "U". "Topps Update Series" is Topps Update, "Topps Series One" and "Topps
+  Flagship" are Topps. A test checks every file in `index.json` loads by its own year, product and
+  sport, and that no two files share a year, sport and phrase.
+- A Panini product line that names a product we list only part of ("DONRUSS ELITE", "CONTENDERS
+  OPTIC", "PRIZM MONOPOLY") is that product, never the shorter set: its checklist is another
+  product's. "PRIZM NIL" is still filed as Prizm.
+- A back read cell by cell (a stat table) now loads its checklist. Only the player's base card's
+  number counts there, and only when exactly one bare number is it.
+
+Sets still missing are asked for by the scanner itself (`lib/scan/checklist-heal.ts`): a scan that
+read its year and set and found no usable checklist posts the set, year, sport and reason (nothing
+else) to `/api/scan/checklist-gap`. That is logged as one `[checklist-gap]` line and, once the
+unapplied SQL is in, queued in `public.checklist_gaps`. The team fills the queue with
+`scripts/heal-checklists.ts`, which reads each gap through the importers above:
+
+```
+npx tsx scripts/heal-checklists.ts --gaps gaps.json          # what each gap would be read from
+npx tsx scripts/heal-checklists.ts --gaps gaps.json --run    # read them, one at a time, with a pause
+```
+
+Sources it will use, in order: a CSV saved in `scripts/checklist-csv/` (Panini's own download from
+paniniamerica.net/checklist.html, saved by hand: that page serves its files through its own app, so
+no script fetches them), named `<year>-<sport>-<product>.csv` (`2024-football-panini-absolute.csv`);
+then a Cardboard Connection page, through 2023. With no source the set is skipped, the skip line
+names the file to save, and the player stays open.
+
+**Checklist Insider is no longer a source.** Read on 2026-11-29, https://www.checklistinsider.com/terms
+licenses its pages for "personal, non-commercial transitory viewing only" and says the materials
+may not be used "for any commercial purpose" or mirrored on another server. No new page is read
+from it and the heal script has no path to it. The files read from it earlier are unchanged; the
+team decides what to do with them, and with the older page converter
+(`scripts/checklist-insider-import.ts`), separately.
+
+`public.checklist_cache` (same unapplied SQL) holds a checklist for a set the repo has no file for,
+so a healed set can go live before its file ships. `loadChecklistsFor` reads it only when the store
+has no file for that year and set, and never waits on it past 1.5 seconds.
+
 ## How the scanner uses it
 
 Only once the card's own year, set and card # are read. Then, in order:
@@ -318,6 +362,16 @@ Only once the card's own year, set and card # are read. Then, in order:
    majority of them agree.
 
 When no source agrees, the player stays open. A slab is always read off its label.
+
+A shaky name (letters off, or cut short) is a fourth case, stricter on the checklist's side: the
+player is the checklist's only when every section puts one player on that number and the printed
+name is a near read of that player (`namesNearlyAgree`). Sections that disagree leave it open.
+
+The back's number: when the front's # is empty, or is not the player's on the checklist, a bare
+number on the back is the card # once the checklist has the player there (exactly one such number).
+With no name read at all, the checklist's player at that number must be on the team the card
+printed, the back must print one or two bare numbers (not a stat table), and the year must be
+printed for the player to be named.
 
 ## Versions kept on a checklist section
 

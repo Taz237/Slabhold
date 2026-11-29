@@ -1,4 +1,5 @@
 import { SETS, parseYearLabel } from "@/lib/card-options";
+import { checklistPhrase } from "@/lib/cards/checklist-phrase";
 import { POPULAR_INSERTS, insertKey } from "@/lib/cards/data/popular-inserts";
 import { CODED_TEAM_NAMES, isCodedTeamName, teamsForCode } from "./team-codes";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
@@ -281,6 +282,25 @@ export function printedProduct(lines: readonly string[]): string {
       .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
   }
   return "";
+}
+
+/** Makers whose backs print the product line as a rule ("2024 PANINI - DONRUSS ELITE FOOTBALL"). */
+const PANINI_LINE_MAKER = /^(?:panini|donruss|score)\b/i;
+/** Words a Panini product line adds that are still the same product: Prizm NIL is filed as Prizm. */
+const SAME_PRODUCT_WORDS = new Set(["nil"]);
+
+/**
+ * The back's product line names a product our set list only has part of: "DONRUSS ELITE" is not
+ * Donruss, "CONTENDERS OPTIC" is not Contenders, "PRIZM MONOPOLY" is not Prizm. True when `name`
+ * (a set from our list) is only some of the words the product line printed. The line is the card
+ * naming itself, so the shorter set is never used for it: its checklist is another product's.
+ */
+export function namesAnotherProduct(product: string, name: string): boolean {
+  if (!product || !name || !PANINI_LINE_MAKER.test(product)) return false;
+  const full = checklistPhrase(product).split(" ").filter(Boolean);
+  const part = checklistPhrase(name).split(" ").filter(Boolean);
+  if (part.length === 0 || part.length >= full.length || !part.every((word) => full.includes(word))) return false;
+  return full.some((word) => !part.includes(word) && !SAME_PRODUCT_WORDS.has(word));
 }
 
 function emptyRead(): RawCardRead {
@@ -1374,12 +1394,17 @@ export function readRawCardText(
   const printedNames = new Set([read.printedName, ...read.players.map((hit) => hit.line)].map((name) => name.toLowerCase().replace(/[^a-z]/g, "")));
   const bobRoss = printsBobRoss(clean, printedNames);
   if (bobRoss) kept = [BOB_ROSS_SET, ...kept.filter((name) => name !== BOB_ROSS_SET && !BARE_MAKER_SETS.has(name))].slice(0, MAX_SETS);
+  // The product line names a product we only list part of (Donruss Elite): never the shorter set.
+  const product = printedProduct(clean);
+  const otherProduct =
+    Boolean(product) &&
+    !bobRoss &&
+    !kept.some((name) => checklistPhrase(name) === checklistPhrase(product)) &&
+    kept.some((name) => namesAnotherProduct(product, name));
+  if (otherProduct) kept = [];
   read.setNames = kept;
   // No set on our list was named: the back's own product line still names the product.
-  if (kept.length === 0 && options.side === "back") {
-    const product = printedProduct(clean);
-    if (product) read.productText = product;
-  }
+  if (kept.length === 0 && product && (options.side === "back" || otherProduct)) read.productText = product;
   read.printedSets = [...(bobRoss ? [BOB_ROSS_SET] : []), ...sets.printed.filter((name) => name !== BOB_ROSS_SET && kept.includes(name))];
   read.parallelWords = readParallelWords(colorLineWords(clean, directory, Boolean(options.side)));
   read.insert = readInsert(clean, Boolean(options.side));

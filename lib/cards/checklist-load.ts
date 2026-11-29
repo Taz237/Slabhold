@@ -1,6 +1,6 @@
 import index from "@/lib/cards/data/checklists/index.json";
-import { sameChecklistProduct, toppsMade, type ChecklistIndexEntry, type ChecklistProduct } from "./checklists";
-import { productPhrase, sameSeason } from "./product-data";
+import { checklistPhrase, sameChecklistProduct, toppsMade, type ChecklistIndexEntry, type ChecklistProduct } from "./checklists";
+import { sameSeason } from "./product-data";
 
 /**
  * Loads checklist files on demand, the way product-data.ts loads the parallel lists: a dynamic
@@ -56,7 +56,7 @@ export function checklistFilesFor(
     // with the name the card printed at its card #. Flagship only, so the load stays small.
     if (!card.sport) {
       return entries
-        .filter((entry) => productPhrase(entry.product) === productPhrase("Topps"))
+        .filter((entry) => checklistPhrase(entry.product) === checklistPhrase("Topps"))
         .filter((entry) => card.years.some((yearLabel) => sameSeason(entry.yearLabel, yearLabel)))
         .map((entry) => entry.file)
         .slice(0, MAX_FAMILY_FILES);
@@ -70,9 +70,9 @@ export function checklistFilesFor(
   }
   if (card.years.length === 0) {
     if (!card.sport) return [];
-    const phrase = productPhrase(card.setBrand);
+    const phrase = checklistPhrase(card.setBrand);
     return entries
-      .filter((entry) => Boolean(phrase) && productPhrase(entry.product) === phrase && entry.sport.toLowerCase() === card.sport!.toLowerCase())
+      .filter((entry) => Boolean(phrase) && checklistPhrase(entry.product) === phrase && entry.sport.toLowerCase() === card.sport!.toLowerCase())
       .filter((entry) => card.allYears || Number(/^\d{4}/.exec(entry.yearLabel)?.[0] ?? Number.NaN) <= LAST_YEARLESS_YEAR)
       .map((entry) => entry.file)
       .slice(0, MAX_ANY_YEAR_FILES);
@@ -84,8 +84,63 @@ export function checklistFilesFor(
     .slice(0, MAX_FILES);
 }
 
-/** The checklists for the year and set a scan read. Empty when the store has none. */
-export async function loadChecklistsFor(card: { years: readonly string[]; setBrand: string; sport?: string; allYears?: boolean; family?: "topps" }): Promise<ChecklistProduct[]> {
-  const products = await Promise.all(checklistFilesFor(card).map(loadFile));
-  return products.filter((product): product is ChecklistProduct => Boolean(product));
+export type ChecklistLoadKey = { years: readonly string[]; setBrand: string; sport?: string; allYears?: boolean; family?: "topps" };
+
+/** Reads the cache table for a year and set the store has no file for (GET /api/scan/checklists). */
+export type ChecklistCacheReader = (card: { years: readonly string[]; setBrand: string; sport: string }) => Promise<readonly ChecklistProduct[]>;
+
+/** The longest a scan waits on the cache. Past this the scan goes on with what the store has. */
+export const CACHE_WAIT_MS = 1500;
+
+const cached = new Map<string, Promise<ChecklistProduct[]>>();
+
+/**
+ * The cache's checklists for this year and set: only products that are this year and set, and
+ * never past CACHE_WAIT_MS. A reader that fails, hangs or is missing its table is an empty list.
+ * Each key is asked once per session.
+ */
+function loadCached(card: ChecklistLoadKey, reader: ChecklistCacheReader, waitMs: number): Promise<ChecklistProduct[]> {
+  if (card.family || card.years.length === 0 || !card.setBrand.trim()) return Promise.resolve([]);
+  const key = [card.years.join("/"), checklistPhrase(card.setBrand), (card.sport ?? "").toLowerCase()].join("|");
+  let pending = cached.get(key);
+  if (!pending) {
+    const asked: Promise<ChecklistProduct[]> = Promise.resolve()
+      .then(() => reader({ years: card.years, setBrand: card.setBrand, sport: card.sport ?? "" }))
+      .then((products) =>
+        products.filter(
+          (product) =>
+            card.years.some((yearLabel) => sameChecklistProduct(product, { yearLabel, setBrand: card.setBrand })) &&
+            (!card.sport || product.sport.toLowerCase() === card.sport.toLowerCase()),
+        ),
+      )
+      .catch(() => []);
+    // Kept only once it answered with something: an empty or late answer is asked again next scan.
+    void asked.then((products) => {
+      if (products.length === 0) cached.delete(key);
+    });
+    pending = asked;
+    cached.set(key, pending);
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const asked = pending;
+  const late = new Promise<ChecklistProduct[]>((resolve) => {
+    timer = setTimeout(() => {
+      // A read that hangs is dropped, so the next scan asks again instead of waiting on it.
+      if (cached.get(key) === asked) cached.delete(key);
+      resolve([]);
+    }, waitMs);
+  });
+  return Promise.race([pending, late]).finally(() => clearTimeout(timer));
+}
+
+/**
+ * The checklists for the year and set a scan read: the store's own files, and, when the store has
+ * none for them, the cache (public.checklist_cache, read through `options.cache`). Empty when
+ * neither has one. The cache is never asked for a set the store already has.
+ */
+export async function loadChecklistsFor(card: ChecklistLoadKey, options: { cache?: ChecklistCacheReader; cacheWaitMs?: number } = {}): Promise<ChecklistProduct[]> {
+  const files = checklistFilesFor(card);
+  const products = (await Promise.all(files.map(loadFile))).filter((product): product is ChecklistProduct => Boolean(product));
+  if (products.length > 0 || !options.cache) return products;
+  return loadCached(card, options.cache, options.cacheWaitMs ?? CACHE_WAIT_MS);
 }
