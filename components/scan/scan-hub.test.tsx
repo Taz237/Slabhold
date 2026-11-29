@@ -137,6 +137,9 @@ function nativeDeps(overrides: Partial<ScanHubDeps> = {}): Partial<ScanHubDeps> 
     // Nothing is fetched in these tests: no choices, no miss log, no confirmations unless a test asks.
     closest: async () => null,
     logMiss: () => {},
+    readChips: async () => ({ player: "", year: "", set: "", number: "" }),
+    findCards: async () => [],
+    logFinish: () => {},
     confirm: () => {},
     online: () => true,
     ...overrides,
@@ -405,7 +408,9 @@ describe("ScanHub: identify, then last eBay solds", () => {
       nativeDeps({ identify: async () => result([]), solds: async () => ({ matches: [], comp: { status: "none" }, query: null }) }),
     );
     try {
-      await waitFor(() => text().includes("We couldn't find this one yet"));
+      await waitFor(() => text().includes("Couldn't read this one. Try better light, or search it."));
+      assert.ok(button("Scan again") && button("Search"), "two ways on, never a dead end");
+      assert.ok(!text().includes("We couldn't find this one yet"));
     } finally {
       view.unmount();
     }
@@ -1147,6 +1152,175 @@ describe("never a dead end: only the player was read", () => {
       assert.ok(!text().includes("Add to my collection"), "a name alone is not a card to add");
       assert.equal(win.document.querySelectorAll('[data-pick="list"] li').length, 2);
       assert.deepEqual(seen.misses, [{ closest: 2, matches: 0 }]);
+    } finally {
+      view.unmount();
+    }
+  });
+});
+
+describe("every scan ends with a card added: the miss path", () => {
+  const FRONT: ScanCapture = { lines: ["Cooper", "MARIO LEMIEUX", "C"], backLines: null, image: null, kind: "card" };
+  const TOPPS = { playerName: "Mario Lemieux", sport: "Hockey", yearLabel: "1985-86", setBrand: "Topps", cardNumber: "9" };
+  const READ = { player: "Mario Lemieux", year: "", set: "", number: "" };
+  type Seen = { added: Record<string, unknown>[]; finishes: string[]; searched: string[]; misses: string[] };
+  const fresh = (): Seen => ({ added: [], finishes: [], searched: [], misses: [] });
+
+  async function until(check: () => boolean) {
+    for (let i = 0; i < 80; i += 1) {
+      if (check()) return;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    }
+    throw new Error(text().slice(0, 600));
+  }
+
+  function missDeps(seen: Seen, overrides: Partial<ScanHubDeps> = {}) {
+    return nativeDeps({
+      scan: async () => FRONT,
+      identify: async () => result([]),
+      solds: async (_capture, matches) => ({ matches, comp: { status: "none" }, query: null }),
+      readChips: async () => READ,
+      findCards: async (query) => {
+        seen.searched.push(query);
+        const { matchFromCatalog } = await import("@/lib/scan/miss-finder");
+        return [matchFromCatalog({ id: "t9", ...TOPPS, parallel: "Base" }), matchFromCatalog({ id: "o9", ...TOPPS, setBrand: "O-Pee-Chee", parallel: "Base" })];
+      },
+      logMiss: (report) => void seen.misses.push(report.leftForSearch ? "left" : "miss"),
+      logFinish: (finish) => void seen.finishes.push(`${finish.path} ${finish.added.yearLabel} ${finish.added.setBrand} ${finish.added.sport}`),
+      ...overrides,
+    });
+  }
+
+  /** The hub inside a collection, so an add saves right here. `owned`: cards already in it. */
+  async function mountInCollection(seen: Seen, deps: Partial<ScanHubDeps>, owned = 0) {
+    const { CollectionContext } = await import("@/components/collection-provider");
+    const collection = {
+      ready: true,
+      loaded: true,
+      loadFailed: false,
+      cards: Array.from({ length: owned }, (_, index) => ({ id: `old-${index}` })),
+      syncError: null,
+      getCard: () => undefined,
+      addCard: (input: Record<string, unknown>) => {
+        seen.added.push(input);
+        return { card: { ...input, id: "new", createdAt: "", updatedAt: "" }, saved: Promise.resolve() };
+      },
+      updateCard: () => {
+        throw new Error("not here");
+      },
+      removeCard: () => {},
+      reload: async () => [],
+    };
+    pushed.length = 0;
+    win.sessionStorage.clear();
+    const { createRoot } = await import("react-dom/client");
+    const host = win.document.createElement("div");
+    win.document.body.appendChild(host);
+    const root = createRoot(host);
+    await act(async () => {
+      root.render(createElement(AppRouterContext.Provider, { value: router }, createElement(CollectionContext.Provider, { value: collection as never }, createElement(ScanHub, { deps }))));
+    });
+    return {
+      unmount() {
+        act(() => root.unmount());
+        host.remove();
+      },
+    };
+  }
+
+  const foundRows = () => [...win.document.querySelectorAll<HTMLButtonElement>('[data-miss="results"] li button')];
+
+  it("search: the read fills the chips and the search, and one tap on a result adds the card with the same moment as a scan", async () => {
+    const seen = fresh();
+    const view = await mountInCollection(seen, missDeps(seen));
+    try {
+      await until(() => foundRows().length === 2);
+      assert.equal(win.document.querySelector<HTMLInputElement>('[data-miss="chips"] input[aria-label="Player"]')?.value, "Mario Lemieux");
+      assert.deepEqual(seen.searched, ["Mario Lemieux"], "already filled in, already searched");
+      assert.deepEqual(seen.added, [], "nothing is added until the collector taps their card");
+      await act(async () => foundRows()[0].click());
+      assert.equal(seen.added.length, 1, "one tap");
+      const card = seen.added[0] as { playerName: string; yearLabel: string; setBrand: string; cardNumber: string; parallel: string };
+      assert.deepEqual([card.playerName, card.yearLabel, card.setBrand, card.cardNumber, card.parallel], ["Mario Lemieux", "1985-86", "Topps", "9", "Base"]);
+      assert.ok(win.document.querySelector("[data-added-pop]"), "the same pop as any scanned card");
+      // A first card: "Nice pickup" (sold prices, Post it, Scan another) opens on Collection, as after a normal scan.
+      assert.match(win.sessionStorage.getItem("slabhold.firstPickup") ?? "", /"cardId":"new"/);
+      assert.deepEqual(seen.finishes, ["search 1985-86 Topps Hockey"]);
+      await until(() => pushed.includes("/collection"));
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("suggestion: a card picked from the choices and added is logged as a suggestion", async () => {
+    const seen = fresh();
+    const picked = { ...fixtures.PREVIEW_SLAB, ...TOPPS, grade: null, parallel: "Base", serialRun: null, serialNo: "", parallelOptions: [{ name: "Base", serialRun: null }], sureness: { player: "sure", year: "sure", set: "sure", number: "sure", parallel: "sure" } } as ScanMatch;
+    const view = await mountInCollection(
+      seen,
+      missDeps(seen, {
+        identify: async (capture) => result(capture.pickedLines?.length ? [picked] : []),
+        closest: async () => ({ player: "Mario Lemieux", readKey: "mariolemieux|hockey||||", cards: [TOPPS] }),
+      }),
+      3,
+    );
+    try {
+      await until(() => text().includes("Is it one of these?"));
+      assert.ok(text().includes("Not there? Find your card"), "the search is under the choices");
+      await act(async () => win.document.querySelector<HTMLElement>('[data-pick="list"] li button')!.click());
+      await waitFor(() => text().includes("Add to my collection"));
+      assert.deepEqual(seen.finishes, [], "nothing is logged until the add");
+      await act(async () => button("Add to my collection").click());
+      assert.equal(seen.added.length, 1);
+      assert.deepEqual(seen.finishes, ["suggestion 1985-86 Topps Hockey"]);
+      assert.equal(win.sessionStorage.getItem("slabhold.firstPickup"), null, "not a first card: the pop, then the collection");
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("scan: the card the scan showed, added as it is, is logged as scan; the hub never decides whether it was a miss", async () => {
+    const seen = fresh();
+    const view = await mountInCollection(seen, missDeps(seen, { scan: async () => CAPTURE, identify: async () => result([fixtures.PREVIEW_SLAB]), solds: fixtures.previewSolds }));
+    try {
+      await waitFor(() => text().includes("Add to my collection"));
+      await act(async () => button("Add to my collection").click());
+      assert.equal(seen.finishes.length, 1);
+      assert.match(seen.finishes[0], /^scan /);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("None of these opens the search right here, filled in with the card that was shown", async () => {
+    const seen = fresh();
+    const view = await mountInCollection(seen, missDeps(seen, { scan: async () => CAPTURE, identify: async () => result([fixtures.PREVIEW_SLAB]), solds: fixtures.previewSolds }));
+    try {
+      await waitFor(() => text().includes("Add to my collection"));
+      await act(async () => button("None of these").click());
+      assert.ok(!pushed.includes("/cards/new"), "not sent away to start over");
+      const box = win.document.querySelector<HTMLInputElement>('[data-miss="finder"] input[type="search"]');
+      assert.ok(box?.value.startsWith(fixtures.PREVIEW_SLAB.playerName), box?.value);
+      assert.ok(box?.value.includes(`#${fixtures.PREVIEW_SLAB.cardNumber}`));
+      assert.equal(seen.misses.at(-1), "left", "leaving the card is logged");
+      await until(() => foundRows().length === 2);
+      // A slab's grade is never guessed for a search result: Add card asks for it.
+      await act(async () => foundRows()[0].click());
+      assert.equal(seen.added.length, 0);
+      assert.ok(pushed.some((path) => path.startsWith("/cards/new")), pushed.join(", "));
+      assert.match(win.sessionStorage.getItem("cardflip.scan-match") ?? "", /"autoSave":false/);
+      assert.match(seen.finishes[0], /^search /);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("the scan's own read never reaches the catalog search as anything but words: no photo, no cert", async () => {
+    const seen = fresh();
+    const view = await mountInCollection(seen, missDeps(seen, { scan: async () => ({ ...FRONT, image: "data:image/jpeg;base64,AAAA" }) }));
+    try {
+      await until(() => foundRows().length === 2);
+      assert.ok(seen.searched.every((query) => !query.includes("data:")));
     } finally {
       view.unmount();
     }

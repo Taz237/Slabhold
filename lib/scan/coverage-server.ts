@@ -3,7 +3,7 @@ import "server-only";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { ClosestCard } from "./closest";
 import { checklistCardFor } from "./coverage-known";
-import type { ScanMiss } from "./miss";
+import type { ScanMiss, ScanMissFinish } from "./miss";
 
 /**
  * Where the scanner's misses and confirmed cards are kept: public.scan_misses and
@@ -36,6 +36,29 @@ export async function storeScanMiss(miss: ScanMiss): Promise<void> {
     is_relic: miss.read.relic,
     searched: miss.searched,
     shown: miss.shown,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** One line per finished miss in the server log, next to its "[scan-miss]" line. Text only. */
+export function logScanMissFinish(finish: ScanMissFinish): void {
+  console.info(`[scan-miss-finish] ${JSON.stringify(finish)}`);
+}
+
+/**
+ * public.scan_miss_finishes (supabase/migrations/20261129120000_scan_miss_finishes.sql, unapplied).
+ * Throws until that table is there; the route treats it as "not stored" and the log line stands.
+ */
+export async function storeScanMissFinish(finish: ScanMissFinish): Promise<void> {
+  const client = createSupabaseAdmin();
+  if (!client) throw new Error("No database");
+  const { error } = await client.from("scan_miss_finishes").insert({
+    path: finish.path,
+    reason: finish.reason,
+    kind: finish.kind,
+    sport: finish.added.sport,
+    year_label: finish.added.year,
+    set_brand: finish.added.set,
   });
   if (error) throw new Error(error.message);
 }

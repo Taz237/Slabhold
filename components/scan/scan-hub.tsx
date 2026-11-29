@@ -25,6 +25,8 @@ import { newScanId, scanAddPath, scanHandoffFrom } from "@/lib/scan/handoff";
 import { firstPickupFromScan, saveFirstPickup } from "@/lib/cards/first-pickup";
 import type { LiveSoldsResult } from "@/lib/scan/live-solds";
 import type { ScanMatch, ScanMatchResult, SoldTitle } from "@/lib/scan/match";
+import { readyToSave } from "@/lib/scan/confirm";
+import { EMPTY_MISS_READ, missReadFromMatch, type MissFinishPath, type MissRead } from "@/lib/scan/miss-finder";
 import { downgradesPin, keepPinned, pinOf } from "@/lib/scan/pin";
 import type { PhotoLook } from "@/lib/scan/photo-look";
 import { versionRereadSheet } from "@/lib/scan/version-reread";
@@ -62,6 +64,12 @@ export type ScanHubDeps = {
   closest: (capture: ScanCapture, signal: AbortSignal) => Promise<ScanClosest | null>;
   /** Logs a scan that didn't end on the card (what we read, what we searched, why). Never awaited, never shown. */
   logMiss: (miss: ScanMissReport) => void;
+  /** What the scan did read (player, year, set, card #), for the chips and the search a miss opens with. */
+  readChips: (capture: ScanCapture) => Promise<MissRead>;
+  /** "Find your card" on a miss: our own card catalog, by words. Null when the search failed. Never a sold-price lookup. */
+  findCards: (query: string, signal: AbortSignal) => Promise<ScanMatch[] | null>;
+  /** A miss that still ended with the card added, and how (scan, suggestion, search). Never awaited, never shown. */
+  logFinish: (finish: ScanMissFinishReport) => void;
   /** The collector added the card they picked from the choices: saved so the next scan that reads the same finds it. */
   confirm: (readKey: string, card: ClosestCard) => void;
   online: () => boolean;
@@ -74,6 +82,7 @@ export const PICKED_NOTE_MIN = 2;
 
 export type ScanClosest = { player: string; readKey: string; cards: ClosestCard[] };
 export type ScanMissReport = { capture: ScanCapture; result: ScanMatchResult | null; closest: number; leftForSearch?: boolean };
+export type ScanMissFinishReport = { miss: ScanMissReport; path: MissFinishPath; added: { sport: string; yearLabel: string; setBrand: string } };
 
 async function defaultClosest(capture: ScanCapture, signal: AbortSignal): Promise<ScanClosest | null> {
   const [{ SCAN_DIRECTORY }, { scanPlayer }, { loadPlayerCards, fetchConfirmedCards }] = await Promise.all([
@@ -89,28 +98,62 @@ async function defaultClosest(capture: ScanCapture, signal: AbortSignal): Promis
   return cards.length > 0 ? { player: player.name, readKey, cards } : null;
 }
 
+/** The miss a report comes to (lib/scan/miss.ts). Null when the scan ended on a card with everything read. */
+async function missOf(report: ScanMissReport) {
+  const [{ SCAN_DIRECTORY }, { catalogQueriesFor, scanChecklistKey, scanPlayer }, { checklistFilesFor }, { scanMissOf }] = await Promise.all([
+    import("@/lib/players/scan-directory"),
+    import("@/lib/scan/match"),
+    import("@/lib/cards/checklist-load"),
+    import("@/lib/scan/miss"),
+  ]);
+  const read = scanReadFrom(report.capture, SCAN_DIRECTORY);
+  const checklist = scanChecklistKey(read, SCAN_DIRECTORY);
+  return scanMissOf({
+    capture: report.capture,
+    result: report.result,
+    player: scanPlayer(read, SCAN_DIRECTORY) ?? { name: "", sport: "" },
+    searched: { catalog: catalogQueriesFor(read, SCAN_DIRECTORY), checklist, checklistFiles: checklist ? checklistFilesFor(checklist).length : 0 },
+    closest: report.closest,
+    leftForSearch: report.leftForSearch,
+  });
+}
+
+const postQuietly = (path: string, body: unknown) => fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", keepalive: true, body: JSON.stringify(body) });
+
 /** POST /api/scan/miss. The read text and what was searched: no photo, and a failure is silent. */
 function defaultLogMiss(report: ScanMissReport): void {
   void (async () => {
-    const [{ SCAN_DIRECTORY }, { catalogQueriesFor, scanChecklistKey, scanPlayer }, { checklistFilesFor }, { scanMissOf }] = await Promise.all([
-      import("@/lib/players/scan-directory"),
-      import("@/lib/scan/match"),
-      import("@/lib/cards/checklist-load"),
-      import("@/lib/scan/miss"),
-    ]);
-    const read = scanReadFrom(report.capture, SCAN_DIRECTORY);
-    const checklist = scanChecklistKey(read, SCAN_DIRECTORY);
-    const miss = scanMissOf({
-      capture: report.capture,
-      result: report.result,
-      player: scanPlayer(read, SCAN_DIRECTORY) ?? { name: "", sport: "" },
-      searched: { catalog: catalogQueriesFor(read, SCAN_DIRECTORY), checklist, checklistFiles: checklist ? checklistFilesFor(checklist).length : 0 },
-      closest: report.closest,
-      leftForSearch: report.leftForSearch,
-    });
-    if (!miss) return;
-    await fetch("/api/scan/miss", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", keepalive: true, body: JSON.stringify(miss) });
+    const miss = await missOf(report);
+    if (miss) await postQuietly("/api/scan/miss", miss);
   })().catch(() => {});
+}
+
+/** POST /api/scan/miss/finish. The path, why it missed, and the card's sport, year and set: no photo, no player. A failure is silent. */
+function defaultLogFinish(report: ScanMissFinishReport): void {
+  void (async () => {
+    const miss = await missOf(report.miss);
+    if (!miss) return;
+    const { scanMissFinishOf } = await import("@/lib/scan/miss");
+    await postQuietly("/api/scan/miss/finish", scanMissFinishOf(miss, report.path, report.added));
+  })().catch(() => {});
+}
+
+/** The player, year, set and card # as the phone read them. Nothing is looked up. */
+async function defaultReadChips(capture: ScanCapture): Promise<MissRead> {
+  const [{ SCAN_DIRECTORY }, { scanPlayerName }, { missReadFromScan }] = await Promise.all([
+    import("@/lib/players/scan-directory"),
+    import("@/lib/scan/match"),
+    import("@/lib/scan/miss-finder"),
+  ]);
+  const read = scanReadFrom(capture, SCAN_DIRECTORY);
+  return missReadFromScan(read, scanPlayerName(read, SCAN_DIRECTORY));
+}
+
+/** Add card's own catalog search (search_cards), as rows to add. */
+async function defaultFindCards(query: string, signal: AbortSignal): Promise<ScanMatch[] | null> {
+  const [{ searchCatalogRemote }, { matchFromCatalog }] = await Promise.all([import("@/lib/catalog/search-remote"), import("@/lib/scan/miss-finder")]);
+  const cards = await searchCatalogRemote(query, signal);
+  return cards ? cards.map(matchFromCatalog) : null;
 }
 
 /** POST /api/scan/confirmed. Text only; a failure is silent. */
@@ -230,6 +273,9 @@ const defaultDeps: ScanHubDeps = {
   compLookup: defaultCompLookup,
   closest: defaultClosest,
   logMiss: defaultLogMiss,
+  readChips: defaultReadChips,
+  findCards: defaultFindCards,
+  logFinish: defaultLogFinish,
   confirm: defaultConfirm,
   online: () => (typeof navigator === "undefined" ? true : navigator.onLine !== false),
   nativeApp: isNativeApp,
@@ -293,6 +339,8 @@ export function ScanHub({
   const pickedClosest = useRef<{ readKey: string; card: ClosestCard } | null>(null);
   // The card on the sheet, for the miss log when the collector leaves it for a search.
   const shown = useRef<{ capture: ScanCapture; result: ScanMatchResult } | null>(null);
+  // This scan's own miss, as logged: an add after it says how the scan still ended on a card.
+  const missed = useRef<ScanMissReport | null>(null);
   const opened = useRef(false);
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
@@ -304,7 +352,12 @@ export function ScanHub({
       // The card shows first; its last solds fill in. With no match yet, the
       // sold titles may still find it (a logo-only set), so keep looking.
       // Only the player read is not a card yet: nothing shows until its sold titles or the pick list name one.
-      if (first.kind === "ready" && !onlyPlayerRead(first.matches)) setSheet({ ...first, solds: { status: "looking" } });
+      if (first.kind === "ready" && !onlyPlayerRead(first.matches)) {
+        // The card is on the sheet from here: an early Add or "None of these" already knows this scan.
+        shown.current = { capture, result };
+        if (!capture.pickedLines?.length) missed.current = { capture, result, closest: 0 };
+        setSheet({ ...first, solds: { status: "looking" } });
+      }
       const solds = await deps.solds(capture, result.matches, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
       // Later steps only add to a pinned card (an insert and its #), never replace or drop it. An
@@ -315,26 +368,35 @@ export function ScanHub({
       // No card, or only the player read (no year, set or card #): never a dead end, never a bare name.
       if (matches.length === 0 || onlyPlayerRead(matches)) {
         shown.current = null;
+        // What it did read still fills the chips and the search: a miss ends with a card, not a dead end.
+        const read = await deps.readChips(capture).catch(() => EMPTY_MISS_READ);
+        if (controller.signal.aborted) return;
         if (result.unpinned) {
-          deps.logMiss({ capture, result, closest: 0 });
-          setSheet({ kind: "none", offline: false, unpinned: true });
+          missed.current = { capture, result, closest: 0 };
+          deps.logMiss(missed.current);
+          setSheet({ kind: "none", offline: false, unpinned: true, read });
           return;
         }
         // Never a dead end: with a player read, their real cards are offered to pick from.
         const found = await deps.closest(capture, controller.signal).catch(() => null);
         if (controller.signal.aborted) return;
         closest.current = found;
-        deps.logMiss({ capture, result: { ...result, matches: [] }, closest: found?.cards.length ?? 0 });
+        missed.current = { capture, result: { ...result, matches: [] }, closest: found?.cards.length ?? 0 };
+        deps.logMiss(missed.current);
         setSheet({
           kind: "none",
           offline: false,
+          read,
           ...(found ? { closest: { player: found.player, cards: found.cards.map(closestMatch), confirmed: found.cards.map((card) => (card.confirmed ?? 0) >= PICKED_NOTE_MIN) } } : {}),
         });
         return;
       }
       shown.current = { capture, result: { ...result, matches } };
       // A card the collector picked themselves is theirs to name: only the scan's own read is logged.
-      if (!capture.pickedLines?.length) deps.logMiss({ capture, result: { ...result, matches }, closest: 0 });
+      if (!capture.pickedLines?.length) {
+        missed.current = { capture, result: { ...result, matches }, closest: 0 };
+        deps.logMiss(missed.current);
+      }
       setSheet({
         kind: "ready",
         matches,
@@ -361,7 +423,10 @@ export function ScanHub({
       waitingBack.current = null;
       closest.current = null;
       saveScanMiss(null);
-      if (!scanned.pickedLines?.length) pickedClosest.current = null;
+      if (!scanned.pickedLines?.length) {
+        pickedClosest.current = null;
+        missed.current = null;
+      }
       setError(null);
       setPhoto(scanned.image);
       setBackPhoto(scanned.backImage ?? null);
@@ -548,12 +613,18 @@ export function ScanHub({
    * saved right here: a pop, a light haptic, then the collection. No sheet after it, no detour.
    * Anything still missing (a year, a card #) goes to Add card, which asks for it.
    */
-  function toAddCard(match: ScanMatch, options: { save: boolean }) {
+  function toAddCard(match: ScanMatch, options: { save: boolean; found?: boolean }) {
     // The collector confirmed the card they picked from the choices: the next scan that reads the same finds it first.
     const picked = pickedClosest.current;
-    if (picked && match.yearLabel === picked.card.yearLabel && match.setBrand === picked.card.setBrand && match.cardNumber === picked.card.cardNumber) {
+    const suggested = Boolean(picked && match.yearLabel === picked.card.yearLabel && match.setBrand === picked.card.setBrand && match.cardNumber === picked.card.cardNumber);
+    if (picked && suggested) {
       deps.confirm(picked.readKey, picked.card);
       pickedClosest.current = null;
+    }
+    // A scan that missed still ended with a card: logged with how (the search, a suggestion, or the scan's own card).
+    if (missed.current) {
+      deps.logFinish({ miss: missed.current, path: options.found ? "search" : suggested ? "suggestion" : "scan", added: { sport: match.sport, yearLabel: match.yearLabel, setBrand: match.setBrand } });
+      missed.current = null;
     }
     const input = collection && options.save ? cardInputFromScan(match, { photo, accent: nextAccent(collection.cards.length), isPublic: false }) : null;
     if (collection && input) {
@@ -573,6 +644,32 @@ export function ScanHub({
     if (photo) saveScan(photo);
     saveScanMatch(scanHandoffFrom(match, id, { autoSave: options.save }));
     router.push(scanAddPath(id));
+  }
+
+  /**
+   * One tap on a "Find your card" result. The collector named the card, so it goes the way every
+   * scanned card goes: saved right here when nothing is left to ask, else Add card asks for it. A
+   * slab's grade was never read into a search result, so a slab always goes through Add card.
+   */
+  function addFound(match: ScanMatch) {
+    const slab = lastCapture.current?.kind === "slab";
+    toAddCard(match, { save: !slab && readyToSave(match), found: true });
+  }
+
+  /**
+   * "None of these" on a card the scan showed: the search opens right here, filled in with that
+   * card's words, instead of sending the collector away to start over.
+   */
+  function leaveForSearch() {
+    const left = shown.current;
+    if (sheet?.kind !== "ready" || !left) return stepByStep();
+    if (!left.capture.pickedLines?.length) {
+      missed.current = { ...left, closest: 0, leftForSearch: true };
+      deps.logMiss(missed.current);
+    }
+    shown.current = null;
+    run.current?.abort();
+    setSheet({ kind: "none", offline: !deps.online(), read: missReadFromMatch(sheet.matches[0] ?? left.result.matches[0]) });
   }
 
   function stepByStep() {
@@ -703,7 +800,9 @@ export function ScanHub({
           lookup={deps.compLookup}
           state={sheet}
           onConfirm={toAddCard}
-          onStepByStep={stepByStep}
+          onStepByStep={sheet.kind === "ready" ? leaveForSearch : stepByStep}
+          onFind={deps.findCards}
+          onAddFound={addFound}
           onRetake={() => void startScan()}
           onSapphire={asSapphire}
           onVersion={asVersion}

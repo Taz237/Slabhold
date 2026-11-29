@@ -8,6 +8,7 @@ import { CompSheet } from "@/components/scan/comp-sheet";
 import { ScanHub } from "@/components/scan/scan-hub";
 import { ConfirmSheet, type ConfirmSheetState } from "@/components/scan/confirm-sheet";
 import { closestMatch } from "@/lib/scan/closest";
+import { matchFromCatalog } from "@/lib/scan/miss-finder";
 import { markFirstHit, resetFirstHit } from "@/lib/scan/hit-store";
 import { saveScan, saveScanMatch } from "@/lib/capture";
 import { newScanId, scanAddPath, scanHandoffFrom } from "@/lib/scan/handoff";
@@ -66,6 +67,7 @@ export type PreviewKind =
   | "hit-late"
   | "hit-none"
   | "none"
+  | "miss-read"
   | "closest"
   | "unpinned"
   | "offline"
@@ -126,8 +128,10 @@ const STATES: Record<Exclude<PreviewKind, "hub" | "hub-comp" | "door">, ConfirmS
   flip: { kind: "back", matches: [{ ...PREVIEW_RAW[0], yearLabel: "", cardNumber: "", sureness: { ...PREVIEW_RAW[0].sureness, year: "unsure", number: "unsure" } }] },
   "comp-flip": { kind: "back", matches: [{ ...PREVIEW_RAW[0], cardNumber: "", sureness: { ...PREVIEW_RAW[0].sureness, number: "unsure" } }] },
   none: { kind: "none" },
+  "miss-read": { kind: "none", read: { player: "Luka Doncic", year: "2018-19", set: "Panini Prizm", number: "" } },
   closest: {
     kind: "none",
+    read: { player: "Mario Lemieux", year: "", set: "", number: "" },
     closest: {
       player: "Mario Lemieux",
       cards: (
@@ -143,7 +147,7 @@ const STATES: Record<Exclude<PreviewKind, "hub" | "hub-comp" | "door">, ConfirmS
     },
   },
   offline: { kind: "none", offline: true },
-  unpinned: { kind: "none", unpinned: true },
+  unpinned: { kind: "none", unpinned: true, read: { player: "Luka Doncic", year: "", set: "Topps Chrome", number: "280" } },
   comp: { kind: "ready", matches: [PREVIEW_SLAB], solds: PREVIEW_SOLDS },
   "comp-raw": { kind: "ready", matches: PREVIEW_RAW },
   "comp-none": {
@@ -176,7 +180,8 @@ const LABELS: Record<PreviewKind, string> = {
   "hit-first": "Hit: the first hit ever",
   "hit-late": "Hit: the sale comes in after the scan",
   "hit-none": "Not a hit: the normal reveal",
-  none: "No match",
+  none: "Miss, nothing read",
+  "miss-read": "Miss, chips and Find your card",
   closest: "Only the player read: closest cards",
   unpinned: "Conflicts with the back",
   offline: "Offline",
@@ -209,6 +214,25 @@ const LABELS: Record<PreviewKind, string> = {
 };
 
 const noop = () => {};
+
+/** "Find your card" on made-up rows: nothing is fetched. A search with "zzz" in it finds none. */
+const PREVIEW_FOUND: ScanMatch[] = (
+  [
+    ["Luka Doncic", "2018-19", "Panini Prizm", "280", "Base"],
+    ["Luka Doncic", "2018-19", "Panini Prizm", "280", "Silver"],
+    ["Luka Doncic", "2018-19", "Panini Donruss Optic", "177", "Base"],
+    ["Mario Lemieux", "1985-86", "Topps", "9", "Base"],
+    ["Mario Lemieux", "1985-86", "O-Pee-Chee", "9", "Base"],
+  ] as const
+).map(([playerName, yearLabel, setBrand, cardNumber, parallel], index) =>
+  matchFromCatalog({ id: `preview-${index}`, playerName, sport: playerName === "Mario Lemieux" ? "Hockey" : "Basketball", yearLabel, setBrand, cardNumber, parallel, isRookie: true }),
+);
+async function previewFind(query: string): Promise<ScanMatch[]> {
+  if (/zzz/i.test(query)) return [];
+  const first = query.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  const hits = PREVIEW_FOUND.filter((card) => card.playerName.toLowerCase().includes(first));
+  return hits.length > 0 ? hits : PREVIEW_FOUND.slice(0, 3);
+}
 
 /** "reveal": what the sheet is handed over a slow read. Each field as the phone read it, then the match. */
 const REVEAL_STEPS: ConfirmSheetState[] = [
@@ -337,6 +361,8 @@ export function ScanSheetPreview({ kind }: { kind: PreviewKind }) {
           }}
           onRetake={() => setOpen(false)}
           onPickClosest={noop}
+          onFind={previewFind}
+          onAddFound={(match) => confirm(match, { save: true })}
           onClose={() => setOpen(false)}
         />
       ) : null}

@@ -1,9 +1,10 @@
 import { cardKey, confirmKeyOf, type ClosestCard } from "./closest";
-import { scanMissFromBody, type ScanMiss } from "./miss";
+import { scanMissFinishFromBody, scanMissFromBody, type ScanMiss, type ScanMissFinish } from "./miss";
 
 /**
  * The scanner's two coverage routes, pure so they are tested without a database:
  *   POST /api/scan/miss       logs a scan that didn't end on the card (lib/scan/miss.ts);
+ *   POST /api/scan/miss/finish logs how a miss still ended with the card added (scan, suggestion, search);
  *   GET  /api/scan/confirmed  the cards collectors confirmed for a read;
  *   POST /api/scan/confirmed  saves the card a collector confirmed for a read.
  * Text only, no photo. A miss stores nothing about who scanned. A confirmation stores one vote per
@@ -46,6 +47,25 @@ export async function respondScanMiss(request: Request, deps: CoverageRouteDeps 
   let stored = true;
   try {
     await deps.store(miss);
+  } catch {
+    stored = false;
+  }
+  return Response.json({ ok: true, stored }, { headers: PRIVATE });
+}
+
+/** How a miss still ended with the card added. One log line every time; the table is optional, like the miss's. */
+export async function respondScanMissFinish(
+  request: Request,
+  deps: CoverageRouteDeps & { store: (finish: ScanMissFinish) => Promise<void>; log?: (finish: ScanMissFinish) => void },
+): Promise<Response> {
+  const gated = await gate(deps);
+  if (gated instanceof Response) return gated;
+  const finish = scanMissFinishFromBody(await request.json().catch(() => null));
+  if (!finish) return Response.json({ error: "A finish needs a path and a reason" }, { status: 400 });
+  deps.log?.(finish);
+  let stored = true;
+  try {
+    await deps.store(finish);
   } catch {
     stored = false;
   }
