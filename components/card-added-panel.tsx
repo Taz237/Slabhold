@@ -54,6 +54,20 @@ export const ADDED_COPY = {
   credit: "Recent sold prices via Trawl",
 } as const;
 
+/** The very first card: its own moment, with Post and Scan another. */
+export const FIRST_PICKUP_COPY = {
+  title: "Nice pickup",
+  post: "Post it to your feed",
+  scanAnother: "Scan another",
+} as const;
+
+const secondButton = `inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-zinc-300 px-5 text-15 font-semibold text-zinc-900 transition-colors duration-150 hover:bg-zinc-100 motion-safe:active:scale-[0.97] dark:border-white/20 dark:text-zinc-50 dark:hover:bg-white/10 ${focusRing}`;
+
+/** The collection is just this one card. */
+export function isFirstPickup(cards: readonly Pick<SportsCard, "id">[], cardId: string): boolean {
+  return cards.length === 1 && cards[0].id === cardId;
+}
+
 function prefersReducedMotion(): boolean {
   try {
     return typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
@@ -114,9 +128,12 @@ export function CardAddedPanel({
   const price = line.kind === "ok" ? addedBigPrice(value, card) : null;
   // One short heading for a moment worth naming (1st, 10th… card, first slab, first numbered).
   const milestone = card && ready ? milestoneFor(cards, card) : null;
+  // The first card ever: "Nice pickup", its sold prices open, then Post it or Scan another.
+  const firstPickup = Boolean(card && ready && isFirstPickup(cards, cardId));
   // Sold prices only back a strong match. A weak one would read like its price.
   const recent = line.kind === "ok" ? recentSoldPrices(sales) : [];
-  const [salesOpen, setSalesOpen] = useState(false);
+  const [salesToggled, setSalesToggled] = useState(false);
+  const salesOpen = firstPickup ? !salesToggled : salesToggled;
   const salesId = useId();
   const titleId = useId();
   const [reduce] = useState(prefersReducedMotion);
@@ -152,7 +169,7 @@ export function CardAddedPanel({
   const showSales = salesOpen && hasSales;
 
   function seeSales() {
-    if (hasSales) setSalesOpen((open) => !open);
+    if (hasSales) setSalesToggled((toggled) => !toggled);
     else onSeeSales();
   }
 
@@ -216,7 +233,12 @@ export function CardAddedPanel({
             <span className="grid size-5 shrink-0 place-items-center rounded-full bg-violet-600 text-white">
               <Check className="size-3" strokeWidth={3} aria-hidden />
             </span>
-            {milestone ? (
+            {firstPickup ? (
+              <>
+                <span className="sr-only">Added to your collection. </span>
+                <span data-slot="milestone">{FIRST_PICKUP_COPY.title}</span>
+              </>
+            ) : milestone ? (
               <>
                 {/* The milestone takes the visible line; screen readers still hear the confirmation. */}
                 <span className="sr-only">Added to your collection. </span>
@@ -325,29 +347,40 @@ export function CardAddedPanel({
         ) : null}
 
         {/* Thumb zone: the only two buttons. */}
-        <div data-slot="reveal-actions" className="mt-4 flex w-full gap-2 big:flex-col">
-          <Link
-            href={addAnotherPath(card)}
-            onClick={(event) => {
-              // A plain tap closes this and opens the Add card sheet again.
-              if (openSheetFromLink(event)) onDismiss();
-            }}
-            className={mainButton}
-          >
-            {ADDED_COPY.addAnother}
-          </Link>
-          {card ? (
-            <CardShareButton
-              card={card}
-              username={viewer?.username}
-              onTogglePublic={onTogglePublic ?? (() => undefined)}
-              variant="pill"
-            />
-          ) : null}
-        </div>
+        {firstPickup && card ? (
+          <div data-slot="reveal-actions" data-first-pickup className="mt-4 flex w-full flex-col gap-2">
+            <Link href={`/compose?card=${encodeURIComponent(card.id)}`} className={mainButton}>
+              {FIRST_PICKUP_COPY.post}
+            </Link>
+            <Link href="/scan" className={secondButton}>
+              {FIRST_PICKUP_COPY.scanAnother}
+            </Link>
+          </div>
+        ) : (
+          <div data-slot="reveal-actions" className="mt-4 flex w-full gap-2 big:flex-col">
+            <Link
+              href={addAnotherPath(card)}
+              onClick={(event) => {
+                // A plain tap closes this and opens the Add card sheet again.
+                if (openSheetFromLink(event)) onDismiss();
+              }}
+              className={mainButton}
+            >
+              {ADDED_COPY.addAnother}
+            </Link>
+            {card ? (
+              <CardShareButton
+                card={card}
+                username={viewer?.username}
+                onTogglePublic={onTogglePublic ?? (() => undefined)}
+                variant="pill"
+              />
+            ) : null}
+          </div>
+        )}
 
-        {/* Second action: invite a buddy. Only here, in the Added scene, never on the card page. */}
-        {card && viewer ? <AddedInviteAction userId={viewer.id} username={viewer.username} /> : null}
+        {/* Second action: invite a buddy. Only here, in the Added scene, never on the card page. The first card keeps to its two. */}
+        {card && viewer && !firstPickup ? <AddedInviteAction userId={viewer.id} username={viewer.username} /> : null}
 
         {card && onTogglePublic ? (
           <VisibilityPill

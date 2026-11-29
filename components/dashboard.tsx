@@ -13,6 +13,8 @@ import { ReadRetry } from "@/components/read-retry";
 import { useSocial } from "@/components/social-provider";
 import { CollectionLaneEmpty } from "@/components/collection-lane-empty";
 import { FirstCardWelcome } from "@/components/first-card-welcome";
+import { LazyCardAddedPanel } from "@/components/card-page-parts";
+import { takeFirstPickup, type FirstPickup } from "@/lib/cards/first-pickup";
 import { PortfolioHero } from "@/components/portfolio-hero";
 import { shouldShowFirstCardWelcome } from "@/lib/collection/welcome";
 import { CollectionSkeleton, EmptyState } from "@/components/status";
@@ -230,6 +232,19 @@ export function Dashboard({
     event.currentTarget.querySelector<HTMLElement>(`[data-lane="${next.id}"]`)?.focus();
   }
 
+  // A first card saved straight from the scanner: "Nice pickup" opens here,
+  // with the sold prices the scan already showed (lib/cards/first-pickup.ts).
+  const [pickup, setPickup] = useState<FirstPickup | null>(null);
+  const onlyCardId = ready && cards.length === 1 ? cards[0].id : null;
+  useEffect(() => {
+    if (!onlyCardId) return;
+    const found = takeFirstPickup(window.sessionStorage, onlyCardId, Date.now());
+    // sessionStorage is outside React: read once the one card is known.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (found) setPickup(found);
+  }, [onlyCardId]);
+  const pickupCard = pickup ? cards.find((card) => card.id === pickup.cardId) ?? null : null;
+
   if (!ready) {
     return (
       <PullToRefresh onRefresh={refreshCollection}>
@@ -276,6 +291,18 @@ export function Dashboard({
   return (
     <PullToRefresh onRefresh={refreshCollection}>
     <div className="space-y-4">
+      {pickup && pickupCard ? (
+        <LazyCardAddedPanel
+          cardId={pickupCard.id}
+          value={pickup.value ?? values.get(pickupCard.id) ?? null}
+          loading={!pickup.value && valuesLoading}
+          sales={pickup.sales}
+          onDismiss={() => setPickup(null)}
+          onSeeSales={() => setPickup(null)}
+          viewer={user ? { id: user.id, username: user.username } : null}
+          onTogglePublic={(next) => updateCard(pickupCard.id, publicTogglePatch(pickupCard, next))}
+        />
+      ) : null}
       {cards.length === 0 ? (
         <CollectionHeader actions={leaderboard} />
       ) : (

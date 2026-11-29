@@ -70,7 +70,8 @@ async function render(cardInPanel: SportsCard, extra: Record<string, unknown> = 
   const { CollectionContext } = await import("@/components/collection-provider");
   const collection = {
     ready: true,
-    cards: [cardInPanel],
+    // An older card too: these test the usual Added scene. The first card has its own (first-pickup.test.tsx).
+    cards: [cardInPanel, { ...cardInPanel, id: "older-card" }],
     syncError: null,
     getCard: () => cardInPanel,
     addCard() {},

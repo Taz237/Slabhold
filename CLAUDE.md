@@ -37,7 +37,7 @@ Sports cards only. **No Pokemon or other TCG** anywhere in the product or assets
   - say "we" or "the team", never the founder's name;
   - no fake numbers, testimonials or user counts.
 - **Sold data:** call it "recent sold prices" or "via Trawl", never "eBay data". No eBay logos.
-- **On hold, so don't promote:** Grade Reveal, Clubs, the scanner, the marketplace.
+- **On hold, so don't promote:** Grade Reveal, Clubs, the marketplace. The scanner is live: suggest it, never force it.
 - **Retired:** Mail Day. Don't add "mail day" text anywhere. Say "pickups".
 - **No team, league or NFL logos** in UI assets or graphics.
 

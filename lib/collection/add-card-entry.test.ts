@@ -15,13 +15,16 @@ const focusRing = /focus-visible:ring-2/;
 
 describe("Add a card on Collection", () => {
   it("is the main call to action when the collection is empty", () => {
+    // Empty Collection: one friendly line and Scan, nothing else.
     const html = renderToStaticMarkup(createElement(FirstCardWelcome));
-    assert.match(html, /Your collection starts here/);
-    assert.match(html, /href="\/cards\/new"/);
-    assert.match(html, />Add a card</);
+    assert.match(html, />Your collection starts with one card\.</);
+    assert.match(html, /href="\/scan"/);
+    assert.match(html, /Scan a card</);
     assert.match(html, /min-h-12/);
     assert.match(html, focusRing);
-    assert.doesNotMatch(html, /Add your first card/);
+    assert.equal(html.match(/<a /g)?.length, 1, "one button, no other prompts");
+    assert.equal(html.match(/<p /g)?.length, 1, "one line");
+    assert.doesNotMatch(html, /Follow collectors|first post|Add your first card|teal/);
   });
 
   it("stays in the header when the collection has cards", () => {

@@ -22,6 +22,7 @@ import { needsBackStep, withBack, type ScanSource } from "@/lib/scan/back-step";
 import { closestCards, closestMatch, onlyPlayerRead, readKeyOf, withPickedCard, type ClosestCard } from "@/lib/scan/closest";
 import { compQueryString, type ScanCompResult } from "@/lib/scan/comp";
 import { newScanId, scanAddPath, scanHandoffFrom } from "@/lib/scan/handoff";
+import { firstPickupFromScan, saveFirstPickup } from "@/lib/cards/first-pickup";
 import type { LiveSoldsResult } from "@/lib/scan/live-solds";
 import type { ScanMatch, ScanMatchResult, SoldTitle } from "@/lib/scan/match";
 import { downgradesPin, keepPinned, pinOf } from "@/lib/scan/pin";
@@ -244,6 +245,18 @@ const ADDED_PAUSE_REDUCED_MS = 250;
  * collector who only wanted the price backs out. Without the scanner (the web, or an older app
  * build) it says so and falls back to a photo and a search, so no button is a dead end.
  */
+/**
+ * The sold prices on the sheet, only when they are surely this card's: the top match, priced,
+ * for its own parallel and not re-read as another version. Anything less hands over none.
+ */
+function shownCompFor(sheet: ConfirmSheetState | null, match: ScanMatch) {
+  if (sheet?.kind !== "ready" || sheet.matches[0] !== match || sheet.solds?.status !== "done" || sheet.solds.version) return null;
+  const comp = sheet.solds.comp;
+  if (comp.status !== "ok") return null;
+  if (comp.parallel && comp.parallel.trim().toLowerCase() !== match.parallel.trim().toLowerCase()) return null;
+  return comp;
+}
+
 export function ScanHub({
   start = "camera",
   search = null,
@@ -544,7 +557,10 @@ export function ScanHub({
     }
     const input = collection && options.save ? cardInputFromScan(match, { photo, accent: nextAccent(collection.cards.length), isPublic: false }) : null;
     if (collection && input) {
-      collection.addCard(input);
+      const firstCard = collection.ready && collection.cards.length === 0;
+      const saved = collection.addCard(input);
+      // A first card gets "Nice pickup" on Collection, with the sales this sheet showed for it.
+      if (firstCard) saveFirstPickup(window.sessionStorage, firstPickupFromScan(saved.card.id, shownCompFor(sheet, match), Date.now()));
       haptic("add");
       run.current?.abort();
       setSheet(null);

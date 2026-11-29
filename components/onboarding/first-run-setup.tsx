@@ -69,8 +69,17 @@ const STEP_BACK = "motion-safe:animate-[add-step-back_220ms_cubic-bezier(0.2,0.7
 
 const primaryButton =
   "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-violet-600 text-17 font-semibold text-white active:scale-[0.98] disabled:opacity-50 motion-reduce:transform-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] focus-visible:outline-none";
-const quietButton =
-  "flex min-h-11 w-full items-center justify-center rounded-full text-15 font-semibold text-zinc-500 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none";
+const secondaryButton =
+  "flex h-14 w-full items-center justify-center rounded-full border border-zinc-300 text-17 font-semibold text-zinc-900 hover:bg-zinc-100 active:scale-[0.98] motion-reduce:transform-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] focus-visible:outline-none dark:border-white/20 dark:text-zinc-50 dark:hover:bg-white/10";
+
+/** The last setup step, for an account with no cards. */
+export const FIRST_SCAN_COPY = {
+  title: "Scan your first card",
+  body: "See what it sold for.",
+  scan: "Scan a card",
+  notNow: "Not now",
+} as const;
+export const FIRST_SCAN_HREF = "/scan";
 
 const SAMPLE_FIRST_CARD = {
   playerName: "Your first card",
@@ -365,7 +374,8 @@ export function FirstRunSetup() {
     remember("done");
     setSetupActive(false);
     completeSetup();
-    router.push(addCard ? "/cards/new" : "/");
+    // Scan opens the scanner. Not now lands on Home, with cards to browse and no prompt.
+    router.push(addCard ? FIRST_SCAN_HREF : "/");
   }
 
   async function go(action: "next" | "skip" | "back") {
@@ -554,10 +564,10 @@ export function FirstRunSetup() {
           {step === "card" ? (
             <>
               <h2 id={titleId} className="text-[1.75rem] leading-tight font-semibold tracking-tight">
-                Add your first card
+                {FIRST_SCAN_COPY.title}
               </h2>
               <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">
-                Snap a slab or a raw card. We match it to recent sold prices.
+                {FIRST_SCAN_COPY.body}
               </p>
               <div aria-hidden className="relative mx-auto mt-10 w-[42%] max-w-[170px]">
                 <div className="relative">
@@ -580,13 +590,16 @@ export function FirstRunSetup() {
       <footer className="relative mx-auto w-full max-w-lg space-y-1 px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {step === "card" ? (
           <>
-            <button type="button" onClick={() => finish(true)} className={primaryButton}>
-              <Camera aria-hidden className="h-5 w-5" />
-              Add a card
-            </button>
-            <button type="button" onClick={() => finish(false)} className={quietButton}>
-              I&apos;ll do it later
-            </button>
+            {/* Two real buttons, the same size: no cards on hand is a fine answer. */}
+            <div data-slot="first-scan-actions" className="space-y-3">
+              <button type="button" onClick={() => finish(true)} className={primaryButton}>
+                <Camera aria-hidden className="h-5 w-5" />
+                {FIRST_SCAN_COPY.scan}
+              </button>
+              <button type="button" onClick={() => finish(false)} className={secondaryButton}>
+                {FIRST_SCAN_COPY.notNow}
+              </button>
+            </div>
           </>
         ) : (
           <button type="button" disabled={busy} onClick={() => void go("next")} className={primaryButton}>
