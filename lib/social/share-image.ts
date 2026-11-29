@@ -39,6 +39,14 @@ export type ShareStory = {
   hasText: boolean;
 };
 
+/** The extras a card's 1080×1920 Story image draws. Only set by the card Story route. */
+export type ShareCardStory = {
+  /** "$125.00": the latest sale in the app's own Recent sales for this exact card. Empty when there is none to show. */
+  sold: string;
+  /** "Sold Nov 12". Empty when the sale has no date. */
+  soldOn: string;
+};
+
 export type ShareImage = {
   kind: "home" | "profile" | "post" | "mail" | "card" | "badge" | "invite" | "collection" | "player";
   kicker: string;
@@ -68,6 +76,8 @@ export type ShareImage = {
   badges: ShareBadge[];
   /** Post Story extras. Absent on every other image. */
   story?: ShareStory;
+  /** Card Story extras. Absent on every other image, and on a private card. */
+  cardStory?: ShareCardStory;
 };
 
 const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
@@ -471,6 +481,65 @@ export function badgeShareImage(input: {
     avatarUrl: cleanImageUrl(input.avatarUrl),
     badges: [{ category: input.category, tier: input.tier }],
   };
+}
+
+/** A sale as the app's Recent sales list has it. */
+export type StorySale = { price: number; soldAt?: string | null; source?: string | null };
+
+const SELF_REPORTED = new Set(["self", "owner", "reported"]);
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * The latest sale from a card's own Recent sales: the newest dated sale, or
+ * the first listed when none has a date. Sales someone typed in themselves
+ * and bad amounts never count. Null when nothing is left.
+ */
+export function latestSold(
+  sales: readonly StorySale[] | null | undefined,
+  now: Date = new Date(),
+): ShareCardStory | null {
+  const real = (sales ?? []).filter(
+    (sale) =>
+      sale &&
+      typeof sale.price === "number" &&
+      Number.isFinite(sale.price) &&
+      sale.price >= 0.01 &&
+      !SELF_REPORTED.has((sale.source ?? "").trim().toLowerCase()),
+  );
+  if (!real.length) return null;
+  const time = (sale: StorySale) => {
+    const at = sale.soldAt ? Date.parse(sale.soldAt) : NaN;
+    return Number.isFinite(at) ? at : null;
+  };
+  let latest = real[0];
+  for (const sale of real) {
+    const at = time(sale);
+    const best = time(latest);
+    if (at != null && (best == null || at > best)) latest = sale;
+  }
+  const sold = `$${latest.price.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const at = time(latest);
+  if (at == null) return { sold, soldOn: "" };
+  const date = new Date(at);
+  const day = `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}`;
+  const year = date.getUTCFullYear() === now.getUTCFullYear() ? "" : `, ${date.getUTCFullYear()}`;
+  return { sold, soldOn: `Sold ${day}${year}` };
+}
+
+/**
+ * A card's 1080×1920 Story: the card image model plus its latest sold price.
+ * A private, deleted or unknown card stays the generic image with no Story
+ * extras (the route 404s it), so a private card never shows a price. A public
+ * card whose value is hidden gets the Story without a price.
+ */
+export function cardStoryImage(
+  model: ShareImage,
+  sales: readonly StorySale[] | null | undefined,
+  now: Date = new Date(),
+): ShareImage {
+  if (model.kind !== "card" || isGenericCardImage(model)) return model;
+  const latest = model.showValue ? latestSold(sales, now) : null;
+  return { ...model, cardStory: latest ?? { sold: "", soldOn: "" } };
 }
 
 /** True for the image a private, deleted, or unknown card gets. */

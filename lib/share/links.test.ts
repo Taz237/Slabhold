@@ -76,11 +76,12 @@ describe("card share state", () => {
     assert.equal("imagePath" in state, false);
   });
 
-  it("public cards share the profile card page and portrait image", () => {
+  it("public cards share the owner's invite link that opens the card, with both images", () => {
     assert.deepEqual(cardShareState({ isPublic: true, username: "democollector", cardId: id }), {
       kind: "share",
-      path: `/u/democollector/cards/${id}`,
+      path: `/i/democollector?card=${id}`,
       imagePath: cardImagePath(id),
+      storyPath: `${cardImagePath(id)}/story`,
     });
   });
 
@@ -97,14 +98,14 @@ describe("invite and collection links", () => {
     assert.equal(invitePath("maya", null), "/i/maya");
     assert.equal(invitePath("maya", "bad&code"), "/i/maya");
     assert.equal(withShareRef(`https://slabhold.app${invitePath("maya", code)}`), `https://slabhold.app/i/maya?ref=share&c=${code}`);
-    assert.equal(INVITE_SHARE_TEXT, "I'm putting my cards on Slabhold. Come talk cards with me:");
+    assert.equal(INVITE_SHARE_TEXT, "Come see my cards on Slabhold.");
     assert.equal(
       inviteShareMessage(`https://slabhold.app${invitePath("maya", code)}`),
-      `I'm putting my cards on Slabhold. Come talk cards with me: https://slabhold.app/i/maya?c=${code}`,
+      `Come see my cards on Slabhold. https://slabhold.app/i/maya?c=${code}`,
     );
     assert.equal(
       xIntentUrl({ text: INVITE_SHARE_TEXT, url: "https://slabhold.app/i/maya" }),
-      "https://x.com/intent/post?text=I'm%20putting%20my%20cards%20on%20Slabhold.%20Come%20talk%20cards%20with%20me%3A&url=https%3A%2F%2Fslabhold.app%2Fi%2Fmaya",
+      "https://x.com/intent/post?text=Come%20see%20my%20cards%20on%20Slabhold.&url=https%3A%2F%2Fslabhold.app%2Fi%2Fmaya",
     );
     assert.doesNotMatch(INVITE_SHARE_TEXT, /\b(best|ai|free|number one|flip)\b/i);
   });

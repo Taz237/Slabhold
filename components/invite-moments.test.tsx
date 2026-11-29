@@ -88,7 +88,7 @@ describe("invite moments on screen", () => {
     assert.deepEqual(shared, [
       {
         title: "Invite a collector",
-        text: "I'm putting my cards on Slabhold. Come talk cards with me:",
+        text: "Come see my cards on Slabhold.",
         url: "https://slabhold.app/i/maya?ref=share",
       },
     ]);

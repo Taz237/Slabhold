@@ -56,7 +56,7 @@ describe("card share", () => {
     assert.deepEqual(changes, [true]);
   });
 
-  it("public cards open the sheet with the profile card link and the portrait image", async () => {
+  it("public cards open the sheet with the owner's invite link that opens the card, and both images", async () => {
     mount(
       createElement(CardShareButton, {
         card: { ...card, isPublic: true },
@@ -68,7 +68,11 @@ describe("card share", () => {
     const x = document.querySelector<HTMLAnchorElement>("a[href*='x.com']");
     assert.ok(x, "Post on X");
     const intent = new URL(x.getAttribute("href")!);
-    assert.match(intent.searchParams.get("url") ?? "", new RegExp(`/u/democollector/cards/${ID}\\?ref=share$`));
+    const shared = new URL(intent.searchParams.get("url") ?? "");
+    assert.equal(shared.pathname, "/i/democollector");
+    assert.equal(shared.searchParams.get("card"), ID);
+    assert.equal(shared.searchParams.get("ref"), "share");
+    assert.ok(document.querySelector("[data-share-story]"), "Save for Stories");
     assert.equal(intent.searchParams.get("text"), "2023 Prizm Puka Nacua on Slabhold");
     assert.equal(document.querySelector("a[download]")?.getAttribute("href"), `/api/share-image/card/${ID}`);
   });

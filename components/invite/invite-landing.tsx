@@ -23,11 +23,6 @@ const POINTS = [
   { icon: LineChart, text: "Watch your collection's value over time" },
 ];
 
-function firstName(name: string): string {
-  const first = name.trim().split(/\s+/)[0] ?? "";
-  return first.length > 0 && first.length <= 16 ? first : name.trim();
-}
-
 function count(value: number, one: string, many: string) {
   return `${value.toLocaleString("en-US")} ${value === 1 ? one : many}`;
 }
@@ -42,29 +37,44 @@ export function InviteLanding({
   handle,
   code = null,
   collector: server,
+  cardPath = null,
 }: {
   handle: string | null;
   /** The inviter's code from ?c=, so the new collector gets a follow-back. */
   code?: string | null;
   collector: PublicCollector | null;
+  /**
+   * From a shared card (?card=): the inviter's public card page. The invite is
+   * remembered first, then the visitor lands on the card. The page only passes
+   * it for a card that is public and the inviter's own.
+   */
+  cardPath?: string | null;
 }) {
   const router = useRouter();
   const { ready, user } = useSocial();
   const collector = usePublicCollector(handle, server, INVITE_CARD_LIMIT);
   const username = collector?.username ?? null;
 
-  // Signed in already: their profile, with Follow right there.
+  // Signed in already: their profile, with Follow right there (or the shared card).
   useEffect(() => {
-    if (ready && user && username) router.replace(userHref(username));
-  }, [ready, user, username, router]);
+    if (ready && user && username) router.replace(cardPath ?? userHref(username));
+  }, [ready, user, username, cardPath, router]);
 
+  // Remember who invited you, then (for a shared card) land on the card.
   useEffect(() => {
     if (!username) return;
     const store = inviteStore();
     if (store) rememberInvite(username, code, store);
-  }, [username, code]);
+    if (cardPath) router.replace(cardPath);
+  }, [username, code, cardPath, router]);
 
-  const next = username ? userHref(username) : "/";
+  const next = username ? (cardPath ?? userHref(username)) : "/";
+
+  // A shared card: hold the dark screen while the card opens, so the invite page never flashes.
+  if (cardPath && username) {
+    return <div data-invite-card-opening="" role="status" aria-label="Opening the card" className="min-h-dvh bg-[#09090b]" />;
+  }
+
   const name = collector?.displayName ?? "";
   const facts = collector
     ? [
@@ -128,7 +138,7 @@ export function InviteLanding({
 
             <div className="mt-7 space-y-2 lg:max-w-sm">
               <Link href={signupPath(next)} data-invite-join="" className={primary}>
-                {collector ? `Join ${firstName(name)} on Slabhold` : "Join Slabhold"}
+                Join Slabhold
               </Link>
               <p className="text-center text-15 text-zinc-400">
                 Already have an account?{" "}
