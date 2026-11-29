@@ -1,4 +1,5 @@
-import { checklistProductFromCache, type ChecklistProduct } from "./checklists";
+import { checklistProductFromCache } from "./checklist-cache";
+import type { ChecklistProduct } from "./checklists";
 import type { ChecklistCacheReader } from "./checklist-load";
 
 /**

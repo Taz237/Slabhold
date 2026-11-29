@@ -1,5 +1,6 @@
 import { cardKey, confirmKeyOf, type ClosestCard } from "./closest";
-import { checklistProductFromCache, type ChecklistProduct } from "@/lib/cards/checklists";
+import { checklistProductFromCache } from "@/lib/cards/checklist-cache";
+import type { ChecklistProduct } from "@/lib/cards/checklists";
 import { checklistGapFrom, gapSetName, type ChecklistGap } from "./checklist-heal";
 import { scanMissFinishFromBody, scanMissFromBody, type ScanMiss, type ScanMissFinish } from "./miss";
 

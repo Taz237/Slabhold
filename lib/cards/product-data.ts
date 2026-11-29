@@ -137,6 +137,21 @@ export function productPhrase(name: string): string {
   return PHRASE_ALIASES[phrase] ?? phrase;
 }
 
+/**
+ * "Topps Series 2", "Topps Series One", "Topps Flagship" and "Upper Deck Series 1" are one checklist
+ * each in the store: "Topps", "Upper Deck". "Topps Update Series" is "Topps Update".
+ */
+const FLAGSHIP_SERIES = /^(topps|upper deck) (?:series (?:[12]|one|two)|flagship)$/;
+const UPDATE_SERIES = /^(topps(?: chrome)? update) series$/;
+
+/**
+ * A product's name as the checklist store files it: productPhrase, with a flagship's series and an
+ * Update's "Series" taken off. Two names with one phrase are one checklist.
+ */
+export function checklistPhrase(name: string): string {
+  return productPhrase(name).replace(FLAGSHIP_SERIES, "$1").replace(UPDATE_SERIES, "$1");
+}
+
 /** The SETS spelling when there is one ("Panini Hoops" saves as "Hoops"). */
 export function storedSetName(product: string): string {
   const phrase = productPhrase(product);

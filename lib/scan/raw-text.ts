@@ -1,5 +1,5 @@
 import { SETS, parseYearLabel } from "@/lib/card-options";
-import { checklistPhrase } from "@/lib/cards/checklists";
+import { checklistPhrase } from "@/lib/cards/product-data";
 import { POPULAR_INSERTS, insertKey } from "@/lib/cards/data/popular-inserts";
 import { CODED_TEAM_NAMES, isCodedTeamName, teamsForCode } from "./team-codes";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";

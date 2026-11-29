@@ -26,7 +26,6 @@ import { firstPickupFromScan, saveFirstPickup } from "@/lib/cards/first-pickup";
 import type { LiveSoldsResult } from "@/lib/scan/live-solds";
 import type { ChecklistProduct } from "@/lib/cards/checklists";
 import type { ChecklistCacheReader } from "@/lib/cards/checklist-load";
-import type { ChecklistGap } from "@/lib/scan/checklist-heal";
 import type { ScanMatch, ScanMatchResult, ScanRead, SoldTitle } from "@/lib/scan/match";
 import { readyToSave } from "@/lib/scan/confirm";
 import { EMPTY_MISS_READ, missReadFromMatch, type MissFinishPath, type MissRead } from "@/lib/scan/miss-finder";
@@ -220,27 +219,9 @@ async function defaultIdentify(capture: ScanCapture, signal: AbortSignal): Promi
 /** GET /api/scan/checklists, loaded only when a scan's set has no file in the store. */
 const cachedChecklists: ChecklistCacheReader = async (card) => (await import("@/lib/cards/checklist-cache-client")).fetchCachedChecklists(card);
 
-let sendGap: ((gap: ChecklistGap | null) => void) | null = null;
-
-/**
- * Self-heal: the year and set this scan read have no usable checklist, so ask for one (POST
- * /api/scan/checklist-gap: the set, year, sport and reason, nothing else). Never awaited: the
- * scan's answer is already on its way, and a failure is silent.
- */
+/** Self-heal (lib/scan/checklist-ask.ts): never awaited, so the scan's answer is already on its way. A failure is silent. */
 function askForChecklist(read: ScanRead, loaded: readonly ChecklistProduct[]): void {
-  void (async () => {
-    const [{ SCAN_DIRECTORY }, { scanSetKey }, { checklistGapOf, gapQueue }] = await Promise.all([
-      import("@/lib/players/scan-directory"),
-      import("@/lib/scan/match"),
-      import("@/lib/scan/checklist-heal"),
-    ]);
-    const key = scanSetKey(read, SCAN_DIRECTORY);
-    if (!key) return;
-    // A scan that had no reason to load its checklist still has one in the store: look before asking.
-    const lists = loaded.length > 0 ? loaded : await (await import("@/lib/cards/checklist-load")).loadChecklistsFor(key);
-    sendGap ??= gapQueue((gap) => postQuietly("/api/scan/checklist-gap", gap));
-    sendGap(checklistGapOf(key, lists));
-  })().catch(() => {});
+  void import("@/lib/scan/checklist-ask").then((ask) => ask.askForChecklist(read, loaded, (gap) => postQuietly("/api/scan/checklist-gap", gap))).catch(() => {});
 }
 
 /** Cached eBay sold titles for a player: GET /api/scan/sold-titles. A cache read, never Trawl. */

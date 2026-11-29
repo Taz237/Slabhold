@@ -3,8 +3,10 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { checklistProductFrom } from "@/lib/cards/checklist-import";
 import { CACHE_WAIT_MS, checklistFilesFor, loadChecklistsFor } from "@/lib/cards/checklist-load";
-import { checklistProductFromCache, playersAt, type ChecklistProduct } from "@/lib/cards/checklists";
+import { checklistProductFromCache } from "@/lib/cards/checklist-cache";
+import { playersAt, type ChecklistProduct } from "@/lib/cards/checklists";
 import { SCAN_DIRECTORY } from "@/lib/players/scan-directory";
+import { askForChecklist } from "./checklist-ask";
 import { checklistGapFrom, checklistGapOf, gapLogLine, gapQueue, gapSetName, type ChecklistGap } from "./checklist-heal";
 import { respondCachedChecklists, respondChecklistGap } from "./coverage-respond";
 import { matchScan, scanSetKey } from "./match";
@@ -126,6 +128,25 @@ describe("asking never blocks the scan", () => {
     assert.ok(Date.now() - started < 1000, "never waits on a cache that hangs");
     assert.equal(result?.matches[0]?.setBrand, "Panini Absolute", "the card still shows with what it printed");
     assert.ok(CACHE_WAIT_MS <= 2000);
+  });
+});
+
+describe("the hub's ask, after a scan has its answer", () => {
+  // One sender for the session, as the hub has one.
+  const sent: ChecklistGap[] = [];
+  const send = async (gap: ChecklistGap) => void sent.push(gap);
+
+  it("a set the store has is never asked for, even when the scan loaded nothing itself", async () => {
+    await askForChecklist(PRIZM, [], send);
+    await sleep(5);
+    assert.deepEqual(sent, []);
+  });
+
+  it("a set the store doesn't have is asked for once, with four fields", async () => {
+    await askForChecklist(ABSOLUTE, [], send);
+    await askForChecklist(ABSOLUTE, [], send);
+    await sleep(5);
+    assert.deepEqual(sent, [{ sport: "Football", year: "2024", set: "Panini Absolute", reason: "no_checklist" }]);
   });
 });
 
