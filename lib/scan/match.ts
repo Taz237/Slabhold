@@ -1132,13 +1132,14 @@ function withChecklistNumber(
   if ((!next.cardNumber || (next.numberFromFront && !his(next.cardNumber))) && numbersToCheck(next).length > 0) {
     const numbers = numbersToCheck(next).filter(his);
     // A back read cell by cell (more bare numbers than a clean back prints): a stat can land on one
-    // of his insert numbers, so only his base card's number counts there.
+    // of his insert or variation numbers, so only his base card's number counts there, and only one.
     const tableBack = next.backNumbers.length === 0;
     const hisBase = (number: string) =>
       years.some((yearLabel) =>
         playersAt(checklists, { yearLabel, setBrand, cardNumber: number, sport: evidence.sport || undefined }).some((hit) => namesAgree(hit.player, name) && plainBaseSection(hit.section)),
       );
-    if (numbers.length === 1 && (!tableBack || hisBase(numbers[0]))) next = { ...next, cardNumber: numbers[0], numberFromFront: false };
+    const picks = tableBack ? numbers.filter(hisBase) : numbers;
+    if (picks.length === 1) next = { ...next, cardNumber: picks[0], numberFromFront: false };
   }
   // The # read isn't his on this checklist (a lone "3" whose "RC" read on its own line, a bio's #),
   // and exactly one loose code is: that code is the card #.
