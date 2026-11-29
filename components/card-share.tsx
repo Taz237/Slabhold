@@ -4,9 +4,10 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Share, X } from "lucide-react";
 import { CardVisibilitySwitch, type VisibilitySave } from "@/components/card-visibility";
+import { useInviteCode } from "@/components/invite/invite-button";
 import { useShareSheet, type ShareTarget } from "@/components/share-sheet";
 import { cardTitle } from "@/lib/format";
-import { cardShareState } from "@/lib/share/links";
+import { cardShareState, cardStoryFilename } from "@/lib/share/links";
 
 type ShareCard = {
   id: string;
@@ -24,30 +25,57 @@ const buttonStyles = {
   pill: "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border border-zinc-300 px-5 text-15 font-semibold text-zinc-900 transition-transform duration-150 motion-safe:active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:outline-none dark:border-white/20 dark:text-zinc-100",
 };
 
+/** What the share sheet gets for a card. Private or unready cards carry no link and no image. */
+export function cardShareTarget(input: {
+  card: ShareCard;
+  username: string | null | undefined;
+  inviteCode?: string | null;
+}): ShareTarget {
+  const { card } = input;
+  const state = cardShareState({
+    isPublic: Boolean(card.isPublic),
+    username: input.username,
+    cardId: card.id,
+    inviteCode: input.inviteCode,
+  });
+  const name = `${cardTitle(card)} ${card.playerName}`.trim();
+  const shared = state.kind === "share" ? state : null;
+  return {
+    path: shared ? shared.path : "/",
+    title: name,
+    text: `${name} on Slabhold`,
+    imagePath: shared?.imagePath,
+    storyPath: shared?.storyPath,
+    storyFilename: shared ? cardStoryFilename() : undefined,
+    // Our sheet first: it has the link, the card image and the Stories image.
+    sheetFirst: Boolean(shared),
+    source: "card",
+  };
+}
+
 /**
- * Share for the owner's own card. A private card never gets a link or an
- * image: tapping Share shows the public switch instead.
+ * Share for the owner's own card. The link is the owner's invite link that
+ * opens this card, so a friend who taps it lands on the card and is invited
+ * by them. A private card never gets a link or an image: tapping Share shows
+ * the public switch instead.
  */
 export function CardShareButton({
   card,
   username,
   onTogglePublic,
   variant = "icon",
+  label = "Share",
 }: {
   card: ShareCard;
   username: string | null | undefined;
   onTogglePublic: (next: boolean) => VisibilitySave | void;
   variant?: "icon" | "row" | "pill";
+  /** The visible words on row and pill buttons. The Added screen says "Share this card". */
+  label?: string;
 }) {
-  const state = cardShareState({ isPublic: Boolean(card.isPublic), username, cardId: card.id });
-  const name = `${cardTitle(card)} ${card.playerName}`.trim();
-  const target: ShareTarget = {
-    path: state.kind === "share" ? state.path : "/",
-    title: name,
-    text: `${name} on Slabhold`,
-    imagePath: state.kind === "share" ? state.imagePath : undefined,
-    source: "card",
-  };
+  const { code } = useInviteCode();
+  const state = cardShareState({ isPublic: Boolean(card.isPublic), username, cardId: card.id, inviteCode: code });
+  const target = cardShareTarget({ card, username, inviteCode: code });
   const { share, sheet } = useShareSheet(target);
   const [privateOpen, setPrivateOpen] = useState(false);
 
@@ -67,7 +95,7 @@ export function CardShareButton({
         className={`${buttonStyles[variant]} disabled:opacity-50`}
       >
         <Share aria-hidden className="h-4 w-4" />
-        {variant !== "icon" ? <span aria-hidden>Share</span> : null}
+        {variant !== "icon" ? <span aria-hidden>{label}</span> : null}
       </button>
       {state.kind === "share" ? sheet : null}
       {privateOpen ? (

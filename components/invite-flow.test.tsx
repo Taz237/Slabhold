@@ -117,7 +117,7 @@ describe("invite landing", () => {
     assert.match(text, /Maya Chen invited you to Slabhold/);
     assert.match(text, /@maya · 12 followers · 3 public cards/);
     const join = win.document.querySelector<HTMLAnchorElement>("[data-invite-join]");
-    assert.equal(join?.textContent, "Join Maya on Slabhold");
+    assert.equal(join?.textContent, "Join Slabhold");
     assert.equal(join?.getAttribute("href"), "/signup?next=%2Fu%2Fmaya");
     const saved = JSON.parse(win.localStorage.getItem(INVITE_STORAGE_KEY) ?? "{}");
     assert.equal(saved.username, "maya");
@@ -132,8 +132,8 @@ describe("invite landing", () => {
     const saved = JSON.parse(win.localStorage.getItem(INVITE_STORAGE_KEY) ?? "{}");
     assert.deepEqual([saved.username, saved.code], ["maya", code]);
     const page = readFileSync(join(process.cwd(), "app/(app)/i/[username]/page.tsx"), "utf8");
-    assert.match(page, /const code = inviteCode\(\(await searchParams\)\[INVITE_CODE_PARAM\]\);/);
-    assert.match(page, /<InviteLanding handle=\{handle\} code=\{code\} collector=\{collector\} \/>/);
+    assert.match(page, /const code = inviteCode\(query\[INVITE_CODE_PARAM\]\);/);
+    assert.match(page, /<InviteLanding handle=\{handle\} code=\{code\} collector=\{collector\} cardPath=\{cardPath\} \/>/);
   });
 
   it("is the generic invite for an unknown, reserved or private handle, and remembers nothing", async () => {
@@ -154,7 +154,7 @@ describe("invite landing", () => {
 
   it("redirects on the server too, and is a full-screen page signed out", () => {
     const page = readFileSync(join(process.cwd(), "app/(app)/i/[username]/page.tsx"), "utf8");
-    assert.match(page, /if \(collector && \(await getAuthUserId\(\)\)\) redirect\(userHref\(collector\.username\)\)/);
+    assert.match(page, /if \(collector && \(await getAuthUserId\(\)\)\) redirect\(cardPath \?\? userHref\(collector\.username\)\)/);
     const shell = readFileSync(join(process.cwd(), "components/app-shell.tsx"), "utf8");
     assert.match(shell, /if \(!user && isInvitePage\(pathname\)\)/);
   });
@@ -252,7 +252,7 @@ describe("invite a collector", () => {
     assert.deepEqual(shared, [
       {
         title: "Invite a collector",
-        text: "I'm putting my cards on Slabhold. Come talk cards with me:",
+        text: "Come see my cards on Slabhold.",
         url: "https://slabhold.app/i/maya?ref=share",
       },
     ]);
@@ -271,7 +271,7 @@ describe("invite a collector", () => {
     const dialog = win.document.querySelector('[role="dialog"]');
     assert.ok(dialog, "share sheet");
     const x = [...dialog.querySelectorAll("a")].find((link) => link.textContent?.includes("Post on X"));
-    assert.match(x?.getAttribute("href") ?? "", /^https:\/\/x\.com\/intent\/post\?text=I'm%20putting%20my%20cards%20on%20Slabhold/);
+    assert.match(x?.getAttribute("href") ?? "", /^https:\/\/x\.com\/intent\/post\?text=Come%20see%20my%20cards%20on%20Slabhold/);
     const copy = [...dialog.querySelectorAll("button")].find((button) => button.textContent?.includes("Copy link"));
     await act(async () => {
       copy?.click();

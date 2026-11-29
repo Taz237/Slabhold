@@ -46,7 +46,7 @@ const CONFETTI = ["#7C3AED", "#A78BFA", "#5B21B6", "#F4F4F5", "#7C3AED", "#A78BF
 export const ADDED_COPY = {
   title: "Added",
   addAnother: "Add another",
-  share: "Share",
+  share: "Share this card",
   seeSales: "See sales",
   hideSales: "Hide sales",
   checkDetails: "Check the card details",
@@ -374,6 +374,7 @@ export function CardAddedPanel({
                 username={viewer?.username}
                 onTogglePublic={onTogglePublic ?? (() => undefined)}
                 variant="pill"
+                label={ADDED_COPY.share}
               />
             ) : null}
           </div>

@@ -23,6 +23,15 @@ export type ShareTarget = {
   imagePath?: string;
   /** Shared with the link where the native sheet takes files. Never awaited on the tap. */
   files?: File[];
+  /** 1080×1920 PNG for Stories. The sheet then offers "Save for Stories". */
+  storyPath?: string;
+  /** The saved Story file's name, as in "slabhold-card-story.png". */
+  storyFilename?: string;
+  /**
+   * Open our sheet on the tap instead of the phone's own. For a card: the
+   * phone's sheet only takes the link, and ours also has the two images.
+   */
+  sheetFirst?: boolean;
   source: ShareSource;
 };
 
@@ -48,6 +57,10 @@ export function useShareSheet(target: ShareTarget) {
 
   async function share() {
     void ShareSheet.preload().catch(() => {});
+    if (target.sheetFirst) {
+      setOpen(true);
+      return;
+    }
     const url = shareUrl(target.path);
     const result = await nativeShareOrSheet(
       { title: target.title, text: target.text, url },

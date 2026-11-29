@@ -22,12 +22,14 @@ import { normalizeUsername } from "./usernames";
 import { mailDayOgTitle } from "./mail-day-copy";
 import {
   cardShareImage,
+  cardStoryImage,
   mailDayPhotoUrls,
   postOgCopy,
   postShareImage,
   profileShareImage,
   type ShareBadge,
   type ShareImage,
+  type StorySale,
 } from "./share-image";
 import { badgeShareView, earnedOnLabel, type BadgeShareView } from "@/lib/badges/share";
 import { profilePins } from "@/lib/badges/pins";
@@ -323,17 +325,31 @@ function mappedSafe(id: string, row: SafeCardRow) {
 async function publicPrice(
   cardId: string,
   row: Parameters<typeof knownPriceCard>[0],
-): Promise<{ amount: string; sales: number }> {
+): Promise<{ amount: string; sales: number; recent: StorySale[] }> {
   const value = await publicCardValue(cardId, row);
   const read = sharePriceRead(value);
-  if (read.kind === "estimate") return { amount: read.text, sales: value?.nSales ?? 0 };
-  if (read.kind === "last_sale" || read.kind === "range") return { amount: read.text, sales: 0 };
-  return { amount: "", sales: 0 };
+  // The card's own Recent sales, as loaded for its price. The Story prints the latest.
+  const recent: StorySale[] = value?.sales ?? [];
+  if (read.kind === "estimate") return { amount: read.text, sales: value?.nSales ?? 0, recent };
+  if (read.kind === "last_sale" || read.kind === "range") return { amount: read.text, sales: 0, recent };
+  return { amount: "", sales: 0, recent: [] };
 }
 
 /** Card image. A private or deleted card is a generic Slabhold image: no name, photo, or price. */
-export const loadCardShareImage = cache(async (id: string) => {
-  if (!isUuid(id)) return cardShareImage({ found: false });
+export const loadCardShareImage = cache(async (id: string) => (await loadCardShare(id)).model);
+
+/**
+ * A card's 1080×1920 Story image: the card image plus its latest sold price
+ * from the same Recent sales the card's price is read from. No new lookups.
+ */
+export const loadCardStoryImage = cache(async (id: string) => {
+  const { model, recent } = await loadCardShare(id);
+  return cardStoryImage(model, recent);
+});
+
+const loadCardShare = cache(async (id: string): Promise<{ model: ShareImage; recent: StorySale[] }> => {
+  const none = { model: cardShareImage({ found: false }), recent: [] as StorySale[] };
+  if (!isUuid(id)) return none;
   const supabase = createAnonReader();
   if (supabase) {
     const { data, error } = await supabase
@@ -347,7 +363,7 @@ export const loadCardShareImage = cache(async (id: string) => {
         publicPrice(mapped.id, data),
         postAuthor(supabase, mapped.ownerId),
       ]);
-      return cardShareImage({
+      const model = cardShareImage({
         found: true,
         isPublic: true,
         pricePublic: Boolean(price.amount),
@@ -364,22 +380,23 @@ export const loadCardShareImage = cache(async (id: string) => {
         conditionType: mapped.conditionType,
         ownerHandle: owner.handle,
       });
+      return { model, recent: price.recent };
     }
   }
 
   const admin = createSupabaseAdmin();
-  if (!admin) return cardShareImage({ found: false });
+  if (!admin) return none;
   const { data, error } = await admin
     .from("cards")
     .select(PRIVATE_CARD_SELECT)
     .eq("id", id)
     .maybeSingle();
-  if (error || !data) return cardShareImage({ found: false });
+  if (error || !data) return none;
   const row = data as SafeCardRow;
-  if (!row.is_public) return cardShareImage({ found: false });
+  if (!row.is_public) return none;
   const mapped = mappedSafe(id, row);
   const price = await publicPrice(id, { ...row, id });
-  return cardShareImage({
+  const model = cardShareImage({
     found: true,
     isPublic: true,
     pricePublic: Boolean(price.amount),
@@ -395,6 +412,7 @@ export const loadCardShareImage = cache(async (id: string) => {
     grader: mapped.grader,
     conditionType: mapped.conditionType,
   });
+  return { model, recent: price.recent };
 });
 
 /** The post's own extra photos (meta.images). */
