@@ -6,7 +6,6 @@ import { namesAnotherProduct } from "@/lib/scan/raw-text";
 import { scanReadFrom } from "@/lib/scan/session";
 import { CHECKLIST_INDEX, checklistFilesFor } from "./checklist-load";
 import { checklistPhrase, sameChecklistProduct } from "./checklists";
-import { productPhrase } from "./product-data";
 
 /**
  * Matching a scan's year, set and sport to the checklist files we already have. A file we have
@@ -34,7 +33,7 @@ describe("one spelling per product", () => {
     ["O-Pee-Chee", "O Pee Chee"],
   ];
   for (const [stored, read] of same) {
-    it(`"${read}" is ${stored}`, () => assert.equal(productPhrase(read), productPhrase(stored)));
+    it(`"${read}" is ${stored}`, () => assert.equal(checklistPhrase(read), checklistPhrase(stored)));
   }
 
   it("a flagship's series and an Update's 'Series' are the checklist's own name", () => {
@@ -62,9 +61,9 @@ describe("one spelling per product", () => {
   });
 
   it("a bare sport or a year is never a product", () => {
-    assert.equal(productPhrase("Football"), "football");
-    assert.equal(productPhrase("2024"), "2024");
-    assert.equal(productPhrase(""), "");
+    assert.equal(checklistPhrase("Football"), "football");
+    assert.equal(checklistPhrase("2024"), "2024");
+    assert.equal(checklistPhrase(""), "");
   });
 
   it("no two products in the store share a year, sport and phrase", () => {

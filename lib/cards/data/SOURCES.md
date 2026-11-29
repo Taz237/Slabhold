@@ -306,7 +306,7 @@ team cards, league leaders, checklists, empty slots, and mascots and cartoon cha
 No set was added on this day. The scan-miss audit pointed at files we already had that did not
 load, so the work was in the matching:
 
-- One spelling per product (`productPhrase`, `checklistPhrase`): case, accents, "&", apostrophes,
+- One spelling per product (`checklistPhrase`, `lib/cards/checklist-phrase.ts`): case, accents, "&", apostrophes,
   hyphens, a year in front and the sport behind drop out, and a college Bowman reads the same with
   "University" or "U". "Topps Update Series" is Topps Update, "Topps Series One" and "Topps
   Flagship" are Topps. A test checks every file in `index.json` loads by its own year, product and

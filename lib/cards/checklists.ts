@@ -1,6 +1,9 @@
-import { checklistPhrase, productPhrase, sameSeason } from "@/lib/cards/product-data";
+import { checklistPhrase } from "@/lib/cards/checklist-phrase";
+import { productPhrase, sameSeason } from "@/lib/cards/product-data";
 
-export { checklistPhrase };
+import { checklistNumberKey } from "@/lib/cards/checklist-number";
+
+export { checklistNumberKey, checklistPhrase };
 
 /**
  * The checklist store: who is on each card number of a product. One JSON file per product and
@@ -61,10 +64,6 @@ export type ChecklistHit = {
   product: string;
 };
 
-/** "BCP-52", "bcp 52" and "#BCP52" are one number. */
-export function checklistNumberKey(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
 
 /** "2023-football-panini-prizm": the file a product and year are stored in. */
 export function checklistFileName(product: { sport: string; yearLabel: string; product: string }): string {

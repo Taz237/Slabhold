@@ -1,7 +1,7 @@
 import { SETS } from "@/lib/card-options";
 import { ADD_FLOW_STEPS, resumeStep, stepSkipped, type AddFlowStep, type FlowAnswers } from "@/lib/cards/add-flow";
 import { insertNameOf } from "@/lib/cards/insert-name";
-import { checklistNumberKey } from "@/lib/cards/checklists";
+import { checklistNumberKey } from "@/lib/cards/checklist-number";
 import { listedParallel } from "@/lib/cards/parallels";
 import type { CatalogPickSnapshot } from "@/lib/catalog/catalog-queue";
 import type { FieldSureness, ScanGrade, ScanMatch } from "./match";
