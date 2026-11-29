@@ -17,6 +17,7 @@
 --     scan        the card the scan itself showed, added as it was
 --     suggestion  a card picked from the suggestions
 --     search      a card found with "Find your card"
+--     typed       a card typed in with "Add it step by step", once it saved
 --   `reason` is why the scan was a miss (the same words as scan_misses.reason).
 --   Written by POST /api/scan/miss/finish with the service role. Read by the
 --   team only.
@@ -31,7 +32,7 @@
 create table if not exists public.scan_miss_finishes (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
-  path text not null check (path in ('scan', 'suggestion', 'search')),
+  path text not null check (path in ('scan', 'suggestion', 'search', 'typed')),
   reason text not null check (reason in ('no_text', 'no_player', 'player_only', 'unpinned', 'open_fields', 'none_of_these')),
   kind text not null default 'unknown' check (kind in ('card', 'slab', 'unknown')),
   sport text not null default '' check (char_length(sport) <= 24),

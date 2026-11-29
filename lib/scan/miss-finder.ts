@@ -125,6 +125,26 @@ export type MissFinishPath =
   /** A card picked from the suggestions. */
   | "suggestion"
   /** A card found with "Find your card". */
-  | "search";
+  | "search"
+  /** A card typed in with "Add it step by step", once it saved. */
+  | "typed";
 
-export const MISS_FINISH_PATHS: readonly MissFinishPath[] = ["scan", "suggestion", "search"];
+export const MISS_FINISH_PATHS: readonly MissFinishPath[] = ["scan", "suggestion", "search", "typed"];
+
+/** A miss the collector left to type the card in: why it missed, held until that card saves. Text only. */
+export type PendingTypedFinish = { reason: string; kind: "card" | "slab" | "unknown"; at: number };
+/** A held miss older than this is dropped: a card typed in later is not that scan's card. */
+export const TYPED_FINISH_MAX_AGE_MS = 10 * 60 * 1000;
+
+/** The held miss, if it is one and still fresh. */
+export function pendingTypedFinishFrom(raw: string | null, now: number): PendingTypedFinish | null {
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as Partial<PendingTypedFinish> | null;
+    if (!value || typeof value.reason !== "string" || typeof value.at !== "number") return null;
+    if (!(now - value.at >= 0 && now - value.at <= TYPED_FINISH_MAX_AGE_MS)) return null;
+    return { reason: value.reason, kind: value.kind === "card" || value.kind === "slab" ? value.kind : "unknown", at: value.at };
+  } catch {
+    return null;
+  }
+}

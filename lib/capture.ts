@@ -4,6 +4,7 @@ const SCAN_KEY = "cardflip.scan";
 const COMPOSE_KEY = "cardflip.compose";
 const SCAN_MATCH_KEY = "cardflip.scan-match";
 const SCAN_MISS_KEY = "cardflip.scan-miss";
+const SCAN_MISS_FINISH_KEY = "cardflip.scan-miss-finish";
 
 function storage(): Storage | null {
   try {
@@ -111,6 +112,32 @@ export function saveScanMiss(readKey: string | null) {
     else storage()?.removeItem(SCAN_MISS_KEY);
   } catch {
     // A blocked store must not crash the scan.
+  }
+}
+
+/**
+ * A miss the collector left for "Add it step by step": why it missed (JSON, lib/scan/miss-finder.ts),
+ * kept until the card they type saves, so the finish is logged as typed. Null clears it. Text only.
+ */
+export function saveScanMissFinish(pending: string | null) {
+  try {
+    if (pending) storage()?.setItem(SCAN_MISS_FINISH_KEY, pending);
+    else storage()?.removeItem(SCAN_MISS_FINISH_KEY);
+  } catch {
+    // A blocked store must not crash the scan.
+  }
+}
+
+/** The held miss, taken once. Null when there is none. */
+export function takeScanMissFinish(): string | null {
+  try {
+    const store = storage();
+    if (!store) return null;
+    const value = store.getItem(SCAN_MISS_FINISH_KEY);
+    if (value) store.removeItem(SCAN_MISS_FINISH_KEY);
+    return value;
+  } catch {
+    return null;
   }
 }
 

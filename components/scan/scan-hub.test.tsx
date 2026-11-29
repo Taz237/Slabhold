@@ -140,6 +140,7 @@ function nativeDeps(overrides: Partial<ScanHubDeps> = {}): Partial<ScanHubDeps> 
     readChips: async () => ({ player: "", year: "", set: "", number: "" }),
     findCards: async () => [],
     logFinish: () => {},
+    holdFinish: () => {},
     confirm: () => {},
     online: () => true,
     ...overrides,
@@ -1310,6 +1311,25 @@ describe("every scan ends with a card added: the miss path", () => {
       assert.ok(pushed.some((path) => path.startsWith("/cards/new")), pushed.join(", "));
       assert.match(win.sessionStorage.getItem("cardflip.scan-match") ?? "", /"autoSave":false/);
       assert.match(seen.finishes[0], /^search /);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("typed: Add it step by step holds the miss for the card typed in next, and a new scan lets it go", async () => {
+    const seen = fresh();
+    const held: (string | null)[] = [];
+    const view = await mountInCollection(seen, missDeps(seen, { holdFinish: (miss) => void held.push(miss ? `${miss.closest} ${miss.result?.matches.length ?? 0}` : null) }));
+    try {
+      await until(() => foundRows().length === 2);
+      assert.deepEqual(held, [null], "a new scan starts clean");
+      await act(async () => button("Add it step by step").click());
+      assert.deepEqual(held, [null, "0 0"], "this scan's miss is held");
+      assert.ok(pushed.includes("/cards/new"));
+      assert.deepEqual(seen.finishes, [], "nothing is logged until the typed card saves");
+      await act(async () => button("Scan a card").click());
+      await until(() => held.length === 3);
+      assert.equal(held[2], null);
     } finally {
       view.unmount();
     }

@@ -14,7 +14,7 @@ import { CollectionContext } from "@/components/collection-provider";
 import { haptic } from "@/lib/ios/haptics";
 import { cardInputFromScan } from "@/lib/scan/quick-add";
 import { nextAccent } from "@/lib/storage";
-import { saveScan, saveScanMatch, saveScanMiss } from "@/lib/capture";
+import { saveScan, saveScanMatch, saveScanMiss, saveScanMissFinish } from "@/lib/capture";
 import { isNativeApp, loadNative } from "@/lib/ios/platform";
 import { CAMERA_DENIED, type ScanOutcome } from "@/lib/ios/scanner";
 import { PHOTO_READ_ERROR, readPhotoFile } from "@/lib/photos";
@@ -70,6 +70,8 @@ export type ScanHubDeps = {
   findCards: (query: string, signal: AbortSignal) => Promise<ScanMatch[] | null>;
   /** A miss that still ended with the card added, and how (scan, suggestion, search). Never awaited, never shown. */
   logFinish: (finish: ScanMissFinishReport) => void;
+  /** "Add it step by step" after a miss: why it missed is held (text only) until the typed card saves, then logged as typed. Null clears it. */
+  holdFinish: (miss: ScanMissReport | null) => void;
   /** The collector added the card they picked from the choices: saved so the next scan that reads the same finds it. */
   confirm: (readKey: string, card: ClosestCard) => void;
   online: () => boolean;
@@ -135,6 +137,16 @@ function defaultLogFinish(report: ScanMissFinishReport): void {
     if (!miss) return;
     const { scanMissFinishOf } = await import("@/lib/scan/miss");
     await postQuietly("/api/scan/miss/finish", scanMissFinishOf(miss, report.path, report.added));
+  })().catch(() => {});
+}
+
+/** Keeps why the scan missed in this tab until the typed card saves (lib/scan/typed-confirm.ts). No photo, no read text. */
+function defaultHoldFinish(report: ScanMissReport | null): void {
+  saveScanMissFinish(null);
+  if (!report) return;
+  void (async () => {
+    const miss = await missOf(report);
+    if (miss) saveScanMissFinish(JSON.stringify({ reason: miss.reason, kind: miss.kind, at: Date.now() }));
   })().catch(() => {});
 }
 
@@ -276,6 +288,7 @@ const defaultDeps: ScanHubDeps = {
   readChips: defaultReadChips,
   findCards: defaultFindCards,
   logFinish: defaultLogFinish,
+  holdFinish: defaultHoldFinish,
   confirm: defaultConfirm,
   online: () => (typeof navigator === "undefined" ? true : navigator.onLine !== false),
   nativeApp: isNativeApp,
@@ -423,6 +436,7 @@ export function ScanHub({
       waitingBack.current = null;
       closest.current = null;
       saveScanMiss(null);
+      deps.holdFinish(null);
       if (!scanned.pickedLines?.length) {
         pickedClosest.current = null;
         missed.current = null;
@@ -677,6 +691,9 @@ export function ScanHub({
     if (shown.current && !shown.current.capture.pickedLines?.length) deps.logMiss({ ...shown.current, closest: 0, leftForSearch: true });
     // A miss with the player read: the card they type in next is remembered for that read (once it saves).
     saveScanMiss(sheet?.kind === "none" && closest.current ? closest.current.readKey : null);
+    // The miss is held until the card they type saves: that finish is logged as typed.
+    deps.holdFinish(missed.current ? { ...missed.current, ...(sheet?.kind === "ready" ? { leftForSearch: true } : {}) } : null);
+    missed.current = null;
     if (photo) saveScan(photo);
     router.push("/cards/new");
   }

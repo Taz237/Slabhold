@@ -8,6 +8,7 @@ import { scanMissFinishFromBody, scanMissFinishOf, type ScanMissFinish } from ".
 import { EMPTY_MISS_READ, MISS_COPY, hasMissRead, matchFromCatalog, missReadFromMatch, missReadFromScan, missSearchWords } from "./miss-finder";
 import { cardInputFromScan } from "./quick-add";
 import { scanReadFrom } from "./session";
+import { typedFinishAfterMiss } from "./typed-confirm";
 
 /**
  * A scan that couldn't be sure still ends with a card added: what it read becomes chips and the
@@ -84,7 +85,7 @@ describe("the finish log: how a miss still ended with a card", () => {
   });
 
   it("a body is read field by field: unknown paths and reasons are refused, extra fields dropped", () => {
-    assert.equal(scanMissFinishFromBody({ path: "typed", reason: "no_text" }), null);
+    assert.equal(scanMissFinishFromBody({ path: "posted", reason: "no_text" }), null);
     assert.equal(scanMissFinishFromBody({ path: "scan", reason: "because" }), null);
     assert.equal(scanMissFinishFromBody(null), null);
     const read = scanMissFinishFromBody({ path: "suggestion", reason: "player_only", kind: "card", userId: "u1", photo: "data:", player: "Mario Lemieux", added: { sport: "Hockey", year: "1985-86", set: "Topps", cert: "12345678" } });
@@ -127,6 +128,24 @@ describe("the finish log: how a miss still ended with a card", () => {
     assert.equal((await respondScanMissFinish(post({ path: "scan", reason: "no_text" }), deps([], logged, { enabled: () => false }))).status, 404);
     assert.equal((await respondScanMissFinish(post({ path: "nope" }), deps([], logged))).status, 400);
     assert.equal(logged.length, 0);
+  });
+});
+
+describe("typed: a card added step by step after a miss", () => {
+  const typed = { sport: "Hockey", yearLabel: "1985-86", setBrand: "Topps" };
+  const held = (at: number, extra: Record<string, unknown> = {}) => JSON.stringify({ reason: "player_only", kind: "card", at, ...extra });
+
+  it("is logged as typed, with why the scan missed and the card's sport, year and set only", () => {
+    const finish = typedFinishAfterMiss(typed, held(1000, { player: "Mario Lemieux" }), 5000);
+    assert.deepEqual(finish, { path: "typed", reason: "player_only", kind: "card", added: { sport: "Hockey", year: "1985-86", set: "Topps" } });
+    assert.deepEqual(scanMissFinishFromBody(finish), finish, "the route takes it");
+  });
+
+  it("is not logged with no miss held, a stale one (over 10 minutes), or one that isn't a miss", () => {
+    assert.equal(typedFinishAfterMiss(typed, null, 5000), null);
+    assert.equal(typedFinishAfterMiss(typed, held(1000), 1000 + 11 * 60 * 1000), null);
+    assert.equal(typedFinishAfterMiss(typed, "not json", 5000), null);
+    assert.equal(typedFinishAfterMiss(typed, JSON.stringify({ reason: "because", at: 1000 }), 5000), null);
   });
 });
 
