@@ -2556,6 +2556,15 @@
   "cards": 688
  },
  {
+  "file": "2018-baseball-panini-national-treasures",
+  "sport": "Baseball",
+  "yearLabel": "2018",
+  "product": "Panini National Treasures",
+  "source": "2018-baseball-panini-national-treasures.csv",
+  "read": "2026-11-29",
+  "cards": 1058
+ },
+ {
   "file": "2018-baseball-topps",
   "sport": "Baseball",
   "yearLabel": "2018",
@@ -2608,6 +2617,24 @@
   "source": "https://www.cardboardconnection.com/2018-topps-update-series-baseball-cards",
   "read": "2026-11-15",
   "cards": 1317
+ },
+ {
+  "file": "2018-football-panini-playoff",
+  "sport": "Football",
+  "yearLabel": "2018",
+  "product": "Panini Playoff",
+  "source": "2018-football-panini-playoff.csv",
+  "read": "2026-11-29",
+  "cards": 601
+ },
+ {
+  "file": "2018-football-panini-xr",
+  "sport": "Football",
+  "yearLabel": "2018",
+  "product": "Panini XR",
+  "source": "2018-football-panini-xr.csv",
+  "read": "2026-11-29",
+  "cards": 435
  },
  {
   "file": "2019-20-basketball-donruss-optic",
@@ -2689,6 +2716,15 @@
   "source": "https://www.cardboardconnection.com/2019-bowman-draft-baseball-cards",
   "read": "2026-11-14",
   "cards": 687
+ },
+ {
+  "file": "2019-baseball-panini-prizm",
+  "sport": "Baseball",
+  "yearLabel": "2019",
+  "product": "Panini Prizm",
+  "source": "2019-baseball-panini-prizm.csv",
+  "read": "2026-11-29",
+  "cards": 573
  },
  {
   "file": "2019-baseball-topps",
@@ -3258,6 +3294,15 @@
   "cards": 2036
  },
  {
+  "file": "2022-football-panini-limited",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Limited",
+  "source": "2022-football-panini-limited.csv",
+  "read": "2026-11-29",
+  "cards": 549
+ },
+ {
   "file": "2022-football-panini-mosaic",
   "sport": "Football",
   "yearLabel": "2022",
@@ -3328,6 +3373,15 @@
   "source": "https://www.checklistinsider.com/2023-24-panini-mosaic-basketball",
   "read": "2026-11-17",
   "cards": 953
+ },
+ {
+  "file": "2023-24-basketball-panini-obsidian",
+  "sport": "Basketball",
+  "yearLabel": "2023-24",
+  "product": "Panini Obsidian",
+  "source": "2023-24-basketball-panini-obsidian.csv",
+  "read": "2026-11-29",
+  "cards": 773
  },
  {
   "file": "2023-24-basketball-panini-prizm",
@@ -3582,6 +3636,15 @@
   "cards": 1079
  },
  {
+  "file": "2024-25-basketball-panini-court-kings",
+  "sport": "Basketball",
+  "yearLabel": "2024-25",
+  "product": "Panini Court Kings",
+  "source": "2024-25-basketball-panini-court-kings.csv",
+  "read": "2026-11-29",
+  "cards": 814
+ },
+ {
   "file": "2024-25-basketball-panini-donruss",
   "sport": "Basketball",
   "yearLabel": "2024-25",
@@ -3726,6 +3789,15 @@
   "cards": 758
  },
  {
+  "file": "2024-baseball-panini-three-and-two",
+  "sport": "Baseball",
+  "yearLabel": "2024",
+  "product": "Panini Three and Two",
+  "source": "2024-baseball-panini-three-and-two.csv",
+  "read": "2026-11-29",
+  "cards": 580
+ },
+ {
   "file": "2024-baseball-topps",
   "sport": "Baseball",
   "yearLabel": "2024",
@@ -3825,6 +3897,15 @@
   "cards": 769
  },
  {
+  "file": "2024-football-panini-certified",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Certified",
+  "source": "2024-football-panini-certified.csv",
+  "read": "2026-11-29",
+  "cards": 716
+ },
+ {
   "file": "2024-football-panini-contenders",
   "sport": "Football",
   "yearLabel": "2024",
@@ -3852,6 +3933,24 @@
   "cards": 946
  },
  {
+  "file": "2024-football-panini-phoenix",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Phoenix",
+  "source": "2024-football-panini-phoenix.csv",
+  "read": "2026-11-29",
+  "cards": 668
+ },
+ {
+  "file": "2024-football-panini-prestige",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Prestige",
+  "source": "2024-football-panini-prestige.csv",
+  "read": "2026-11-29",
+  "cards": 841
+ },
+ {
   "file": "2024-football-panini-prizm",
   "sport": "Football",
   "yearLabel": "2024",
@@ -3859,6 +3958,15 @@
   "source": "https://www.checklistinsider.com/2024-panini-prizm-football",
   "read": "2026-11-13",
   "cards": 890
+ },
+ {
+  "file": "2024-football-panini-rookies-and-stars",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Rookies and Stars",
+  "source": "2024-football-panini-rookies-and-stars.csv",
+  "read": "2026-11-29",
+  "cards": 580
  },
  {
   "file": "2024-football-panini-select",
@@ -3940,6 +4048,15 @@
   "source": "https://www.checklistinsider.com/2025-26-topps-nba-hoops-basketball",
   "read": "2026-11-17",
   "cards": 1039
+ },
+ {
+  "file": "2025-26-basketball-panini-court-kings",
+  "sport": "Basketball",
+  "yearLabel": "2025-26",
+  "product": "Panini Court Kings",
+  "source": "2025-26-basketball-panini-court-kings.csv",
+  "read": "2026-11-29",
+  "cards": 694
  },
  {
   "file": "2025-26-basketball-panini-donruss",
@@ -4194,6 +4311,24 @@
   "cards": 715
  },
  {
+  "file": "2025-football-panini-absolute",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Absolute",
+  "source": "2025-football-panini-absolute.csv",
+  "read": "2026-11-29",
+  "cards": 866
+ },
+ {
+  "file": "2025-football-panini-certified",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Certified",
+  "source": "2025-football-panini-certified.csv",
+  "read": "2026-11-29",
+  "cards": 727
+ },
+ {
   "file": "2025-football-panini-donruss",
   "sport": "Football",
   "yearLabel": "2025",
@@ -4210,6 +4345,15 @@
   "source": "https://www.checklistinsider.com/2025-panini-mosaic-football",
   "read": "2026-11-16",
   "cards": 907
+ },
+ {
+  "file": "2025-football-panini-phoenix",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Phoenix",
+  "source": "2025-football-panini-phoenix.csv",
+  "read": "2026-11-29",
+  "cards": 843
  },
  {
   "file": "2025-football-panini-prizm",

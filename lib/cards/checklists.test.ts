@@ -200,6 +200,22 @@ describe("the checklist import", () => {
     assert.deepEqual(sections.map((section) => [section.name, section.cards.map((card) => card.number)]), [["Base", ["103"]], ["Sensational Signatures", ["SS-LP"]]]);
     assert.deepEqual(csvCells('"a, b","c ""d"" e",f'), ["a, b", 'c "d" e', "f"]);
   });
+
+  it("reads the maker's CSV: an insert listed first never takes a base card out of Base", () => {
+    // Panini's file is in card set order: 2025-26 Court Kings lists Art Nouveau #1 before Base #1, the same player.
+    const csv = [
+      '"SPORT","YEAR","BRAND","PROGRAM","CARD SET","ATHLETE","TEAM","POSITION","CARD NUMBER","SEQUENCE"',
+      '"Basketball",2025,"Panini","Court Kings (25-26)","Art Nouveau","Cade Cunningham","Detroit Pistons","G",1,',
+      '"Basketball",2025,"Panini","Court Kings (25-26)","Art Nouveau Gold","Cade Cunningham","Detroit Pistons","G",1,10',
+      '"Basketball",2025,"Panini","Court Kings (25-26)","Base","Cade Cunningham","Detroit Pistons","G",1,',
+      '"Basketball",2025,"Panini","Court Kings (25-26)","Base","Ja Morant","Memphis Grizzlies","G",2,',
+      '"Basketball",2025,"Panini","Court Kings (25-26)","Base Ruby","Cade Cunningham","Detroit Pistons","G",1,99',
+    ].join("\n");
+    assert.deepEqual(sectionsFromMakerCsv(csv).map((section) => [section.name, section.cards.map((card) => `${card.number} ${card.player}`)]), [
+      ["Art Nouveau", ["1 Cade Cunningham"]],
+      ["Base", ["1 Cade Cunningham", "2 Ja Morant"]],
+    ]);
+  });
 });
 
 const PRIZM: ChecklistProduct = checklistProductFrom(
@@ -290,7 +306,14 @@ describe("the checklist store", () => {
   it("the 2024-and-later files: the page each came from is logged, never a file name, and the spot cards are who the page says", async () => {
     const added = CHECKLIST_INDEX.filter((entry) => entry.source.includes("checklistinsider.com"));
     assert.equal(added.length, 112);
-    for (const entry of CHECKLIST_INDEX) assert.doesNotMatch(entry.source, /\.csv\b/i, entry.file);
+    // A page saved as a file logs its page. Only the maker's own download logs its file name: Panini's 16 official CSVs.
+    const makerFiles = CHECKLIST_INDEX.filter((entry) => /\.csv\b/i.test(entry.source));
+    assert.equal(makerFiles.length, 16);
+    for (const entry of makerFiles) {
+      assert.equal(entry.source, `${entry.file}.csv`, entry.file);
+      assert.match(entry.product, /^Panini /, entry.file);
+      assert.equal(entry.read, "2026-11-29", entry.file);
+    }
     // Upper Deck Series 1 and Series 2 are one product, with both pages logged.
     for (const year of ["2024-25", "2025-26"]) {
       const deck = CHECKLIST_INDEX.find((entry) => entry.product === "Upper Deck" && entry.yearLabel === year);
