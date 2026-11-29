@@ -1,4 +1,6 @@
 import { cardKey, confirmKeyOf, type ClosestCard } from "./closest";
+import { checklistProductFromCache, type ChecklistProduct } from "@/lib/cards/checklists";
+import { checklistGapFrom, gapSetName, type ChecklistGap } from "./checklist-heal";
 import { scanMissFinishFromBody, scanMissFromBody, type ScanMiss, type ScanMissFinish } from "./miss";
 
 /**
@@ -150,4 +152,58 @@ export async function respondConfirmCard(
     stored = false;
   }
   return Response.json({ ok: true, stored }, { headers: PRIVATE });
+}
+
+/**
+ * POST /api/scan/checklist-gap: a scan read its year and set and we had no usable checklist for
+ * them (lib/scan/checklist-heal.ts). The gap is logged and queued; the phone never waits on it.
+ * Only the set, year, sport and reason are read from the body, stored or logged: the signed-in
+ * user is checked for the rate limit and goes no further.
+ */
+export async function respondChecklistGap(
+  request: Request,
+  deps: CoverageRouteDeps & { store: (gap: ChecklistGap) => Promise<void>; log?: (gap: ChecklistGap) => void },
+): Promise<Response> {
+  const gated = await gate(deps);
+  if (gated instanceof Response) return gated;
+  const gap = checklistGapFrom(await request.json().catch(() => null));
+  if (!gap) return Response.json({ error: "A gap needs a year, a set and a reason" }, { status: 400 });
+  deps.log?.(gap);
+  let queued = true;
+  try {
+    await deps.store(gap);
+  } catch {
+    queued = false;
+  }
+  return Response.json({ ok: true, queued }, { headers: PRIVATE });
+}
+
+const CACHE_YEAR = /^(?:19|20)\d{2}(?:-\d{2})?$/;
+const CACHE_SPORT = /^[A-Za-z]{0,24}$/;
+/** The most checklists one read returns: a year, the year before, a few sports. */
+export const MAX_CACHED_CHECKLISTS = 6;
+
+/**
+ * GET /api/scan/checklists?years=2025,2024&set=Panini%20Absolute&sport=Football: the cache's
+ * checklists for a year and set the store has no file for. Empty when the cache has none, or the
+ * table is not there yet. Rows are checked field by field before they go out.
+ */
+export async function respondCachedChecklists(
+  request: Request,
+  deps: CoverageRouteDeps & { read: (card: { years: string[]; setBrand: string; sport: string }) => Promise<unknown[]> },
+): Promise<Response> {
+  const gated = await gate(deps);
+  if (gated instanceof Response) return gated;
+  const params = new URL(request.url).searchParams;
+  const years = (params.get("years") ?? "").split(",").map((year) => year.trim()).filter((year) => CACHE_YEAR.test(year)).slice(0, 2);
+  const setBrand = gapSetName(params.get("set"));
+  const sport = params.get("sport") ?? "";
+  if (years.length === 0 || !setBrand || !CACHE_SPORT.test(sport)) return Response.json({ error: "years and set are required" }, { status: 400 });
+  let products: ChecklistProduct[] = [];
+  try {
+    products = (await deps.read({ years, setBrand, sport })).map(checklistProductFromCache).filter((product): product is ChecklistProduct => Boolean(product)).slice(0, MAX_CACHED_CHECKLISTS);
+  } catch {
+    products = [];
+  }
+  return Response.json({ products }, { headers: PRIVATE });
 }

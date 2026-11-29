@@ -1166,6 +1166,21 @@ function withChecklistNumber(
   return next;
 }
 
+/**
+ * The year and set a raw card read, whether or not it read a player or a card #: what a missing
+ * checklist is asked for by (lib/scan/checklist-heal.ts). The year is the one printed, else the ©
+ * year. `cardNumber` is "" unless the card printed one the usual way. Null on a slab, or with no
+ * year or no set.
+ */
+export function scanSetKey(read: ScanRead, directory: readonly IndexedDirectoryPlayer[]): { years: string[]; setBrand: string; sport: string; cardNumber: string } | null {
+  const evidence = evidenceFrom(read, directory);
+  if (evidence.slab) return null;
+  const setBrand = evidence.setNames[0] ?? (evidence.setText ? titleCase(evidence.setText) : "");
+  const years = cardYears(evidence);
+  if (!setBrand || years.length === 0) return null;
+  return { years, setBrand, sport: evidence.sport || toppsBackSport(evidence), cardNumber: evidence.numberFromFront ? "" : evidence.cardNumber };
+}
+
 export function scanCardKey(read: ScanRead, directory: readonly IndexedDirectoryPlayer[]): ScanCardKey | null {
   return cardKeyOf(evidenceFrom(read, directory));
 }
