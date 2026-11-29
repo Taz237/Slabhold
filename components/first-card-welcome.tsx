@@ -1,29 +1,23 @@
 import Link from "next/link";
-import { AddCardLink } from "@/components/add-card-link";
+import { Camera } from "lucide-react";
 
-/** Shown on Home and Collection until the signed-in user has a card. */
+export const FIRST_CARD_WELCOME_COPY = {
+  line: "Your collection starts with one card.",
+  scan: "Scan a card",
+} as const;
+
+/** Collection with no cards: one friendly line and Scan. Nothing else to do here yet. */
 export function FirstCardWelcome() {
   return (
-    <div className="px-6 py-14 text-center">
-      <p className="text-2xl font-semibold tracking-tight">Your collection starts here</p>
-      <p className="mx-auto mt-2 max-w-xs text-sm leading-5 text-zinc-500">
-        Add a card to track what it&apos;s worth, with recent sold prices.
-      </p>
-      <AddCardLink prominent />
-      <ul className="mx-auto mt-6 max-w-xs space-y-1.5 text-sm text-zinc-500">
-        <li>
-          <Link href="/search" className="font-semibold text-zinc-700 underline underline-offset-2 dark:text-zinc-200">
-            Follow collectors
-          </Link>{" "}
-          to see what they&apos;re picking up.
-        </li>
-        <li>
-          <Link href="/compose" className="font-semibold text-zinc-700 underline underline-offset-2 dark:text-zinc-200">
-            Make a first post
-          </Link>{" "}
-          and say hello.
-        </li>
-      </ul>
+    <div data-slot="first-card-welcome" className="px-6 py-14 text-center">
+      <p className="text-17 font-semibold tracking-tight">{FIRST_CARD_WELCOME_COPY.line}</p>
+      <Link
+        href="/scan"
+        className="mt-5 inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-violet-600 px-6 text-15 font-semibold text-white transition-colors duration-150 hover:bg-violet-500 motion-safe:active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] focus-visible:outline-none"
+      >
+        <Camera aria-hidden className="h-5 w-5" />
+        {FIRST_CARD_WELCOME_COPY.scan}
+      </Link>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { firstScanStore } from "@/lib/push/first-scan-store";
 import { pushDispatcher } from "@/lib/push/server";
 import { supabasePushStore } from "@/lib/push/supabase-store";
 import { runPushSweep } from "@/lib/push/sweep";
@@ -23,10 +24,11 @@ function cronAuthorized(request: Request): boolean {
 export async function GET(request: Request) {
   if (!cronAuthorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const dispatcher = pushDispatcher();
-  const admin = dispatcher ? null : createSupabaseAdmin();
+  const admin = createSupabaseAdmin();
   const result = await runPushSweep({
     dispatcher,
-    prune: admin ? () => supabasePushStore(admin).prune() : null,
+    prune: !dispatcher && admin ? () => supabasePushStore(admin).prune() : null,
+    firstScan: dispatcher && admin ? firstScanStore(admin) : null,
   });
   return Response.json(result);
 }

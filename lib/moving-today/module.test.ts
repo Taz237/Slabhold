@@ -674,7 +674,7 @@ describe("For You placement", () => {
     assert.ok(grouping > 0 && grouping < map);
     assert.doesNotMatch(feed, /WhatsNewCard|whats-new/);
     assert.match(feed, /<NewPostsPill/);
-    assert.match(feed, /showWelcome \? <HomeFirstCardPrompt afterGetStarted=\{welcomeAfterGetStarted\} \/> : null/);
+    assert.match(feed, /showWelcome \? <HomeBrowse \/> : null/);
     assert.doesNotMatch(feed, /CollectionToday|collection-today/);
     assert.doesNotMatch(feed, /card_value_history|shouldShowYourCardsSinceYesterday/);
     assert.doesNotMatch(read("components/home-feed.tsx"), /CollectionToday/);

@@ -13,7 +13,8 @@ import { solidButton } from "@/components/button-styles";
 import { useCollection } from "@/components/collection-provider";
 import { AddToHomeTip } from "@/components/add-to-home-tip";
 import { AttachCardField } from "@/components/attach-card-field";
-import { HomeFirstCardPrompt } from "@/components/home-first-card-prompt";
+import { FirstScanBanner } from "@/components/home/first-scan-banner";
+import { HomeBrowse } from "@/components/home/home-browse";
 import { HomeInviteRow } from "@/components/invite/invite-moment";
 import { homeInviteEligible } from "@/lib/invites/moments";
 import { GetStartedCard, useGetStartedDismissed, useRememberNewUser } from "@/components/get-started";
@@ -209,18 +210,16 @@ export function FeedView({
       wasNewUser,
       createdAt: user?.createdAt ?? null,
     });
+  // No cards yet: cards to browse right away, and from a later visit one small
+  // scan banner (at most twice). Never a popup, and nothing once a card is in.
   const showWelcome =
     Boolean(user) &&
     !onboardingBusy &&
-    (serverScreen || !started.visible) &&
     shouldShowFirstCardWelcome({
       cardCount,
       ready: cardsKnown,
       syncError,
     });
-  // On the server's screen the first-card prompt is drawn under Get started
-  // too, and CSS shows exactly one of them once the hint script has run.
-  const welcomeAfterGetStarted = serverScreen && started.visible;
   useEffect(() => {
     if (!seededScreen) delete document.documentElement.dataset.getStartedHidden;
   }, [seededScreen]);
@@ -469,7 +468,8 @@ export function FeedView({
         />
       ) : null}
       {showAddToHome && user ? <AddToHomeTip userId={user.id} /> : null}
-      {showWelcome ? <HomeFirstCardPrompt afterGetStarted={welcomeAfterGetStarted} /> : null}
+      {showWelcome && user ? <FirstScanBanner userId={user.id} cardCount={cardCount} ready={cardsReady} /> : null}
+      {showWelcome ? <HomeBrowse /> : null}
       {postCardValuesMessage ? (
         <p className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           {postCardValuesMessage}
