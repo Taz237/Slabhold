@@ -1,12 +1,15 @@
 "use client";
 
-import { PrimaryButton, QuietButton } from "@/components/add-card/flow-ui";
+import { PrimaryButton, QuietButton, focusRing } from "@/components/add-card/flow-ui";
 import { ScanSteps, useScanSteps, type CompLookup } from "@/components/scan/comp-sheet";
+import { useState } from "react";
+import { MissFinder, type FindCards } from "@/components/scan/miss-finder";
 import { PickCard } from "@/components/scan/pick-card";
 import { RevealCard, SheetFrame, FlipStep } from "@/components/scan/sheet-parts";
 import type { SoldsState } from "@/lib/scan/comp";
 import { CONFIRM_COPY } from "@/lib/scan/confirm";
 import type { ScanMatch } from "@/lib/scan/match";
+import { EMPTY_MISS_READ, MISS_COPY, hasMissRead, type MissRead } from "@/lib/scan/miss-finder";
 import { REVEAL_COPY, type RevealRead } from "@/lib/scan/reveal";
 
 export type ConfirmSheetState =
@@ -26,6 +29,11 @@ export type ConfirmSheetState =
        * collectors picked for the same read). Choices, never an answer: nothing is preselected.
        */
       closest?: { player: string; cards: ScanMatch[]; confirmed: boolean[] };
+      /**
+       * What the scan did read (player, year, set, card #): chips to fix, and the words "Find your
+       * card" opens with. Left out or empty with no choices: "Couldn't read this one".
+       */
+      read?: MissRead;
     };
 
 type Props = {
@@ -54,6 +62,10 @@ type Props = {
   onSkipBack?: () => void;
   /** A card picked from the closest choices: the scan is read again as that card. */
   onPickClosest?: (index: number) => void;
+  /** "Find your card": the catalog search. None (a preview with no search): the miss keeps "Add it step by step". */
+  onFind?: FindCards;
+  /** One tap on a search result: add that card. */
+  onAddFound?: (match: ScanMatch) => void;
   onClose: () => void;
 };
 
@@ -65,15 +77,28 @@ const NO_LOOKUP: CompLookup = async () => ({ status: "unavailable" });
  * its fields filling in as each is found, then "Pick your card" lists the top matches. One tap
  * opens that card's price screen, Quick Comp style, with a big Add to collection.
  */
-export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, state, onConfirm, onStepByStep, onRetake, onSapphire, onVersion, onScanBack, onSkipBack, onPickClosest, onClose }: Props) {
+export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, state, onConfirm, onStepByStep, onRetake, onSapphire, onVersion, onScanBack, onSkipBack, onPickClosest, onFind, onAddFound, onClose }: Props) {
   const steps = useScanSteps(state);
+  // "Search" on the no-read screen: the finder opens with empty chips and the keyboard up.
+  const [searchingOn, setSearchingOn] = useState<ConfirmSheetState | null>(null);
+  // Only for the scan it was tapped on: the next scan starts from its own read.
+  const searching = searchingOn === state;
+  const none = state.kind === "none" ? state : null;
+  const choices = Boolean(none?.closest?.cards.length && onPickClosest);
+  const finder = Boolean(none && !none.offline && onFind && onAddFound);
+  // Nothing was read and nothing can be offered: one calm line, Scan again and Search.
+  const noRead = Boolean(none && finder && !choices && !none.unpinned && !hasMissRead(none.read) && !searching);
   const title =
     state.kind === "none"
       ? state.unpinned
         ? CONFIRM_COPY.unpinnedTitle
-        : state.closest?.cards.length
+        : choices
           ? CONFIRM_COPY.closestTitle
-          : CONFIRM_COPY.noMatchTitle
+          : noRead
+            ? MISS_COPY.noReadTitle
+            : finder
+              ? MISS_COPY.unsureTitle
+              : CONFIRM_COPY.noMatchTitle
       : steps.view === "list"
         ? REVEAL_COPY.pickTitle
         : steps.view === "card"
@@ -95,18 +120,62 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
           onVersion={onVersion}
         />
       ) : null}
-      {state.kind === "back" || state.kind === "none" ? <RevealCard photo={photo} /> : null}
+      {state.kind === "back" || (none && (choices || noRead || !finder)) ? <RevealCard photo={photo} /> : null}
       {state.kind === "back" ? <FlipStep match={state.matches[0]} onScanBack={onScanBack ?? onRetake} onSkip={onSkipBack ?? onClose} /> : null}
-      {state.kind === "none" ? (
-        state.closest?.cards.length && onPickClosest ? (
+      {none && noRead ? (
+        <div className="space-y-5" data-miss="no-read">
+          <p className="mx-auto max-w-xs text-center text-15 leading-6 text-zinc-700 dark:text-zinc-300">{MISS_COPY.noRead}</p>
+          <div className="flex gap-3">
+            <button type="button" onClick={() => setSearchingOn(state)} className={secondButton}>
+              {MISS_COPY.search}
+            </button>
+            <PrimaryButton onClick={onRetake} className="flex-1">
+              {MISS_COPY.scanAgain}
+            </PrimaryButton>
+          </div>
+        </div>
+      ) : null}
+      {none && !noRead && finder ? (
+        <div className="space-y-6">
+          {none.unpinned ? <p className="text-center text-sm leading-5 text-zinc-600 dark:text-zinc-400">{CONFIRM_COPY.unpinnedBody}</p> : null}
+          {/* Suggestions stay on top. They are choices to tap, never an answer. */}
+          {choices && none.closest ? (
+            <PickCard
+              matches={none.closest.cards}
+              onPick={onPickClosest!}
+              choices
+              body={`We read ${none.closest.player}, ${CONFIRM_COPY.closestBody}`}
+              label={CONFIRM_COPY.closestList}
+              notes={none.closest.confirmed.map((yes) => (yes ? CONFIRM_COPY.closestConfirmed : null))}
+            />
+          ) : null}
+          <MissFinder
+            read={none.read ?? EMPTY_MISS_READ}
+            photo={choices ? undefined : photo}
+            find={onFind!}
+            onAdd={onAddFound!}
+            heading={choices ? MISS_COPY.notThere : MISS_COPY.finderTitle}
+            focusSearch={searching}
+          />
+          <div className="flex items-center justify-center gap-2 border-t border-zinc-200 pt-3 dark:border-white/10">
+            <QuietButton onClick={onStepByStep}>{CONFIRM_COPY.stepByStep}</QuietButton>
+            <span aria-hidden className="text-zinc-300 dark:text-white/20">
+              ·
+            </span>
+            <QuietButton onClick={onRetake}>{MISS_COPY.scanAgain}</QuietButton>
+          </div>
+        </div>
+      ) : null}
+      {none && !finder ? (
+        choices && none.closest ? (
           <div className="space-y-6">
             <PickCard
-              matches={state.closest.cards}
-              onPick={onPickClosest}
+              matches={none.closest.cards}
+              onPick={onPickClosest!}
               choices
-              body={`We read ${state.closest.player}, ${CONFIRM_COPY.closestBody}`}
+              body={`We read ${none.closest.player}, ${CONFIRM_COPY.closestBody}`}
               label={CONFIRM_COPY.closestList}
-              notes={state.closest.confirmed.map((yes) => (yes ? CONFIRM_COPY.closestConfirmed : null))}
+              notes={none.closest.confirmed.map((yes) => (yes ? CONFIRM_COPY.closestConfirmed : null))}
             />
             <PrimaryButton onClick={onStepByStep}>{CONFIRM_COPY.stepByStep}</PrimaryButton>
             <div className="flex justify-center">
@@ -114,12 +183,14 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
             </div>
           </div>
         ) : (
-          <NoMatch offline={Boolean(state.offline)} unpinned={Boolean(state.unpinned)} onStepByStep={onStepByStep} onRetake={onRetake} />
+          <NoMatch offline={Boolean(none.offline)} unpinned={Boolean(none.unpinned)} onStepByStep={onStepByStep} onRetake={onRetake} />
         )
       ) : null}
     </SheetFrame>
   );
 }
+
+const secondButton = `inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-zinc-300 px-6 text-sm font-semibold text-zinc-900 transition-colors duration-150 hover:bg-zinc-100 dark:border-white/20 dark:text-zinc-50 dark:hover:bg-white/10 ${focusRing}`;
 
 function NoMatch({
   offline,

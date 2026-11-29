@@ -36,6 +36,7 @@ const KINDS: readonly PreviewKind[] = [
   "hit-late",
   "hit-none",
   "none",
+  "miss-read",
   "closest",
   "unpinned",
   "offline",

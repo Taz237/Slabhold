@@ -1,4 +1,5 @@
 import type { ScanMatch, ScanMatchResult } from "./match";
+import { MISS_FINISH_PATHS, type MissFinishPath } from "./miss-finder";
 
 /**
  * A scan that didn't end on the card: what we read, what we searched and why it fell out, in a
@@ -151,5 +152,40 @@ export function scanMissFromBody(value: unknown): ScanMiss | null {
       checklistFiles: count(searched.checklistFiles),
     },
     shown: { top: text(shown.top, 200), matches: count(shown.matches), closest: count(shown.closest) },
+  };
+}
+
+/**
+ * A miss that still ended with the card added, and how: the scan's own card, a suggestion, or the
+ * "Find your card" search (POST /api/scan/miss/finish). Text only, and less of it than a miss:
+ * the path, why the scan missed, and the card's sport, year and set. No photo, no player, no cert
+ * number, nothing about who scanned it.
+ */
+export type ScanMissFinish = {
+  path: MissFinishPath;
+  /** Why the scan was a miss in the first place. */
+  reason: ScanMissReason;
+  kind: "card" | "slab" | "unknown";
+  /** The card that was added. */
+  added: { sport: string; year: string; set: string };
+};
+
+export function scanMissFinishOf(miss: Pick<ScanMiss, "reason" | "kind">, path: MissFinishPath, added: { sport: string; yearLabel: string; setBrand: string }): ScanMissFinish {
+  return { path, reason: miss.reason, kind: miss.kind, added: { sport: text(added.sport, 24), year: text(added.yearLabel, 12), set: text(added.setBrand, 80) } };
+}
+
+/** A finish from a request body, field by field. Null for anything unusable. */
+export function scanMissFinishFromBody(value: unknown): ScanMissFinish | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const path = raw.path as MissFinishPath;
+  const reason = raw.reason as ScanMissReason;
+  if (!MISS_FINISH_PATHS.includes(path) || !REASONS.has(reason)) return null;
+  const added = (raw.added && typeof raw.added === "object" ? raw.added : {}) as Record<string, unknown>;
+  return {
+    path,
+    reason,
+    kind: raw.kind === "card" || raw.kind === "slab" ? raw.kind : "unknown",
+    added: { sport: text(added.sport, 24), year: text(added.year, 12), set: text(added.set, 80) },
   };
 }
