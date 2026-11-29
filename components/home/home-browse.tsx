@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Trophy } from "lucide-react";
 import { FEED_API, type FeedCard, type FeedPage } from "@/lib/catalog-feed/feed";
 import { CATALOG_PATH } from "@/lib/public-catalog/query";
+import { Logo } from "@/components/logo";
 
 export const HOME_BROWSE_COPY = {
   heading: "New in the Catalog",
@@ -54,7 +55,7 @@ export function HomeBrowse() {
           </div>
           <ul
             aria-busy={load.status === "loading" || undefined}
-            className="mt-2 flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-2 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto overscroll-x-contain px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {load.status === "loading"
               ? [0, 1, 2, 3].map((key) => (
@@ -105,9 +106,9 @@ function BrowseTile({ card }: { card: FeedCard }) {
               className="absolute inset-0 h-full w-full object-cover"
             />
           ) : (
-            // No photo: ink and the player's name, never a broken image (and never a card accent, which can be teal).
-            <span className="absolute inset-0 flex items-end bg-[#18181B] p-2">
-              <span className="line-clamp-3 text-sm leading-4 font-semibold text-white">{card.player}</span>
+            // No photo: ink and a quiet mark, never a broken image (and never a card accent, which can be teal).
+            <span className="absolute inset-0 grid place-items-center bg-[#18181B]">
+              <Logo className="size-8" />
             </span>
           )}
         </span>
