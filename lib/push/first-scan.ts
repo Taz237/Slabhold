@@ -4,7 +4,7 @@ import { inQuietHours, localMinutes } from "./quiet-hours";
 
 /**
  * One push, ever, for a new account with no cards: "Got your cards handy?"
- * The push sweep (11:00 and 15:00 UTC) sends it about a day after sign-up,
+ * The push sweep (11:00, 15:00 and 18:00 UTC) sends it about a day after sign-up,
  * between 10 AM and 8 PM their time. A row in
  * public.first_scan_reminders is claimed before the send, so a second sweep
  * (or two at once) can never send it again.
@@ -24,7 +24,7 @@ export const FIRST_SCAN_MIN_AGE_MS = 20 * HOUR;
 export const FIRST_SCAN_MAX_AGE_MS = 72 * HOUR;
 /**
  * Only from 10 AM up to 8 PM in the account's own time zone. The sweep runs at
- * 11:00 and 15:00 UTC (vercel.json); one outside these hours waits for a later
+ * 11:00, 15:00 and 18:00 UTC (vercel.json); one outside these hours waits for a later
  * sweep inside the age window.
  */
 export const SEND_FROM_MINUTES = 10 * 60;

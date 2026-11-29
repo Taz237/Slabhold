@@ -202,10 +202,17 @@ describe("first-scan push", () => {
     });
 
     it("a sweep outside hours sends nothing, and a later one inside the window sends it once", async () => {
-      // Signed up 2026-11-28 13:00 UTC (8 AM New York). Sweeps at 11:00 and 15:00 UTC.
+      // Signed up 2026-11-28 13:00 UTC (8 AM New York). Sweeps at 11:00, 15:00 and 18:00 UTC.
       const { store } = fakeStore([{ id: "a", createdAt: "2026-11-28T13:00:00.000Z" }]);
       const out = recorder();
-      const sweeps = ["2026-11-29T11:00:00Z", "2026-11-29T15:00:00Z", "2026-11-30T11:00:00Z", "2026-11-30T15:00:00Z"];
+      const sweeps = [
+        "2026-11-29T11:00:00Z",
+        "2026-11-29T15:00:00Z",
+        "2026-11-29T18:00:00Z",
+        "2026-11-30T11:00:00Z",
+        "2026-11-30T15:00:00Z",
+        "2026-11-30T18:00:00Z",
+      ];
       const sentAt: string[] = [];
       for (const utc of sweeps) {
         const before = out.sends.length;
@@ -215,7 +222,7 @@ describe("first-scan push", () => {
       assert.deepEqual(sentAt, ["2026-11-29T15:00:00Z"], "26 hours in, at 10 AM their time, and never again");
     });
 
-    it("New York always has a sweep in hours before the 72-hour window closes", () => {
+    it("every mainland US zone has a sweep in hours before the 72-hour window closes", () => {
       const sweepHours = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"))
         .crons.filter((cron: { path: string }) => cron.path === "/api/cron/push-sweep")
         .map((cron: { schedule: string }) => {
@@ -223,18 +230,22 @@ describe("first-scan push", () => {
           assert.deepEqual([minute, ...rest], ["0", "*", "*", "*"], "daily, on the hour");
           return Number(hour);
         });
+      // Hawaii is left out on purpose: no daily sweep time suits it and the mainland together.
+      const zones = ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles"];
       // Sign-ups at every hour of a winter and a summer day.
-      for (const day of ["2026-01-15", "2026-07-15"]) {
-        for (let h = 0; h < 24; h += 1) {
-          const created = Date.parse(`${day}T${String(h).padStart(2, "0")}:00:00Z`);
-          const ok = [0, 1, 2, 3, 4].some((d) =>
-            sweepHours.some((hour: number) => {
-              const sweep = Date.parse(`${day}T00:00:00Z`) + d * 24 * HOUR + hour * HOUR;
-              const age = sweep - created;
-              return age >= 20 * HOUR && age <= 72 * HOUR && inSendHours("America/New_York", sweep);
-            }),
-          );
-          assert.ok(ok, `sign-up at ${day} ${h}:00 UTC gets a sweep in hours`);
+      for (const zone of zones) {
+        for (const day of ["2026-01-15", "2026-07-15"]) {
+          for (let h = 0; h < 24; h += 1) {
+            const created = Date.parse(`${day}T${String(h).padStart(2, "0")}:00:00Z`);
+            const ok = [0, 1, 2, 3, 4].some((d) =>
+              sweepHours.some((hour: number) => {
+                const sweep = Date.parse(`${day}T00:00:00Z`) + d * 24 * HOUR + hour * HOUR;
+                const age = sweep - created;
+                return age >= 20 * HOUR && age <= 72 * HOUR && inSendHours(zone, sweep);
+              }),
+            );
+            assert.ok(ok, `${zone}: sign-up at ${day} ${h}:00 UTC gets a sweep in hours`);
+          }
         }
       }
     });

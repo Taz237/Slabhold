@@ -16,9 +16,9 @@ function cronAuthorized(request: Request): boolean {
 
 /**
  * Safety net for pushes no flush picked up: overdue rows, trailing summaries,
- * the 7-day prune and the first-scan reminder. Runs twice a day from
- * vercel.json, 11:00 and 15:00 UTC (Vercel sends the Bearer CRON_SECRET
- * itself); flushes sweep as they go. Running it twice is safe: every step
+ * the 7-day prune and the first-scan reminder. Runs three times a day from
+ * vercel.json, 11:00, 15:00 and 18:00 UTC (Vercel sends the Bearer CRON_SECRET
+ * itself); flushes sweep as they go. Running it again is safe: every step
  * claims its rows first. With only the service
  * role set (no VAPID keys) it still prunes the outbox and sends nothing.
  * Auth: Authorization: Bearer <CRON_SECRET>.
