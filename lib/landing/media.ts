@@ -17,6 +17,9 @@ export const SCREENS_DIR = "landing/screens";
 /** The hero's card photo. */
 export const HERO_CARD_FILE = "landing/hero-card.jpg";
 
+/** The cut-out PSA 10 slab beside it. Missing, the hero shows the card alone. */
+export const HERO_SLAB_FILE = "landing/puka-nacua-psa10-slab.webp";
+
 /** Used only when a file's own size can't be read: an iPhone screenshot. */
 export const SCREEN_SIZE = { width: 1170, height: 2532 } as const;
 
@@ -53,6 +56,7 @@ export const CLIP_KEYS: readonly ScreenKey[] = [
 
 export type LandingMedia = {
   heroCard: MediaSlot | null;
+  heroSlab: MediaSlot | null;
   screens: Record<ScreenKey, MediaSlot | null>;
 };
 
@@ -62,7 +66,7 @@ function noScreens(): Record<ScreenKey, MediaSlot | null> {
   return Object.fromEntries(SCREEN_KEYS.map((key) => [key, null])) as Record<ScreenKey, MediaSlot | null>;
 }
 
-export const EMPTY_MEDIA: LandingMedia = { heroCard: null, screens: noScreens() };
+export const EMPTY_MEDIA: LandingMedia = { heroCard: null, heroSlab: null, screens: noScreens() };
 
 /** The file's own pixel size, from its first bytes. */
 function sizeOf(path: string): { width: number; height: number } | null {
@@ -108,5 +112,9 @@ export function landingMedia(root: string = process.cwd()): LandingMedia {
     const clip = still && CLIP_KEYS.includes(key) && hasClip(mp4);
     screens[key] = still && clip ? { ...still, video: `/${mp4}` } : still;
   }
-  return { heroCard: slot(HERO_CARD_FILE, { width: 774, height: 1200 }), screens };
+  return {
+    heroCard: slot(HERO_CARD_FILE, { width: 774, height: 1200 }),
+    heroSlab: slot(HERO_SLAB_FILE, { width: 720, height: 1209 }),
+    screens,
+  };
 }
