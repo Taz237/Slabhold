@@ -46,8 +46,12 @@ const router = {
 let ScanHub: ComponentType<{ start?: "camera" | "library"; search?: ReactNode; deps?: Partial<ScanHubDeps> }>;
 let fixtures: typeof import("@/lib/scan/preview-fixtures");
 
+/** Add to my collection's success moment, before the add goes on. */
+let ADD_SUCCESS_MS = 0;
+
 before(async () => {
   ({ ScanHub } = await import("./scan-hub"));
+  ({ ADD_SUCCESS_MS } = await import("./comp-sheet"));
   fixtures = await import("@/lib/scan/preview-fixtures");
 });
 
@@ -115,6 +119,12 @@ async function pickTopRow() {
   });
 }
 
+/** Taps Add to my collection, then waits out its success moment (the check and the pop) before the add goes on. */
+async function tapAdd() {
+  await act(async () => button("Add to my collection").click());
+  await act(async () => new Promise((resolve) => setTimeout(resolve, ADD_SUCCESS_MS + 40)));
+}
+
 async function waitFor(check: () => boolean, attempts = 80) {
   for (let i = 0; i < attempts; i += 1) {
     await pickTopRow();
@@ -154,7 +164,7 @@ describe("ScanHub with the native scanner", () => {
     try {
       await waitFor(() => text().includes("Your card"));
       assert.equal(scans, 1, "no tap needed to open the camera");
-      await act(async () => button("Add to my collection").click());
+      await tapAdd();
       assert.match(pushed[0] ?? "", /^\/cards\/new\?scan=[a-z0-9]+$/);
       const stored = JSON.parse(win.sessionStorage.getItem("cardflip.scan-match") ?? "{}");
       assert.equal(stored.autoSave, true);
@@ -1009,7 +1019,7 @@ describe("ScanHub: Add to my collection is one tap", () => {
     });
     try {
       await waitFor(() => text().includes("Add to my collection"));
-      await act(async () => button("Add to my collection").click());
+      await tapAdd();
       assert.equal(added.length, 1, "saved once, right here");
       const card = added[0] as { playerName: string; parallel: string; grade: string; certNumber: string };
       assert.equal(card.playerName, fixtures.PREVIEW_SLAB.playerName);
@@ -1108,7 +1118,7 @@ describe("never a dead end: only the player was read", () => {
       assert.deepEqual(seen.identified[1].lines, [...FRONT.lines, "1985-86 TOPPS", "#9"]);
       assert.equal(seen.misses.length, 1, "the pick itself is not logged as a miss");
       assert.deepEqual(seen.confirmed, [], "nothing is saved until the collector adds it");
-      await act(async () => button("Add to my collection").click());
+      await tapAdd();
       assert.deepEqual(seen.confirmed, ["mariolemieux|hockey|||| 1985-86 Topps #9"]);
     } finally {
       view.unmount();
@@ -1271,7 +1281,7 @@ describe("every scan ends with a card added: the miss path", () => {
       await act(async () => win.document.querySelector<HTMLElement>('[data-pick="list"] li button')!.click());
       await waitFor(() => text().includes("Add to my collection"));
       assert.deepEqual(seen.finishes, [], "nothing is logged until the add");
-      await act(async () => button("Add to my collection").click());
+      await tapAdd();
       assert.equal(seen.added.length, 1);
       assert.deepEqual(seen.finishes, ["suggestion 1985-86 Topps Hockey"]);
       assert.equal(win.sessionStorage.getItem("slabhold.firstPickup"), null, "not a first card: the pop, then the collection");
@@ -1285,7 +1295,7 @@ describe("every scan ends with a card added: the miss path", () => {
     const view = await mountInCollection(seen, missDeps(seen, { scan: async () => CAPTURE, identify: async () => result([fixtures.PREVIEW_SLAB]), solds: fixtures.previewSolds }));
     try {
       await waitFor(() => text().includes("Add to my collection"));
-      await act(async () => button("Add to my collection").click());
+      await tapAdd();
       assert.equal(seen.finishes.length, 1);
       assert.match(seen.finishes[0], /^scan /);
     } finally {

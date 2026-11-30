@@ -24,6 +24,8 @@ const KINDS: readonly PreviewKind[] = [
   "comp-flip",
   "raw",
   "numbered",
+  "card-value",
+  "card-few",
   "matching",
   "reading",
   "reveal",
