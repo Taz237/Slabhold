@@ -44,6 +44,8 @@ export const CONFIRM_COPY = {
   /** Only the player was read: their real cards from our checklists, to pick from. Never a guess. */
   closestTitle: "Is it one of these?",
   closestBody: "but not the year, set or card number. Tap your card, or add it yourself.",
+  /** The year and set were read too: only the card # is open. */
+  closestNumberBody: "but not the card number. Tap your card, or add it yourself.",
   closestList: "Cards we know for this player",
   /** A choice other collectors picked for a scan that read the same. */
   closestConfirmed: "Picked by other collectors",

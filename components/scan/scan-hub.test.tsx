@@ -1167,6 +1167,62 @@ describe("never a dead end: only the player was read", () => {
       view.unmount();
     }
   });
+
+  it("the year and set read, the card # open among several of his cards: those cards to pick from, no sold search, and never one from sold titles on top", async () => {
+    const seen = { identified: [] as ScanCapture[], misses: [] as { closest: number; matches: number }[], confirmed: [] as string[] };
+    let searches = 0;
+    let asked = 0;
+    const open: ScanMatch = {
+      ...picked,
+      yearLabel: "1985-86",
+      setBrand: "Topps",
+      cardNumber: "",
+      parallel: "",
+      parallelOptions: [],
+      sureness: { player: "sure", year: "sure", set: "likely", number: "unsure", parallel: "unsure" },
+      cardChoices: [
+        { cardNumber: "9", insertName: "" },
+        { cardNumber: "ST-2", insertName: "Sticker Inserts" },
+      ],
+    };
+    // What sold titles named: it stays below, never the answer.
+    const fromTitles: ScanMatch = { ...picked, cardNumber: "ST-2", sureness: { ...picked.sureness, number: "unsure" } };
+    const view = await mount("add", {
+      ...closestDeps(seen),
+      identify: async (capture) => {
+        seen.identified.push(capture);
+        return result(capture.pickedLines?.length ? [picked] : [open, fromTitles]);
+      },
+      solds: async (_capture, matches) => {
+        searches += 1;
+        return { matches, comp: { status: "none" }, query: null };
+      },
+      closest: async () => {
+        asked += 1;
+        return null;
+      },
+    });
+    try {
+      await until(() => text().includes("Is it one of these?"));
+      assert.ok(text().includes("We read Mario Lemieux, 1985-86 Topps, but not the card number"), text().slice(0, 400));
+      assert.ok(!text().includes("Add to my collection"), "no card is shown as the answer");
+      assert.ok(!text().includes("Most likely"));
+      const rows = [...win.document.querySelectorAll('[data-pick="list"] li')].map((row) => row.textContent ?? "");
+      assert.equal(rows.length, 2);
+      assert.match(rows[0], /1985-86 Topps #9/);
+      assert.match(rows[1], /1985-86 Topps Sticker Inserts #ST-2/);
+      assert.equal(searches, 0, "no sold search before the card is picked");
+      assert.equal(asked, 0, "the choices are the checklist's own for that year and set");
+      assert.deepEqual(seen.misses, [{ closest: 2, matches: 2 }]);
+      const row = win.document.querySelectorAll<HTMLElement>('[data-pick="list"] li button')[1];
+      await act(async () => row.click());
+      await waitFor(() => text().includes("Add to my collection"));
+      assert.deepEqual(seen.identified[1].lines, [...FRONT.lines, "1985-86 TOPPS", "#ST-2"]);
+      assert.equal(searches, 1, "the picked card's own sales are looked up");
+    } finally {
+      view.unmount();
+    }
+  });
 });
 
 describe("every scan ends with a card added: the miss path", () => {

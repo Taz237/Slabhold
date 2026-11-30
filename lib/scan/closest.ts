@@ -31,6 +31,8 @@ export type ClosestCard = {
   cardNumber: string;
   /** How many collectors confirmed this card for the same read. Left out for a checklist card. */
   confirmed?: number;
+  /** The insert this card # is in ("No Limit" for NL-22), so two codes in one set read apart. */
+  insertName?: string;
 };
 
 /** The most choices shown. A player with more gets "Add it step by step" under the list, as always. */
@@ -140,6 +142,30 @@ export function closestMatch(card: ClosestCard): ScanMatch {
     score: 0,
     sureness: { player: "sure", year: "unsure", set: "unsure", number: "unsure", parallel: "unsure" },
     parallelOptions: [],
+    ...(card.insertName ? { insertName: card.insertName } : {}),
+  };
+}
+
+/**
+ * The scan read the player, the year and the set, but no card #, and the checklist for that year
+ * and set lists the player at more than one (ScanMatch.cardChoices): those cards, to pick from.
+ * Sold titles never choose between them. Null when the top card has no such list.
+ */
+export function checklistChoices(matches: readonly ScanMatch[]): { player: string; readKey: string; read: string; cards: ClosestCard[] } | null {
+  const top = matches[0];
+  if (!top || top.cardNumber.trim() || !top.playerName.trim() || !top.cardChoices?.length) return null;
+  return {
+    player: top.playerName,
+    readKey: readKeyOf({ playerName: top.playerName, sport: top.sport }),
+    read: `${top.yearLabel} ${top.setBrand}`.trim(),
+    cards: top.cardChoices.map((choice) => ({
+      playerName: top.playerName,
+      sport: top.sport,
+      yearLabel: top.yearLabel,
+      setBrand: top.setBrand,
+      cardNumber: choice.cardNumber,
+      ...(choice.insertName ? { insertName: choice.insertName } : {}),
+    })),
   };
 }
 

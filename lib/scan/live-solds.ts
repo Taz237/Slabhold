@@ -22,6 +22,7 @@ import {
   type ScanChecklistKey,
   type ScanMatch,
   type SoldTitle,
+  unreadNumberChecklistKey,
   versionOptionsFor,
 } from "./match";
 import { comparableSales, ESTIMATE_MAX_CALLS, ESTIMATE_MIN_SALES, estimateFrom, estimateQueries, yearAgoParallels, type ScanEstimateResult } from "./estimate";
@@ -58,6 +59,11 @@ export type LadderLog =
  * itself ("2025-26 Panini Prizm 103 /175") runs on the same caps and the same
  * shared 6-hour cache as any other, keyed by set and card #, so the next scan of
  * that card by anyone spends nothing. Its results are the card's sales too.
+ *
+ * A card # the card didn't print is never taken from sold titles on their word: the checklist for
+ * that year and set must list the player at it. When the # is open and the checklist lists him at
+ * more than one, it stays open (his cards are offered to pick from) and nothing is priced: sales
+ * of his other cards are never this card's price.
  *
  * Never a made-up price: no matching sale is an honest "none", a cap is the
  * cap message, a Trawl failure is "unavailable". The identity shows either way.
@@ -118,6 +124,11 @@ export type LiveSoldsResult = {
 /** A slab with its parallel open and versions to choose from ("Which version?"), even if Base is the only one. */
 export function awaitsVersion(match: ScanMatch | undefined): boolean {
   return Boolean(match?.grade) && !match!.parallel && match!.serialRun == null && match!.parallelOptions.length > 0;
+}
+
+/** The card # is open among several of the player's cards on the checklist: a pick list, never a price. */
+export function awaitsCardPick(match: ScanMatch | undefined): boolean {
+  return Boolean(match && !match.cardNumber && match.cardChoices?.length);
 }
 
 /** Pinned down enough to trust a cached price: the card backed the set and the number (or a slab label did). */
@@ -245,10 +256,25 @@ async function lookupSolds(
     }
     fallback = matchFromPin(pin, versionOptionsFor(products, pin, pinLists));
   }
-  const rank = (soldTitles: readonly SoldTitle[]) => keepPinned(pin, rankRaw(soldTitles), fallback);
+  const rankOnce = (soldTitles: readonly SoldTitle[]) => keepPinned(pin, rankRaw(soldTitles), fallback);
+  // Sold titles named a year, set and # the card didn't print: that set's checklist is loaded (a
+  // bundled file, never a search) and the # checked against it before anything is shown or priced.
+  const rank = async (soldTitles: readonly SoldTitle[]): Promise<ScanMatch[]> => {
+    const ranked = rankOnce(soldTitles);
+    const more = unreadNumberChecklistKey(ranked[0], checklists);
+    if (!more || !deps.checklists) return ranked;
+    try {
+      const extra = await deps.checklists(more);
+      if (extra.length === 0) return ranked;
+      checklists = [...(checklists ?? []), ...extra];
+    } catch {
+      return ranked;
+    }
+    return rankOnce(soldTitles);
+  };
 
   // The name the card printed, or the one the checklist puts on this card #.
-  const named = player || rank([])[0]?.playerName || "";
+  const named = player || rankOnce([])[0]?.playerName || "";
   let saved: SoldTitle[] = [];
   if (named) {
     try {
@@ -257,13 +283,17 @@ async function lookupSolds(
       saved = [];
     }
   }
-  const first = rank(saved);
+  const first = await rank(saved);
   const top = first[0];
   // The search by the card itself (year, set, #): only while the player is open.
   const byCard = top && !top.playerName ? cardSearchQuery(read, top, deps.directory) : "";
 
   // No player read and no card to look one up by: no search, ever.
   if (!named && !byCard) return { matches: first, comp: { status: "none" }, query: null };
+
+  // The card # is open and the checklist lists him at more than one in this year and set: his cards
+  // are offered to pick from. No search and no price until one is picked: open beats wrong.
+  if (awaitsCardPick(top)) return { matches: first, comp: { status: "none" }, query: null };
 
   // A slab whose label named no parallel, in a set with versions that look like Base: the sheet
   // asks "Which version?" first. No cache read, no search, no price until the collector picks.
@@ -315,8 +345,11 @@ async function lookupSolds(
     fetchedAt = live.fetchedAt;
     results.push(...live.results);
     // 3. The sold titles help finish the identity (set, #, parallel).
-    matches = rank([...saved, ...liveTitles(results)]);
+    matches = await rank([...saved, ...liveTitles(results)]);
     const best = matches[0];
+    // The titles named the year and set, and the checklist lists him at more than one # there: the
+    // sales are of several of his cards. None is this card's price until its # is picked.
+    if (awaitsCardPick(best)) return { matches, comp: { status: "none", searched: true }, query: usedQuery, queries: answered };
     found = best?.playerName
       ? scanSalesFor(
           { ...best, neverPlain: Boolean(best.isRelic) },

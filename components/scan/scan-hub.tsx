@@ -19,7 +19,7 @@ import { isNativeApp, loadNative } from "@/lib/ios/platform";
 import { CAMERA_DENIED, type ScanOutcome } from "@/lib/ios/scanner";
 import { PHOTO_READ_ERROR, readPhotoFile } from "@/lib/photos";
 import { needsBackStep, withBack, type ScanSource } from "@/lib/scan/back-step";
-import { closestCards, closestMatch, onlyPlayerRead, readKeyOf, withPickedCard, type ClosestCard } from "@/lib/scan/closest";
+import { checklistChoices, closestCards, closestMatch, onlyPlayerRead, readKeyOf, withPickedCard, type ClosestCard } from "@/lib/scan/closest";
 import { compQueryString, type ScanCompResult } from "@/lib/scan/comp";
 import { newScanId, scanAddPath, scanHandoffFrom } from "@/lib/scan/handoff";
 import { firstPickupFromScan, saveFirstPickup } from "@/lib/cards/first-pickup";
@@ -84,7 +84,7 @@ export type ScanHubDeps = {
 /** "Picked by other collectors" shows once this many collectors picked the card: one pick is one person's word. */
 export const PICKED_NOTE_MIN = 2;
 
-export type ScanClosest = { player: string; readKey: string; cards: ClosestCard[] };
+export type ScanClosest = { player: string; readKey: string; cards: ClosestCard[]; /** The year and set, when only the card # is open. */ read?: string };
 export type ScanMissReport = { capture: ScanCapture; result: ScanMatchResult | null; closest: number; leftForSearch?: boolean };
 export type ScanMissFinishReport = { miss: ScanMissReport; path: MissFinishPath; added: { sport: string; yearLabel: string; setBrand: string } };
 
@@ -379,13 +379,16 @@ export function ScanHub({
       // The card shows first; its last solds fill in. With no match yet, the
       // sold titles may still find it (a logo-only set), so keep looking.
       // Only the player read is not a card yet: nothing shows until its sold titles or the pick list name one.
-      if (first.kind === "ready" && !onlyPlayerRead(first.matches)) {
+      // The card # is open among several of his cards on the checklist: his cards to pick from. No
+      // card shows as the answer, and no sold search runs until one is picked.
+      const pickFirst = checklistChoices(result.matches);
+      if (!pickFirst && first.kind === "ready" && !onlyPlayerRead(first.matches)) {
         // The card is on the sheet from here: an early Add or "None of these" already knows this scan.
         shown.current = { capture, result };
         if (!capture.pickedLines?.length) missed.current = { capture, result, closest: 0 };
         setSheet({ ...first, solds: { status: "looking" } });
       }
-      const solds = await deps.solds(capture, result.matches, controller.signal).catch(() => null);
+      const solds = pickFirst ? null : await deps.solds(capture, result.matches, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
       // Later steps only add to a pinned card (an insert and its #), never replace or drop it. An
       // answer that did is about another card: its price is set aside and the version asked.
@@ -393,7 +396,8 @@ export function ScanHub({
       const dropped = Boolean(solds && solds.matches.length > 0 && downgradesPin(pin, solds.matches));
       const matches = solds && solds.matches.length > 0 ? keepPinned(pin, solds.matches, result.matches[0] ?? null) : result.matches;
       // No card, or only the player read (no year, set or card #): never a dead end, never a bare name.
-      if (matches.length === 0 || onlyPlayerRead(matches)) {
+      const pick = pickFirst ?? checklistChoices(matches);
+      if (matches.length === 0 || onlyPlayerRead(matches) || pick) {
         shown.current = null;
         // What it did read still fills the chips and the search: a miss ends with a card, not a dead end.
         const read = await deps.readChips(capture).catch(() => EMPTY_MISS_READ);
@@ -405,16 +409,19 @@ export function ScanHub({
           return;
         }
         // Never a dead end: with a player read, their real cards are offered to pick from.
-        const found = await deps.closest(capture, controller.signal).catch(() => null);
+        const found = pick ?? (await deps.closest(capture, controller.signal).catch(() => null));
         if (controller.signal.aborted) return;
         closest.current = found;
-        missed.current = { capture, result: { ...result, matches: [] }, closest: found?.cards.length ?? 0 };
+        // With the year and set read, the log keeps the card as shown: only its # was open.
+        missed.current = { capture, result: { ...result, matches: pick ? matches : [] }, closest: found?.cards.length ?? 0 };
         deps.logMiss(missed.current);
         setSheet({
           kind: "none",
           offline: false,
           read,
-          ...(found ? { closest: { player: found.player, cards: found.cards.map(closestMatch), confirmed: found.cards.map((card) => (card.confirmed ?? 0) >= PICKED_NOTE_MIN) } } : {}),
+          ...(found
+            ? { closest: { player: found.player, cards: found.cards.map(closestMatch), confirmed: found.cards.map((card) => (card.confirmed ?? 0) >= PICKED_NOTE_MIN), ...(found.read ? { read: found.read } : {}) } }
+            : {}),
         });
         return;
       }

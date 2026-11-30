@@ -28,7 +28,7 @@ export type ConfirmSheetState =
        * Only the player was read: their real cards to pick from (checklists, and what other
        * collectors picked for the same read). Choices, never an answer: nothing is preselected.
        */
-      closest?: { player: string; cards: ScanMatch[]; confirmed: boolean[] };
+      closest?: { player: string; cards: ScanMatch[]; confirmed: boolean[]; /** The year and set, when they were read and only the card # is open. */ read?: string };
       /**
        * What the scan did read (player, year, set, card #): chips to fix, and the words "Find your
        * card" opens with. Left out or empty with no choices: "Couldn't read this one".
@@ -77,6 +77,11 @@ const NO_LOOKUP: CompLookup = async () => ({ status: "unavailable" });
  * its fields filling in as each is found, then "Pick your card" lists the top matches. One tap
  * opens that card's price screen, Quick Comp style, with a big Add to collection.
  */
+/** The line over the choices: what was read, and what is still open. */
+function closestBodyOf(closest: { player: string; read?: string }): string {
+  return closest.read ? `We read ${closest.player}, ${closest.read}, ${CONFIRM_COPY.closestNumberBody}` : `We read ${closest.player}, ${CONFIRM_COPY.closestBody}`;
+}
+
 export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, state, onConfirm, onStepByStep, onRetake, onSapphire, onVersion, onScanBack, onSkipBack, onPickClosest, onFind, onAddFound, onClose }: Props) {
   const steps = useScanSteps(state);
   // "Search" on the no-read screen: the finder opens with empty chips and the keyboard up.
@@ -144,7 +149,7 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
               matches={none.closest.cards}
               onPick={onPickClosest!}
               choices
-              body={`We read ${none.closest.player}, ${CONFIRM_COPY.closestBody}`}
+              body={closestBodyOf(none.closest)}
               label={CONFIRM_COPY.closestList}
               notes={none.closest.confirmed.map((yes) => (yes ? CONFIRM_COPY.closestConfirmed : null))}
             />
@@ -173,7 +178,7 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
               matches={none.closest.cards}
               onPick={onPickClosest!}
               choices
-              body={`We read ${none.closest.player}, ${CONFIRM_COPY.closestBody}`}
+              body={closestBodyOf(none.closest)}
               label={CONFIRM_COPY.closestList}
               notes={none.closest.confirmed.map((yes) => (yes ? CONFIRM_COPY.closestConfirmed : null))}
             />

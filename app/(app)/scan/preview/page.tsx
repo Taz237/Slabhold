@@ -40,6 +40,7 @@ const KINDS: readonly PreviewKind[] = [
   "none",
   "miss-read",
   "closest",
+  "closest-number",
   "unpinned",
   "offline",
   "comp",
