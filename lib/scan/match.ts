@@ -867,6 +867,11 @@ function withSetFromToppsBack(evidence: Evidence, checklists: readonly Checklist
   const found = new Map<string, { setBrand: string; yearLabel: string; cardNumber: string }>();
   /** Every Topps product for those years that lists him at all. */
   const lists = new Map<string, { setBrand: string; yearLabel: string }>();
+  // Numbered to the year (0295/2026): flagship Topps prints that run on its base cards only (Gold),
+  // so the card is his base card in the flagship set of that year.
+  const run = evidence.serial?.run ?? "";
+  const yearRun = /^(?:19[5-9]\d|20[0-4]\d)$/.test(run) ? Number(run) : null;
+  const yearBase = new Map<string, { setBrand: string; yearLabel: string; cardNumber: string }>();
   for (const product of checklists) {
     if (!toppsMade(product)) continue;
     if (product.sport.toLowerCase() !== sport.toLowerCase()) continue;
@@ -875,12 +880,25 @@ function withSetFromToppsBack(evidence: Evidence, checklists: readonly Checklist
     if (/^topps\b/.test(productPhrase(product.product)) && product.sections.some((section) => section.cards.some(([, player]) => namesAgree(player, name)))) {
       lists.set(`${productPhrase(product.product)}|${product.yearLabel}`, { setBrand: product.product, yearLabel: product.yearLabel });
     }
+    if (yearRun != null && productPhrase(product.product) === "topps" && startYear(product.yearLabel) === yearRun) {
+      for (const section of product.sections) {
+        if (!plainBaseSection(section.name)) continue;
+        for (const [cardNumber, player] of section.cards) {
+          if (namesAgree(player, name)) yearBase.set(`${product.yearLabel}|${checklistNumberKey(cardNumber)}`, { setBrand: product.product, yearLabel: product.yearLabel, cardNumber });
+        }
+      }
+    }
     for (const cardNumber of numbers) {
       const at = playersAt([product], { yearLabel: product.yearLabel, setBrand: product.product, cardNumber, sport: product.sport });
       if (at.some((hit) => namesAgree(hit.player, name))) {
         found.set(`${productPhrase(product.product)}|${product.yearLabel}|${cardNumber}`, { setBrand: product.product, yearLabel: product.yearLabel, cardNumber });
       }
     }
+  }
+  // His one base card in that flagship set is the card, unless the card printed another # with "#" or "No.".
+  if (found.size !== 1 && yearBase.size === 1 && !(evidence.cardNumber && !evidence.numberBare)) {
+    const [base] = yearBase.values();
+    return { ...evidence, setNames: [base.setBrand], cardNumber: base.cardNumber, numberBare: false, yearLabel: evidence.yearLabel || base.yearLabel, sport: evidence.sport || sport };
   }
   // Two of his rows among the back's bare numbers (92 and 257) can't say which is the card: open.
   if (found.size !== 1) {

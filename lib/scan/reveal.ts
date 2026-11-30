@@ -21,6 +21,8 @@ export const REVEAL_COPY = {
   /** Above the list: what to do. */
   pickBody: "Tap your card to see its price",
   likely: "Most likely",
+  /** Under a long list of choices: the rest of the player's cards in that set. */
+  showAllCards: (count: number) => `Show all ${count} cards`,
   /** A row whose version (plain, Refractor, a numbered color) is still to be picked. */
   parallelOpen: "Version not picked",
   pickAnother: "Not this one? Pick another",

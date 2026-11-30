@@ -10,7 +10,8 @@ import type { SoldTitle } from "./match";
  *
  *   1. Philon base #277 Gold /50: the © line garbled, only a Topps mark and a "25-26" stat row.
  *   2. A Philon insert numbered /99: no card # read at all. He has 20 cards in the set.
- *   3. LeBron Gold /2026: a garbled licence line, and "1622" alone on the last line.
+ *   3. LeBron Gold /2026: a garbled licence line, and "1622" alone on the last line. A run that
+ *      is the year is base-only on flagship Topps, so the card is his base #57.
  *
  * Every row below is copied from the store's own 2026-27 Topps checklist, and
  * topps-mark-back.test.ts checks the store still has them.

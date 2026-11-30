@@ -193,14 +193,27 @@ describe("2. Philon insert 16/99, no card # read", () => {
 });
 
 describe("3. LeBron Gold 0295/2026", () => {
-  it("is 2026-27 Topps Gold /2026, and 1622 is never the card #", async () => {
+  it("is 2026-27 Topps #57 Gold /2026: a run that is the year is base-only, and 1622 is never the card #", async () => {
     const { top, matches } = await phone(captureOf(LEBRON));
-    assert.equal(shown(top), "LeBron James · 2026-27 Topps");
+    assert.equal(shown(top), "LeBron James · 2026-27 Topps #57");
+    assert.equal(top?.sureness.number, "sure");
     assert.ok(!matches.some((match) => match.cardNumber === "1622"));
     assert.equal(top?.serialRun, 2026);
     assert.equal(top?.serialNo, "295");
     assert.equal(top?.parallel, "Gold");
-    assert.ok(top?.cardChoices?.some((choice) => choice.cardNumber === "57" && !choice.insertName), "his base #57 is there to pick");
+    assert.equal(top?.cardChoices, undefined, "the # is settled: nothing to pick");
+  });
+
+  it("the same with the © line read (two years of Topps products list him): the /2026 run still names the flagship base card", async () => {
+    const back = [...LEBRON.back!.filter((line) => line !== "1622"), "®, TM & © 2026 The Topps Company, Inc. All rights reserved."];
+    const { top } = await phone({ ...captureOf(LEBRON), backLines: back });
+    assert.equal(shown(top), "LeBron James · 2026-27 Topps #57");
+  });
+
+  it("a run that is not a year never names the base card: /99 leaves his cards to pick from", async () => {
+    const back = LEBRON.back!.map((line) => (line === "0295/2026" ? "16/99" : line === "1622" ? "the 24-25 season" : line));
+    const { top } = await phone({ ...captureOf(LEBRON), backLines: [...back, "®, TM & © 2026 The Topps Company, Inc. All rights reserved."] });
+    assert.notEqual(top?.cardNumber, "57", shown(top));
   });
 
   it("a bare number that is his on the checklist is the card #", async () => {

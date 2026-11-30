@@ -1223,6 +1223,41 @@ describe("never a dead end: only the player was read", () => {
       view.unmount();
     }
   });
+
+  it("a long pick list opens on 8 cards with Show all under them, and a row past the 8th still picks its own card", async () => {
+    const seen = { identified: [] as ScanCapture[], misses: [] as { closest: number; matches: number }[], confirmed: [] as string[] };
+    const open: ScanMatch = {
+      ...picked,
+      cardNumber: "",
+      parallel: "",
+      parallelOptions: [],
+      sureness: { player: "sure", year: "sure", set: "likely", number: "unsure", parallel: "unsure" },
+      cardChoices: Array.from({ length: 11 }, (_, index) => ({ cardNumber: index === 0 ? "9" : `IN-${index}`, insertName: index === 0 ? "" : "Inserts" })),
+    };
+    const view = await mount("add", {
+      ...closestDeps(seen),
+      identify: async (capture) => {
+        seen.identified.push(capture);
+        return result(capture.pickedLines?.length ? [picked] : [open]);
+      },
+    });
+    try {
+      await until(() => text().includes("Is it one of these?"));
+      const cards = () => [...win.document.querySelectorAll<HTMLElement>('[data-pick="list"] li button:not([data-pick="show-all"])')];
+      assert.equal(cards().length, 8);
+      assert.match(cards()[0].textContent ?? "", /#9/, "the base card leads");
+      const more = win.document.querySelector<HTMLElement>('[data-pick="show-all"]');
+      assert.equal(more?.textContent, "Show all 11 cards");
+      await act(async () => more!.click());
+      assert.equal(cards().length, 11);
+      assert.equal(win.document.querySelector('[data-pick="show-all"]'), null);
+      await act(async () => cards()[10].click());
+      await waitFor(() => text().includes("Add to my collection"));
+      assert.deepEqual(seen.identified[1].lines.slice(-2), ["1985-86 TOPPS", "#IN-10"]);
+    } finally {
+      view.unmount();
+    }
+  });
 });
 
 describe("every scan ends with a card added: the miss path", () => {

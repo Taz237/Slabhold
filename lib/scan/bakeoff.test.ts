@@ -350,7 +350,8 @@ describe("the scanner bake-off", () => {
     }
     assert.equal(shownAs[0], "#277");
     assert.match(shownAs[1], /^# open, \d+ to pick from$/);
-    assert.match(shownAs[2], /^# open, \d+ to pick from$/);
+    // A run that is the year (/2026) is base-only on flagship Topps: his base card, off the checklist.
+    assert.equal(shownAs[2], "#57");
     assert.equal(tally(toppsMark).wrong, 0);
   });
 
