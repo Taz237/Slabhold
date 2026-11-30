@@ -215,6 +215,41 @@ html[data-native] .lp-open {
   background: var(--bg-1);
 }
 
+/* With the slab: the two as one unit, like a pair of cards laid on a table. */
+.lp-hero-cards {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: max-content;
+}
+
+/* One soft purple light behind the pair. */
+.lp-hero-cards::before {
+  content: "";
+  position: absolute;
+  inset: -14% -10%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--purple) 36%, transparent), transparent);
+  pointer-events: none;
+}
+
+/* The card sits on top, a little smaller so the pair fits a phone. */
+.lp-hero-cards .lp-hero-card {
+  position: relative;
+  z-index: 1;
+  width: 184px;
+}
+
+/* A cut-out with its own edge: no frame. It tucks just behind the card's case. */
+.lp-hero-slab {
+  display: block;
+  width: 156px;
+  height: auto;
+  margin-left: -8px;
+  rotate: 6deg;
+}
+
 /* ---------- Sections ---------- */
 
 .lp-section {
@@ -497,6 +532,20 @@ html[data-native] .lp-open {
 
   .lp-hero-card {
     width: 360px;
+  }
+
+  /* Pulled in a touch so the headline keeps its one line. */
+  .lp-hero-cards {
+    margin-left: -16px;
+  }
+
+  .lp-hero-cards .lp-hero-card {
+    width: 280px;
+  }
+
+  .lp-hero-slab {
+    width: 236px;
+    margin-left: -12px;
   }
 
   .lp-section {

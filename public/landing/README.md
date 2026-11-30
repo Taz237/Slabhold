@@ -7,6 +7,13 @@ used with their OK. 2025 Panini Mosaic Jaxson Dart, Orange, 091/199, in a
 one-touch. 774x1200 JPEG, no filters. If the file is missing the hero shows
 no photo.
 
+## `puka-nacua-psa10-slab.webp`
+
+The slab beside the hero card: a team member's own 2023 Donruss Optic Puka
+Nacua Stars #238, PSA GEM MT 10, used with their OK. 720x1209 transparent
+WebP, about 146 KB, added as supplied: don't re-encode, crop or frame it. If
+the file is missing the hero shows the card alone.
+
 ## `app-store-badge.svg`
 
 Apple's official "Download on the App Store" badge (US English, black), saved

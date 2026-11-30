@@ -66,7 +66,7 @@ export function LandingPage({
       </header>
 
       <main id="lp-main" className="lp-main">
-        <Hero card={media.heroCard} />
+        <Hero card={media.heroCard} slab={media.heroSlab} />
         <TimelineSection posts={posts} media={media} />
         <ProfileCardsSection media={media} />
         <ScanSection media={media} />

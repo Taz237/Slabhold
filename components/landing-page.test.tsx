@@ -167,6 +167,45 @@ describe("landing hero card", () => {
     assert.doesNotMatch(rule, /transform|filter|shadow|rotate|perspective/);
   });
 
+  it("shows the PSA 10 slab beside the card when its file is there: sized, not high priority, no head preload", async () => {
+    const fixture = mediaRoot([], { hero: true, slab: true });
+    try {
+      const html = await landing({ media: fixture.media() });
+      const pair = html.match(/<div class="lp-hero-cards">[\s\S]*?<\/div>/)?.[0] ?? "";
+      const card = pair.match(/<img[^>]*class="lp-hero-card"[^>]*>/)?.[0] ?? "";
+      const slab = pair.match(/<img[^>]*class="lp-hero-slab"[^>]*>/)?.[0] ?? "";
+      assert.ok(pair.indexOf("lp-hero-card\"") < pair.indexOf("lp-hero-slab"), "the card comes first");
+      assert.match(card, /fetchPriority="high"/i);
+      assert.match(card, /sizes="\(min-width: 1024px\) 280px, 184px"/);
+      assert.match(decodeURIComponent(slab), /landing\/puka-nacua-psa10-slab\.webp/);
+      assert.match(slab, /alt="A PSA 10 2023 Donruss Optic Puka Nacua Stars, card 238, in a slab"/);
+      assert.match(slab, /width="720"/);
+      assert.match(slab, /height="1209"/);
+      assert.match(slab, /sizes="\(min-width: 1024px\) 236px, 156px"/);
+      assert.doesNotMatch(slab, /fetchPriority/i);
+      assert.match(pair, /<picture class="contents"><img[^>]*class="lp-hero-slab"/, "kept out of the head's preloads");
+    } finally {
+      fixture.remove();
+    }
+    assert.ok(existsSync(join(ROOT, "public/landing/puka-nacua-psa10-slab.webp")), "the slab is committed");
+    const css = read("app/landing.css");
+    const rule = css.match(/\.lp-hero-slab \{[^}]*\}/)?.[0] ?? "";
+    assert.match(rule, /rotate: 6deg;/);
+    assert.doesNotMatch(rule, /border|radius|background/, "a cut-out: no frame around it");
+  });
+
+  it("shows the card alone, as before, when the slab file is missing", async () => {
+    const fixture = mediaRoot([], { hero: true });
+    try {
+      const html = await landing({ media: fixture.media() });
+      assert.doesNotMatch(html, /lp-hero-cards|lp-hero-slab|puka-nacua/);
+      assert.match(html, /<img[^>]*class="lp-hero-card"[^>]*>/);
+      assert.match(html, /sizes="\(min-width: 1024px\) 360px, 208px"/);
+    } finally {
+      fixture.remove();
+    }
+  });
+
   it("hides the photo when the file is missing: no broken src", async () => {
     const html = await landing();
     assert.match(html, /data-hero-card="none"/);

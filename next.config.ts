@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
 
-const LANDING_STILLS = ["public/landing/screens/*.png", "public/landing/screens/*.webp", "public/landing/hero-card.jpg"];
+const LANDING_STILLS = ["public/landing/screens/*.png", "public/landing/screens/*.webp", "public/landing/hero-card.jpg", "public/landing/puka-nacua-psa10-slab.webp"];
 
 /** The recordings in public/landing/screens, by file name, read once at build. */
 function landingClips(): string {

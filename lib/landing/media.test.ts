@@ -42,6 +42,7 @@ describe("landing media slots", () => {
       assert.deepEqual(landingMedia(join(fixture.root, "nowhere")), EMPTY_MEDIA);
       for (const key of KEYS) assert.equal(EMPTY_MEDIA.screens[key], null, key);
       assert.equal(EMPTY_MEDIA.heroCard, null);
+      assert.equal(EMPTY_MEDIA.heroSlab, null);
     } finally {
       fixture.remove();
     }
@@ -58,6 +59,23 @@ describe("landing media slots", () => {
     } finally {
       fixture.remove();
     }
+  });
+
+  it("fills the hero slab slot only when its file exists, at the file's own size", () => {
+    const fixture = mediaRoot([], { hero: true, slab: true });
+    try {
+      // The fixture's bytes have no size to read, so the slot falls back to the real file's.
+      assert.deepEqual(fixture.media().heroSlab, { src: "/landing/puka-nacua-psa10-slab.webp", width: 720, height: 1209, video: null });
+    } finally {
+      fixture.remove();
+    }
+    const alone = mediaRoot([], { hero: true });
+    try {
+      assert.equal(alone.media().heroSlab, null);
+    } finally {
+      alone.remove();
+    }
+    assert.deepEqual(landingMedia().heroSlab, { src: "/landing/puka-nacua-psa10-slab.webp", width: 720, height: 1209, video: null }, "the committed file, at its own size");
   });
 
   it("takes a .webp of the same name, and falls back to an iPhone's size when a file's size can't be read", () => {
@@ -88,7 +106,7 @@ describe("landing media slots", () => {
     assert.match(media, /from "node:fs"/);
     assert.doesNotMatch(media, /^"use client";/m);
     const config = read("next.config.ts");
-    assert.match(config, /const LANDING_STILLS = \["public\/landing\/screens\/\*\.png", "public\/landing\/screens\/\*\.webp", "public\/landing\/hero-card\.jpg"\];/);
+    assert.match(config, /const LANDING_STILLS = \["public\/landing\/screens\/\*\.png", "public\/landing\/screens\/\*\.webp", "public\/landing\/hero-card\.jpg", "public\/landing\/puka-nacua-psa10-slab\.webp"\];/);
     assert.match(config, /"\/": LANDING_STILLS,\s*"\/welcome": LANDING_STILLS,/);
   });
 

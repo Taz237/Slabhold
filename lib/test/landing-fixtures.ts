@@ -77,15 +77,16 @@ export function pngBytes(width: number, height: number): Buffer {
 
 /**
  * A temp project root with these files in public/landing/screens, and the
- * hero card photo when asked for. A .png is a tiny real PNG header (1170 by
+ * hero card photo and the hero slab when asked for. A .png is a tiny real PNG header (1170 by
  * 2532); anything else is a few bytes: only its name matters to the slot check.
  */
-export function mediaRoot(files: readonly string[], { hero = false }: { hero?: boolean } = {}) {
+export function mediaRoot(files: readonly string[], { hero = false, slab = false }: { hero?: boolean; slab?: boolean } = {}) {
   const root = mkdtempSync(join(tmpdir(), "slabhold-media-"));
   const dir = join(root, "public", "landing", "screens");
   mkdirSync(dir, { recursive: true });
   for (const name of files) writeFileSync(join(dir, name), name.endsWith(".png") ? pngBytes(1170, 2532) : "fixture");
   if (hero) writeFileSync(join(root, "public", "landing", "hero-card.jpg"), "fixture");
+  if (slab) writeFileSync(join(root, "public", "landing", "puka-nacua-psa10-slab.webp"), "fixture");
   return {
     root,
     media: (): LandingMedia => landingMedia(root),

@@ -21,6 +21,7 @@ export const HERO_TITLE = "Talk cards here.";
 export const HERO_SUB =
   "A timeline that's only cards. Post pickups and pulls, follow collectors who chase what you chase, and see what cards really sold for.";
 export const HERO_CARD_ALT = "A Jaxson Dart rookie card, orange and numbered 091/199, in a one-touch case";
+export const HERO_SLAB_ALT = "A PSA 10 2023 Donruss Optic Puka Nacua Stars, card 238, in a slab";
 
 type Shot = { slot: MediaSlot | null; alt: string };
 
@@ -75,17 +76,31 @@ export function sectionCount(media: LandingMedia): number {
   return hasBoard(media) ? 6 : 5;
 }
 
-export function Hero({ card }: { card: MediaSlot | null }) {
+/** The card is the page's main picture. The slab only joins it: without the card there is no pair. */
+export function Hero({ card, slab = null }: { card: MediaSlot | null; slab?: MediaSlot | null }) {
+  const pair = card ? slab : null;
   const photo = card
     ? getImageProps({
         src: card.src,
         alt: HERO_CARD_ALT,
         width: card.width,
         height: card.height,
-        sizes: "(min-width: 1024px) 360px, 208px",
+        sizes: pair ? "(min-width: 1024px) 280px, 184px" : "(min-width: 1024px) 360px, 208px",
         quality: 75,
         loading: "eager",
         fetchPriority: "high",
+      }).props
+    : null;
+  // Eager, since it is on the first screen, but at the browser's own priority and with no preload.
+  const slabPhoto = pair
+    ? getImageProps({
+        src: pair.src,
+        alt: HERO_SLAB_ALT,
+        width: pair.width,
+        height: pair.height,
+        sizes: "(min-width: 1024px) 236px, 156px",
+        quality: 75,
+        loading: "eager",
       }).props
     : null;
   return (
@@ -98,7 +113,16 @@ export function Hero({ card }: { card: MediaSlot | null }) {
           <LandingOpen />
         </div>
       </div>
-      {photo ? (
+      {photo && slabPhoto ? (
+        <div className="lp-hero-cards">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img {...photo} alt={HERO_CARD_ALT} className="lp-hero-card" />
+          <NoHeadPreload>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img {...slabPhoto} alt={HERO_SLAB_ALT} className="lp-hero-slab" />
+          </NoHeadPreload>
+        </div>
+      ) : photo ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img {...photo} alt={HERO_CARD_ALT} className="lp-hero-card" />
       ) : null}

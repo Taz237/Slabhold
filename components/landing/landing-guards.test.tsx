@@ -97,9 +97,25 @@ describe("landing rebuild: purple only", () => {
   });
 });
 
+/** The rules for the hero's pair of cards: the only ones allowed a tilt and a soft purple light. */
+const HERO_PAIR_RULES = /\.lp-hero-(cards|slab)[^{]*\{[^}]*\}/g;
+
 describe("landing rebuild: flat, solid and still", () => {
-  it("has no galaxy, gradient, blur, glow, glass, shadow, tilt or perspective in its styles", () => {
+  it("lets the hero pair, and only it, tilt the slab 6 degrees and sit on one soft purple light", () => {
     const css = read("app/landing.css");
+    const pair = [...css.matchAll(HERO_PAIR_RULES)].map((match) => match[0]).join("\n");
+    assert.deepEqual([...pair.matchAll(/rotate[^;]*;/g)].map((match) => match[0]), ["rotate: 6deg;"]);
+    assert.deepEqual(
+      [...pair.matchAll(/[a-z-]*gradient\(.*\);/g)].map((match) => match[0]),
+      ["radial-gradient(closest-side, color-mix(in srgb, var(--purple) 36%, transparent), transparent);"],
+    );
+    assert.doesNotMatch(pair, /backdrop-filter|filter:|blur\(|shadow|perspective|skew|translate|scale\(|transform|animation|transition/);
+    assert.doesNotMatch(pair, /#[0-9a-f]{3,8}\b|rgba?\(/i, "purple from the token, no new color");
+  });
+
+  it("has no galaxy, gradient, blur, glow, glass, shadow, tilt or perspective in its styles, the hero pair aside", () => {
+    // The hero's two cards are the one exception (checked on its own below). Every other rule stays flat.
+    const css = read("app/landing.css").replace(HERO_PAIR_RULES, "");
     assert.doesNotMatch(css, /gradient\(/);
     assert.doesNotMatch(css, /backdrop-filter|filter:|blur\(/);
     assert.doesNotMatch(css, /box-shadow|text-shadow|drop-shadow/);
