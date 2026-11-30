@@ -40,8 +40,12 @@ type Props = {
 let CompSheet: ComponentType<Props>;
 let fixtures: typeof import("@/lib/scan/preview-fixtures");
 
+/** Add to my collection's success moment, before the add goes on. */
+let ADD_SUCCESS_MS = 0;
+
 before(async () => {
   ({ CompSheet } = await import("./comp-sheet"));
+  ({ ADD_SUCCESS_MS } = await import("./comp-sheet"));
   fixtures = await import("@/lib/scan/preview-fixtures");
 });
 
@@ -125,6 +129,12 @@ function button(name: string): HTMLButtonElement {
   );
   assert.ok(found, `button ${name}`);
   return found as HTMLButtonElement;
+}
+
+/** Taps Add to my collection, then waits out its success moment (the check and the pop) before the add goes on. */
+async function tapAdd() {
+  await click(button("Add to my collection"));
+  await act(async () => new Promise((resolve) => setTimeout(resolve, ADD_SUCCESS_MS + 40)));
 }
 
 async function click(el: HTMLElement) {
@@ -237,11 +247,11 @@ describe("CompSheet", () => {
   it("Add before the version is picked says so, and adds nothing", async () => {
     const view = await mount({ kind: "ready", matches: fixtures.PREVIEW_RAW });
     try {
-      await click(button("Add to my collection"));
+      await tapAdd();
       assert.equal(view.calls.added.length, 0);
       assert.ok(text().includes("Pick your version first"));
       await click(button("Base"));
-      await click(button("Add to my collection"));
+      await tapAdd();
       assert.equal(view.calls.added[0]?.parallel, "Base");
     } finally {
       view.unmount();
@@ -277,7 +287,7 @@ describe("CompSheet", () => {
   it("adds the card in one tap without leaving, with the picked parallel", async () => {
     const view = await mount({ kind: "ready", matches: [fixtures.PREVIEW_SLAB] });
     try {
-      await click(button("Add to my collection"));
+      await tapAdd();
       assert.equal(view.calls.added[0]?.parallel, "Silver");
       assert.deepEqual(view.calls.saves, [true]);
       await click(button("Scan another"));
@@ -291,7 +301,7 @@ describe("CompSheet", () => {
     const view = await mount({ kind: "ready", matches: [{ ...fixtures.PREVIEW_SLAB, grade: null }] });
     try {
       await click(button("PSA 10"));
-      await click(button("Add to my collection"));
+      await tapAdd();
       const card = cardInputFromScan(view.calls.added[0]!, ADD_OPTIONS);
       assert.equal(card?.conditionType, "graded");
       assert.equal(card?.grade, "PSA 10");
@@ -304,7 +314,7 @@ describe("CompSheet", () => {
     const view = await mount({ kind: "ready", matches: [fixtures.PREVIEW_SLAB] });
     try {
       await click(button("Raw"));
-      await click(button("Add to my collection"));
+      await tapAdd();
       const card = cardInputFromScan(view.calls.added[0]!, ADD_OPTIONS);
       assert.equal(card?.conditionType, "raw");
       assert.equal(card?.grade, "");
@@ -316,7 +326,7 @@ describe("CompSheet", () => {
   it("Add with the grade untouched saves the slab as read, cert and all", async () => {
     const view = await mount({ kind: "ready", matches: [fixtures.PREVIEW_SLAB] });
     try {
-      await click(button("Add to my collection"));
+      await tapAdd();
       const card = cardInputFromScan(view.calls.added[0]!, ADD_OPTIONS);
       assert.equal(card?.conditionType, "graded");
       assert.equal(card?.grade, "PSA 10");

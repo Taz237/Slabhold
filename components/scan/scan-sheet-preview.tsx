@@ -48,6 +48,9 @@ import {
   PREVIEW_HIT_NUMBERED,
   PREVIEW_PLAIN,
   PREVIEW_SOLDS_SMALL,
+  PREVIEW_SERIAL,
+  PREVIEW_SOLDS_SERIAL,
+  PREVIEW_SOLDS_FEW,
   previewCompLookup,
 } from "@/lib/scan/preview-fixtures";
 
@@ -55,6 +58,8 @@ export type PreviewKind =
   | "slab"
   | "raw"
   | "numbered"
+  | "card-value"
+  | "card-few"
   | "matching"
   | "reading"
   | "reveal"
@@ -114,6 +119,8 @@ const STATES: Record<Exclude<PreviewKind, "hub" | "hub-comp" | "door">, ConfirmS
   unclean: { kind: "ready", matches: [PREVIEW_UNNUMBERED], solds: PREVIEW_SOLDS_UNCLEAN },
   raw: { kind: "ready", matches: PREVIEW_RAW, solds: PREVIEW_SOLDS_NONE },
   numbered: { kind: "ready", matches: [PREVIEW_NUMBERED, ...PREVIEW_RAW.slice(1)] },
+  "card-value": { kind: "ready", matches: [PREVIEW_SERIAL], solds: PREVIEW_SOLDS_SERIAL },
+  "card-few": { kind: "ready", matches: [PREVIEW_SERIAL], solds: PREVIEW_SOLDS_FEW },
   matching: { kind: "matching" },
   reading: { kind: "matching" },
   reveal: { kind: "matching" },
@@ -169,6 +176,8 @@ const LABELS: Record<PreviewKind, string> = {
   slab: "Slab",
   raw: "Raw, parallel open",
   numbered: "Numbered",
+  "card-value": "Your card, 16/99 with a value",
+  "card-few": "Your card, 16/99, not enough sales",
   matching: "Matching",
   reading: "Reading, front and back",
   reveal: "Reveal, a slow read",

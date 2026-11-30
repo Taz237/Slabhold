@@ -521,3 +521,34 @@ export const PREVIEW_SOLDS_SMALL: SoldsState = {
   ),
   query: "preview",
 };
+
+/** A raw numbered card, 16/99, for the card reveal sheet. Made up, and under the hit line. */
+export const PREVIEW_SERIAL: ScanMatch = {
+  ...PREVIEW_RAW[0],
+  parallel: "Blue",
+  serialRun: 99,
+  serialNo: "16",
+  score: 130,
+  sureness: SURE,
+  parallelOptions: [{ name: "Blue", serialRun: 99 }],
+};
+
+/** Six recent sales: enough for a value. */
+export const PREVIEW_SOLDS_SERIAL: SoldsState = {
+  status: "done",
+  comp: summarizeSales(
+    [58, 62, 64, 70, 75, 82].map((price, index) => ({ price, soldAt: `2026-11-${String(index + 2).padStart(2, "0")}T12:00:00Z` })),
+    { asOf: "2026-11-08T12:00:00Z", source: "live" },
+  ),
+  query: "preview",
+};
+
+/** Two recent sales: "Not enough recent sales for a value yet", with the sales themselves. */
+export const PREVIEW_SOLDS_FEW: SoldsState = {
+  status: "done",
+  comp: summarizeSales(
+    [64, 71].map((price, index) => ({ price, soldAt: `2026-11-${String(index + 4).padStart(2, "0")}T12:00:00Z` })),
+    { asOf: "2026-11-08T12:00:00Z", source: "live" },
+  ),
+  query: "preview",
+};

@@ -33,8 +33,12 @@ type Props = {
 let ConfirmSheet: ComponentType<Props>;
 let fixtures: typeof import("@/lib/scan/preview-fixtures");
 
+/** Add to my collection's success moment, before the add goes on. */
+let ADD_SUCCESS_MS = 0;
+
 before(async () => {
   ({ ConfirmSheet } = await import("./confirm-sheet"));
+  ({ ADD_SUCCESS_MS } = await import("./comp-sheet"));
   fixtures = await import("@/lib/scan/preview-fixtures");
 });
 
@@ -110,6 +114,12 @@ function button(name: string): HTMLButtonElement {
   return found as HTMLButtonElement;
 }
 
+/** Taps Add to my collection, then waits out its success moment (the check and the pop) before the add goes on. */
+async function tapAdd() {
+  await click(button("Add to my collection"));
+  await act(async () => new Promise((resolve) => setTimeout(resolve, ADD_SUCCESS_MS + 40)));
+}
+
 async function click(el: HTMLElement) {
   await act(async () => {
     el.click();
@@ -153,13 +163,13 @@ describe("ConfirmSheet", () => {
       assert.ok(view.host.querySelector('[data-pick="list"]'), "back on the list");
       await pickRow(view.host, 1);
       // The version is open: Add says so and adds nothing until one is picked. Never a silent Base.
-      await click(button("Add to my collection"));
+      await tapAdd();
       assert.equal(view.calls.confirmed.length, 0);
       assert.ok(text().includes("Pick your version first"));
       const chip = view.host.querySelector<HTMLButtonElement>('[data-slot="pick-version"] button[data-version]');
       assert.ok(chip);
       await click(chip);
-      await click(button("Add to my collection"));
+      await tapAdd();
       assert.equal(view.calls.confirmed[0]?.setBrand, fixtures.PREVIEW_RAW[1].setBrand);
       assert.ok(view.calls.confirmed[0]?.parallel, "the version picked");
     } finally {
@@ -174,7 +184,7 @@ describe("ConfirmSheet", () => {
       assert.ok(text().includes("••••0000"));
       assert.equal(text().includes("00000000"), false, "the full cert is never shown");
       assert.equal(button("Silver").getAttribute("aria-pressed"), "true");
-      await click(button("Add to my collection"));
+      await tapAdd();
       assert.equal(view.calls.confirmed[0]?.parallel, "Silver");
       assert.equal(view.calls.confirmed[0]?.grade?.certNumber, "00000000");
       assert.deepEqual(view.calls.saves, [true]);
@@ -188,7 +198,7 @@ describe("ConfirmSheet", () => {
     try {
       await click(button("Silver"));
       assert.equal(button("Silver").getAttribute("aria-pressed"), "true");
-      await click(button("Add to my collection"));
+      await tapAdd();
       assert.equal(view.calls.confirmed[0]?.parallel, "Silver");
     } finally {
       view.unmount();

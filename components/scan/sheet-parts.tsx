@@ -140,8 +140,15 @@ export function CardPhoto({ photo, name, onTap, tapLabel }: { photo: string | nu
   );
 }
 
-/** The scan photo next to the player, card line, grade and the last 4 of the cert. */
-export function MatchSummary({
+/** The quiet tags under the name: grade, cert, RC and the rest. */
+const heroTag = "inline-flex h-7 items-center rounded-full px-3 font-mono text-xs font-medium tabular-nums";
+
+/**
+ * "Your card": the card lands big and centered, about 45% of the sheet wide, on a soft purple glow,
+ * and one band of light crosses it as the sheet opens (none under reduced motion). Under it the
+ * name: the player big, the year, set and card # smaller, and the serial as a purple pill.
+ */
+export function CardHero({
   photo,
   match,
   rise,
@@ -150,59 +157,140 @@ export function MatchSummary({
 }: {
   photo: string | null;
   match: ScanMatch;
-  /** The text's entrance when the reveal's card has just landed in the photo's slot. */
+  /** The name's entrance when the reveal's card has just landed in the hero's slot. */
   rise?: string;
-  /** A hit: tapping the photo replays its effect. */
+  /** A hit: tapping the card replays its effect. */
   onPhotoTap?: () => void;
   photoTapLabel?: string;
 }) {
   const grade = gradeLabel(match.grade);
   const cert = maskCert(match.grade?.certNumber ?? "");
+  const name = match.playerName || "this card";
+  const card = photo ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={photo}
+      alt={`Your scan of ${name}`}
+      width={208}
+      height={291}
+      decoding="async"
+      className={`aspect-[5/7] w-full rounded-2xl object-cover shadow-[0_24px_48px_-12px_rgba(9,9,11,0.6)] ring-1 ${onPhotoTap ? "ring-violet-500/70" : "ring-zinc-900/10 dark:ring-white/10"}`}
+    />
+  ) : (
+    <div
+      role="img"
+      aria-label="No photo"
+      className="grid aspect-[5/7] w-full place-items-center rounded-2xl bg-gradient-to-b from-zinc-100 to-zinc-200 shadow-[0_24px_48px_-12px_rgba(9,9,11,0.35)] ring-1 ring-zinc-900/10 dark:from-zinc-800 dark:to-zinc-900 dark:ring-white/10"
+    >
+      <span aria-hidden className="size-10 rounded-full bg-zinc-900/[0.06] dark:bg-white/10" />
+    </div>
+  );
   return (
-    <div className="grid grid-cols-[80px_1fr] items-start gap-4">
-      <CardPhoto photo={photo} name={match.playerName} onTap={onPhotoTap} tapLabel={photoTapLabel} />
-      <div className={`min-w-0 pt-1 ${rise ?? ""}`}>
-        <p className="text-17 leading-6 font-semibold">
+    <div>
+      <div data-slot="card-hero" className="relative flex justify-center pt-2 pb-2">
+        <div
+          data-hero-glow
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[80%] max-w-[22rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,0.6),rgba(91,33,182,0.24)_55%,transparent)] blur-2xl"
+        />
+        <div data-hero-card className="relative w-[45%] max-w-[13rem]">
+          {onPhotoTap ? (
+            <button type="button" onClick={onPhotoTap} aria-label={photoTapLabel} className={`block w-full rounded-2xl ${focusRing}`}>
+              {card}
+            </button>
+          ) : (
+            card
+          )}
+          <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl">
+            <div
+              data-hero-shine
+              className="absolute -inset-y-[10%] left-0 w-[42%] bg-gradient-to-r from-transparent via-white/40 to-transparent opacity-0 mix-blend-screen motion-safe:animate-[reveal-sweep-final_900ms_cubic-bezier(0.22,1,0.36,1)_380ms_both]"
+            />
+          </div>
+        </div>
+      </div>
+      <div data-slot="card-name" className={`mt-4 flex flex-col items-center text-center ${rise ?? ""}`}>
+        <p data-slot="player" className="text-[1.75rem] leading-8 font-semibold tracking-tight text-balance">
           <Field sureness={match.sureness.player}>{match.playerName || CONFIRM_COPY.playerOpen}</Field>
         </p>
-        <p className="mt-1 text-sm leading-5">
+        <p className="mt-2 text-15 leading-5 text-zinc-600 text-balance dark:text-zinc-400">
           <Field sureness={match.sureness.year}>{match.yearLabel}</Field>{" "}
-          <Field sureness={match.sureness.set}>{setWithInsert(match)}</Field>{" "}
-          {match.cardNumber ? <Field sureness={match.sureness.number}>{`#${match.cardNumber}`}</Field> : null}
+          <Field sureness={match.sureness.set}>{setWithInsert(match)}</Field>
+          {match.cardNumber ? (
+            <>
+              {" "}
+              <span className="font-mono tabular-nums">
+                <Field sureness={match.sureness.number}>{`#${match.cardNumber}`}</Field>
+              </span>
+            </>
+          ) : null}
         </p>
         {match.subset ? <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{match.subset}</p> : null}
         {match.playerNew ? <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{CONFIRM_COPY.playerNew}</p> : null}
-        {grade || match.isRookie || match.isAuto || match.isRelic || match.firstBowman || match.serialRun ? (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            {grade ? (
-              <span className="rounded-md border border-zinc-300 px-2 py-0.5 font-mono text-xs leading-5 font-medium tabular-nums dark:border-white/20">
-                {grade}
+        {grade || cert || match.isRookie || match.isAuto || match.isRelic || match.firstBowman || match.serialRun ? (
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            {match.serialRun ? (
+              // The print run the card showed, even with the parallel still open.
+              <span
+                data-slot="serial"
+                className={`${heroTag} bg-violet-600/15 text-13 text-violet-700 ring-1 ring-violet-500/30 ring-inset dark:text-[#A78BFA]`}
+              >
+                <span className="sr-only">Numbered </span>
+                {match.serialNo ? `${match.serialNo}/${match.serialRun}` : `/${match.serialRun}`}
               </span>
             ) : null}
+            {grade ? <span className={`${heroTag} ring-1 ring-zinc-900/15 ring-inset dark:ring-white/20`}>{grade}</span> : null}
             {cert ? (
-              <span className="font-mono text-xs leading-5 text-zinc-500 dark:text-zinc-400 tabular-nums">
+              <span className="font-mono text-xs leading-5 text-zinc-500 tabular-nums dark:text-zinc-400">
                 <span className="sr-only">Cert ending </span>
                 <span aria-hidden>Cert </span>
                 {cert}
               </span>
             ) : null}
-            {match.serialRun ? (
-              // The print run the card showed, even with the parallel still open.
-              <span className="font-mono text-xs leading-5 font-medium tabular-nums">
-                <span className="sr-only">Numbered </span>
-                {match.serialNo ? `${match.serialNo}/${match.serialRun}` : `/${match.serialRun}`}
-              </span>
-            ) : null}
-            {match.isRookie ? <span className="font-mono text-xs leading-5 text-zinc-500 dark:text-zinc-400">RC</span> : null}
-            {match.firstBowman ? <span className="font-mono text-xs leading-5 text-zinc-500 dark:text-zinc-400">1st Bowman</span> : null}
-            {match.isAuto ? <span className="font-mono text-xs leading-5 text-zinc-500 dark:text-zinc-400">Auto</span> : null}
-            {match.isRelic ? <span className="font-mono text-xs leading-5 text-zinc-500 dark:text-zinc-400">Patch</span> : null}
+            {match.isRookie ? <span className={`${heroTag} bg-zinc-900/[0.05] text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300`}>RC</span> : null}
+            {match.firstBowman ? <span className={`${heroTag} bg-zinc-900/[0.05] text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300`}>1st Bowman</span> : null}
+            {match.isAuto ? <span className={`${heroTag} bg-zinc-900/[0.05] text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300`}>Auto</span> : null}
+            {match.isRelic ? <span className={`${heroTag} bg-zinc-900/[0.05] text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300`}>Patch</span> : null}
           </div>
         ) : null}
         <div className="mt-2 empty:hidden">
           <ListingThumb match={match} scan={photo} label />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** The hero card's top inside the sheet (its pt-2), and its width cap: where the reveal's card lands. */
+export const HERO_TOP_PX = 8;
+export const HERO_MAX_PX = 208;
+
+/**
+ * A picked chip pops: filled purple (the chip's own), lifted 2px with a purple shadow. The others go
+ * quiet: no fill, muted text. The lift rests under reduced motion.
+ */
+export const CHIP_PICK =
+  "aria-pressed:[transform:translateY(-2px)] aria-pressed:shadow-[0_8px_18px_-8px_rgba(124,58,237,0.8)] motion-reduce:aria-pressed:[transform:none] aria-[pressed=false]:bg-transparent aria-[pressed=false]:text-zinc-600 dark:aria-[pressed=false]:bg-transparent dark:aria-[pressed=false]:text-zinc-300";
+
+/**
+ * A sideways row of chips, edge to edge on the sheet. It scrolls smoothly and snaps, and a fade at
+ * its right edge says there is more. The row ends with room past the fade, so the last chip clears it.
+ */
+export function ChipRow({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="relative -mx-5">
+      <div
+        role="group"
+        aria-label={label}
+        className="flex snap-x scroll-px-5 scroll-smooth gap-2 overflow-x-auto overscroll-x-contain px-5 pt-1 pb-3 [scrollbar-width:none] after:shrink-0 after:basis-6 after:content-[''] [&::-webkit-scrollbar]:hidden"
+      >
+        {children}
+      </div>
+      <div
+        data-edge-fade
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 w-12 bg-gradient-to-l from-[var(--background)] to-transparent"
+      />
     </div>
   );
 }
@@ -386,18 +474,14 @@ export function ParallelStrip({
         <SectionLabel>{CONFIRM_COPY.parallel}</SectionLabel>
         {hint ? <p className="mb-2 text-right text-13 text-zinc-500 dark:text-zinc-400">{hint}</p> : null}
       </div>
-      <div
-        role="group"
-        aria-label={CONFIRM_COPY.parallel}
-        className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]"
-      >
+      <ChipRow label={CONFIRM_COPY.parallel}>
         {options.map((option) => (
           <Chip
             key={option.name}
             selected={pick?.name === option.name}
             onClick={() => onChoose({ name: option.name, serialRun: option.serialRun })}
             aria-label={option.serialRun ? `${versionLabel(option.name, insertName)}, numbered to ${option.serialRun}` : versionLabel(option.name, insertName)}
-            className="shrink-0 snap-start pl-3"
+            className={`shrink-0 snap-start pl-3 ${CHIP_PICK}`}
           >
             <SwatchDot name={option.name} size="sm" />
             {versionLabel(option.name, insertName)}
@@ -405,11 +489,11 @@ export function ParallelStrip({
           </Chip>
         ))}
         {somethingElse ? (
-          <Chip selected={deferred} onClick={() => onChoose(null)} className="shrink-0 snap-start">
+          <Chip selected={deferred} onClick={() => onChoose(null)} className={`shrink-0 snap-start ${CHIP_PICK}`}>
             {CONFIRM_COPY.somethingElse}
           </Chip>
         ) : null}
-      </div>
+      </ChipRow>
     </div>
   );
 }

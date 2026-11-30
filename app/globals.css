@@ -1607,6 +1607,20 @@ html[data-nav="none"]::view-transition-new(.page-in) {
   }
 }
 
+/* "Add to my collection" on the scan's card sheet (components/scan/comp-sheet.tsx): a quick swell
+   and settle as its check comes in. Transform only; none of it under reduced motion. */
+@keyframes scan-add-pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 /* The scan reveal (components/scan/scan-reveal.tsx). A studio stage: a purple-black vignette,
    lighter in the middle. The cropped card snaps in, floats a little, and a band of white light
    crosses it while it is read. Transform and opacity only. None of it runs under reduced motion. */

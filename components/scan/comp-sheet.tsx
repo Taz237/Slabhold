@@ -1,16 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { Check, Hourglass } from "lucide-react";
 import { rowsWithVersion, versionReadKey } from "@/lib/scan/version-reread";
 import { Chip, PrimaryButton, QuietButton, SectionLabel } from "@/components/add-card/flow-ui";
 import { MoveArrow } from "@/components/move-arrow";
 import type { ConfirmSheetState } from "@/components/scan/confirm-sheet";
 import { SalesDots } from "@/components/scan/sales-dots";
 import {
+  CardHero,
   CardPhoto,
+  CHIP_PICK,
+  ChipRow,
   FlipStep,
-  MatchSummary,
+  HERO_MAX_PX,
+  HERO_TOP_PX,
   OtherMatches,
   SetNotes,
   withSoldGroups,
@@ -242,6 +247,16 @@ export function CardPrice({
   const assumedBase = false;
   // Set when Add was tapped before the version: the button says so instead of guessing.
   const [addError, setAddError] = useState<string | null>(null);
+  // Add was tapped: the button's success moment plays, then the add goes on. "saved": the card is
+  // saved on the spot, so the button says so. "next": Add card asks what's missing, so it never says "Added".
+  const [added, setAdded] = useState<"saved" | "next" | null>(null);
+  const addTimer = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (addTimer.current != null) window.clearTimeout(addTimer.current);
+    },
+    [],
+  );
   const key = target ? compQueryString(target.identity, serialRun) : "";
   // The card the live search priced: the top match as it arrived, with its own parallel and grade.
   const [scanKey] = useState(() => {
@@ -309,8 +324,14 @@ export function CardPrice({
     });
   }
 
-  /** One tap: the card as read, with the version picked. Never before the version: no silent Base. */
+  /**
+   * One tap: the card as read, with the version picked. Never before the version: no silent Base.
+   * The button shows its check with a short pop first, then the add goes on. No haptic here: a card
+   * saved on the spot gets the hub's own "add" buzz, and one buzz is enough.
+   * One add per sheet, however many taps.
+   */
   function add() {
+    if (added) return;
     if (!pick) {
       setAddError(QUICK_ADD_COPY.pickFirst);
       return;
@@ -320,7 +341,9 @@ export function CardPrice({
     const read = "match" in result ? result.match : { ...top, parallel: pick.name, serialRun: pick.serialRun, serialNo: "", sureness: { ...top.sureness, parallel: "sure" as const } };
     // The grade the Grade chip shows is the grade saved: a slab set to Raw saves raw, and the reverse.
     const match = matchWithChosenGrade(read, grade);
-    onAdd(match, { save: readyToSave(match) });
+    const save = readyToSave(match);
+    setAdded(save ? "saved" : "next");
+    addTimer.current = window.setTimeout(() => onAdd(match, { save }), reducedMotion() ? ADD_SUCCESS_REDUCED_MS : ADD_SUCCESS_MS);
   }
 
   // With the version open, only the sales the search split by parallel show (tap one to pick it);
@@ -356,8 +379,9 @@ export function CardPrice({
   const hitShown = Boolean(hit) && matchesKey([top]) === matchesKey([scanMatch]);
 
   return (
-    <div className={`space-y-6 ${arrive ? SHEET_RISE_REST : ""}`} data-arrive={arrive ? "" : undefined}>
-      <MatchSummary
+    // Every button clears the pinned Add bar when focus scrolls it into view.
+    <div className={`space-y-6 [&_button]:scroll-mb-32 ${arrive ? SHEET_RISE_REST : ""}`} data-arrive={arrive ? "" : undefined}>
+      <CardHero
         photo={photo}
         match={top}
         rise={arrive ? SHEET_RISE : undefined}
@@ -420,53 +444,73 @@ export function CardPrice({
 
       <div>
         <SectionLabel>{COMP_COPY.grade}</SectionLabel>
-        <div
-          role="group"
-          aria-label={COMP_COPY.grade}
-          className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]"
-        >
+        <ChipRow label={COMP_COPY.grade}>
           {gradeChoices(scanCompGrade(top)).map((choice) => (
             <Chip
               key={choice}
               selected={grade === choice}
               onClick={() => setGrade(choice)}
-              className="shrink-0 snap-start font-mono tabular-nums"
+              className={`shrink-0 snap-start font-mono tabular-nums ${CHIP_PICK}`}
             >
               {choice}
             </Chip>
           ))}
-        </div>
+        </ChipRow>
       </div>
 
-      <div className="space-y-2">
-        <PrimaryButton onClick={add} className="min-h-14 text-15" aria-describedby={addError ? "scan-add-error" : undefined}>
-          {QUICK_ADD_COPY.add}
-        </PrimaryButton>
+      {onBack ? null : <OtherMatches rows={rows} onPromote={promote} photo={photo} />}
+
+      <div className="flex flex-wrap items-center justify-center gap-x-1">
+        <QuietButton onClick={onScanAnother}>{COMP_COPY.next}</QuietButton>
+        <span aria-hidden className="text-zinc-300 dark:text-white/20">
+          ·
+        </span>
+        {onBack ? (
+          <QuietButton onClick={onBack}>{REVEAL_COPY.pickAnother}</QuietButton>
+        ) : (
+          <QuietButton onClick={onSearch}>{CONFIRM_COPY.noneOfThese}</QuietButton>
+        )}
+      </div>
+
+      {/* Pinned to the sheet's bottom, so the one big action is always in reach. -bottom-4 undoes the
+          scroll area's own bottom padding, which sticky insets by: nothing shows under the bar. */}
+      <div
+        data-slot="add-bar"
+        className="sticky -bottom-4 z-10 -mx-5 -mb-4 bg-gradient-to-t from-[var(--background)] from-70% to-transparent px-5 pt-6 pb-4"
+      >
         {addError ? (
-          <p id="scan-add-error" role="alert" className="text-center text-sm text-rose-600 dark:text-rose-400">
+          <p id="scan-add-error" role="alert" className="mb-2 text-center text-sm text-rose-600 dark:text-rose-400">
             {addError}
           </p>
         ) : null}
-        <div className="flex justify-center">
-          <QuietButton onClick={onScanAnother}>{COMP_COPY.next}</QuietButton>
-        </div>
+        <PrimaryButton
+          onClick={add}
+          data-added={added ? "true" : undefined}
+          aria-describedby={addError ? "scan-add-error" : undefined}
+          className={`min-h-14 gap-2 text-15 shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)] transition-transform duration-150 ${
+            added ? ADD_POP : "motion-safe:active:scale-[0.98]"
+          }`}
+        >
+          {added ? (
+            <>
+              <Check aria-hidden className="size-5 motion-safe:animate-[added-pop_420ms_cubic-bezier(0.34,1.56,0.64,1)_both]" strokeWidth={2.5} />
+              {added === "saved" ? QUICK_ADD_COPY.added : QUICK_ADD_COPY.add}
+            </>
+          ) : (
+            QUICK_ADD_COPY.add
+          )}
+        </PrimaryButton>
       </div>
-
-      {onBack ? (
-        <div className="flex justify-center">
-          <QuietButton onClick={onBack}>{REVEAL_COPY.pickAnother}</QuietButton>
-        </div>
-      ) : (
-        <>
-          <OtherMatches rows={rows} onPromote={promote} photo={photo} />
-          <div className="flex justify-center">
-            <QuietButton onClick={onSearch}>{CONFIRM_COPY.noneOfThese}</QuietButton>
-          </div>
-        </>
-      )}
     </div>
   );
 }
+
+/** Add's success moment: the check and the pop, then the add goes on. Short, never in the way. */
+export const ADD_SUCCESS_MS = 360;
+/** Reduced motion: no pop, the check alone, for a beat. */
+export const ADD_SUCCESS_REDUCED_MS = 160;
+/** The button swells a touch and settles. */
+const ADD_POP = "motion-safe:animate-[scan-add-pop_340ms_cubic-bezier(0.34,1.56,0.64,1)_both]";
 
 /** Where the scan is: being read, its reveal landing, the list to pick from, or one card's price. */
 export type ScanView = "reading" | "reveal" | "list" | "card";
@@ -783,8 +827,9 @@ const SHEET_RISE_REST =
   "motion-safe:[&>*:not(:first-child)]:animate-[reveal-sheet-rise_320ms_cubic-bezier(0.16,1,0.3,1)_both] motion-reduce:[&>*:not(:first-child)]:animate-[add-fade_200ms_ease-out_both]";
 
 /**
- * Where the reveal's card lands: the photo's slot on the card's sheet (top left, 80 wide), or the
- * small card above "Pick your card" (centered, 96 wide). Null when the page has no layout (tests).
+ * Where the reveal's card lands, centered either way: the hero on the card's sheet (45% of the sheet
+ * wide, 208 at most), or the small card above "Pick your card" (96 wide). Null when the page has no
+ * layout (tests).
  */
 function landingFor(root: HTMLElement | null, toCard: boolean): RevealLanding | null {
   const card = root?.querySelector<HTMLElement>('[data-reveal="scan-card"] > div');
@@ -792,9 +837,9 @@ function landingFor(root: HTMLElement | null, toCard: boolean): RevealLanding | 
   const box = root.getBoundingClientRect();
   const from = card.getBoundingClientRect();
   if (!from.width) return null;
-  const width = toCard ? 80 : 96;
-  const left = toCard ? box.left : box.left + (box.width - width) / 2;
-  const top = toCard ? box.top : box.top + 4;
+  const width = toCard ? Math.min(box.width * 0.45, HERO_MAX_PX) : 96;
+  const left = box.left + (box.width - width) / 2;
+  const top = toCard ? box.top + HERO_TOP_PX : box.top + 4;
   return { x: left - from.left, y: top - from.top, scale: width / from.width };
 }
 
@@ -809,6 +854,32 @@ function saleDay(iso: string | null): string {
 
 function dollars(cents: number): string {
   return money(cents / 100);
+}
+
+/** The value card: a soft panel, roomy, the same for every state so nothing jumps as it fills in. */
+const VALUE_BOX = "rounded-3xl bg-zinc-50 p-6 ring-1 ring-zinc-900/5 ring-inset dark:bg-white/[0.035] dark:ring-white/10";
+
+function ValueCard({ state, children, ...props }: { state: string; children: ReactNode; role?: string; "aria-busy"?: boolean; "data-slot"?: string }) {
+  return (
+    <div data-slot="value-card" data-state={state} className={VALUE_BOX} {...props}>
+      {children}
+    </div>
+  );
+}
+
+/** No value yet, said calmly: a quiet mark and the plain line, never a warning. */
+function CalmNote({ title, body }: { title: string; body?: string | null }) {
+  return (
+    <div className="flex items-start gap-4">
+      <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-violet-600/10 text-violet-600 dark:text-[#A78BFA]">
+        <Hourglass className="size-[1.125rem]" strokeWidth={1.75} />
+      </span>
+      <div className="min-w-0 pt-2">
+        <p className="text-15 leading-5 font-medium text-pretty">{title}</p>
+        {body ? <p className="mt-1 text-sm leading-5 text-zinc-600 text-pretty dark:text-zinc-400">{body}</p> : null}
+      </div>
+    </div>
+  );
 }
 
 function ValuePanel({
@@ -835,13 +906,11 @@ function ValuePanel({
   onRetry: () => void;
   assumedBase: boolean;
 }) {
-  const box = "rounded-2xl border border-zinc-200 p-4 dark:border-white/10";
-
   if (!result) {
     return (
-      <div className={box} aria-busy="true">
+      <ValueCard state="loading" aria-busy>
         {looking ? (
-          <p className="mb-3 text-13 font-medium text-zinc-500 dark:text-zinc-400" role="status">
+          <p className="mb-2 text-13 font-medium text-zinc-500 dark:text-zinc-400" role="status">
             {COMP_COPY.looking}
           </p>
         ) : (
@@ -850,94 +919,89 @@ function ValuePanel({
           </p>
         )}
         <div className={`h-4 w-12 ${skeletonBar}`} />
-        <div className={`mt-2 h-8 w-32 ${skeletonBar}`} />
-        <div className={`mt-3 h-4 w-56 ${skeletonBar}`} />
-        <div className={`mt-5 h-4 w-full ${skeletonBar}`} />
-        <div className={`mt-2 h-4 w-full ${skeletonBar}`} />
-      </div>
+        <div className={`mt-2 h-10 w-36 ${skeletonBar}`} />
+        <div className={`mt-2 h-4 w-56 ${skeletonBar}`} />
+        <div className={`mt-6 h-4 w-full ${skeletonBar}`} />
+        <div className={`mt-4 h-4 w-full ${skeletonBar}`} />
+      </ValueCard>
     );
   }
 
   if (result.status === "unavailable") {
     return (
-      <div className={box} role="alert">
+      <ValueCard state="unavailable" role="alert">
         <p className="text-sm font-medium">{COMP_COPY.unavailable}</p>
         <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{COMP_COPY.unavailableBody}</p>
-        <QuietButton onClick={onRetry} className="-ml-3 mt-1">
+        <QuietButton onClick={onRetry} className="-ml-3 mt-2">
           {COMP_COPY.retry}
         </QuietButton>
-      </div>
+      </ValueCard>
     );
   }
 
   if (result.status === "split") {
     return (
-      <div className={box}>
+      <ValueCard state="split">
         <SplitGroups groups={result.groups} missing={result.missing} onPick={onPick} insertName={insertName} />
-      </div>
+      </ValueCard>
     );
   }
 
   if (result.status === "limited") {
     return (
-      <div className={box} role="status">
+      <ValueCard state="limited" role="status">
         <p className="text-sm font-medium">{quickCompLimitMessage(result.reason)}</p>
-      </div>
+      </ValueCard>
     );
   }
 
   if (result.status === "version") {
     return (
-      <div className={box} role="status" data-slot="pick-version">
+      <ValueCard state="version" role="status" data-slot="pick-version">
         <p className="text-sm font-medium">{COMP_COPY.pickVersion}</p>
-      </div>
+      </ValueCard>
     );
   }
 
   if (result.status === "none") {
     return (
-      <div className={box}>
-        <p className="text-15 font-semibold">{result.searched ? COMP_COPY.noneSearched : COMP_COPY.none}</p>
-        {result.searched ? (
-          <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{COMP_COPY.noneSearchedBody}</p>
-        ) : null}
+      <ValueCard state="none">
+        <CalmNote title={result.searched ? COMP_COPY.noneSearched : COMP_COPY.none} body={result.searched ? COMP_COPY.noneSearchedBody : null} />
         {result.searched && estimate ? <SimilarEstimate estimate={estimate} /> : null}
-      </div>
+      </ValueCard>
     );
   }
 
   const tone = result.trend;
+  const named = (withRun: boolean) =>
+    result.parallel ? (
+      // Named by the sales it's priced from, so a Fuchsia /299 is never called Base.
+      <span>
+        {" · "}
+        {versionLabel(result.parallel, insertName)}
+        {serialRun && withRun && !isUnnamedRunLabel(result.parallel) ? <span className="font-mono tabular-nums"> /{serialRun}</span> : null}
+      </span>
+    ) : null;
   return (
-    <div className={box}>
+    <ValueCard state={result.medianCents != null ? "value" : "few"}>
       {result.medianCents != null ? (
         <>
           <p className="text-13 font-medium text-zinc-500 dark:text-zinc-400">
             {COMP_COPY.value}
-            {result.parallel ? (
-              // Named by the sales it's priced from, so a Fuchsia /299 is never called Base.
-              <span>
-                {" · "}
-                {versionLabel(result.parallel, insertName)}
-                {serialRun && result.parallel !== "Base" && !isUnnamedRunLabel(result.parallel) ? (
-                  <span className="font-mono tabular-nums"> /{serialRun}</span>
-                ) : null}
-              </span>
-            ) : assumedBase ? (
-              <span> · Base</span>
-            ) : null}
+            {result.parallel ? named(result.parallel !== "Base") : assumedBase ? <span> · Base</span> : null}
           </p>
-          <div className="mt-1 flex flex-wrap items-center gap-2">
-            <p className="font-mono text-[1.75rem] leading-9 font-semibold tabular-nums">{dollars(result.medianCents)}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <p data-slot="value-price" className="font-mono text-[2.5rem] leading-none font-semibold tracking-tight tabular-nums">
+              {dollars(result.medianCents)}
+            </p>
             {tone ? (
-              <span
-                className={`inline-flex h-6 items-center gap-1 rounded-full px-2 text-xs font-medium ${MOVE_PILL[tone]}`}
-              >
+              <span className={`inline-flex h-7 items-center gap-1 rounded-full px-3 text-xs font-medium ${MOVE_PILL[tone]}`}>
                 <MoveArrow tone={tone} />
                 {TREND_TEXT[tone]}
               </span>
             ) : null}
           </div>
-          <p className="mt-1 text-sm text-zinc-600 tabular-nums dark:text-zinc-400">
+          <p className="mt-2 text-sm leading-5 text-zinc-600 tabular-nums dark:text-zinc-400">
             {result.lowCents != null && result.highCents != null && result.lowCents !== result.highCents
               ? `${COMP_COPY.range} ${dollars(result.lowCents)} and ${dollars(result.highCents)} · `
               : ""}
@@ -945,25 +1009,19 @@ function ValuePanel({
           </p>
         </>
       ) : (
-        <p className="text-15 font-semibold">{COMP_COPY.fewSales}</p>
+        <CalmNote title={COMP_COPY.fewSales} />
       )}
 
       <SalesDots sales={result.sales} medianCents={result.medianCents} lowCents={result.lowCents} highCents={result.highCents} />
 
-      <p className="mt-4 text-13 font-medium text-zinc-500 dark:text-zinc-400">
+      <p className="mt-6 text-13 font-medium text-zinc-500 dark:text-zinc-400">
         {COMP_COPY.sales}
-        {result.parallel ? (
-          <span>
-            {" · "}
-            {versionLabel(result.parallel, insertName)}
-            {serialRun && !isUnnamedRunLabel(result.parallel) ? <span className="font-mono tabular-nums"> /{serialRun}</span> : null}
-          </span>
-        ) : null}
+        {named(true)}
       </p>
-      <ul className="mt-1 divide-y divide-zinc-200 dark:divide-white/10">
+      <ul className="mt-2 divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]">
         {result.sales.slice(0, 5).map((sale, index) => (
-          <li key={`${sale.soldAt ?? "sale"}-${index}`} className="flex min-h-10 items-center justify-between text-sm">
-            <span className="text-zinc-600 dark:text-zinc-400">{saleDay(sale.soldAt)}</span>
+          <li data-slot="sale-row" key={`${sale.soldAt ?? "sale"}-${index}`} className="flex min-h-11 items-center justify-between gap-4 text-sm">
+            <span className="text-zinc-600 tabular-nums dark:text-zinc-400">{saleDay(sale.soldAt)}</span>
             <span className="font-mono font-medium tabular-nums">{dollars(sale.priceCents)}</span>
           </li>
         ))}
@@ -971,10 +1029,10 @@ function ValuePanel({
       {onPick && result.parallel === "Base" && result.groups ? (
         <OtherGroups groups={result.groups.filter((group) => group.label !== "Base")} onPick={onPick} />
       ) : null}
-      <p className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+      <p data-slot="credit" className="mt-4 text-xs leading-4 text-zinc-500 dark:text-zinc-400">
         {COMP_COPY.credit}
         {result.asOf ? ` · updated ${formatRelativeTime(result.asOf)}` : ""}
       </p>
-    </div>
+    </ValueCard>
   );
 }
