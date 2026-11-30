@@ -47,6 +47,9 @@ export function LandingPage({
   return (
     <div data-always-dark="" data-art="" className="lp">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(APP_JSON_LD) }} />
+      <a href="#lp-main" className="lp-skip">
+        Skip to content
+      </a>
       <header className="lp-nav">
         <div className="lp-nav-row">
           <span className="lp-brand">
@@ -62,7 +65,7 @@ export function LandingPage({
         </div>
       </header>
 
-      <main>
+      <main id="lp-main" className="lp-main">
         <Hero card={media.heroCard} />
         <TimelineSection posts={posts} media={media} />
         <ProfileCardsSection media={media} />
