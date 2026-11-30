@@ -243,8 +243,12 @@ export function sectionsFromMakerCsv(csv: string, knownPerson?: (name: string) =
     if (!card) continue;
     // A parallel row ("Base Prizms Silver") is the same card as its "Base" row.
     const key = `${card.number.toLowerCase()}|${card.player.toLowerCase()}`;
-    if (seen.has(key)) continue;
+    // A base row is always kept in Base: an insert listed before it (the file is in card set
+    // order) with the same number and player is another card, and never stands in for it.
+    const baseKey = isBaseSection(name) ? `base|${key}` : "";
+    if (seen.has(baseKey || key)) continue;
     seen.add(key);
+    if (baseKey) seen.add(baseKey);
     const section = sections.find((item) => item.name === name);
     if (section) section.cards.push(card);
     else sections.push({ name, cards: [card] });

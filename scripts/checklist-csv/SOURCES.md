@@ -124,6 +124,31 @@ The 62 rows for 2023-2026 sets read on **2026-11-17** (listed after the 2026 Top
 | 2026-baseball-topps-chrome-sapphire.csv | Baseball | 2026 | Topps Chrome Sapphire | 402 | 300 (Base Sapphire) | 0 (not loaded) | https://www.checklistinsider.com/2026-topps-chrome-sapphire-baseball |
 | 2026-baseball-bowman-chrome-sapphire.csv | Baseball | 2026 | Bowman Chrome Sapphire | 270 | 100 (Base Sapphire) | 0 (not loaded) | https://www.checklistinsider.com/2026-bowman-chrome-sapphire-baseball |
 | 2024-baseball-topps-chrome-update-sapphire.csv | Baseball | 2024 | Topps Chrome Update Sapphire | 403 | 350 (Base Sapphire) | 0 (not loaded) | https://www.checklistinsider.com/2024-topps-chrome-update-sapphire-baseball |
+| 2018-baseball-panini-national-treasures.csv | Baseball | 2018 | Panini National Treasures | 6159 | 150 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2018-football-panini-playoff.csv | Football | 2018 | Panini Playoff | 3843 | 200 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2018-football-panini-xr.csv | Football | 2018 | Panini XR | 7273 | 100 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2019-baseball-panini-prizm.csv | Baseball | 2019 | Panini Prizm | 10728 | 100 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2022-football-panini-limited.csv | Football | 2022 | Panini Limited | 4279 | 100 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2023-24-basketball-panini-obsidian.csv | Basketball | 2023-24 | Panini Obsidian | 8183 | 200 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2024-25-basketball-panini-court-kings.csv | Basketball | 2024-25 | Panini Court Kings | 4929 | 100 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2024-baseball-panini-three-and-two.csv | Baseball | 2024 | Panini Three and Two | 4546 | 100 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2024-football-panini-certified.csv | Football | 2024 | Panini Certified | 8552 | 100 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2024-football-panini-phoenix.csv | Football | 2024 | Panini Phoenix | 20372 | 150 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2024-football-panini-prestige.csv | Football | 2024 | Panini Prestige | 13322 | 300 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2024-football-panini-rookies-and-stars.csv | Football | 2024 | Panini Rookies and Stars | 6462 | 100 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2025-26-basketball-panini-court-kings.csv | Basketball | 2025-26 | Panini Court Kings | 4573 | 100 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2025-football-panini-absolute.csv | Football | 2025 | Panini Absolute | 11905 | 100 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2025-football-panini-certified.csv | Football | 2025 | Panini Certified | 8685 | 100 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+| 2025-football-panini-phoenix.csv | Football | 2025 | Panini Phoenix | 28366 | 150 (Base) | 0 (not loaded) | official Panini checklist download, Nov 29 2026 |
+
+## Panini's official files (2026-11-29)
+The 16 rows marked "official Panini checklist download" are Panini's own CSVs, kept in Panini's columns (SPORT, YEAR, BRAND, PROGRAM, CARD SET, ATHLETE, TEAM, POSITION, CARD NUMBER, SEQUENCE). They were not converted, and no hobby page was read for them. Each was loaded with the maker-CSV reader (`sectionsFromMakerCsv`):
+
+```
+npx tsx scripts/import-checklist.ts --sport <Sport> --year <Year> --product "<Product>" --from scripts/checklist-csv/<file>.csv --read 2026-11-29
+```
+
+The store logs the file name as the source. A parallel row ("Base Ruby") is the same card as its "Base" row and is kept once. No parallel list or print run was loaded from these files.
 
 ## Cross-check
 For 2025-26 Panini Prizm Basketball, all 200 Base rows match https://www.diamondcardsonline.com/blog/2025-26-panini-prizm-basketball-cards-checklist/ (fetched 2026-11-13): 200 agree, 0 differ.

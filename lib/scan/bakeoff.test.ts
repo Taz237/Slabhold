@@ -11,6 +11,7 @@ import { PLAYER_LIST_BAKEOFF_CASES } from "./bakeoff-fixtures-players";
 import { LOOKUP_BAKEOFF_CASES } from "./bakeoff-fixtures-lookup";
 import { ERA_BAKEOFF_CASES } from "./bakeoff-fixtures-era";
 import { BACK_BAKEOFF_CASES } from "./bakeoff-fixtures-back";
+import { PANINI_BAKEOFF_CASES } from "./bakeoff-fixtures-panini";
 import { BAKEOFF_BASELINE } from "./bakeoff-baseline";
 import { lookupLiveSolds } from "./live-solds";
 import { nameKey } from "./player-lookup";
@@ -141,13 +142,15 @@ function board(title: string, rows: readonly Row[]): string[] {
   ];
 }
 
-const ALL_CASES: BakeoffCase[] = [...BAKEOFF_CASES, ...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES, ...LOOKUP_BAKEOFF_CASES, ...ERA_BAKEOFF_CASES, ...BACK_BAKEOFF_CASES];
+const ALL_CASES: BakeoffCase[] = [...BAKEOFF_CASES, ...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES, ...LOOKUP_BAKEOFF_CASES, ...ERA_BAKEOFF_CASES, ...BACK_BAKEOFF_CASES, ...PANINI_BAKEOFF_CASES];
 /** Where the lookup set starts. */
 const LOOKUP_START = BAKEOFF_CASES.length + WIDE_BAKEOFF_CASES.length + PLAYER_LIST_BAKEOFF_CASES.length;
 /** Where the era set starts. */
 const ERA_START = LOOKUP_START + LOOKUP_BAKEOFF_CASES.length;
 /** Where the back-number set starts. */
 const BACK_START = ERA_START + ERA_BAKEOFF_CASES.length;
+/** Where the Panini batch starts. */
+const PANINI_START = BACK_START + BACK_BAKEOFF_CASES.length;
 /** The scans the scoreboard had before the wider player list: checked field by field against bakeoff-baseline.ts. */
 const BASELINE_CASES = BAKEOFF_CASES.length + WIDE_BAKEOFF_CASES.length;
 const LETTER: Record<Mark, string> = { right: "r", open: "o", wrong: "w" };
@@ -159,7 +162,8 @@ describe("the scanner bake-off", () => {
   const playerList = rows.slice(BASELINE_CASES, LOOKUP_START);
   const lookup = rows.slice(LOOKUP_START, ERA_START);
   const era = rows.slice(ERA_START, BACK_START);
-  const backSet = rows.slice(BACK_START);
+  const backSet = rows.slice(BACK_START, PANINI_START);
+  const panini = rows.slice(PANINI_START);
 
   it("prints the scoreboard", () => {
     const lines = [
@@ -171,6 +175,7 @@ describe("the scanner bake-off", () => {
       ...board("Lookup set", lookup),
       ...board("Era set", era),
       ...board("Back-number set", backSet),
+      ...board("Panini batch", panini),
       ...board("All", rows),
       `Known misses marked: ${ALL_CASES.reduce((sum, scan) => sum + (scan.knownWrong?.length ?? 0), 0)}`,
     ];
@@ -291,6 +296,38 @@ describe("the scanner bake-off", () => {
     }
     assert.ok(checked >= 8, `${checked} back-number truths checked against the store`);
     assert.equal(tally(backSet).wrong, 0);
+  });
+
+  it("the Panini batch: 16 official checklists, every truth is in the store's Base, and with the store's own files the player and card # read right", async () => {
+    const products = await loadProductData();
+    const sets = new Set<string>();
+    let checked = 0;
+    for (const scan of PANINI_BAKEOFF_CASES) {
+      const files = await loadChecklistsFor({ years: [scan.truth.year!], setBrand: scan.truth.set, sport: scan.truth.sport });
+      assert.equal(files.length, 1, `${scan.name}: the store has ${scan.truth.year} ${scan.truth.set}`);
+      assert.match(files[0].source, /\.csv$/, `${scan.name}: read from Panini's own file`);
+      sets.add(`${files[0].yearLabel} ${files[0].sport} ${files[0].product}`);
+      if (scan.truth.player) {
+        const base = files[0].sections.filter((section) => section.name === "Base").flatMap((section) => section.cards.filter(([number]) => number === scan.truth.number).map(([, player]) => player));
+        assert.deepEqual(base, [scan.truth.player], `${scan.name}: Base #${scan.truth.number}`);
+        // The case's own rows are the store's: every card set that lists the number.
+        const at = (list: readonly ChecklistProduct[]) => list.flatMap((product) => product.sections.flatMap((section) => section.cards.filter(([number]) => number === scan.truth.number).map(([, player]) => `${section.name}: ${player}`))).sort();
+        assert.deepEqual(at(scan.checklist ?? []), at(files), scan.name);
+        checked += 1;
+      }
+      // The store's files alone, as production loads them: no rows of the case's own.
+      const card = scanChecklistKey(read(scan), INDEXED_DIRECTORY);
+      const match = top({ ...scan, checklist: [] }, products, card ? await loadChecklistsFor(card) : []);
+      assert.equal(match?.playerName ?? "", scan.truth.player, `${scan.name}: ${shownLine(match)}`);
+      assert.equal(match?.cardNumber ?? "", scan.truth.number, `${scan.name}: ${shownLine(match)}`);
+      assert.equal(match?.yearLabel ?? "", scan.truth.year, `${scan.name}: ${shownLine(match)}`);
+      if (match) assert.equal(norm(match.setBrand), norm(scan.truth.set), `${scan.name}: ${shownLine(match)}`);
+    }
+    assert.equal(sets.size, 16, [...sets].join(", "));
+    assert.equal(checked, 32, `${checked} Panini truths checked against the store`);
+    assert.equal(tally(panini).wrong, 0);
+    // The 16 traps stay open on the player; every other player is named.
+    assert.equal(panini.filter((row) => row.player !== "right").length, 0);
   });
 
   it("the Philon card: 2025-26 Panini Prizm #103 /175, the player named, never 'Player not read'", () => {
