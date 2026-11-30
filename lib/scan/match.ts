@@ -128,6 +128,11 @@ export type ScanMatch = {
    * a sold title: `serialRun` can be either, this can't. Only the hit reveal reads it (lib/scan/hit.ts).
    */
   runRead?: number;
+  /**
+   * The card # is open and the checklist for this year and set lists this player at more than one:
+   * his cards there, to pick from. Never an answer, and never priced until one is picked.
+   */
+  cardChoices?: { cardNumber: string; insertName: string }[];
 };
 
 export type ScanMatchResult = {
@@ -262,6 +267,10 @@ type Evidence = {
   cardNumber: string;
   /** The card # was read off the front only: the back, where the # lives, printed none the usual way. */
   numberFromFront?: boolean;
+  /** The card # is a number alone on a line of the back, with no "#" or "No." anywhere: a checklist can overrule it. */
+  numberBare?: boolean;
+  /** A plain Topps back's newest stat season read as a cell of its own ("25-26" is "2025"). Only ever picks checklist files. */
+  seasonCell?: string;
   /** The team line the card printed ("New York Giants"), for a checklist row to agree with. */
   teamName?: string;
   /**
@@ -516,10 +525,12 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     ...(yearOpen ? { yearOpen: true } : {}),
     setNames,
     ...(plainToppsBack(read, setNames) ? { toppsBack: true } : {}),
+    ...(plainToppsBack(read, setNames) && seasonCell(read.back?.lines ?? []) ? { seasonCell: seasonCell(read.back!.lines) } : {}),
     // No set on our list was read, and the back's product line names its product in full: that is the set.
     setText: setNames.length === 0 ? (sides.map((side) => side.productText ?? "").find(Boolean) ?? "") : "",
     cardNumber,
     ...(cardNumber && !backNumber && cardNumber === read.front.cardNumber ? { numberFromFront: true } : {}),
+    ...(bareBackNumber(read, cardNumber) ? { numberBare: true } : {}),
     ...(teamHints[0] ? { teamName: teamHints[0] } : {}),
     backNumbers: loneNumbers(read.back),
     checklistNumbers: checklistNumbers(read.back),
@@ -539,11 +550,39 @@ const TOPPS_LEGAL = /\btopps\s+company\b|(?:©|\(c\))\s*\d{4}\s+(?:the\s+)?topps
 /** Another maker or a Topps-made product line that isn't plain Topps: never a plain Topps back. */
 const NOT_PLAIN_TOPPS = /\b(?:bowman|panini|donruss|upper\s+deck|leaf|fleer|skybox|o-?pee-?chee)\b/i;
 
-/** Both sides read no set, and the back signs only Topps: the set is for the Topps checklists to settle. */
+/** The Topps logo as the phone reads it, slips included: TOPPS, @TOPPS, Lopps, OPPS, LepPS. */
+const TOPPS_MARK_WORD = /^[^a-z0-9]*[tl1i]?[oe0]pps[^a-z0-9]*$/i;
+
+/** A line that is only the Topps logo, alone or beside one stray glyph: "@TOPPS", "Xa @TOPPS", "Lopps". Never a sentence. */
+export function toppsMarkLine(line: string): boolean {
+  const parts = line.trim().split(/\s+/).filter(Boolean);
+  return parts.length > 0 && parts.length <= 2 && parts.some((part) => TOPPS_MARK_WORD.test(part));
+}
+
+/**
+ * Both sides read no set, and the back signs only Topps: its legal line, or (when that line is
+ * garbled) its logo. The set is for the Topps checklists to settle.
+ */
 function plainToppsBack(read: Extract<ScanRead, { kind: "raw" }>, setNames: readonly string[]): boolean {
   if (!read.back || setNames.length > 0) return false;
   const lines = [...read.front.lines, ...read.back.lines];
-  return read.back.lines.some((line) => TOPPS_LEGAL.test(line)) && !lines.some((line) => NOT_PLAIN_TOPPS.test(line));
+  return read.back.lines.some((line) => TOPPS_LEGAL.test(line) || toppsMarkLine(line)) && !lines.some((line) => NOT_PLAIN_TOPPS.test(line));
+}
+
+/** A stat table's season cell alone on its line: "25-26", "2025-26". The newest one's first year, or "". */
+function seasonCell(lines: readonly string[]): string {
+  const years = lines
+    .map((line) => /^(?:(19|20))?(\d{2})\s?[-–]\s?(\d{2})$/.exec(line.trim()))
+    .filter((cell): cell is RegExpExecArray => Boolean(cell) && (Number(cell![2]) + 1) % 100 === Number(cell![3]))
+    .map((cell) => Number(`${cell[1] ?? (Number(cell[2]) < 50 ? "20" : "19")}${cell[2]}`));
+  return years.length > 0 ? String(Math.max(...years)) : "";
+}
+
+/** The card # is a number alone on a line of the back, and neither side prints it after "#" or "No.". */
+function bareBackNumber(read: Extract<ScanRead, { kind: "raw" }>, cardNumber: string): boolean {
+  if (!read.back || !/^\d+$/.test(cardNumber) || read.back.cardNumber !== cardNumber) return false;
+  if (!read.back.lines.some((line) => /^\d{1,4}$/.test(line.trim()) && Number(line) === Number(cardNumber))) return false;
+  return ![...read.front.lines, ...read.back.lines].some((line) => new RegExp(`(?:#|\\bNO\\.)\\s*0*${cardNumber}\\b`, "i").test(line));
 }
 
 /** "Makai Lemon" is ML; "Ja'Marr Chase" is JC. First and last word only. */
@@ -675,14 +714,26 @@ function withYearFromChecklists(evidence: Evidence, checklists: readonly Checkli
 
 /** The year a card with no printed or © year is, by its stats: the season after the last one listed. Only ever checked against a checklist. */
 function statYear(evidence: Evidence): string {
-  return !evidence.yearLabel && !evidence.copyrightYear && /^\d{4}$/.test(evidence.statSeason ?? "") ? String(Number(evidence.statSeason) + 1) : "";
+  const season = evidence.statSeason || evidence.seasonCell || "";
+  return !evidence.yearLabel && !evidence.copyrightYear && /^\d{4}$/.test(season) ? String(Number(season) + 1) : "";
 }
 
-/** The years to load and check checklists for: the card's own, else the one its stats point to. */
+/**
+ * A plain Topps back with no printed or © year, numbered to a year: flagship Topps numbers its Gold
+ * to the year (/2026 is 2026 Topps, 2026-27 in basketball). Only ever checked against a checklist.
+ */
+function runYear(evidence: Evidence): string {
+  const run = evidence.serial?.run ?? "";
+  return evidence.toppsBack && !evidence.yearLabel && !evidence.copyrightYear && /^(?:19[5-9]\d|20[0-4]\d)$/.test(run) ? run : "";
+}
+
+/** The years to load and check checklists for: the card's own, else a run that is a year, else the one its stats point to. */
 function checklistYears(evidence: Evidence): string[] {
   const years = cardYears(evidence);
+  if (years.length > 0) return years;
+  const fromRun = runYear(evidence);
   const fromStats = statYear(evidence);
-  return years.length > 0 ? years : fromStats ? [fromStats] : [];
+  return fromRun ? [fromRun] : fromStats ? [fromStats] : [];
 }
 
 function cardKeyOf(evidence: Evidence): ScanCardKey | null {
@@ -808,14 +859,35 @@ function withSetFromProspectCode(evidence: Evidence, checklists: readonly Checkl
 function withSetFromToppsBack(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
   const years = checklistYears(evidence);
   if (!toppsBackReady(evidence, years)) return evidence;
-  // The read # first, then the loose codes: "RC" over "3" is RC-3 when only that is his.
-  const numbers = [...(evidence.cardNumber ? [evidence.cardNumber] : numbersToCheck(evidence)), ...evidence.codeHints];
+  // The read # first, then the loose codes: "RC" over "3" is RC-3 when only that is his. A # read
+  // as a bare number on a line of its own is one of the back's bare numbers, no surer than the rest.
+  const read = evidence.cardNumber && !evidence.numberBare ? [evidence.cardNumber] : [...(evidence.cardNumber ? [evidence.cardNumber] : []), ...numbersToCheck(evidence)];
+  const numbers = [...new Set([...read, ...evidence.codeHints])];
   const sport = toppsBackSport(evidence);
   const found = new Map<string, { setBrand: string; yearLabel: string; cardNumber: string }>();
+  /** Every Topps product for those years that lists him at all. */
+  const lists = new Map<string, { setBrand: string; yearLabel: string }>();
+  // Numbered to the year (0295/2026): flagship Topps prints that run on its base cards only (Gold),
+  // so the card is his base card in the flagship set of that year.
+  const run = evidence.serial?.run ?? "";
+  const yearRun = /^(?:19[5-9]\d|20[0-4]\d)$/.test(run) ? Number(run) : null;
+  const yearBase = new Map<string, { setBrand: string; yearLabel: string; cardNumber: string }>();
   for (const product of checklists) {
     if (!toppsMade(product)) continue;
     if (product.sport.toLowerCase() !== sport.toLowerCase()) continue;
     if (!years.some((yearLabel) => sameSeason(product.yearLabel, yearLabel))) continue;
+    // Bowman and Hoops backs print their own names: only a product named Topps can be a plain back's set.
+    if (/^topps\b/.test(productPhrase(product.product)) && product.sections.some((section) => section.cards.some(([, player]) => namesAgree(player, name)))) {
+      lists.set(`${productPhrase(product.product)}|${product.yearLabel}`, { setBrand: product.product, yearLabel: product.yearLabel });
+    }
+    if (yearRun != null && productPhrase(product.product) === "topps" && startYear(product.yearLabel) === yearRun) {
+      for (const section of product.sections) {
+        if (!plainBaseSection(section.name)) continue;
+        for (const [cardNumber, player] of section.cards) {
+          if (namesAgree(player, name)) yearBase.set(`${product.yearLabel}|${checklistNumberKey(cardNumber)}`, { setBrand: product.product, yearLabel: product.yearLabel, cardNumber });
+        }
+      }
+    }
     for (const cardNumber of numbers) {
       const at = playersAt([product], { yearLabel: product.yearLabel, setBrand: product.product, cardNumber, sport: product.sport });
       if (at.some((hit) => namesAgree(hit.player, name))) {
@@ -823,8 +895,22 @@ function withSetFromToppsBack(evidence: Evidence, checklists: readonly Checklist
       }
     }
   }
+  // His one base card in that flagship set is the card, unless the card printed another # with "#" or "No.".
+  if (found.size !== 1 && yearBase.size === 1 && !(evidence.cardNumber && !evidence.numberBare)) {
+    const [base] = yearBase.values();
+    return { ...evidence, setNames: [base.setBrand], cardNumber: base.cardNumber, numberBare: false, yearLabel: evidence.yearLabel || base.yearLabel, sport: evidence.sport || sport };
+  }
   // Two of his rows among the back's bare numbers (92 and 257) can't say which is the card: open.
-  if (found.size !== 1) return evidence;
+  if (found.size !== 1) {
+    // None of the back's numbers is his, and one Topps product alone lists him for those years (a
+    // rookie's first set, or the flagship a /2026 run points to): that is the year and set, and the
+    // card # stays open for him to be picked from that list. A bare number that isn't his there (a
+    // stat, a licence code read as "1622") is never the card #.
+    if (found.size > 0 || lists.size !== 1) return evidence;
+    const [only] = lists.values();
+    if (evidence.cardNumber && !evidence.numberBare) return evidence;
+    return { ...evidence, setNames: [only.setBrand], cardNumber: "", numberBare: false, yearLabel: evidence.yearLabel || only.yearLabel, sport: evidence.sport || sport };
+  }
   const [pick] = found.values();
   // Bowman and Hoops backs print their own names: a plain back that only one of them fits stays open.
   if (!/^topps\b/.test(productPhrase(pick.setBrand))) return evidence;
@@ -2045,6 +2131,51 @@ function titleCandidates(
   return candidates.map((card, index) => onChecklist(card, checklists, grouped[index].titles)).filter((card): card is Candidate => card !== null);
 }
 
+/** Every row the loaded checklists for this card's year and set have for its player: the card # and its section. */
+function listedCards(
+  card: Pick<Candidate, "playerName" | "sport" | "yearLabel" | "setBrand">,
+  checklists: readonly ChecklistProduct[] | null | undefined,
+): { number: string; section: string }[] {
+  if (!checklists?.length || !card.playerName || !card.yearLabel || !card.setBrand) return [];
+  const phrase = productPhrase(card.setBrand);
+  const products = checklists.filter(
+    (product) => sameSeason(product.yearLabel, card.yearLabel) && productPhrase(product.product) === phrase && (!card.sport || product.sport.toLowerCase() === card.sport.toLowerCase()),
+  );
+  return products.flatMap((product) =>
+    product.sections.flatMap((section) => section.cards.filter(([, player]) => namesAgree(player, card.playerName)).map(([number]) => ({ number, section: section.name }))),
+  );
+}
+
+/** The checklist lists this player at more than one card # in this year and set: which one is in hand, only the card can say. */
+function severalListed(card: Pick<Candidate, "playerName" | "sport" | "yearLabel" | "setBrand">, checklists: readonly ChecklistProduct[] | null | undefined): boolean {
+  return new Set(listedCards(card, checklists).map((row) => checklistNumberKey(row.number))).size > 1;
+}
+
+/** A section that is signed or holds a relic: last in a pick list, since most cards in hand are neither. */
+const HIT_SECTION = /\b(?:autographs?|autos?|signatures?|signed|relics?|remnants?|memorabilia|patch(?:es)?|swatch(?:es)?|materials?|jerseys?)\b/i;
+
+/**
+ * The player's cards on the checklist for the year and set a raw card read, when its card # is open
+ * and he has more than one there: choices for the collector, his base card first, signed and relic
+ * cards last. Empty with a card # read, on a slab, or with one card (or none) listed.
+ */
+function cardChoicesFor(match: Pick<ScanMatch, "playerName" | "sport" | "yearLabel" | "setBrand" | "cardNumber" | "grade">, checklists: readonly ChecklistProduct[] | null | undefined): NonNullable<ScanMatch["cardChoices"]> {
+  if (match.grade || match.cardNumber.trim()) return [];
+  const seen = new Set<string>();
+  const rows = listedCards(match, checklists).filter((row) => {
+    const key = checklistNumberKey(row.number);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  if (rows.length < 2) return [];
+  const order = (section: string) => (isBaseSection(section) ? 0 : HIT_SECTION.test(section) ? 2 : 1);
+  return rows
+    .map((row, index) => ({ row, index }))
+    .sort((a, b) => order(a.row.section) - order(b.row.section) || a.index - b.index)
+    .map(({ row }) => ({ cardNumber: row.number, insertName: isBaseSection(row.section) ? "" : row.section }));
+}
+
 /**
  * A card named by sold titles, checked against the checklist for its year and set, when that list
  * is loaded and knows the player. Sellers drop an insert's prefix ("Hardwood Stars #17" is HS-17),
@@ -2059,13 +2190,7 @@ function titleCandidates(
  */
 function onChecklist(card: Candidate, checklists: readonly ChecklistProduct[] | null | undefined, titles: readonly string[] = []): Candidate | null {
   if (!checklists?.length || !card.cardNumber || !card.yearLabel || !card.setBrand) return card;
-  const phrase = productPhrase(card.setBrand);
-  const products = checklists.filter(
-    (product) => sameSeason(product.yearLabel, card.yearLabel) && productPhrase(product.product) === phrase && (!card.sport || product.sport.toLowerCase() === card.sport.toLowerCase()),
-  );
-  const rows = products.flatMap((product) =>
-    product.sections.flatMap((section) => section.cards.filter(([, player]) => namesAgree(player, card.playerName)).map(([number]) => ({ number, section: section.name }))),
-  );
+  const rows = listedCards(card, checklists);
   if (rows.length === 0) return card;
   const key = checklistNumberKey(card.cardNumber);
   if (rows.some((row) => checklistNumberKey(row.number) === key)) return card;
@@ -2315,9 +2440,27 @@ export function rankScanMatches(
   if (!bestPlayerName(evidence) && !evidence.playerOpen && cardKeyOf(evidence)) evidence.playerOpen = true;
   const fromTitles = evidence.slab && !bestPlayerName(evidence) ? [] : titleCandidates(evidence, options.soldTitles ?? [], options.directory, options.checklists);
   const merged = mergeTitleCandidates(candidatesFrom(rows, evidence), fromTitles);
+  // The card printed no # we read, and the checklist lists him at more than one in a year and set:
+  // sold titles and catalog rows say what exists and what sold, never which of his cards is in
+  // hand. A card with the # open leads there (no title's parallel or run on it), his cards are
+  // offered to pick from (cardChoices), and the numbered ones stay below as alternatives.
+  const unread = (card: Pick<Candidate, "playerName" | "sport" | "yearLabel" | "setBrand" | "cardNumber">) =>
+    !evidence.slab && !evidence.cardNumber && Boolean(card.cardNumber) && severalListed(card, options.checklists);
+  for (const card of merged.filter(unread)) {
+    const open = (item: Candidate) => !item.cardNumber && compactName(item.playerName) === compactName(card.playerName) && sameSeason(item.yearLabel, card.yearLabel) && sameSet(item.setBrand, card.setBrand);
+    if (merged.some(open)) continue;
+    const sibling: Candidate = { ...card, catalogId: null, cardNumber: "", titles: [], rowsByParallel: new Map(), numberNudge: 0, openSplit: false };
+    // It says everything the scan's bare card does (the player, nothing else read), and the year and set.
+    for (let index = merged.length - 1; index >= 0; index -= 1) {
+      if (merged[index].catalogId == null && !merged[index].cardNumber && !merged[index].titles?.length && covers(sibling, merged[index])) merged.splice(index, 1);
+    }
+    merged.push(sibling);
+  }
   if (fromTitles.length === 0 && !(evidence.slab && !bestPlayerName(evidence))) {
     const loose = looseTitleFacts(evidence, options.soldTitles ?? [], options.directory);
     for (const card of merged) {
+      // Never on a card whose # is open among several of his: those titles are for his other cards.
+      if (!card.cardNumber && !evidence.slab && severalListed(card, options.checklists)) continue;
       if (!card.titles?.length && compactName(card.playerName) === compactName(bestPlayerName(evidence))) card.titles = loose;
     }
   }
@@ -2389,14 +2532,15 @@ export function rankScanMatches(
       ...(cardRun != null ? { runRead: cardRun } : {}),
       ...(evidence.lookedUp && compactName(card.playerName) === compactName(evidence.lookedUp.name) ? { playerSource: evidence.lookedUp.source } : {}),
     };
-    return match;
+    const cardChoices = cardChoicesFor(match, options.checklists);
+    return cardChoices.length > 0 ? { ...match, cardChoices } : match;
   });
 
   // The card printed this player's name: never show anyone else.
   const locked = evidence.playerLocked ? compactName(bestPlayerName(evidence)) : "";
   const ranked = scored
     .filter((match) => !locked || compactName(match.playerName) === locked)
-    .sort((a, b) => b.score - a.score || Number(b.catalogId != null) - Number(a.catalogId != null));
+    .sort((a, b) => Number(unread(a)) - Number(unread(b)) || b.score - a.score || Number(b.catalogId != null) - Number(a.catalogId != null));
   // The hard guard: a card by another maker than the back signs, or with another card # than the
   // card printed, is never shown, not even as an alternative. None left: open, never a guess.
   const fitting = ranked.filter((match) => !conflictsWithCard(evidence, match));
@@ -2423,6 +2567,19 @@ function conflictsWithCard(evidence: Evidence, match: Pick<ScanMatch, "cardNumbe
   if (!evidence.backMaker || !match.setBrand) return false;
   const maker = setMakerOf(match.setBrand, match.yearLabel, match.sport);
   return Boolean(maker) && maker !== evidence.backMaker;
+}
+
+/**
+ * The top card's # came from sold titles or a catalog row, not from the card, and no loaded
+ * checklist covers its year and set (the card printed neither, so none was asked for): that set's
+ * checklist, to check the # against. A # is only ever shown when the checklist agrees it is his,
+ * or the store has no checklist for that year and set. Null when there is nothing to check.
+ */
+export function unreadNumberChecklistKey(top: ScanMatch | undefined, loaded: readonly ChecklistProduct[] | null | undefined): ScanChecklistKey | null {
+  if (!top || top.grade || !top.playerName || !top.yearLabel || !top.setBrand || !top.cardNumber || top.sureness.number === "sure") return null;
+  const phrase = productPhrase(top.setBrand);
+  if ((loaded ?? []).some((product) => sameSeason(product.yearLabel, top.yearLabel) && productPhrase(product.product) === phrase)) return null;
+  return { years: [top.yearLabel], setBrand: top.setBrand, sport: top.sport };
 }
 
 export type MatchScanDeps = {
@@ -2477,5 +2634,17 @@ export async function matchScan(read: ScanRead, deps: MatchScanDeps): Promise<Sc
     }
     if (deps.signal.aborted) return null;
   }
-  return rankScanMatches(read, [...rows.values()], { directory: deps.directory, products, soldTitles, checklists });
+  const result = rankScanMatches(read, [...rows.values()], { directory: deps.directory, products, soldTitles, checklists });
+  // Saved sold titles named a year, set and # the card didn't print: that set's checklist checks the #.
+  const more = unreadNumberChecklistKey(result.matches[0], checklists);
+  if (!more || !deps.checklists) return result;
+  let extra: readonly ChecklistProduct[] = [];
+  try {
+    extra = await deps.checklists(more);
+  } catch {
+    extra = [];
+  }
+  if (deps.signal.aborted) return null;
+  if (extra.length === 0) return result;
+  return rankScanMatches(read, [...rows.values()], { directory: deps.directory, products, soldTitles, checklists: [...(checklists ?? []), ...extra] });
 }

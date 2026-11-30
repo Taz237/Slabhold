@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { SwatchDot, focusRing } from "@/components/add-card/flow-ui";
 import { matchLine } from "@/lib/scan/confirm";
@@ -40,6 +41,9 @@ function RowThumb({ match, photo }: { match: ScanMatch; photo: string | null }) 
   );
 }
 
+/** Choices shown before "Show all": the base card first, then inserts, signed and relic cards last. */
+export const MAX_CHOICES_SHOWN = 8;
+
 /**
  * "Pick your card": the top matches, most likely first, each one tap from its price. A row shows
  * the card's image, player, year, set and #, and its parallel (or that it's still open).
@@ -65,11 +69,14 @@ export function PickCard({
   /** A quiet note over a row ("Picked by other collectors"), by row. */
   notes?: readonly (string | null | undefined)[];
 }) {
+  // A long list of choices opens on its first rows (base first), the rest one tap away.
+  const [all, setAll] = useState(false);
+  const shown = choices && !all && matches.length > MAX_CHOICES_SHOWN ? matches.slice(0, MAX_CHOICES_SHOWN) : matches;
   return (
     <div data-pick="list" className="motion-safe:animate-[comp-row-in_260ms_cubic-bezier(0.22,1,0.36,1)_both]" style={{ animationDelay: "520ms" }}>
       <p className="mb-3 text-center text-sm leading-5 text-zinc-600 dark:text-zinc-400">{body}</p>
       <ul className="divide-y divide-zinc-200 overflow-hidden rounded-2xl border border-zinc-200 dark:divide-white/10 dark:border-white/10" aria-label={label}>
-        {matches.map((match, index) => (
+        {shown.map((match, index) => (
           <li key={`${match.catalogId ?? "read"}-${match.setBrand}-${match.cardNumber}-${index}`}>
             <button
               type="button"
@@ -98,6 +105,18 @@ export function PickCard({
             </button>
           </li>
         ))}
+        {shown.length < matches.length ? (
+          <li>
+            <button
+              type="button"
+              data-pick="show-all"
+              onClick={() => setAll(true)}
+              className={`flex min-h-11 w-full items-center justify-center px-3 py-2.5 text-sm font-medium text-violet-700 transition-colors hover:bg-zinc-900/[0.03] active:bg-zinc-900/[0.05] dark:text-[#A78BFA] dark:hover:bg-white/[0.04] dark:active:bg-white/[0.06] ${focusRing}`}
+            >
+              {REVEAL_COPY.showAllCards(matches.length)}
+            </button>
+          </li>
+        ) : null}
       </ul>
     </div>
   );

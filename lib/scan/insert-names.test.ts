@@ -165,18 +165,27 @@ describe("insert names printed on the card: Rookie Code RC-3", () => {
       sale("2026-27 Topps No Limit Cameron Boozer NL-3", 4, 2),
       sale("2026-27 Topps Rookie Code Cameron Boozer #RC-3", 7, 3),
     ];
+    let searches = 0;
     const result = await lookupLiveSolds({ capture: { lines: ["CAMERON BOOZER"], backLines: DEVICE_BACK, kind: "card" }, rows: [] }, "device-7", {
       directory: SCAN_DIRECTORY,
       products: loadProductData,
       checklists: (key) => loadChecklistsFor(key),
       cachedTitles: async () => [],
       quickCompCache: async () => null,
-      liveSearch: async () => ({ ok: true, results: mixed, fetchedAt: "2026-11-17T20:00:00.000Z" }),
+      liveSearch: async () => {
+        searches += 1;
+        return { ok: true, results: mixed, fetchedAt: "2026-11-17T20:00:00.000Z" };
+      },
       storeQuickComp: async () => {},
     });
     const top = result.matches[0];
     // Open, or the one card of his the checklist and his titles back: never base #258 from one sale.
     assert.ok(["", "RC-3"].includes(top?.cardNumber ?? ""), top?.cardNumber);
-    assert.equal(result.comp.status, "split", JSON.stringify(result.comp));
+    // With the # open among his cards on the checklist, those cards are offered to pick from. Sales
+    // of his other cards are never listed as this card's (they were, split by version), and no
+    // sold search is spent until one is picked.
+    assert.ok(top?.cardChoices?.some((choice) => choice.cardNumber === "RC-3" && choice.insertName === "Rookie Code"), JSON.stringify(top?.cardChoices));
+    assert.equal(result.comp.status, "none", JSON.stringify(result.comp));
+    assert.equal(searches, 0);
   });
 });

@@ -12,6 +12,7 @@ import { LOOKUP_BAKEOFF_CASES } from "./bakeoff-fixtures-lookup";
 import { ERA_BAKEOFF_CASES } from "./bakeoff-fixtures-era";
 import { BACK_BAKEOFF_CASES } from "./bakeoff-fixtures-back";
 import { PANINI_BAKEOFF_CASES } from "./bakeoff-fixtures-panini";
+import { TOPPS_MARK_BAKEOFF_CASES } from "./bakeoff-fixtures-topps-mark";
 import { BAKEOFF_BASELINE } from "./bakeoff-baseline";
 import { lookupLiveSolds } from "./live-solds";
 import { nameKey } from "./player-lookup";
@@ -142,7 +143,7 @@ function board(title: string, rows: readonly Row[]): string[] {
   ];
 }
 
-const ALL_CASES: BakeoffCase[] = [...BAKEOFF_CASES, ...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES, ...LOOKUP_BAKEOFF_CASES, ...ERA_BAKEOFF_CASES, ...BACK_BAKEOFF_CASES, ...PANINI_BAKEOFF_CASES];
+const ALL_CASES: BakeoffCase[] = [...BAKEOFF_CASES, ...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES, ...LOOKUP_BAKEOFF_CASES, ...ERA_BAKEOFF_CASES, ...BACK_BAKEOFF_CASES, ...PANINI_BAKEOFF_CASES, ...TOPPS_MARK_BAKEOFF_CASES];
 /** Where the lookup set starts. */
 const LOOKUP_START = BAKEOFF_CASES.length + WIDE_BAKEOFF_CASES.length + PLAYER_LIST_BAKEOFF_CASES.length;
 /** Where the era set starts. */
@@ -151,6 +152,8 @@ const ERA_START = LOOKUP_START + LOOKUP_BAKEOFF_CASES.length;
 const BACK_START = ERA_START + ERA_BAKEOFF_CASES.length;
 /** Where the Panini batch starts. */
 const PANINI_START = BACK_START + BACK_BAKEOFF_CASES.length;
+/** Where the Topps-mark set starts. */
+const TOPPS_MARK_START = PANINI_START + PANINI_BAKEOFF_CASES.length;
 /** The scans the scoreboard had before the wider player list: checked field by field against bakeoff-baseline.ts. */
 const BASELINE_CASES = BAKEOFF_CASES.length + WIDE_BAKEOFF_CASES.length;
 const LETTER: Record<Mark, string> = { right: "r", open: "o", wrong: "w" };
@@ -163,7 +166,8 @@ describe("the scanner bake-off", () => {
   const lookup = rows.slice(LOOKUP_START, ERA_START);
   const era = rows.slice(ERA_START, BACK_START);
   const backSet = rows.slice(BACK_START, PANINI_START);
-  const panini = rows.slice(PANINI_START);
+  const panini = rows.slice(PANINI_START, TOPPS_MARK_START);
+  const toppsMark = rows.slice(TOPPS_MARK_START);
 
   it("prints the scoreboard", () => {
     const lines = [
@@ -176,6 +180,7 @@ describe("the scanner bake-off", () => {
       ...board("Era set", era),
       ...board("Back-number set", backSet),
       ...board("Panini batch", panini),
+      ...board("Topps-mark set", toppsMark),
       ...board("All", rows),
       `Known misses marked: ${ALL_CASES.reduce((sum, scan) => sum + (scan.knownWrong?.length ?? 0), 0)}`,
     ];
@@ -328,6 +333,26 @@ describe("the scanner bake-off", () => {
     assert.equal(tally(panini).wrong, 0);
     // The 16 traps stay open on the player; every other player is named.
     assert.equal(panini.filter((row) => row.player !== "right").length, 0);
+  });
+
+  it("the Topps-mark set: with the store's own files, 2026-27 Topps every time, #277 read, and never a # from another card", async () => {
+    const products = await loadProductData();
+    const shownAs: string[] = [];
+    for (const scan of TOPPS_MARK_BAKEOFF_CASES) {
+      // The store's files alone, as production loads them, with the case's sold titles.
+      const card = scanChecklistKey(read(scan), INDEXED_DIRECTORY);
+      assert.ok(card, `${scan.name}: a checklist is asked for`);
+      const match = top({ ...scan, checklist: [] }, products, await loadChecklistsFor(card));
+      const row = marks(match, scan);
+      for (const field of FIELDS) assert.notEqual(row[field], "wrong", `${scan.name}: ${field}: ${shownLine(match)}`);
+      assert.deepEqual([row.player, row.year, row.set, row.run], ["right", "right", "right", "right"], `${scan.name}: ${shownLine(match)}`);
+      shownAs.push(`${match?.cardNumber ? `#${match.cardNumber}` : "# open"}${match?.cardChoices?.length ? `, ${match.cardChoices.length} to pick from` : ""}`);
+    }
+    assert.equal(shownAs[0], "#277");
+    assert.match(shownAs[1], /^# open, \d+ to pick from$/);
+    // A run that is the year (/2026) is base-only on flagship Topps: his base card, off the checklist.
+    assert.equal(shownAs[2], "#57");
+    assert.equal(tally(toppsMark).wrong, 0);
   });
 
   it("the Philon card: 2025-26 Panini Prizm #103 /175, the player named, never 'Player not read'", () => {

@@ -74,6 +74,7 @@ export type PreviewKind =
   | "none"
   | "miss-read"
   | "closest"
+  | "closest-number"
   | "unpinned"
   | "offline"
   | "comp"
@@ -153,6 +154,25 @@ const STATES: Record<Exclude<PreviewKind, "hub" | "hub-comp" | "door">, ConfirmS
       confirmed: [true, false, false, false, false],
     },
   },
+  "closest-number": {
+    kind: "none",
+    read: { player: "Labaron Philon Jr.", year: "2026-27", set: "Topps", number: "" },
+    closest: {
+      player: "Labaron Philon Jr.",
+      read: "2026-27 Topps",
+      cards: (
+        [
+          ["277", ""],
+          ["NL-22", "No Limit"],
+          ["NS-22", "New School"],
+          ["RC-22", "Rookie Code"],
+          ["EX-22", "Crafted Excellence"],
+          ["TJ-22", "The Journey"],
+        ] as const
+      ).map(([cardNumber, insertName]) => closestMatch({ playerName: "Labaron Philon Jr.", sport: "Basketball", yearLabel: "2026-27", setBrand: "Topps", cardNumber, ...(insertName ? { insertName } : {}) })),
+      confirmed: [false, false, false, false, false, false],
+    },
+  },
   offline: { kind: "none", offline: true },
   unpinned: { kind: "none", unpinned: true, read: { player: "Luka Doncic", year: "", set: "Topps Chrome", number: "280" } },
   comp: { kind: "ready", matches: [PREVIEW_SLAB], solds: PREVIEW_SOLDS },
@@ -192,6 +212,7 @@ const LABELS: Record<PreviewKind, string> = {
   none: "Miss, nothing read",
   "miss-read": "Miss, chips and Find your card",
   closest: "Only the player read: closest cards",
+  "closest-number": "Card # open: his cards in that set",
   unpinned: "Conflicts with the back",
   offline: "Offline",
   comp: "Comp a slab",
