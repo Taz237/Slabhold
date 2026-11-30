@@ -326,7 +326,8 @@ export function CardPrice({
 
   /**
    * One tap: the card as read, with the version picked. Never before the version: no silent Base.
-   * The button shows its check with a short pop and a light haptic first, then the add goes on.
+   * The button shows its check with a short pop first, then the add goes on. No haptic here: a card
+   * saved on the spot gets the hub's own "add" buzz, and one buzz is enough.
    * One add per sheet, however many taps.
    */
   function add() {
@@ -342,7 +343,6 @@ export function CardPrice({
     const match = matchWithChosenGrade(read, grade);
     const save = readyToSave(match);
     setAdded(save ? "saved" : "next");
-    haptic("tick");
     addTimer.current = window.setTimeout(() => onAdd(match, { save }), reducedMotion() ? ADD_SUCCESS_REDUCED_MS : ADD_SUCCESS_MS);
   }
 
