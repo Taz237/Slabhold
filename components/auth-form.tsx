@@ -109,11 +109,11 @@ const STEP_IN = "motion-safe:animate-[add-step-in_220ms_cubic-bezier(0.2,0.7,0.2
 const STEP_BACK = "motion-safe:animate-[add-step-back_220ms_cubic-bezier(0.2,0.7,0.2,1)_both]";
 
 const primaryButton =
-  "flex h-14 w-full items-center justify-center rounded-full bg-violet-600 text-17 font-semibold text-white transition-[transform,opacity] duration-150 active:scale-[0.98] disabled:opacity-50 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] focus-visible:outline-none";
+  "flex h-14 w-full items-center justify-center rounded-full bg-violet-600 text-17 font-semibold text-white transition-[transform,opacity,background-color] duration-150 hover:bg-violet-500 active:scale-[0.98] disabled:hover:bg-violet-600 disabled:opacity-50 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] focus-visible:outline-none";
 const secondaryButton =
-  "flex h-14 w-full items-center justify-center rounded-full border border-zinc-300 text-16 font-semibold disabled:opacity-50 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none dark:border-white/15";
+  "flex h-14 w-full items-center justify-center rounded-full border border-zinc-300 text-16 font-semibold transition-colors duration-150 hover:bg-zinc-100 disabled:opacity-50 disabled:hover:bg-transparent motion-reduce:transition-none dark:hover:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none dark:border-white/15";
 const quietLink =
-  "flex min-h-11 w-full items-center justify-center text-center text-15 font-medium text-zinc-500 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none";
+  "flex min-h-11 w-full items-center justify-center rounded-full text-center text-15 font-medium text-zinc-500 transition-colors duration-150 hover:text-zinc-900 motion-reduce:transition-none dark:hover:text-zinc-200 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none";
 const errorText = "text-sm text-rose-600 dark:text-rose-400";
 
 function readStandalone(): boolean {
@@ -399,7 +399,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <span className="relative grid h-20 w-20 place-items-center rounded-[1.6rem] bg-[#7C3AED] text-white">
             <MailCheck aria-hidden className="h-9 w-9" strokeWidth={1.8} />
           </span>
-          <h1 className="mt-6 text-[1.75rem] font-semibold leading-tight tracking-tight">Check your email</h1>
+          <h1 className="mt-6 text-[1.75rem] font-semibold leading-tight tracking-tight text-balance">Check your email</h1>
           <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">We sent a confirmation link to</p>
           <p className="mt-1 max-w-full truncate rounded-full bg-violet-600/10 px-3 py-1 font-mono text-14 font-medium text-violet-700 dark:bg-violet-500/15 dark:text-[#A78BFA]">
             {confirmEmail}
@@ -469,9 +469,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     return (
       <div className={`mx-auto max-w-md ${AUTH_FORM_SCROLL}`}>
         <AuthTopBar homeHref={authLogoHref(next)} backHref={authLogoHref(next)} backLabel="Back to Slabhold" />
-        <h1 className="mt-8 text-[1.75rem] font-semibold leading-tight tracking-tight">Resend confirmation</h1>
+        <h1 className="mt-8 text-[1.75rem] font-semibold leading-tight tracking-tight text-balance">Resend confirmation</h1>
         <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">{CONFIRM_RESEND_HINT}</p>
-        {error ? <p className={`mt-3 ${errorText}`}>{error}</p> : null}
+        {error ? <p role="alert" className={`mt-3 ${errorText}`}>{error}</p> : null}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -482,7 +482,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <Field
             label="Email"
             type="email"
+            name="email"
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={email}
             onChange={setEmail}
             placeholder="you@email.com"
@@ -588,7 +592,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     return (
       <div className={`mx-auto max-w-md ${AUTH_FORM_SCROLL}`}>
         <AuthTopBar homeHref={authLogoHref(next)} backHref={authLogoHref(next)} backLabel="Back to Slabhold" />
-        <h1 className="mt-8 text-[1.75rem] font-semibold leading-tight tracking-tight">Welcome back</h1>
+        <h1 className="mt-8 text-[1.75rem] font-semibold leading-tight tracking-tight text-balance">Welcome back</h1>
         <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">
           {finishingSetup
             ? "Log in once to finish setup. You'll pick up right where you left off."
@@ -605,7 +609,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <Field
             label="Email"
             type="email"
+            name="email"
             autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             value={email}
             onChange={setEmail}
             placeholder="you@email.com"
@@ -614,12 +622,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <div className="space-y-1">
             <Link
               href="/forgot-password"
-              className="hit-44 ml-auto block w-fit text-right text-sm font-medium text-zinc-500"
+              className="hit-44 ml-auto block w-fit rounded text-right text-sm font-medium text-zinc-500 transition-colors duration-150 hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none motion-reduce:transition-none dark:hover:text-zinc-200"
             >
               Forgot password?
             </Link>
           </div>
-          {error ? <p className={errorText}>{error}</p> : null}
+          {error ? <p role="alert" className={errorText}>{error}</p> : null}
           {message ? <p className="text-sm text-zinc-600 dark:text-zinc-300">{message}</p> : null}
           {captcha}
           {captchaNotes}
@@ -630,16 +638,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           >
             {busy ? "Logging in…" : "Log in"}
           </button>
-          <button
-            type="button"
-            onClick={openConfirmationResend}
-            className="block min-h-11 w-full py-2 text-center text-sm font-medium text-violet-700 dark:text-violet-300"
-          >
+          <Link href={otherHref} className={`${quietLink} gap-1.5`}>
+            New here?
+            <span className="font-semibold text-violet-700 dark:text-violet-300">Create an account</span>
+          </Link>
+          <button type="button" onClick={openConfirmationResend} className={`${quietLink} text-sm`}>
             {CONFIRM_RESEND_LINK}
           </button>
-          <Link href={otherHref} className={quietLink}>
-            New here? Create an account
-          </Link>
         </form>
 
         {accountMode === "local" && (
@@ -697,7 +702,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       </div>
 
       <div key={step} className={`mt-8 ${direction === 1 ? STEP_IN : STEP_BACK}`}>
-        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">{copy.title}</h1>
+        <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-balance">{copy.title}</h1>
         <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">{copy.lead}</p>
         {social ? <SocialSignIn next={destination} failed={oauthFailed} /> : null}
         <form
@@ -717,7 +722,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <Field
               label="Email"
               type="email"
+              name="email"
               autoComplete="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               inputMode="email"
               enterKeyHint="next"
               focusOnMount={!social}
@@ -758,6 +767,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           {step === "name" ? (
             <Field
               label="Display name"
+              name="name"
               value={displayName}
               autoComplete="name"
               enterKeyHint="go"
@@ -772,7 +782,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               hint={`Shown on your profile and posts, next to @${username}.`}
             />
           ) : null}
-          {error ? <p className={errorText}>{error}</p> : null}
+          {error ? <p role="alert" className={errorText}>{error}</p> : null}
           {finalStep ? null : (
             <button type="submit" disabled={busy} className={primaryButton}>
               Continue
@@ -858,6 +868,7 @@ const inputClass =
 
 function Field({
   label,
+  name,
   value,
   onChange,
   onBlur,
@@ -876,6 +887,7 @@ function Field({
   error,
 }: {
   label: string;
+  name?: string;
   value: string;
   onChange: (value: string) => void;
   onBlur?: () => void;
@@ -901,6 +913,7 @@ function Field({
         ref={ref}
         required={required}
         type={type}
+        name={name}
         value={value}
         placeholder={placeholder}
         autoComplete={autoComplete}
@@ -973,7 +986,8 @@ function PasswordField({
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint={autoComplete === "new-password" ? "next" : "go"}
-          placeholder="At least 6 characters"
+          name="password"
+          placeholder={autoComplete === "new-password" ? "At least 6 characters" : undefined}
           aria-invalid={error ? true : undefined}
           onBlur={onBlur}
           onChange={(e) => onChange(e.target.value)}
@@ -1074,6 +1088,7 @@ function UsernameField({
             ref={ref}
             required
             value={value}
+            name="username"
             placeholder="waxroom"
             autoComplete="username"
             autoCapitalize="none"

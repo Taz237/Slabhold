@@ -26,6 +26,31 @@
   outline-offset: 2px;
 }
 
+/* Keyboard readers can jump the nav. Off screen until it has focus. */
+.lp-skip {
+  position: absolute;
+  top: calc(8px + env(safe-area-inset-top));
+  left: -9999px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  background: var(--purple);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.lp-skip:focus-visible {
+  left: 16px;
+}
+
+.lp-main {
+  scroll-margin-top: 72px;
+}
+
 /* ---------- Nav ---------- */
 
 .lp-nav {
@@ -129,6 +154,15 @@ html[data-native] [data-app-store-badge] {
   background: var(--bg-1);
 }
 
+/* A press answers at once, by color only. */
+.lp-open:active {
+  background: var(--line);
+}
+
+.lp-login:active {
+  color: var(--accent);
+}
+
 /* In the app, Open Slabhold is the one action, so it takes the purple. */
 html[data-native] .lp-open {
   border-color: var(--purple);
@@ -164,6 +198,7 @@ html[data-native] .lp-open {
   color: var(--ink-2);
   font-size: 17px;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .lp-hero .lp-ctas {
@@ -218,6 +253,7 @@ html[data-native] .lp-open {
   color: var(--ink-2);
   font-size: 17px;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 
 /* Real iPhone screens in a plain frame: rounded corners and a thin border. */
@@ -510,6 +546,24 @@ html[data-native] .lp-open {
 
   .lp-timeline-body .lp-screens {
     grid-template-columns: repeat(2, minmax(0, 260px));
+  }
+
+  /* The screens end on the page's right edge, in line with the nav and the hero card. */
+  .lp-screens {
+    justify-content: end;
+  }
+
+  /* As many columns as screens, so one or two still reach that edge. */
+  .lp-timeline-body .lp-screens[data-screens="1"] {
+    grid-template-columns: minmax(0, 260px);
+  }
+
+  .lp-screens[data-screens="2"] {
+    grid-template-columns: repeat(2, minmax(0, 260px));
+  }
+
+  .lp-feed {
+    margin-left: auto;
   }
 
   .lp-join {

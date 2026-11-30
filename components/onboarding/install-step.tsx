@@ -43,11 +43,11 @@ const SCENE_MS = 2600;
 const RISE = "motion-safe:animate-[install-in_420ms_cubic-bezier(0.2,0.7,0.2,1)_both]";
 
 const primaryButton =
-  "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-violet-600 text-17 font-semibold text-white transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090B] focus-visible:outline-none";
+  "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-violet-600 text-17 font-semibold text-white transition-[transform,background-color] duration-150 hover:bg-violet-500 active:scale-[0.98] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090B] focus-visible:outline-none";
 const secondaryButton =
-  "flex h-12 w-full items-center justify-center gap-2 rounded-full border border-white/15 text-16 font-semibold text-zinc-100 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none";
+  "flex h-12 w-full items-center justify-center gap-2 rounded-full border border-white/15 text-16 font-semibold text-zinc-100 transition-colors duration-150 hover:bg-white/[0.06] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none";
 const quietButton =
-  "flex min-h-11 w-full items-center justify-center rounded-full text-15 font-semibold text-zinc-400 hover:text-white focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none";
+  "flex min-h-11 w-full items-center justify-center rounded-full text-15 font-semibold text-zinc-400 transition-colors duration-150 hover:text-white motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none";
 
 export type GuidePlatform = Exclude<InstallPlatform, "installed" | "desktop">;
 
@@ -569,10 +569,10 @@ export function InstallGuide({
 
       <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className={`mx-auto w-full max-w-lg px-5 pt-4 pb-3 ${RISE}`}>
-          <h2 id={titleId} className="text-[1.75rem] leading-[1.1] font-semibold tracking-tight">
+          <h2 id={titleId} className="text-[1.75rem] leading-[1.1] font-semibold tracking-tight text-balance">
             {title}
           </h2>
-          <p id={leadId} className="mt-2 text-15 leading-6 text-zinc-400">
+          <p id={leadId} className="mt-2 text-15 leading-6 text-pretty text-zinc-400">
             {lead}
           </p>
 
