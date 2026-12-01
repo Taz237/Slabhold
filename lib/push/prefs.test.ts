@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { DEFAULT_PREFS, PUSH_TOGGLES, clockText, kindEnabled, prefsFromRow, prefsToRow, pushKindOf } from "./prefs";
+import {
+  DEFAULT_PREFS,
+  PUSH_TOGGLES,
+  VALUE_TOGGLES,
+  clockText,
+  isMissingPrefsColumn,
+  kindEnabled,
+  prefsFromRow,
+  prefsRowWithoutValueColumns,
+  prefsToRow,
+  pushKindOf,
+} from "./prefs";
 
 describe("notification prefs", () => {
   it("uses every default when there is no row", () => {
@@ -61,5 +72,31 @@ describe("notification prefs", () => {
     assert.equal(clockText("24:00"), null);
     assert.equal(clockText("7:00"), null);
     assert.equal(PUSH_TOGGLES.length, 7);
+  });
+
+  it("has a switch for the weekly recap and for card moves, both on by default", () => {
+    assert.deepEqual(VALUE_TOGGLES.map((toggle) => toggle.kind), ["recap", "moved"]);
+    assert.equal(prefsFromRow(null).recap, true);
+    assert.equal(prefsFromRow(null).moved, true);
+    // A row saved before the columns existed has neither: still on.
+    assert.equal(prefsFromRow({ push_like: false }).recap, true);
+    assert.equal(prefsFromRow({ push_weekly_recap: false }).recap, false);
+    assert.equal(prefsFromRow({ push_weekly_recap: false }).moved, true);
+    assert.equal(prefsFromRow({ push_card_moved: false }).moved, false);
+    const row = prefsToRow("u1", { ...DEFAULT_PREFS, recap: false });
+    assert.equal(row.push_weekly_recap, false);
+    assert.equal(row.push_card_moved, true);
+    assert.deepEqual(prefsFromRow(row), { ...DEFAULT_PREFS, recap: false });
+  });
+
+  it("can save without the two new columns while their migration has not run", () => {
+    const legacy = prefsRowWithoutValueColumns(prefsToRow("u1", { ...DEFAULT_PREFS, like: false }));
+    assert.equal("push_weekly_recap" in legacy, false);
+    assert.equal("push_card_moved" in legacy, false);
+    assert.equal(legacy.push_like, false);
+    assert.equal(isMissingPrefsColumn({ code: "PGRST204", message: "" }), true);
+    assert.equal(isMissingPrefsColumn({ code: "42703", message: "" }), true);
+    assert.equal(isMissingPrefsColumn({ code: "42501", message: "permission denied" }), false);
+    assert.equal(isMissingPrefsColumn(null), false);
   });
 });

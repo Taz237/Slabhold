@@ -567,7 +567,7 @@ describe("push sweep cron", () => {
     assert.equal(sent.length, 2);
   });
 
-  it("is scheduled at 11:00, 15:00 and 18:00 UTC after the other crons, and keeps its 401", async () => {
+  it("is scheduled at 11:00, 15:00 and 18:00 UTC after the other crons, twice more on Sundays, and keeps its 401", async () => {
     const { readFileSync } = await import("node:fs");
     const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
     const vercel = JSON.parse(read("vercel.json")) as { regions: string[]; crons: { path: string; schedule: string }[] };
@@ -580,6 +580,10 @@ describe("push sweep cron", () => {
       { path: "/api/cron/push-sweep", schedule: "0 15 * * *" },
       // 10 AM Pacific in winter: with 15:00, every mainland US zone gets a sweep in hours.
       { path: "/api/cron/push-sweep", schedule: "0 18 * * *" },
+      // Sundays only, for the weekly recap: 10 AM in New York in daylight time (15:00 is 11 AM then).
+      { path: "/api/cron/push-sweep", schedule: "0 14 * * 0" },
+      // Sundays only: late morning in Hawaii and midday in Alaska, which no daily sweep reaches in hours.
+      { path: "/api/cron/push-sweep", schedule: "0 21 * * 0" },
     ]);
     const route = read("app/api/cron/push-sweep/route.ts");
     assert.match(route, /if \(!cronAuthorized\(request\)\) return Response\.json\(\{ error: "Unauthorized" \}, \{ status: 401 \}\);/);

@@ -16,6 +16,7 @@ import { FirstCardWelcome } from "@/components/first-card-welcome";
 import { LazyCardAddedPanel } from "@/components/card-page-parts";
 import { takeFirstPickup, type FirstPickup } from "@/lib/cards/first-pickup";
 import { PortfolioHero } from "@/components/portfolio-hero";
+import { WeekStrip } from "@/components/week-strip";
 import { shouldShowFirstCardWelcome } from "@/lib/collection/welcome";
 import { CollectionSkeleton, EmptyState } from "@/components/status";
 import { hasPaid } from "@/lib/format";
@@ -303,6 +304,8 @@ export function Dashboard({
           onTogglePublic={(next) => updateCard(pickupCard.id, publicTogglePatch(pickupCard, next))}
         />
       ) : null}
+      {/* The week's change, first: it is what the weekly recap push opens. */}
+      {cards.length > 0 ? <WeekStrip cards={cards} days={seed ? (seed.recapDays ?? null) : undefined} /> : null}
       {cards.length === 0 ? (
         <CollectionHeader actions={leaderboard} />
       ) : (

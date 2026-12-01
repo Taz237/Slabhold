@@ -24,6 +24,8 @@ const failedRead: Read = async () => json({ message: "permission denied", code: 
 const thrownRead: Read = async () => Promise.reject(new DOMException("The request was cut off.", "AbortError"));
 
 let nextRead: Read = noRow;
+/** What a save answers. Null: saved (201). */
+let nextWrite: ((row: Record<string, unknown>) => Response | null) | null = null;
 let reads = 0;
 const upserts: Record<string, unknown>[] = [];
 
@@ -39,8 +41,9 @@ globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
   }
   assert.equal(method, "POST");
   const body = JSON.parse(String(init?.body)) as Record<string, unknown> | Record<string, unknown>[];
-  upserts.push(...(Array.isArray(body) ? body : [body]));
-  return new Response(null, { status: 201 });
+  const rows = Array.isArray(body) ? body : [body];
+  upserts.push(...rows);
+  return nextWrite?.(rows[0]!) ?? new Response(null, { status: 201 });
 }) as typeof fetch;
 after(async () => {
   globalThis.fetch = originalFetch;
@@ -91,6 +94,7 @@ async function mount() {
 
 function reset(read: Read) {
   nextRead = read;
+  nextWrite = null;
   reads = 0;
   upserts.length = 0;
 }
@@ -203,6 +207,72 @@ describe("Settings > Notifications when the prefs read works", () => {
     assert.equal(row.quiet_enabled, true);
     assert.equal(row.quiet_start, "23:30");
     assert.equal(row.quiet_end, "07:15");
+    view.unmount();
+  });
+});
+
+describe("Settings > Notifications > Your cards", () => {
+  const byLabel = (view: Awaited<ReturnType<typeof mount>>, label: string) =>
+    view.switches().find((item) => item.textContent?.includes(label));
+
+  it("Weekly recap and Card moves are on by default, and each saves on its own", async () => {
+    reset(noRow);
+    const view = await mount();
+    await waitFor(() => view.switches().length > 0);
+    assert.match(view.host.textContent ?? "", /Your cards/);
+    assert.equal(byLabel(view, "Weekly recap")?.getAttribute("aria-checked"), "true");
+    assert.equal(byLabel(view, "Card moves")?.getAttribute("aria-checked"), "true");
+    await click(byLabel(view, "Weekly recap"));
+    await waitFor(() => upserts.length === 1);
+    assert.equal(upserts[0].push_weekly_recap, false);
+    assert.equal(upserts[0].push_card_moved, true);
+    assert.equal(byLabel(view, "Weekly recap")?.getAttribute("aria-checked"), "false");
+    await click(byLabel(view, "Card moves"));
+    await waitFor(() => upserts.length === 2);
+    assert.equal(upserts[1].push_weekly_recap, false);
+    assert.equal(upserts[1].push_card_moved, false);
+    view.unmount();
+  });
+
+  it("shows what the row says", async () => {
+    reset(rowRead({ user_id: "user-1", push_weekly_recap: false, push_card_moved: true }));
+    const view = await mount();
+    await waitFor(() => view.switches().length > 0);
+    assert.equal(byLabel(view, "Weekly recap")?.getAttribute("aria-checked"), "false");
+    assert.equal(byLabel(view, "Card moves")?.getAttribute("aria-checked"), "true");
+    view.unmount();
+  });
+
+  // The columns come from an unapplied migration: until it runs, nothing else may break.
+  const missingColumn = (row: Record<string, unknown>) =>
+    "push_weekly_recap" in row
+      ? json({ code: "PGRST204", message: "Could not find the 'push_card_moved' column of 'notification_prefs' in the schema cache" }, 400)
+      : null;
+
+  it("before the migration runs, every older switch still saves", async () => {
+    reset(noRow);
+    nextWrite = missingColumn;
+    const view = await mount();
+    await waitFor(() => view.switches().length > 0);
+    await click(byLabel(view, "Likes"));
+    await waitFor(() => upserts.length === 2);
+    assert.equal("push_weekly_recap" in upserts[1], false);
+    assert.equal("push_card_moved" in upserts[1], false);
+    assert.equal(upserts[1].push_like, false);
+    assert.equal(byLabel(view, "Likes")?.getAttribute("aria-checked"), "false");
+    assert.doesNotMatch(view.host.textContent ?? "", /Couldn't save/);
+    view.unmount();
+  });
+
+  it("before the migration runs, a Your cards switch moves back and says it couldn't save", async () => {
+    reset(noRow);
+    nextWrite = missingColumn;
+    const view = await mount();
+    await waitFor(() => view.switches().length > 0);
+    await click(byLabel(view, "Card moves"));
+    await waitFor(() => /Couldn't save/.test(view.host.textContent ?? ""));
+    assert.equal(byLabel(view, "Card moves")?.getAttribute("aria-checked"), "true");
+    assert.equal(upserts.length, 1);
     view.unmount();
   });
 });

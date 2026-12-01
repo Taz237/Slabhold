@@ -5,8 +5,11 @@ import type { NotificationKind } from "@/lib/social/types";
 import { pushKindOf, type PushKind, type SourceKind } from "./prefs";
 import { dmSummaryLine, pushGroupKey, summaryLine } from "./group";
 
-/** "reminder": the one-time first-scan nudge (lib/push/first-scan.ts). */
-export type PushPayloadKind = PushKind | "test" | "reminder";
+/**
+ * "reminder": the one-time first-scan nudge (lib/push/first-scan.ts).
+ * "recap" and "moved": the weekly recap and the card moved push (lib/push/value-pushes.ts).
+ */
+export type PushPayloadKind = PushKind | "test" | "reminder" | "recap" | "moved";
 
 /** What the service worker reads. Version 1. Small: the push services cap it near 4 KB. */
 export type PushPayload = {

@@ -225,6 +225,8 @@ describe("first-scan push", () => {
     it("every mainland US zone has a sweep in hours before the 72-hour window closes", () => {
       const sweepHours = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8"))
         .crons.filter((cron: { path: string }) => cron.path === "/api/cron/push-sweep")
+        // The Sunday-only sweeps are the weekly recap's: this reminder can't count on them.
+        .filter((cron: { schedule: string }) => !cron.schedule.endsWith(" 0"))
         .map((cron: { schedule: string }) => {
           const [minute, hour, ...rest] = cron.schedule.split(" ");
           assert.deepEqual([minute, ...rest], ["0", "*", "*", "*"], "daily, on the hour");
