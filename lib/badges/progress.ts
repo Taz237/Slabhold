@@ -21,10 +21,14 @@ import {
 import { addCalendarDays, weekContaining } from "@/lib/leaderboard/week";
 import {
   BADGE_THRESHOLDS,
-  BADGE_TIERS,
   CATEGORY_COPY,
+  FOUNDING_CUTOFF,
+  INVITE_ERA_CATEGORIES,
+  TOTAL_BADGES,
   PROGRESS_CATEGORIES,
   TIER_LABELS,
+  categoryTiers,
+  singleTier,
   tierRank,
   type BadgeCategory,
   type BadgeTier,
@@ -49,6 +53,10 @@ export type BadgeInput = {
   blockPairs: readonly BlockPair[];
   /** Week start dates (YYYY-MM-DD) this user finished top 3 on any board. */
   podiumWeeks: readonly string[];
+  /** Rows in public.invites with this user as the inviter. */
+  invites?: number;
+  /** When the account was made, from auth.users.created_at. Null when it can't be read. */
+  joinedAt?: string | null;
   now: Date;
 };
 
@@ -203,6 +211,25 @@ function streaks(activity: readonly string[], now: Date): { longest: number; cur
   return { longest, current };
 }
 
+/** True for an account made before the Founding collector cutoff. An unknown join time is not. */
+export function foundingOpen(joinedAt: string | null | undefined): boolean {
+  const joined = joinedAt ? Date.parse(joinedAt) : Number.NaN;
+  return Number.isFinite(joined) && joined < Date.parse(FOUNDING_CUTOFF);
+}
+
+/** Any card of the user's counts, with or without a photo. It can be added after the cutoff. */
+function hasACard(cards: readonly BadgeCard[], userId: string, now: Date): boolean {
+  return cards.some((card) => {
+    if (card.userId !== userId || card.hidden || card.deleted) return false;
+    const created = Date.parse(card.createdAt);
+    return Number.isFinite(created) && created <= now.getTime();
+  });
+}
+
+function wholeInvites(value: number | undefined): number {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+}
+
 export function badgeCounts(input: BadgeInput): BadgeCounts {
   const index = actorIndex(input);
   const collected = countedCards(input.cards, input.user.id, input.now);
@@ -227,13 +254,17 @@ export function badgeCounts(input: BadgeInput): BadgeCounts {
     "voice-of-the-hobby": repliedPosts(input, index),
     following: realFollowers(input, index),
     leaderboard: new Set(input.podiumWeeks.filter(Boolean)).size,
+    recruiter: wholeInvites(input.invites),
+    "founding-collector":
+      foundingOpen(input.joinedAt) && hasACard(input.cards, input.user.id, input.now) ? 1 : 0,
   };
 }
 
 export function tierForValue(category: ProgressCategory, value: number): BadgeTier | null {
+  const tiers = categoryTiers(category);
   let reached: BadgeTier | null = null;
   BADGE_THRESHOLDS[category].forEach((threshold, index) => {
-    if (value >= threshold) reached = BADGE_TIERS[index];
+    if (value >= threshold && tiers[index]) reached = tiers[index];
   });
   return reached;
 }
@@ -241,7 +272,8 @@ export function tierForValue(category: ProgressCategory, value: number): BadgeTi
 export function earnedTiers(category: ProgressCategory, value: number): BadgeTier[] {
   const top = tierForValue(category, value);
   if (!top) return [];
-  return BADGE_TIERS.slice(0, tierRank(top) + 1);
+  const tiers = categoryTiers(category);
+  return tiers.slice(0, tiers.indexOf(top) + 1);
 }
 
 /** Badges the counts reach that are not stored yet. Empty for test and official accounts. */
@@ -271,15 +303,22 @@ export function highestEarned(category: BadgeCategory, earned: readonly EarnedBa
   return best;
 }
 
-function nextTierAfter(tier: BadgeTier | null): BadgeTier | null {
-  if (!tier) return BADGE_TIERS[0];
-  return BADGE_TIERS[tierRank(tier) + 1] ?? null;
+/** The next tier this category has. A stored tier it doesn't have counts by rank. */
+function nextTierAfter(category: ProgressCategory, tier: BadgeTier | null): BadgeTier | null {
+  const tiers = categoryTiers(category);
+  if (!tier) return tiers[0] ?? null;
+  return tiers.find((candidate) => tierRank(candidate) > tierRank(tier)) ?? null;
+}
+
+function thresholdFor(category: ProgressCategory, tier: BadgeTier): number {
+  return BADGE_THRESHOLDS[category][categoryTiers(category).indexOf(tier)];
 }
 
 export function progressLine(category: ProgressCategory, value: number, earned: BadgeTier | null): string {
-  const next = nextTierAfter(earned);
-  if (!next) return "All tiers unlocked";
-  const target = BADGE_THRESHOLDS[category][tierRank(next)];
+  const next = nextTierAfter(category, earned);
+  if (!next) return singleTier(category) ? "Earned" : "All tiers unlocked";
+  if (category === "founding-collector") return "Add your first card to earn it";
+  const target = thresholdFor(category, next);
   const copy = CATEGORY_COPY[category];
   const unit = target === 1 ? copy.unitOne : copy.unit;
   return `${Math.min(value, target)} / ${target} ${unit} to ${TIER_LABELS[next]}`;
@@ -305,8 +344,8 @@ export function categoryStatus(
   const computed = tierForValue(category, value);
   const top =
     stored && computed ? (tierRank(stored) >= tierRank(computed) ? stored : computed) : (stored ?? computed);
-  const next = nextTierAfter(top);
-  const target = next ? BADGE_THRESHOLDS[category][tierRank(next)] : null;
+  const next = nextTierAfter(category, top);
+  const target = next ? thresholdFor(category, next) : null;
   return {
     category,
     value,
@@ -321,4 +360,29 @@ export function categoryStatus(
 /** The value shown toward the next tier. Streak shows the live run. */
 export function displayValue(category: ProgressCategory, counts: BadgeCounts): number {
   return category === "streak" ? counts.streakCurrent : counts[category];
+}
+
+/**
+ * The categories Achievements lists. Founding collector shows only while the
+ * account can still earn it or already holds it. Recruiter and Founding
+ * collector are left out when their badges could not be stored.
+ */
+export function listedCategories(input: {
+  earned: readonly EarnedBadge[];
+  joinedAt: string | null;
+  inviteEraStored: boolean;
+}): ProgressCategory[] {
+  const holds = (category: ProgressCategory) => input.earned.some((badge) => badge.category === category);
+  return PROGRESS_CATEGORIES.filter((category) => {
+    if (!(INVITE_ERA_CATEGORIES as readonly string[]).includes(category)) return true;
+    if (holds(category)) return true;
+    if (!input.inviteEraStored) return false;
+    return category !== "founding-collector" || foundingOpen(input.joinedAt);
+  });
+}
+
+/** Badges this account can hold: every tier of the categories it is shown. */
+export function badgeTotal(listed: readonly ProgressCategory[]): number {
+  const hidden = PROGRESS_CATEGORIES.filter((category) => !listed.includes(category));
+  return TOTAL_BADGES - hidden.reduce((sum, category) => sum + categoryTiers(category).length, 0);
 }

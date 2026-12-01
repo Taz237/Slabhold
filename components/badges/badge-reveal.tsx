@@ -12,6 +12,7 @@ import {
   CATEGORY_COPY,
   MAX_PINNED_BADGES,
   badgeName,
+  type BadgeCategory,
   type BadgeTier,
 } from "@/lib/badges/config";
 import { formatPin, togglePin } from "@/lib/badges/pins";
@@ -50,8 +51,10 @@ export function earnedDateLabel(earnedAt: string | undefined, now: Date): string
 }
 
 /** "2 / 4 weeks to Gold" reads as "2 of 4 weeks to Gold" here. The data keeps the slash. */
-export function nextStepLabel(next: string | null, tier: BadgeTier): string | null {
+export function nextStepLabel(next: string | null, tier: BadgeTier, category?: BadgeCategory): string | null {
   if (next) return next.replace(" / ", " of ");
+  // Founding collector has no ladder, so there is no top tier to name.
+  if (category === "founding-collector") return "No tiers to chase. Yours for good.";
   return tier === BADGE_TIERS[BADGE_TIERS.length - 1] ? "Top tier. Nothing left to chase here." : null;
 }
 
@@ -143,7 +146,7 @@ export function BadgeRevealView({
   const [unpinned, setUnpinned] = useState(false);
   const isPinned = pins.includes(formatPin(headline));
   const [dateLabel] = useState(() => earnedDateLabel(headline.earnedAt, new Date()));
-  const nextLine = nextStepLabel(reveal.next, headline.tier);
+  const nextLine = nextStepLabel(reveal.next, headline.tier, headline.category);
   const imageFile = usePrefetchedFile(
     username ? badgeImagePath(username, headline.category, headline.tier) : null,
     `slabhold-badge-${headline.category}-${headline.tier}.png`,
@@ -353,7 +356,7 @@ export function BadgeRevealView({
             </div>
             {reveal.others.length > 0 ? (
               <div className="mt-6 w-full rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-left">
-                <p className="text-12 text-zinc-400">Also earned</p>
+                <p className="text-13 text-zinc-400">Also earned</p>
                 <ul className="mt-2 flex flex-col gap-2">
                   {reveal.others.slice(0, 4).map((badge) => (
                     <li key={badge.id} className="flex items-center gap-2 text-sm">
@@ -363,7 +366,7 @@ export function BadgeRevealView({
                   ))}
                 </ul>
                 {reveal.others.length > 4 ? (
-                  <p className="mt-2 text-12 text-zinc-400 tabular-nums">+{reveal.others.length - 4} more</p>
+                  <p className="mt-2 text-13 text-zinc-400 tabular-nums">+{reveal.others.length - 4} more</p>
                 ) : null}
               </div>
             ) : null}

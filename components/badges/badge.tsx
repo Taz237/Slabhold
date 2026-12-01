@@ -1,6 +1,7 @@
 import {
-  TIER_LABELS,
   CATEGORY_COPY,
+  singleTier,
+  tierLabel,
   badgeFrameSrc,
   badgeIconSrc,
   type BadgeCategory,
@@ -28,7 +29,8 @@ function lockRadius(size: number) {
 }
 
 export function badgeLabel(category: BadgeCategory, tier: BadgeTier, locked = false): string {
-  const name = `${CATEGORY_COPY[category].label}, ${TIER_LABELS[tier]}`;
+  const label = CATEGORY_COPY[category].label;
+  const name = singleTier(category) ? label : `${label}, ${tierLabel(category, tier)}`;
   return locked ? `${name}, locked` : name;
 }
 

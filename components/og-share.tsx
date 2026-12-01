@@ -45,6 +45,10 @@ const ICONS: Record<BadgeCategory, string> = {
   "voice-of-the-hobby": svgData(readFileSync(join(process.cwd(), "public/badges/icons/icon-voice-of-the-hobby.svg"))),
   following: svgData(readFileSync(join(process.cwd(), "public/badges/icons/icon-following.svg"))),
   leaderboard: svgData(readFileSync(join(process.cwd(), "public/badges/icons/icon-leaderboard.svg"))),
+  recruiter: svgData(readFileSync(join(process.cwd(), "public/badges/icons/icon-recruiter.svg"))),
+  "founding-collector": svgData(
+    readFileSync(join(process.cwd(), "public/badges/icons/icon-founding-collector.svg")),
+  ),
   limited: svgData(readFileSync(join(process.cwd(), "public/badges/icons/icon-limited.svg"))),
 };
 

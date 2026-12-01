@@ -1,4 +1,4 @@
-import { CATEGORY_COPY, TIER_LABELS, badgeName, isBadgeCategory, isBadgeTier, type BadgeCategory, type BadgeTier } from "./config";
+import { CATEGORY_COPY, badgeName, tierLabel, isBadgeCategory, isBadgeTier, type BadgeCategory, type BadgeTier } from "./config";
 
 export type BadgeShareProfile = {
   username: string;
@@ -42,7 +42,7 @@ export function badgeShareView(input: {
     category,
     tier,
     name: badgeName(category, tier),
-    tierLabel: `${TIER_LABELS[tier]} · ${CATEGORY_COPY[category].label}`.toUpperCase(),
+    tierLabel: `${tierLabel(category, tier)} · ${CATEGORY_COPY[category].label}`.toUpperCase(),
     earnedAt: badge.earnedAt,
   };
 }

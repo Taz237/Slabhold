@@ -12,6 +12,8 @@ const counts: BadgeCounts = {
   "voice-of-the-hobby": 0,
   following: 0,
   leaderboard: 0,
+  recruiter: 0,
+  "founding-collector": 0,
 };
 
 describe("earn reveal", () => {

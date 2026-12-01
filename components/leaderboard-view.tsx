@@ -36,6 +36,7 @@ import { leaderboardInviteEligible } from "@/lib/invites/moments";
 import { profileLinkFor } from "@/lib/leaderboard/profile-link";
 import {
   FINAL_LABEL,
+  INVITES_BOARD_ID,
   LAST_WEEK_LABEL,
   LEADERBOARD_PATH,
   RULES_SHEET_LABEL,
@@ -60,6 +61,7 @@ const BOARD_ACCENT: Record<string, string> = {
   "top-card-post": "#7c5cff",
   "rising-collectors": "#7c3aed",
   "most-cards-added": "#A78BFA",
+  invites: "#8B5CF6",
 };
 
 /** `LB_YOU_TINT` at `LB_YOU_TINT_ALPHA`, as an 8-digit hex. */
@@ -650,10 +652,13 @@ function spotAction(boardId: string): { href: string; label: string } {
   const cta = boardCallToAction(boardId, "current");
   if (boardId === "most-cards-added") return { href: cta.href, label: "Add card" };
   if (boardId === "rising-collectors") return { href: cta.href, label: "Find collectors" };
+  if (boardId === INVITES_BOARD_ID) return { href: cta.href, label: "Invite" };
   return { href: cta.href, label: cta.label };
 }
 
-function rankShare(boardId: string, week: "current" | "previous", rank: number): RankShare {
+/** The rank image and its text are the weekly boards'. The monthly Invites board has none. */
+function rankShare(boardId: string, week: "current" | "previous", rank: number): RankShare | null {
+  if (boardId === INVITES_BOARD_ID) return null;
   return {
     imagePath: rankSharePath(boardId, week),
     link: rankShareLink(boardId, week),
@@ -717,7 +722,8 @@ function PinnedSpot({ you, board, week }: { you: YouRow; board: LeaderboardBoard
     );
   }
 
-  const share = <ShareRankButton share={rankShare(board.id, week, you.rank)} />;
+  const shared = rankShare(board.id, week, you.rank);
+  const share = shared ? <ShareRankButton share={shared} /> : null;
   if (week === "previous") {
     return (
       <div data-your-spot="" className={`${shell} flex items-center gap-3 py-1.5 pr-2 pl-4`}>
@@ -732,7 +738,7 @@ function PinnedSpot({ you, board, week }: { you: YouRow; board: LeaderboardBoard
     <div data-your-spot="" className={`${shell} relative`}>
       <details className="group">
         <summary
-          className={`flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl py-1.5 pr-[3.75rem] pl-4 ${FOCUS_RING}`}
+          className={`flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl py-1.5 pl-4 ${share ? "pr-[3.75rem]" : "pr-4"} ${FOCUS_RING}`}
         >
           <span className="shrink-0 font-mono text-[1.625rem] leading-none font-medium tracking-tight text-white tabular-nums">
             {hook.rank}
@@ -752,8 +758,24 @@ function PinnedSpot({ you, board, week }: { you: YouRow; board: LeaderboardBoard
           </Link>
         </div>
       </details>
-      <span className="absolute top-1.5 right-2">{share}</span>
+      {share ? <span className="absolute top-1.5 right-2">{share}</span> : null}
     </div>
+  );
+}
+
+/**
+ * A board that runs by the month says so itself: the dates and the countdown
+ * in the page header belong to the week.
+ */
+function PeriodLine({ board }: { board: LeaderboardBoard }) {
+  if (!board.period) return null;
+  return (
+    <p data-board-period="" className="relative flex min-h-9 items-center justify-between gap-3 px-1 pb-2">
+      <span className="min-w-0 truncate text-15 font-semibold tracking-tight text-white">
+        Top inviters, {board.period.label}
+      </span>
+      <span className="shrink-0 font-mono text-13 text-zinc-300 tabular-nums">{board.period.resets}</span>
+    </p>
   );
 }
 
@@ -776,6 +798,7 @@ function Board({ board, week }: { board: LeaderboardBoard; week: "current" | "pr
       <h2 id={`board-${board.id}-title`} className="sr-only">
         {board.label}
       </h2>
+      {board.period ? <PeriodLine board={board} /> : null}
       <Podium board={board} delay={delay} />
       <LastWeekPreview board={board} />
       <div data-board-rest="" className="relative">

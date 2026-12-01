@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge, badgeLabel } from "@/components/badges/badge";
-import { CATEGORY_COPY, TIER_LABELS } from "@/lib/badges/config";
+import { CATEGORY_COPY, tierLabel } from "@/lib/badges/config";
 import { formatPin } from "@/lib/badges/pins";
 import type { ProfileBadgeView } from "@/lib/badges/visibility";
 
@@ -43,7 +43,7 @@ export function ProfileBadgeStrip({ view, badgesHref }: { view: ProfileBadgeView
                   badge.tier === "legendary" ? "text-violet-700 dark:text-[#A78BFA]" : "text-zinc-500"
                 }`}
               >
-                {TIER_LABELS[badge.tier]}
+                {tierLabel(badge.category, badge.tier)}
               </span>
             </Link>
           </li>

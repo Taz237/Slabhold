@@ -13,9 +13,10 @@ import {
 } from "./present";
 import { LEADERBOARD_CACHE_SECONDS, leaderboardFocus, parseLeaderboardQuery } from "./rules";
 import { getPostLikeActors, type BlockPair, type BoardCard, type BoardFollow, type BoardLike, type BoardPost, type BoardProfile, type BoardReply, type ScoreInput } from "./score";
+import { scoreInvites, type BoardInvite, type InvitesSlice } from "./invites-board";
 import { snapshotFromInput } from "./snapshot";
 import { hiddenIdsForViewer, type ViewerBlock, type ViewerMute } from "./viewer";
-import { previousWeek, weekContaining } from "./week";
+import { monthContaining, previousWeek, weekContaining } from "./week";
 
 const CHUNK = 80;
 
@@ -304,6 +305,62 @@ async function readInput(admin: Admin, startIso: string, endIso: string): Promis
   };
 }
 
+/**
+ * This month's accepted invites, scored. Read with the service role: clients
+ * can only read invites rows they are part of. Undefined when the read fails,
+ * so a problem here never takes the weekly boards down.
+ */
+async function readInvites(
+  admin: Admin,
+  blockPairs: readonly BlockPair[],
+  now: Date,
+): Promise<InvitesSlice | undefined> {
+  try {
+    const month = monthContaining(now);
+    const rows = await pageRows(admin, "invites", "id, inviter_id, invitee_id, created_at", ["created_at", "id"], (query) =>
+      query.gte("created_at", month.start.toISOString()).lt("created_at", month.end.toISOString()),
+    );
+    const invites: BoardInvite[] = rows.flatMap((row) => {
+      const inviterId = text(row.inviter_id);
+      const inviteeId = text(row.invitee_id);
+      const createdAt = text(row.created_at);
+      return inviterId && inviteeId && createdAt ? [{ inviterId, inviteeId, createdAt }] : [];
+    });
+    const people = invites.flatMap((invite) => [invite.inviterId, invite.inviteeId]);
+    const profileRows = await rowsIn(
+      admin,
+      "profiles",
+      "id, username, display_name, avatar_url, accent, created_at, is_test",
+      "id",
+      people,
+    );
+    const profiles: BoardProfile[] = profileRows.flatMap((row) => {
+      const id = text(row.id);
+      if (!id) return [];
+      return [
+        {
+          id,
+          username: text(row.username),
+          displayName: text(row.display_name),
+          createdAt: text(row.created_at),
+          isTest: row.is_test === true,
+          avatarUrl: text(row.avatar_url) || null,
+          accent: text(row.accent) || "#7c5cff",
+        },
+      ];
+    });
+    return {
+      start: month.start.toISOString(),
+      end: month.end.toISOString(),
+      label: month.label,
+      resetLabel: month.resetLabel,
+      rows: scoreInvites({ invites, profiles, blockPairs, month, now }),
+    };
+  } catch {
+    return undefined;
+  }
+}
+
 async function readSnapshot(weekStart: Date): Promise<LeaderboardSnapshot> {
   const admin = createSupabaseAdmin();
   if (!admin) throw new Error("leaderboard database is unavailable");
@@ -311,7 +368,9 @@ async function readSnapshot(weekStart: Date): Promise<LeaderboardSnapshot> {
   const previous = previousWeek(weekStart);
   const input = await readInput(admin as unknown as Admin, previous.start.toISOString(), current.end.toISOString());
   const scoredAt = new Date();
-  return snapshotFromInput({ ...input, now: weekStart }, weekStart, scoredAt);
+  const invites = await readInvites(admin as unknown as Admin, input.blockPairs, scoredAt);
+  const snapshot = snapshotFromInput({ ...input, now: weekStart }, weekStart, scoredAt);
+  return invites ? { ...snapshot, invites } : snapshot;
 }
 
 /**

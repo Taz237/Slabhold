@@ -40,6 +40,7 @@ export function scoreUnit(label: string, score: number): string {
   if (label === "replies") return "reply";
   if (label === "new followers") return "new follower";
   if (label === "cards") return "card";
+  if (label === "invites") return "invite";
   return label;
 }
 
@@ -53,6 +54,7 @@ export const OPEN_SPOTS_JOIN_LINE: Readonly<Record<string, string>> = {
   "most-cards-added": "Add a card to join.",
   "rising-collectors": "Find collectors to follow.",
   "top-card-post": "Post a card to join.",
+  invites: "Invite a collector to join.",
 };
 
 /**
@@ -111,6 +113,12 @@ export type LeaderboardBoardId =
   | "most-cards-added"
   | typeof VALUE_BOARD_ID;
 
+/**
+ * The Invites board. It runs by calendar month, not by week, so it is not in
+ * LEADERBOARD_TABS: it has no Last week view, no weekly podium and no badge weeks.
+ */
+export const INVITES_BOARD_ID = "invites";
+
 export type LeaderboardTab = {
   id: LeaderboardBoardId;
   label: string;
@@ -162,6 +170,16 @@ export function dailyCardCapRule(): string {
   return `At most ${DAILY_CARD_CAP} cards a day count.`;
 }
 
+export const INVITES_LEAD = "Share your invite link. Each collector who joins counts.";
+
+export const INVITES_MONTH_RULE = "Counts invites accepted this month. Resets on the 1st, 12 AM ET.";
+
+export const INVITES_ONCE_RULE = "Each collector counts once, for the person whose link they joined from.";
+
+export function reviewAccountRule(): string {
+  return "Test and review accounts are left out, as inviters and as invites.";
+}
+
 export type BoardCallToAction = {
   label: string;
   href: string;
@@ -179,6 +197,9 @@ export function boardCallToAction(
       href: "/cards/new",
       step: week === "previous" ? MOST_CARDS_LEAD_LAST_WEEK : "Add a card with a real photo.",
     };
+  }
+  if (boardId === INVITES_BOARD_ID) {
+    return { label: "Invite a collector", href: "/settings/invite", step: INVITES_LEAD };
   }
   if (boardId === "rising-collectors") {
     return {
@@ -245,6 +266,21 @@ export const LEADERBOARD_TABS: readonly LeaderboardTab[] = [
   },
 ];
 
+/** The monthly Invites board. Shown after the weekly boards, on This week only. */
+export const INVITES_TAB: Omit<LeaderboardTab, "id"> & { id: typeof INVITES_BOARD_ID } = {
+  id: INVITES_BOARD_ID,
+  label: "Invites",
+  scoreLabel: "invites",
+  howTo: [
+    INVITES_LEAD,
+    INVITES_ONCE_RULE,
+    INVITES_MONTH_RULE,
+    reviewAccountRule(),
+    officialUpdatesRule(),
+    BLOCK_PAIR_RULE,
+  ],
+};
+
 /** The page stacks every board, in this order. The share card still uses LEADERBOARD_TABS[0]. */
 export const LEADERBOARD_PAGE_ORDER: readonly LeaderboardBoardId[] = [
   "most-cards-added",
@@ -273,6 +309,7 @@ export function leaderboardHref(week: "current" | "previous", boardId: string): 
 
 /** The board a `?board=` link asks to scroll to. Null without a known board. */
 export function leaderboardFocus(board: string | undefined): string | null {
+  if (board === INVITES_BOARD_ID) return INVITES_BOARD_ID;
   return leaderboardTab(board ?? "")?.id ?? null;
 }
 

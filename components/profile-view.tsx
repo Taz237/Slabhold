@@ -53,6 +53,8 @@ import { useCardValues } from "@/lib/value/use-card-values";
 import type { ServerCardCount } from "@/lib/social/profile-card-count";
 import { InviteButton } from "@/components/invite/invite-button";
 import { TrustLine } from "@/components/vouches/trust-line";
+import { InvitedLine } from "@/components/invite/invited-line";
+import type { ServerInvitedCount } from "@/lib/invites/profile-count";
 import { TeamBadge } from "@/components/team-badge";
 
 /**
@@ -67,8 +69,11 @@ export function failedReplyParents(key: string): { key: string; ids: ReadonlySet
 export function ProfileView({
   username,
   cardCount: serverCardCount = null,
+  invited = null,
 }: {
   username?: string;
+  /** Accepted invites, read on the server. The line shows from 1 up. */
+  invited?: ServerInvitedCount | null;
   /** Read on the server, so Cards never shows 0 while the lists load. */
   cardCount?: ServerCardCount | null;
 }) {
@@ -448,6 +453,9 @@ export function ProfileView({
           />
         </div>
         <TrustLine userId={profile.id} username={profile.username} />
+        <InvitedLine
+          count={invited && invited.username.toLowerCase() === profile.username.toLowerCase() ? invited.count : null}
+        />
       </div>
 
       {spotlightHidden ? null : (

@@ -30,7 +30,8 @@ export type SheetPerson = {
   you: {
     line: string;
     cta: { href: string; label: string } | null;
-    share: RankShare;
+    /** Null on a board with no rank image, like Invites. */
+    share: RankShare | null;
   } | null;
 };
 
@@ -200,7 +201,7 @@ export function LeaderboardSheet({ person, onClose }: { person: SheetPerson; onC
               {you.cta.label}
             </Link>
           ) : null}
-          {you ? <ShareRankButton share={you.share} variant={you.cta ? "icon" : "button"} className={you.cta ? "h-12 w-12" : "flex-1"} /> : null}
+          {you?.share ? <ShareRankButton share={you.share} variant={you.cta ? "icon" : "button"} className={you.cta ? "h-12 w-12" : "flex-1"} /> : null}
           <Link
             href={person.profileHref}
             onClick={onClose}
