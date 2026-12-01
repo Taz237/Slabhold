@@ -128,8 +128,8 @@ export function WelcomeVisual({ motion }: { motion: boolean }) {
   );
 }
 
-/** 2. Quick Comp: sold prices fly in, the card bumps, sparks, and the median ticks up. */
-export function QuickCompVisual({ motion }: { motion: boolean }) {
+/** 2. Scan: sold prices fly in, the card bumps, sparks, and the median ticks up. */
+export function ScanVisual({ motion }: { motion: boolean }) {
   const card = useRef<HTMLDivElement>(null);
   const chips = useRef<HTMLUListElement>(null);
   const median = useRef<HTMLSpanElement>(null);

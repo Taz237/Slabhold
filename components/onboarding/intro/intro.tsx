@@ -5,13 +5,13 @@ import { ArrowLeft } from "lucide-react";
 import { EASE, canAnimate, prefersReducedMotion } from "@/components/landing/showcase/motion";
 import { INTRO_STEPS, markIntroSeen } from "@/lib/onboarding/intro";
 import { Dust } from "./effects";
-import { AlertsVisual, CollectionVisual, QuickCompVisual, SCREEN_FRAMES, SocialVisual, WelcomeVisual } from "./screens";
+import { AlertsVisual, CollectionVisual, ScanVisual, SCREEN_FRAMES, SocialVisual, WelcomeVisual } from "./screens";
 
 type Screen = { title: string; line: string; button: string; Visual: ComponentType<{ motion: boolean }> };
 
 export const INTRO_SCREENS: readonly Screen[] = [
   { title: "Welcome to Slabhold", line: "Your cards, your comps and the collectors who get it", button: "Continue", Visual: WelcomeVisual },
-  { title: "Comp any card in seconds", line: "Recent sold prices, the median and the range", button: "Continue", Visual: QuickCompVisual },
+  { title: "Scan a card, see what it sold for", line: "Recent sold prices, the median and the range", button: "Continue", Visual: ScanVisual },
   { title: "Watch your collection's value", line: "Every card you add counts toward one value, drawn over time", button: "Continue", Visual: CollectionVisual },
   { title: "Follow collectors, earn badges", line: "See their pickups and climb from Bronze to Legendary", button: "Continue", Visual: SocialVisual },
   { title: "Know when it matters", line: "Follows, likes, replies and messages as they happen", button: "Turn on alerts", Visual: AlertsVisual },
