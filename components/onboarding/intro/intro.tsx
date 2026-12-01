@@ -264,10 +264,10 @@ export default function OnboardingIntro({ userId, onEnd }: { userId: string; onE
       </div>
 
       <div className="relative mx-auto w-full max-w-lg px-6 text-center" aria-live="polite">
-        <h2 id={titleId} className="text-[1.75rem] leading-9 font-semibold tracking-[-0.02em] text-white">
+        <h2 id={titleId} className="text-[1.75rem] leading-9 font-semibold tracking-[-0.02em] text-balance text-white">
           {screen.title}
         </h2>
-        <p id={lineId} className="mx-auto mt-2 min-h-12 max-w-xs text-16 leading-6 text-zinc-400">
+        <p id={lineId} className="mx-auto mt-2 min-h-12 max-w-xs text-16 leading-6 text-balance text-zinc-400">
           {screen.line}
         </p>
       </div>

@@ -186,6 +186,16 @@ describe("onboarding intro", () => {
     assert.equal(progress()?.getAttribute("aria-label"), "Step 4 of 5");
   });
 
+  it("balances the title and its line on every screen, so no word sits alone", async () => {
+    await mountIntro();
+    for (let step = 1; step <= 5; step += 1) {
+      if (step > 1) await click("Continue");
+      const title = intro()?.querySelector("h2");
+      assert.match(title?.className ?? "", /(^|\s)text-balance(\s|$)/, `title, screen ${step}`);
+      assert.match(title?.nextElementSibling?.className ?? "", /(^|\s)text-balance(\s|$)/, `line, screen ${step}`);
+    }
+  });
+
   for (const how of ["Skip", "Escape"] as const) {
     it(`ends from any screen with one ${how} and marks it seen`, async () => {
       for (let screen = 0; screen < 5; screen += 1) {
