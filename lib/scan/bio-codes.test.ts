@@ -130,7 +130,8 @@ describe("Scan to comp searches the printed number", () => {
 
 describe("copy", () => {
   it("scanning stays unlimited, never 'free'", () => {
-    assert.equal(HUB_COPY.unlimited, "Scan as many cards as you want.");
+    // Scanning has no cap, so the Scan screen never names one.
+    assert.doesNotMatch(Object.values(HUB_COPY).join(" "), /\blimit|\bcap\b|a day\b|per day/i);
     for (const text of Object.values(HUB_COPY)) assert.doesNotMatch(text, /\bfree\b/i);
   });
 });

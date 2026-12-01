@@ -3,7 +3,13 @@
  * Capacitor, no storage. lib/ios/review.ts reads the inputs and records the ask.
  * Apple still decides whether it shows, and caps it at 3 a year.
  */
-export type ReviewMoment = "third-card" | "first-quick-comp";
+export type ReviewMoment = "third-card" | "first-scan-solds";
+
+/**
+ * The moment the sold-price search asked at, before it was removed. A phone that already asked
+ * there has used "first-scan-solds", which took its place: it never asks twice.
+ */
+export const LEGACY_SOLDS_MOMENT = "first-quick-comp";
 
 /** App sessions so far, counted once per launch in startNativeShell. */
 export const LAUNCHES_KEY = "slabhold.native.launches";
@@ -34,6 +40,7 @@ export function shouldAskForReview({ moment, launches, askedVersions, askedMomen
   if (askedVersions.includes(version)) return false;
   // Each moment only once ever.
   if (askedMoments.includes(moment)) return false;
+  if (moment === "first-scan-solds" && askedMoments.includes(LEGACY_SOLDS_MOMENT)) return false;
   return true;
 }
 

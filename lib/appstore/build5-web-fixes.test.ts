@@ -45,7 +45,6 @@ describe("2.1: nothing in the app reads as unfinished", () => {
 
   it("a scanner that didn't load in the app is a plain error with a way forward", () => {
     assert.match(HUB_COPY.scannerDown, /^The scanner couldn't start\./);
-    assert.match(HUB_COPY.compScannerDown, /^The scanner couldn't start\./);
     const hub = read("components/scan/scan-hub.tsx");
     assert.match(hub, /deps\.nativeApp\(\) \? HUB_COPY\.scannerDown : HUB_COPY\.readerSoon/);
   });
@@ -53,7 +52,6 @@ describe("2.1: nothing in the app reads as unfinished", () => {
   it("no 'yet', 'coming' or 'getting ready' in what the app can show", () => {
     const shown = [
       HUB_COPY.scannerDown,
-      HUB_COPY.compScannerDown,
       REPLY_PHOTOS_UNAVAILABLE,
       read("components/native/notifications-gate.tsx"),
       read("components/push/notification-settings.tsx").replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ""),
@@ -69,11 +67,9 @@ describe("5.1.1: sold prices are 'recent sold prices, via Trawl'", () => {
     assert.doesNotMatch(privacy, /eBay/);
   });
 
-  it("the scan and Quick Comp copy doesn't name eBay", () => {
+  it("the scan copy doesn't name eBay", () => {
     assert.doesNotMatch(Object.values(COMP_COPY).join(" "), /eBay/);
-    const photo = read("components/quick-comp/quick-comp-photo.tsx");
-    assert.match(photo, /PHOTO_CAPTION = "Photo from a recent sale"/);
-    assert.doesNotMatch(photo.replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, ""), /eBay sale/);
+    assert.doesNotMatch(Object.values(HUB_COPY).join(" "), /eBay/);
   });
 });
 

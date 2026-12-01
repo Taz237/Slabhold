@@ -106,15 +106,9 @@ describe("Add card: Scan a card", () => {
   });
 });
 
-describe("Quick Comp: Scan a card", () => {
-  it("links to the scanner in comp mode when the scanner is on", () => {
-    const source = readFileSync(join(process.cwd(), "components/quick-comp/quick-comp-view.tsx"), "utf8");
-    assert.match(source, /const scanHref = quickCompScanHref\(scannerEnabled\(\)\);/);
-    assert.match(source, /<ScanHero href=\{scanHref\}/);
-  });
-
-  it("keeps the readers out of the Add card and Quick Comp bundles", () => {
-    for (const path of ["components/quick-comp/quick-comp-view.tsx", "components/add-card/search-door.tsx", "components/add-card/add-card-flow.tsx"]) {
+describe("Add card: Scan a card", () => {
+  it("keeps the readers out of the Add card bundle", () => {
+    for (const path of ["components/add-card/search-door.tsx", "components/add-card/add-card-flow.tsx"]) {
       const valueImports = readFileSync(join(process.cwd(), path), "utf8")
         .split("\n")
         .filter((line) => line.startsWith("import ") && !line.startsWith("import type "));

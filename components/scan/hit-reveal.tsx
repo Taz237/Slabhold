@@ -451,16 +451,16 @@ export function HitStreakBadge({ className = "" }: { className?: string }) {
   );
 }
 
-/** The "Hit reveals" switch in settings. On by default; kept on this phone. */
-export function HitRevealsSetting() {
+/** The "Hit reveals" switch in settings. On by default; kept on this phone. `quiet`: smaller, under the Scan screen's actions. */
+export function HitRevealsSetting({ quiet = false }: { quiet?: boolean } = {}) {
   const on = useSyncExternalStore(subscribeHits, hitRevealsOn, () => true);
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0">
-        <label htmlFor="hit-reveals" className="text-sm font-semibold">
+        <label htmlFor="hit-reveals" className={quiet ? "text-13 font-medium text-zinc-600 dark:text-zinc-400" : "text-sm font-semibold"}>
           {HIT_COPY.setting}
         </label>
-        <p id="hit-reveals-help" className="mt-1 text-sm text-zinc-500">
+        <p id="hit-reveals-help" className={quiet ? "mt-1 text-xs leading-4 text-zinc-500" : "mt-1 text-sm text-zinc-500"}>
           {HIT_COPY.settingHelp}
         </p>
       </div>

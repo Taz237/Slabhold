@@ -372,7 +372,7 @@ export function ScanSheetPreview({ kind }: { kind: PreviewKind }) {
           lookup={previewCompLookup}
           onAdd={confirm}
           onScanAnother={() => setOpen(false)}
-          onSearch={() => router.push("/comp")}
+          onSearch={() => router.push("/cards/new")}
           onClose={() => setOpen(false)}
         />
       ) : null}

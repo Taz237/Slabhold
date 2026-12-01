@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Camera, CameraOff, ImagePlus, ScanLine } from "lucide-react";
 import { PrimaryButton, QuietButton, focusRing } from "@/components/add-card/flow-ui";
 import { PhotoFileInputs } from "@/components/photo-file-inputs";
@@ -12,6 +12,7 @@ import { HitRevealsSetting, HitStreakBadge } from "@/components/scan/hit-reveal"
 import { AddedPop } from "@/components/scan/added-pop";
 import { CollectionContext } from "@/components/collection-provider";
 import { haptic } from "@/lib/ios/haptics";
+import { askForReview } from "@/lib/ios/review";
 import { cardInputFromScan } from "@/lib/scan/quick-add";
 import { nextAccent } from "@/lib/storage";
 import { saveScan, saveScanMatch, saveScanMiss, saveScanMissFinish } from "@/lib/capture";
@@ -33,6 +34,7 @@ import { downgradesPin, keepPinned, pinOf } from "@/lib/scan/pin";
 import type { PhotoLook } from "@/lib/scan/photo-look";
 import { versionRereadSheet } from "@/lib/scan/version-reread";
 import type { RevealRead } from "@/lib/scan/reveal";
+import { showsRealSolds } from "@/lib/scan/review-ask";
 import { HUB_COPY, scanReadFrom, sheetStateFrom, withVersionLine, type ScanCapture } from "@/lib/scan/session";
 
 export type ScanHubDeps = {
@@ -315,8 +317,9 @@ const ADDED_PAUSE_REDUCED_MS = 250;
 /**
  * /scan, the one Scan flow. With the native scanner it opens the camera straight away: the front,
  * then the back, then the reveal, then the card with what it sold for and Add to my collection. A
- * collector who only wanted the price backs out. Without the scanner (the web, or an older app
- * build) it says so and falls back to a photo and a search, so no button is a dead end.
+ * collector who only wanted the price closes the sheet or scans another. Without the scanner (the
+ * web, or an older app build) it says so and falls back to a photo or typing the card in, so no
+ * button is a dead end.
  */
 /**
  * The sold prices on the sheet, only when they are surely this card's: the top match, priced,
@@ -332,13 +335,10 @@ function shownCompFor(sheet: ConfirmSheetState | null, match: ScanMatch) {
 
 export function ScanHub({
   start = "camera",
-  search = null,
   deps: overrides,
 }: {
   /** "library": the Add card sheet's Upload photo. Opens the photo library instead of the camera. */
   start?: "camera" | "library";
-  /** Quick Comp's search, under the Scan button: find a card's sold prices by player. */
-  search?: ReactNode;
   deps?: Partial<ScanHubDeps>;
 }) {
   const deps = useMemo(() => ({ ...defaultDeps, ...overrides }), [overrides]);
@@ -643,6 +643,12 @@ export function ScanHub({
 
   useEffect(() => () => run.current?.abort(), []);
 
+  // The result sheet holds real sold prices: a good moment to ask for a review. The iPhone app
+  // only, and its own rules decide (never the first launch, once a version, once for this moment).
+  useEffect(() => {
+    if (sheet?.kind === "ready" && showsRealSolds(sheet.solds)) askForReview("first-scan-solds");
+  }, [sheet]);
+
   /**
    * "Add to my collection": one tap. A card with everything read (and its version picked) is
    * saved right here: a pop, a light haptic, then the collection. No sheet after it, no detour.
@@ -736,20 +742,36 @@ export function ScanHub({
     setSheet(null);
   };
 
-  return (
-    <div className="flex flex-col">
-      <div className="flex min-h-8 items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{HUB_COPY.title}</h1>
-        <HitStreakBadge />
-      </div>
-      <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{HUB_COPY.body}</p>
-      <p className="mt-3 text-13 text-zinc-500 dark:text-zinc-400">{HUB_COPY.unlimited}</p>
+  const quietRow = (onLibrary: () => void) => (
+    <div data-scan-quiet className="flex items-center justify-center gap-2">
+      <QuietButton onClick={onLibrary}>
+        <ImagePlus className="size-4" strokeWidth={1.75} aria-hidden />
+        {HUB_COPY.library}
+      </QuietButton>
+      <span aria-hidden className="text-zinc-300 dark:text-white/20">
+        ·
+      </span>
+      <TypeItLink />
+    </div>
+  );
 
-      {available === false ? (
-        <p className="mt-6 rounded-2xl border border-zinc-200 p-4 text-sm leading-5 text-zinc-600 dark:border-white/10 dark:text-zinc-400">
-          {deps.nativeApp() ? HUB_COPY.scannerDown : HUB_COPY.readerSoon}
+  return (
+    <div
+      data-scan-hub
+      className="relative flex min-h-[calc(100dvh-12.25rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col md:min-h-[calc(100dvh-14.75rem)]"
+    >
+      <HitStreakBadge className="absolute top-0 right-0 z-10 min-h-8" />
+
+      <div className="flex min-h-0 flex-1 items-center justify-center py-6">
+        <ScanFrame room={cameraOff ? "tight" : available === false ? "note" : "full"} />
+      </div>
+
+      <div className="text-center">
+        <h1 className="text-[1.75rem] leading-8 font-semibold tracking-tight">{HUB_COPY.title}</h1>
+        <p data-scan-line className="mt-2 text-15 leading-5 text-zinc-600 dark:text-zinc-400">
+          {HUB_COPY.line}
         </p>
-      ) : null}
+      </div>
 
       {cameraOff ? (
         <div role="alert" className="mt-6 rounded-2xl border border-zinc-200 p-4 dark:border-white/10">
@@ -771,64 +793,45 @@ export function ScanHub({
       ) : null}
 
       {error ? (
-        <p role="alert" className="mt-4 text-sm text-rose-600 dark:text-rose-400">
+        <p role="alert" className="mt-4 text-center text-sm leading-5 text-rose-600 dark:text-rose-400">
           {error}
         </p>
       ) : null}
 
-      <div className="mt-6 space-y-3">
+      <div data-scan-actions className="mt-6 space-y-2">
         {available === null ? (
-          <div aria-hidden className="skeleton-shimmer h-14 rounded-full" />
+          <>
+            <div aria-hidden className="skeleton-shimmer h-14 rounded-full" />
+            <div aria-hidden className="h-11" />
+          </>
         ) : available ? (
           <>
             <PrimaryButton onClick={() => void startScan()} className="min-h-14 gap-2 text-15">
               <ScanLine className="size-5" strokeWidth={1.75} aria-hidden />
               {HUB_COPY.scan}
             </PrimaryButton>
-            <div className="flex items-center justify-center gap-2">
-              <QuietButton onClick={() => void pickFromLibrary()}>
-                <ImagePlus className="size-4" aria-hidden />
-                {HUB_COPY.library}
-              </QuietButton>
-              <span aria-hidden className="text-zinc-300 dark:text-white/20">
-                ·
-              </span>
-              <TypeItLink />
-            </div>
+            {quietRow(() => void pickFromLibrary())}
           </>
         ) : (
           <>
             <PhotoFileInputs cameraRef={cameraRef} libraryRef={libraryRef} onPick={(file) => void onWebPhoto(file)} />
             <PrimaryButton onClick={() => cameraRef.current?.click()} className="min-h-14 gap-2 text-15">
-              <Camera className="size-5" aria-hidden />
+              <Camera className="size-5" strokeWidth={1.75} aria-hidden />
               {HUB_COPY.scan}
             </PrimaryButton>
-            <div className="flex items-center justify-center gap-2">
-              <QuietButton onClick={() => libraryRef.current?.click()}>
-                <ImagePlus className="size-4" aria-hidden />
-                {HUB_COPY.library}
-              </QuietButton>
-              <span aria-hidden className="text-zinc-300 dark:text-white/20">
-                ·
-              </span>
-              <TypeItLink />
-            </div>
+            {quietRow(() => libraryRef.current?.click())}
           </>
         )}
       </div>
 
-      {search ? (
-        <section aria-labelledby="scan-search" className="mt-8 border-t border-zinc-200 pt-6 dark:border-white/10">
-          <h2 id="scan-search" className="text-15 font-semibold">
-            {HUB_COPY.searchTitle}
-          </h2>
-          <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{HUB_COPY.searchBody}</p>
-          <div className="mt-3">{search}</div>
-        </section>
+      {available === false ? (
+        <p data-scan-note className="mx-auto mt-2 max-w-[22rem] text-center text-13 leading-5 text-pretty text-zinc-500 dark:text-zinc-400">
+          {deps.nativeApp() ? HUB_COPY.scannerDown : HUB_COPY.readerSoon}
+        </p>
       ) : null}
 
-      <div className="mt-8 border-t border-zinc-200 pt-5 dark:border-white/10">
-        <HitRevealsSetting />
+      <div className="mt-6 border-t border-zinc-200 pt-4 dark:border-white/10">
+        <HitRevealsSetting quiet />
       </div>
 
       {added ? <AddedPop photo={photo} /> : null}
@@ -851,6 +854,55 @@ export function ScanHub({
           onClose={closeSheet}
         />
       ) : null}
+    </div>
+  );
+}
+
+/** The four corners of the viewfinder: which sides each one draws, and its own rounded corner. */
+const FRAME_CORNERS = [
+  "top-0 left-0 rounded-tl-[1.75rem] border-t-2 border-l-2",
+  "top-0 right-0 rounded-tr-[1.75rem] border-t-2 border-r-2",
+  "bottom-0 left-0 rounded-bl-[1.75rem] border-b-2 border-l-2",
+  "right-0 bottom-0 rounded-br-[1.75rem] border-r-2 border-b-2",
+] as const;
+
+/**
+ * The frame's height: what the screen has left once the app's bars, the headline, the actions and
+ * the setting are in, so the whole screen fits without a scroll. `note`: a line of help sits under
+ * the actions. `tight`: the camera-off panel is showing. Desktop reserves a taller foot.
+ */
+const FRAME_HEIGHT = {
+  full: "h-[clamp(12rem,calc(100dvh-33rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)),22rem)] md:h-[clamp(12rem,calc(100dvh-35.5rem),22rem)]",
+  note: "h-[clamp(12rem,calc(100dvh-36rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)),22rem)] md:h-[clamp(12rem,calc(100dvh-38.5rem),22rem)]",
+  tight: "h-[clamp(9rem,calc(100dvh-45rem-env(safe-area-inset-top)-env(safe-area-inset-bottom)),14rem)] md:h-[clamp(9rem,calc(100dvh-47.5rem),14rem)]",
+} as const;
+
+/**
+ * The idle screen's hero: a card-shaped viewfinder waiting for a card. Corner brackets around an
+ * empty card, on the same soft purple glow as the "Your card" hero, and one band of light that
+ * crosses it once as the screen opens (none under reduced motion). A picture only: the Scan a card
+ * button under it is the control.
+ */
+function ScanFrame({ room }: { room: keyof typeof FRAME_HEIGHT }) {
+  const height = FRAME_HEIGHT[room];
+  return (
+    <div aria-hidden className="pointer-events-none relative flex justify-center">
+      <div
+        data-frame-glow
+        className="absolute top-1/2 left-1/2 aspect-square h-[125%] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,0.5),rgba(91,33,182,0.2)_55%,transparent)] blur-2xl"
+      />
+      <div data-scan-frame className={`relative aspect-[5/7] ${height}`}>
+        <div className="absolute inset-3 overflow-hidden rounded-2xl bg-gradient-to-b from-white/70 to-white/30 shadow-[0_24px_48px_-12px_rgba(9,9,11,0.35)] ring-1 ring-zinc-900/10 dark:from-white/[0.09] dark:to-white/[0.03] dark:shadow-[0_24px_48px_-12px_rgba(9,9,11,0.6)] dark:ring-white/10">
+          <div
+            data-frame-sweep
+            className="absolute -inset-y-[10%] left-0 w-[42%] bg-gradient-to-r from-transparent via-white/40 to-transparent opacity-0 mix-blend-screen motion-safe:animate-[reveal-sweep-final_900ms_cubic-bezier(0.22,1,0.36,1)_380ms_both]"
+          />
+        </div>
+        {FRAME_CORNERS.map((corner) => (
+          <span key={corner} data-frame-corner className={`absolute size-9 border-violet-600 dark:border-[#A78BFA] ${corner}`} />
+        ))}
+        <span className="absolute inset-x-6 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-violet-600/70 to-transparent dark:via-[#A78BFA]/70" />
+      </div>
     </div>
   );
 }

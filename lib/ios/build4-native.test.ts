@@ -107,16 +107,19 @@ describe("build 4: the web side stays web-safe", () => {
     const callers = [...sources("app"), ...sources("components"), ...sources("lib")].filter(
       (path) => path !== "lib/ios/review.ts" && /askForReview\(/.test(read(path)),
     );
-    assert.deepEqual(callers.sort(), ["components/card-form.tsx", "components/quick-comp/quick-comp-result.tsx"]);
+    assert.deepEqual(callers.sort(), ["components/card-form.tsx", "components/scan/scan-hub.tsx"]);
     const form = read("components/card-form.tsx");
     assert.equal(count(form, /askForReview\(/g), 1);
     assert.match(form, /if \(!existing && knownCards\.filter\(\(item\) => item\.id !== card\.id\)\.length \+ 1 >= 3\) askForReview\("third-card"\);/);
     // After the save resolves, not before.
     assert.ok(form.indexOf('askForReview("third-card")') > form.indexOf("await saved;"));
-    const comp = read("components/quick-comp/quick-comp-result.tsx");
-    assert.equal(count(comp, /askForReview\(/g), 1);
-    assert.match(comp, /const reviewKey = empty \|\| payload\.sample \? null :/);
-    assert.match(comp, /if \(reviewKey\) askForReview\("first-quick-comp"\);/);
+    // The scan result: once the sheet holds real sold prices. Never from matching or the lookups.
+    const hub = read("components/scan/scan-hub.tsx");
+    assert.equal(count(hub, /askForReview\(/g), 1);
+    assert.match(hub, /if \(sheet\?\.kind === "ready" && showsRealSolds\(sheet\.solds\)\) askForReview\("first-scan-solds"\);/);
+    for (const path of [...sources("lib/scan"), ...sources("lib/quick-comp"), ...sources("lib/comps"), ...sources("app/api")]) {
+      assert.doesNotMatch(read(path), /askForReview|lib\/ios\/review"/, path);
+    }
   });
 
   it("leaves the landing demo and web push alone", () => {

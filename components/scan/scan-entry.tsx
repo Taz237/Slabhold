@@ -4,7 +4,7 @@ import { focusRing } from "@/components/add-card/flow-ui";
 
 /**
  * The scanner's way in: one big, one-thumb row with the camera mark in brand
- * purple. Add card shows it first; Quick Comp shows it under its heading.
+ * purple. Add card shows it first.
  */
 export function ScanEntry({ href, title, body }: { href: string; title: string; body: string }) {
   return (

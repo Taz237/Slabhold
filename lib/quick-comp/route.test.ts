@@ -152,15 +152,11 @@ describe("GET /api/quick-comp", () => {
     assert.match(route, /enabled: \(\) => quickCompEnabled\(\)/);
   });
 
-  it("leaves the shared route table alone, so the shell is the same with the flag off", () => {
+  it("leaves the shared route table alone, and /comp always lands on Scan", () => {
     assert.equal(routeAccess("/comp"), "unknown");
     assert.equal(requiresAccount("/comp"), false);
     const page = readFileSync(join(process.cwd(), "app/(app)/comp/page.tsx"), "utf8");
-    // The page itself: 404 with the flag off; with the scanner on it's the Scan screen's search;
-    // without it, log in when signed out.
-    assert.match(
-      page,
-      /if \(!quickCompEnabled\(\)\) notFound\(\);\s*if \(scannerEnabled\(\)\) redirect\("\/scan"\);\s*const userId = await getAuthUserId\(\);\s*if \(!userId\) redirect\(loginPath\(QUICK_COMP_PATH\)\);/,
-    );
+    assert.match(page, /export default function CompPage\(\) \{\s*redirect\("\/scan"\);\s*\}/);
+    assert.doesNotMatch(page, /notFound|quickCompEnabled|QuickComp/);
   });
 });

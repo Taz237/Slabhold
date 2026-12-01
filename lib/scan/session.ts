@@ -5,7 +5,7 @@ import { withNativeBorder, type PhotoLook } from "./photo-look";
 import { findPlayers, readRawCardText } from "./raw-text";
 import { looksLikeSlabLabel, readSlabLabel } from "./slab-label";
 
-export { HUB_COPY, addCardScanHref, quickCompScanHref, scanPurposeFrom, type ScanPurpose } from "./entry";
+export { HUB_COPY, addCardScanHref } from "./entry";
 
 /**
  * One scan, from capture to the sheet. Pure: the hub (components/scan/scan-hub.tsx)
