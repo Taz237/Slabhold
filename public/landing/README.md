@@ -14,6 +14,9 @@ Nacua Stars #238, PSA GEM MT 10, used with their OK. 720x1209 transparent
 WebP, about 146 KB, added as supplied: don't re-encode, crop or frame it. If
 the file is missing the hero shows the card alone.
 
+Onboarding intro screen 2 (`components/onboarding/intro/screens.tsx`) uses the
+same file as its scanned card, whole and unframed, with no prices beside it.
+
 ## `app-store-badge.svg`
 
 Apple's official "Download on the App Store" badge (US English, black), saved

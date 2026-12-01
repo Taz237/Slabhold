@@ -146,12 +146,12 @@ describe("iPhone app push: build 4", () => {
     assert.match(entitlements, /<string>applinks:slabhold\.app<\/string>/);
   });
 
-  it("is build 10, version 1.2.1, with no background modes", () => {
+  it("is build 11, version 1.2.2, with no background modes", () => {
     const pbx = read("ios-app/ios/App/App.xcodeproj/project.pbxproj");
-    assert.equal((pbx.match(/CURRENT_PROJECT_VERSION = 10;/g) ?? []).length, 2);
-    assert.doesNotMatch(pbx, /CURRENT_PROJECT_VERSION = (?!10;)/);
-    assert.equal((pbx.match(/MARKETING_VERSION = 1\.2\.1;/g) ?? []).length, 2);
-    assert.doesNotMatch(pbx, /MARKETING_VERSION = (?!1\.2\.1;)/);
+    assert.equal((pbx.match(/CURRENT_PROJECT_VERSION = 11;/g) ?? []).length, 2);
+    assert.doesNotMatch(pbx, /CURRENT_PROJECT_VERSION = (?!11;)/);
+    assert.equal((pbx.match(/MARKETING_VERSION = 1\.2\.2;/g) ?? []).length, 2);
+    assert.doesNotMatch(pbx, /MARKETING_VERSION = (?!1\.2\.2;)/);
     assert.doesNotMatch(read("ios-app/ios/App/App/Info.plist"), /UIBackgroundModes/);
   });
 
