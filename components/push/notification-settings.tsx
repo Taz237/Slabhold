@@ -17,7 +17,17 @@ import {
   subscribeDevice,
   unsubscribeDevice,
 } from "@/lib/push/client";
-import { DEFAULT_PREFS, PUSH_TOGGLES, prefsFromRow, prefsToRow, type NotificationPrefs, type PrefsRow } from "@/lib/push/prefs";
+import {
+  DEFAULT_PREFS,
+  PUSH_TOGGLES,
+  VALUE_TOGGLES,
+  isMissingPrefsColumn,
+  prefsFromRow,
+  prefsRowWithoutValueColumns,
+  prefsToRow,
+  type NotificationPrefs,
+  type PrefsRow,
+} from "@/lib/push/prefs";
 import { deviceTimeZone } from "@/lib/push/quiet-hours";
 import type { PermissionState } from "@/lib/push/soft-ask";
 import type { InstallPlatform } from "@/lib/pwa/install-step";
@@ -270,7 +280,16 @@ export function NotificationSettings({ deviceSection }: { deviceSection?: ReactN
         const { loadSupabaseBrowser } = await import("@/lib/supabase/browser-lazy");
         const client = await loadSupabaseBrowser();
         if (!client) throw new Error("offline");
-        const { error } = await client.from("notification_prefs").upsert(prefsToRow(userId, next), { onConflict: "user_id" });
+        const row = prefsToRow(userId, next);
+        let { error } = await client.from("notification_prefs").upsert(row, { onConflict: "user_id" });
+        if (error && isMissingPrefsColumn(error)) {
+          // The "Your cards" columns are not in the database yet: every other
+          // setting still saves, and those two switches say they couldn't.
+          if (VALUE_TOGGLES.some((toggle) => toggle.kind in patch)) throw new Error(error.message);
+          ({ error } = await client
+            .from("notification_prefs")
+            .upsert(prefsRowWithoutValueColumns(row), { onConflict: "user_id" }));
+        }
         if (error) throw new Error(error.message);
       } catch {
         setPrefs(previous);
@@ -448,6 +467,31 @@ export function NotificationSettings({ deviceSection }: { deviceSection?: ReactN
 
       {prefsFailed ? null : (
         <>
+          <section aria-labelledby="push-cards">
+            <h2 id="push-cards" className={sectionLabel}>
+              Your cards
+            </h2>
+            <div className={`${card} divide-y divide-zinc-100 overflow-hidden dark:divide-white/[0.06]`}>
+              {prefsReady ? (
+                VALUE_TOGGLES.map((toggle) => (
+                  <Switch
+                    key={toggle.kind}
+                    checked={prefs[toggle.kind]}
+                    disabled={!pushUsable}
+                    label={toggle.label}
+                    description={toggle.description}
+                    onChange={(next) => void save({ [toggle.kind]: next })}
+                  />
+                ))
+              ) : (
+                <SkeletonRows rows={VALUE_TOGGLES.length} />
+              )}
+            </div>
+            <p className="px-1 pt-2 text-13 leading-5 text-zinc-500">
+              Sent between 10 AM and 8 PM your time, from recent sold prices.
+            </p>
+          </section>
+
           <section aria-labelledby="push-previews">
             <h2 id="push-previews" className="sr-only">
               Previews

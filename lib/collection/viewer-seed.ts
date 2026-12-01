@@ -1,4 +1,5 @@
 import type { SnapshotRow } from "@/lib/collection/value-series";
+import type { RecapDay } from "@/lib/collection/week-recap";
 import type { Profile } from "@/lib/social/types";
 import type { SportsCard } from "@/lib/types";
 import type { CardValueResult } from "@/lib/value/types";
@@ -20,6 +21,8 @@ export type CollectionSeed = ViewerSeed & {
   snapshots: SnapshotRow[];
   /** Null when the history table can't be read: Top movers uses the price paid. */
   cardHistory: [string, { date: string; value: number }[]][] | null;
+  /** The saved card days "This week" compares. Null when they can't be read: no strip. */
+  recapDays?: RecapDay[] | null;
 };
 
 /** The key useCardValues keeps for a set of card ids. */

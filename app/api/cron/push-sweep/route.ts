@@ -3,6 +3,7 @@ import { firstScanStore } from "@/lib/push/first-scan-store";
 import { pushDispatcher } from "@/lib/push/server";
 import { supabasePushStore } from "@/lib/push/supabase-store";
 import { runPushSweep } from "@/lib/push/sweep";
+import { valuePushStore } from "@/lib/push/value-push-store";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -16,7 +17,8 @@ function cronAuthorized(request: Request): boolean {
 
 /**
  * Safety net for pushes no flush picked up: overdue rows, trailing summaries,
- * the 7-day prune and the first-scan reminder. Runs three times a day from
+ * the 7-day prune, the first-scan reminder, and the weekly recap and card
+ * moved pushes (lib/push/value-pushes.ts). Runs three times a day from
  * vercel.json, 11:00, 15:00 and 18:00 UTC (Vercel sends the Bearer CRON_SECRET
  * itself); flushes sweep as they go. Running it again is safe: every step
  * claims its rows first. With only the service
@@ -31,6 +33,7 @@ export async function GET(request: Request) {
     dispatcher,
     prune: !dispatcher && admin ? () => supabasePushStore(admin).prune() : null,
     firstScan: dispatcher && admin ? firstScanStore(admin) : null,
+    valuePushes: dispatcher && admin ? valuePushStore(admin) : null,
   });
   return Response.json(result);
 }

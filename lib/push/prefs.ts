@@ -5,6 +5,10 @@ export type PushKind = "follow" | "like" | "reply" | "repost" | "quote" | "menti
 export type SourceKind = "follow" | "like" | "comment" | "repost" | "quote" | "mention" | "dm";
 
 export type NotificationPrefs = Record<PushKind, boolean> & {
+  /** The Sunday push about the week's change in the collection. */
+  recap: boolean;
+  /** The push when one card moves 15% or more in a week. */
+  moved: boolean;
   showPreviews: boolean;
   quietEnabled: boolean;
   /** "HH:MM", the recipient's local time. */
@@ -23,6 +27,8 @@ export const DEFAULT_PREFS: NotificationPrefs = {
   quote: true,
   mention: true,
   dm: true,
+  recap: true,
+  moved: true,
   showPreviews: true,
   quietEnabled: false,
   quietStart: "22:00",
@@ -41,6 +47,14 @@ export const PUSH_TOGGLES: readonly { kind: PushKind; label: string }[] = [
   { kind: "dm", label: "Direct messages" },
 ];
 
+/** The pushes about your own cards (lib/push/value-pushes.ts). Settings → Notifications → Your cards. */
+export type ValueToggle = "recap" | "moved";
+
+export const VALUE_TOGGLES: readonly { kind: ValueToggle; label: string; description: string }[] = [
+  { kind: "recap", label: "Weekly recap", description: "Sundays: how much your collection moved this week." },
+  { kind: "moved", label: "Card moves", description: "When one of your cards is up or down 15% or more in a week." },
+];
+
 export type PrefsRow = {
   push_follow?: boolean | null;
   push_like?: boolean | null;
@@ -49,6 +63,8 @@ export type PrefsRow = {
   push_quote?: boolean | null;
   push_mention?: boolean | null;
   push_dm?: boolean | null;
+  push_weekly_recap?: boolean | null;
+  push_card_moved?: boolean | null;
   show_previews?: boolean | null;
   quiet_enabled?: boolean | null;
   quiet_start?: string | null;
@@ -92,6 +108,8 @@ export function prefsFromRow(row: PrefsRow | null | undefined): NotificationPref
     quote: flag(row.push_quote, DEFAULT_PREFS.quote),
     mention: flag(row.push_mention, DEFAULT_PREFS.mention),
     dm: flag(row.push_dm, DEFAULT_PREFS.dm),
+    recap: flag(row.push_weekly_recap, DEFAULT_PREFS.recap),
+    moved: flag(row.push_card_moved, DEFAULT_PREFS.moved),
     showPreviews: flag(row.show_previews, DEFAULT_PREFS.showPreviews),
     quietEnabled: flag(row.quiet_enabled, DEFAULT_PREFS.quietEnabled),
     quietStart: clockText(row.quiet_start) ?? DEFAULT_PREFS.quietStart,
@@ -110,6 +128,8 @@ export function prefsToRow(userId: string, prefs: NotificationPrefs) {
     push_quote: prefs.quote,
     push_mention: prefs.mention,
     push_dm: prefs.dm,
+    push_weekly_recap: prefs.recap,
+    push_card_moved: prefs.moved,
     show_previews: prefs.showPreviews,
     quiet_enabled: prefs.quietEnabled,
     quiet_start: prefs.quietStart,
@@ -117,6 +137,27 @@ export function prefsToRow(userId: string, prefs: NotificationPrefs) {
     time_zone: prefs.timeZone,
     updated_at: new Date().toISOString(),
   };
+}
+
+/**
+ * The row without the two "Your cards" columns, for a database where their
+ * migration has not run yet: every other setting still saves.
+ */
+export function prefsRowWithoutValueColumns<T extends { push_weekly_recap?: unknown; push_card_moved?: unknown }>(
+  row: T,
+): Omit<T, "push_weekly_recap" | "push_card_moved"> {
+  const { push_weekly_recap: _recap, push_card_moved: _moved, ...rest } = row;
+  void _recap;
+  void _moved;
+  return rest;
+}
+
+/** The save failed because a column is not there yet (Postgres 42703, PostgREST PGRST204). */
+export function isMissingPrefsColumn(error: { code?: string | null; message?: string | null } | null | undefined): boolean {
+  if (!error) return false;
+  if (error.code === "42703" || error.code === "PGRST204") return true;
+  const message = error.message ?? "";
+  return /column/i.test(message) && /does not exist|schema cache/i.test(message);
 }
 
 /** The recipient wants this kind pushed. Unknown kinds never push. */

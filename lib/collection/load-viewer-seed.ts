@@ -1,7 +1,7 @@
 import "server-only";
 
 import { mergeCategories } from "@/lib/card-category";
-import { readCardValueHistory, readCollectionSnapshots } from "@/lib/collection/value-history-read";
+import { readCardValueHistory, readCollectionSnapshots, readRecapDays } from "@/lib/collection/value-history-read";
 import { loadUserCards } from "@/lib/social/cards";
 import { loadSocialProfiles } from "@/lib/social/remote";
 import type { RequestViewer } from "@/lib/supabase/request-viewer";
@@ -34,11 +34,12 @@ export async function loadViewerSeed(viewer: RequestViewer): Promise<ViewerSeed 
  * (useCardValues), with the price skeletons showing meanwhile.
  */
 export async function loadCollectionSeed(viewer: RequestViewer): Promise<CollectionSeed | null> {
-  const [base, snapshots, history] = await Promise.all([
+  const [base, snapshots, history, recapDays] = await Promise.all([
     loadViewerSeed(viewer),
     readCollectionSnapshots(viewer.supabase),
     readCardValueHistory(viewer.supabase),
+    readRecapDays(viewer.supabase),
   ]);
   if (!base) return null;
-  return { ...base, values: null, snapshots, cardHistory: history ? [...history.entries()] : null };
+  return { ...base, values: null, snapshots, cardHistory: history ? [...history.entries()] : null, recapDays };
 }

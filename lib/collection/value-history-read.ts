@@ -4,6 +4,14 @@ import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 import { CARD_VALUE_HISTORY_TABLE, numericFromUnknown } from "@/lib/collection/card-value-history";
 import type { SnapshotRow } from "@/lib/collection/value-series";
 import type { SavedCardDay } from "@/lib/collection/performance";
+import {
+  RECAP_DAY_COLUMNS,
+  recapCutoff,
+  recapDayFromRow,
+  recapReadFrom,
+  type RecapDay,
+  type RecapDayRow,
+} from "@/lib/collection/week-recap";
 
 /** Days of per-card history read for Top movers. */
 export const MOVER_HISTORY_DAYS = 30;
@@ -109,6 +117,38 @@ export async function readCardDaySnapshots(
       }
       if (rows.length < SNAPSHOT_PAGE) break;
     }
+  }
+  return out;
+}
+
+/** Pages of saved card days read for "This week": 5,000 card-days. */
+const RECAP_MAX_PAGES = 5;
+
+/**
+ * The viewer's saved card values for the days "This week" compares. Own cards
+ * only (RLS). Null when the read fails or the columns are not there yet: the
+ * strip is then not drawn. Read-only, and never a price lookup.
+ */
+export async function readRecapDays(supabase: SupabaseClient): Promise<RecapDay[] | null> {
+  const cutoff = recapCutoff(snapshotDateInNewYork());
+  const out: RecapDay[] = [];
+  for (let page = 0; page < RECAP_MAX_PAGES; page++) {
+    const from = page * SNAPSHOT_PAGE;
+    const { data, error } = await supabase
+      .from("card_value_snapshots")
+      .select(RECAP_DAY_COLUMNS)
+      .gte("snapshot_date", recapReadFrom(cutoff))
+      .lte("snapshot_date", cutoff)
+      .order("snapshot_date", { ascending: true })
+      .order("card_id", { ascending: true })
+      .range(from, from + SNAPSHOT_PAGE - 1);
+    if (error || !data) return null;
+    const rows = data as unknown as RecapDayRow[];
+    for (const row of rows) {
+      const day = recapDayFromRow(row);
+      if (day) out.push(day);
+    }
+    if (rows.length < SNAPSHOT_PAGE) break;
   }
   return out;
 }
