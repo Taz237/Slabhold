@@ -121,3 +121,40 @@ export const TOPPS_MARK_BAKEOFF_CASES: BakeoffCase[] = [
     truth: { sport: "Basketball", player: LEBRON, year: "2026-27", set: "Topps", number: "57", parallel: "Gold", run: 2026 },
   },
 ];
+
+/**
+ * What a live sold search returns for the picked 2026-27 Topps No Limit #NL-22 Green Rainbow /99:
+ * its two real sales ($24, $21) and the cheap titles of other cards that priced it wrong on the
+ * device ($1.50 and $6.49). Only the first two are this card.
+ */
+export const PHILON_NL22_GREEN_RAINBOW_SALES: SoldTitle[] = PHILON_OTHER_TITLES.slice(0, 2);
+
+export const PHILON_NL22_WRONG_TITLES: SoldTitle[] = [
+  // The plain No Limit: no print run, no parallel.
+  sold("2026-27 Topps Labaron Philon Jr. No Limit #NL-22 RC 76ers", 1.5),
+  // Green /99 is its own parallel, not Green Rainbow.
+  sold("2026-27 Topps Labaron Philon Jr. No Limit #NL-22 Green /99 76ers", 6.49),
+  // Other greens at the same run.
+  sold("2026-27 Topps Labaron Philon Jr. No Limit #NL-22 Lime Green /99", 5.25),
+  sold("2026-27 Topps Labaron Philon Jr. No Limit #NL-22 Neon Green /99 RC", 5.75),
+  sold("2026-27 Topps Labaron Philon Jr. No Limit #NL-22 Green Rainbow Foil /99", 7.5),
+  // His base card and a seller's bare "#22", both naming a green /99.
+  sold("2026-27 Topps Labaron Philon Jr. #277 Green Rainbow /99 RC", 9),
+  sold("2026-27 Topps Labaron Philon Jr #22 Green Rainbow /99 Rookie", 8),
+  // A code with no "#": NL-22 read as a bare 22 is still not #22, and 22 is not NL-22.
+  sold("2026-27 Topps Labaron Philon Jr 22 Green Rainbow /99 76ers", 8.5),
+  // Other inserts at the same "-22" code, one of them the same color and run.
+  sold("2026-27 Topps Labaron Philon Jr. New School #NS-22 Green Rainbow /99", 4.5),
+  sold("2026-27 Topps Labaron Philon Jr. New School #NS-22 Rookie RC", 4),
+  sold("2026-27 Topps Labaron Philon Jr. Rookie Code #RC-22 76ers", 5),
+  sold("2026-27 Topps Labaron Philon Jr #22 Gold /50 Rookie RC 76ers", 38),
+  // The same card at another run, and unnumbered.
+  sold("2026-27 Topps Labaron Philon Jr. No Limit #NL-22 Green Rainbow /50", 45),
+  sold("2026-27 Topps Labaron Philon Jr. No Limit #NL-22 Green Rainbow RC", 2.5),
+  // Junk.
+  sold("2026-27 Topps Labaron Philon Jr. No Limit #NL-22 Green Rainbow /99 Lot of 3", 12),
+  sold("2026-27 Topps No Limit Green Rainbow /99 You Pick Labaron Philon Jr #NL-22", 3),
+];
+
+/** The whole live list, wrong titles first so no test passes on order. */
+export const PHILON_NL22_LIVE_TITLES: SoldTitle[] = [...PHILON_NL22_WRONG_TITLES, ...PHILON_NL22_GREEN_RAINBOW_SALES];
