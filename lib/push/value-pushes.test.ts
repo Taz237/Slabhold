@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { RecapDay } from "@/lib/collection/week-recap";
+import { inSendHours } from "./first-scan";
 import { DEFAULT_PREFS, type NotificationPrefs } from "./prefs";
+import { localMinutes } from "./quiet-hours";
 import type { PushPayload } from "./payload";
 import {
   MOVED_MIN_PCT,
@@ -337,6 +339,57 @@ describe("copy", () => {
       ...["components/week-strip.tsx", "lib/push/prefs.ts"].map((file) => readFileSync(join(process.cwd(), file), "utf8")),
     ];
     for (const line of lines) assert.doesNotMatch(String(line), banned);
+  });
+});
+
+describe("the Sunday sweeps", () => {
+  type Cron = { path: string; schedule: string };
+  const crons = (JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8")).crons as Cron[]).filter(
+    (cron) => cron.path === "/api/cron/push-sweep",
+  );
+  /** Sweep times on a Sunday, in ms: the daily ones and the Sunday-only ones. */
+  function sundaySweeps(day: string): number[] {
+    return crons.map((cron) => {
+      const [minute, hour, dayOfMonth, month, weekday] = cron.schedule.split(" ");
+      assert.deepEqual([minute, dayOfMonth, month], ["0", "*", "*"], cron.schedule);
+      assert.ok(weekday === "*" || weekday === "0", `daily or Sunday only: ${cron.schedule}`);
+      return Date.parse(`${day}T${hour!.padStart(2, "0")}:00:00Z`);
+    });
+  }
+  // A winter and a summer Sunday (standard and daylight time).
+  const SUNDAYS = ["2026-12-06", "2026-07-12"];
+
+  it("one runs at 10 AM New York time all year", () => {
+    for (const day of SUNDAYS) {
+      const atTen = sundaySweeps(day).filter((sweep) => localMinutes(new Date(sweep), "America/New_York") === 600);
+      assert.equal(atTen.length, 1, `${day}: a sweep at 10 AM in New York`);
+      assert.equal(recapSunday(atTen[0]!), day);
+    }
+  });
+
+  it("every US zone, Alaska and Hawaii included, gets one in its hours while the recap is due", () => {
+    const zones = [
+      "America/New_York",
+      "America/Chicago",
+      "America/Denver",
+      "America/Phoenix",
+      "America/Los_Angeles",
+      "America/Anchorage",
+      "Pacific/Honolulu",
+    ];
+    for (const day of SUNDAYS) {
+      for (const zone of zones) {
+        const ok = sundaySweeps(day).some((sweep) => recapSunday(sweep) === day && inSendHours(zone, sweep));
+        assert.ok(ok, `${zone} on ${day}`);
+      }
+    }
+  });
+
+  it("the two extra sweeps are Sunday only", () => {
+    assert.deepEqual(
+      crons.filter((cron) => cron.schedule.endsWith(" 0")).map((cron) => cron.schedule),
+      ["0 14 * * 0", "0 21 * * 0"],
+    );
   });
 });
 

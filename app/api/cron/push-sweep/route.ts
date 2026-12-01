@@ -19,7 +19,8 @@ function cronAuthorized(request: Request): boolean {
  * Safety net for pushes no flush picked up: overdue rows, trailing summaries,
  * the 7-day prune, the first-scan reminder, and the weekly recap and card
  * moved pushes (lib/push/value-pushes.ts). Runs three times a day from
- * vercel.json, 11:00, 15:00 and 18:00 UTC (Vercel sends the Bearer CRON_SECRET
+ * vercel.json, 11:00, 15:00 and 18:00 UTC, and on Sundays also at 14:00 and
+ * 21:00 UTC for the weekly recap (Vercel sends the Bearer CRON_SECRET
  * itself); flushes sweep as they go. Running it again is safe: every step
  * claims its rows first. With only the service
  * role set (no VAPID keys) it still prunes the outbox and sends nothing.

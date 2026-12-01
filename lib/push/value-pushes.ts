@@ -23,7 +23,10 @@ import { inQuietHours, localMinutes } from "./quiet-hours";
  *
  * Both come from lib/collection/week-recap.ts (the nightly saved card values,
  * never a new price lookup), and both wait for 10 AM to 8 PM in the account's
- * own time zone and for its quiet hours to end. The push sweep runs them. A
+ * own time zone and for its quiet hours to end. The push sweep runs them.
+ * Two Sunday-only sweeps (vercel.json) are there for the recap: 14:00 UTC is
+ * 10 AM in New York in daylight time (15:00 UTC is 10 AM the rest of the
+ * year), and 21:00 UTC falls inside those hours in Alaska and Hawaii. A
  * row in public.value_push_log is claimed before each send, so a second sweep
  * (or two at once) can never send it again.
  */

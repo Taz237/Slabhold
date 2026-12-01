@@ -6,7 +6,7 @@ import { runValuePushes, type ValuePushStore } from "./value-pushes";
 const NO_ACTOR = "00000000-0000-0000-0000-000000000000";
 
 /**
- * The push cron (11:00, 15:00 and 18:00 UTC). With push on: overdue rows, trailing summaries, the
+ * The push cron (11:00, 15:00 and 18:00 UTC, plus 14:00 and 21:00 UTC on Sundays). With push on: overdue rows, trailing summaries, the
  * 7-day prune, the one-time first-scan reminder, then the weekly recap and card moved pushes. Without VAPID keys but with the service role, the outbox
  * triggers still fill private.push_outbox, so it only prunes and sends
  * nothing. Without the service role it does nothing.
