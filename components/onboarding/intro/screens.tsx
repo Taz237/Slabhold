@@ -30,10 +30,11 @@ const noop = () => {};
 
 /**
  * Screen 2's frame. The Scan screen is drawn in it at full size, never scaled down, so its
- * smallest text is 12px.
+ * smallest text is 12px. 336 tall: a 375x667 phone leaves the picture 339px, and anything taller
+ * is shrunk to fit.
  */
 const SCAN_WIDTH = 300;
-const SCAN_HEIGHT = 456;
+const SCAN_HEIGHT = 336;
 
 /** The shape each screen's central object takes. The frame morphs between them. */
 export const SCREEN_FRAMES: readonly { width: number; height: number; radius: number; visible: boolean }[] = [
@@ -151,8 +152,6 @@ const SCAN_SWEEP =
   "absolute -inset-y-[10%] left-0 w-[42%] bg-gradient-to-r from-transparent via-white/40 to-transparent opacity-0 mix-blend-screen animate-[reveal-sweep-final_900ms_cubic-bezier(0.22,1,0.36,1)_both]";
 
 /** components/scan/sheet-parts.tsx heroTag. */
-const SCAN_TAG = "inline-flex h-6 items-center rounded-full px-2.5 font-mono text-xs font-medium tabular-nums";
-
 /**
  * This card's two real PSA 10 sales, newest first, and what it is worth from them. Supplied by the
  * team: never add to or change them without real figures.
@@ -174,9 +173,9 @@ const SCAN_BEATS = { card: 300, sweep: 900, sheet: 1900, shine: 2500 } as const;
  * and the app's `dark:` classes follow the phone's setting): the frame from
  * components/scan/scan-hub.tsx ScanFrame, the sheet from components/scan/sheet-parts.tsx
  * SheetFrame ("scene") and CardHero, the value card, sale rows and Add bar from
- * components/scan/comp-sheet.tsx. Sized for this frame so the text reads on a phone: the real
- * sheet is a full screen tall, so its gaps and its card are smaller here. Nothing here is a
- * control: it is one picture.
+ * components/scan/comp-sheet.tsx. Sized for this frame so the text reads on a small phone: the
+ * real sheet is a full screen tall, so its gaps and its card are smaller here, and the tags under
+ * the name (grade, RC) are left out. Nothing here is a control: it is one picture.
  */
 export function ScanVisual({ motion }: { motion: boolean }) {
   const slab = useRef<HTMLImageElement>(null);
@@ -227,7 +226,7 @@ export function ScanVisual({ motion }: { motion: boolean }) {
               data-frame-glow
               className="absolute top-1/2 left-1/2 aspect-square h-[125%] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,0.5),rgba(91,33,182,0.2)_55%,transparent)] blur-2xl"
             />
-            <div data-scan-frame className="relative aspect-[5/7] h-[18rem]">
+            <div data-scan-frame className="relative aspect-[5/7] h-[17rem]">
               <div className="absolute inset-3 overflow-hidden rounded-2xl bg-gradient-to-b from-white/[0.09] to-white/[0.03] shadow-[0_24px_48px_-12px_rgba(9,9,11,0.6)] ring-1 ring-white/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -258,9 +257,9 @@ export function ScanVisual({ motion }: { motion: boolean }) {
           className="absolute inset-x-0 top-2 bottom-0 flex flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#09090B] shadow-[0_-16px_48px_rgba(9,9,11,0.4)]"
         >
           <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-white/20" />
-          <div className="flex shrink-0 items-center justify-between pr-2 pl-4">
+          <div className="flex h-7 shrink-0 items-center justify-between pr-2 pl-4">
             <p className="text-13 font-medium text-zinc-400">Your card</p>
-            <span className="inline-flex size-8 items-center justify-center text-zinc-400">
+            <span className="inline-flex size-7 items-center justify-center text-zinc-400">
               <X className="size-4" />
             </span>
           </div>
@@ -270,7 +269,7 @@ export function ScanVisual({ motion }: { motion: boolean }) {
               data-hero-glow
               className="absolute top-1/2 left-1/2 aspect-square w-[60%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,0.6),rgba(91,33,182,0.24)_55%,transparent)] blur-2xl"
             />
-            <div data-hero-card className="relative aspect-[5/7] w-[72px]">
+            <div data-hero-card className="relative aspect-[5/7] h-16">
               {photo}
               {motion ? (
                 <div className="absolute inset-0 overflow-hidden rounded-lg">
@@ -279,26 +278,22 @@ export function ScanVisual({ motion }: { motion: boolean }) {
               ) : null}
             </div>
           </div>
-          <div data-slot="card-name" className="mt-2 flex shrink-0 flex-col items-center px-4 text-center">
-            <p data-slot="player" className="text-xl leading-6 font-semibold tracking-tight text-zinc-100">
+          <div data-slot="card-name" className="mt-1.5 flex shrink-0 flex-col items-center px-4 text-center">
+            <p data-slot="player" className="text-lg leading-6 font-semibold tracking-tight text-zinc-100">
               Puka Nacua
             </p>
-            <p className="mt-0.5 text-13 leading-5 text-zinc-400">
+            <p className="mt-0.5 text-13 leading-4 text-zinc-400">
               2023 Donruss Optic <span className="font-mono tabular-nums">#238</span>
             </p>
-            <div className="mt-2 flex items-center justify-center gap-2">
-              <span className={`${SCAN_TAG} text-zinc-100 ring-1 ring-white/20 ring-inset`}>PSA 10</span>
-              <span className={`${SCAN_TAG} bg-white/[0.06] text-zinc-300`}>RC</span>
-            </div>
           </div>
 
-          <div data-slot="value-card" className="mx-4 mt-3 shrink-0 rounded-2xl bg-white/[0.035] px-4 pt-2.5 pb-2 ring-1 ring-white/10 ring-inset">
-            <p className="text-13 font-medium text-zinc-400">
+          <div data-slot="value-card" className="mx-4 mt-2 shrink-0 rounded-2xl bg-white/[0.035] px-4 pt-2 pb-2 ring-1 ring-white/10 ring-inset">
+            <p className="text-13 leading-4 font-medium text-zinc-400">
               Last sales<span> · Stars</span>
             </p>
             <ul className="mt-1 divide-y divide-white/[0.06]">
               {SCAN_SALES.map((sale) => (
-                <li data-slot="sale-row" key={sale.day} className="flex h-7 items-center justify-between gap-3">
+                <li data-slot="sale-row" key={sale.day} className="flex h-6 items-center justify-between gap-3">
                   <span className="text-13 text-zinc-400 tabular-nums">
                     {sale.grade} · {sale.day}
                   </span>
@@ -306,14 +301,14 @@ export function ScanVisual({ motion }: { motion: boolean }) {
                 </li>
               ))}
             </ul>
-            <p data-slot="worth" className="mt-1 flex items-baseline justify-between gap-3 border-t border-white/[0.06] pt-2 text-13 text-zinc-400">
+            <p data-slot="worth" className="flex items-baseline justify-between gap-3 border-t border-white/[0.06] pt-1.5 text-13 text-zinc-400">
               <span>Worth about </span>
-              <span className="font-mono text-lg leading-6 font-semibold text-[#A78BFA] tabular-nums">{SCAN_WORTH}</span>
+              <span className="font-mono text-base leading-5 font-semibold text-[#A78BFA] tabular-nums">{SCAN_WORTH}</span>
             </p>
           </div>
 
-          <div data-slot="add-bar" className="mt-auto shrink-0 px-4 pt-3 pb-3">
-            <span className="flex h-10 w-full items-center justify-center rounded-full bg-violet-600 text-sm font-semibold text-white shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)]">
+          <div data-slot="add-bar" className="mt-auto shrink-0 px-4 pt-2 pb-2">
+            <span className="flex h-9 w-full items-center justify-center rounded-full bg-violet-600 text-sm font-semibold text-white shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)]">
               Add to my collection
             </span>
           </div>

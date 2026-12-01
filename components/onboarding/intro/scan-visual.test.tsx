@@ -85,9 +85,12 @@ describe("onboarding intro, screen 2: the Scan flow", () => {
     const host = await mount(false);
     const sheet = host.querySelector("[data-scan-sheet]");
     const text = sheet?.textContent ?? "";
-    for (const words of [REVEAL_COPY.yourCard, "Puka Nacua", "2023 Donruss Optic", "#238", "PSA 10", "RC", `${COMP_COPY.sales} · Stars`, QUICK_ADD_COPY.add]) {
+    for (const words of [REVEAL_COPY.yourCard, "Puka Nacua", "2023 Donruss Optic", "#238", `${COMP_COPY.sales} · Stars`, QUICK_ADD_COPY.add]) {
       assert.ok(text.includes(words), words);
     }
+    // No tags row under the name: the grade is on each sale row, and RC is not shown.
+    assert.doesNotMatch(sheet?.querySelector('[data-slot="card-name"]')?.textContent ?? "", /PSA|RC/);
+    assert.doesNotMatch(text, /\bRC\b/);
   });
 
   it("shows the card's two real sales and what it is worth, and no other price", async () => {
@@ -113,7 +116,11 @@ describe("onboarding intro, screen 2: the Scan flow", () => {
     assert.doesNotMatch(host.innerHTML, /teal|cyan|emerald/);
   });
 
-  it("is drawn at full size, with no text under 12px", async () => {
+  it("is drawn at full size, with no text under 12px, in a frame a 375x667 phone shows unshrunk", async () => {
+    const { SCREEN_FRAMES } = await import("@/components/onboarding/intro/screens");
+    // On a 375x667 screen the intro leaves the picture 339px of height. Taller, and it is shrunk to fit.
+    assert.ok(SCREEN_FRAMES[1].height <= 339, `frame height ${SCREEN_FRAMES[1].height}`);
+    assert.ok(SCREEN_FRAMES[1].width <= 343, `frame width ${SCREEN_FRAMES[1].width}`);
     const host = await mount(false);
     // Not a scaled-down screen: nothing is shrunk with a transform.
     for (const node of host.querySelectorAll<HTMLElement>("[style]")) assert.doesNotMatch(node.getAttribute("style") ?? "", /scale\(/);
