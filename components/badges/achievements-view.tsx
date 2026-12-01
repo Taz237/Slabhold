@@ -7,10 +7,13 @@ import { Badge, badgeLabel } from "@/components/badges/badge";
 import { ShareButton } from "@/components/share-sheet";
 import {
   BADGE_THRESHOLDS,
-  BADGE_TIERS,
   CATEGORY_COPY,
   MAX_PINNED_BADGES,
   TIER_LABELS,
+  badgeName,
+  categoryTiers,
+  singleTier,
+  tierLabel,
   type BadgeCategory,
   type BadgeTier,
   type ProgressCategory,
@@ -120,17 +123,18 @@ function Achievements({ state }: { state: AchievementsState }) {
             ) : null}
           </div>
           {shown.length > 0 ? (
-            <ul className="mt-3 grid grid-cols-3 gap-2">
+            <ul className="mt-3 grid grid-cols-3 items-start gap-2">
               {shown.map((badge) => (
                 <li key={formatPin(badge)} className="flex min-w-0 flex-col items-center text-center">
                   <Badge category={badge.category} tier={badge.tier} size={72} label="" />
-                  <p className="mt-1.5 w-full truncate text-13 font-semibold">
+                  {/* Two lines at most, so "Founding collector" is never cut off at 390. */}
+                  <p className="mt-1.5 line-clamp-2 w-full text-13 leading-[1.2] font-semibold text-balance break-words">
                     {CATEGORY_COPY[badge.category].label}
                   </p>
                   <p
                     className={`text-xs ${badge.tier === "legendary" ? "text-[#A78BFA]" : "text-zinc-400"}`}
                   >
-                    {TIER_LABELS[badge.tier]}
+                    {tierLabel(badge.category, badge.tier)}
                   </p>
                 </li>
               ))}
@@ -228,19 +232,26 @@ function CategoryRow({ status, onOpen }: { status: CategoryStatus; onOpen: () =>
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${copy.label}. ${current ? `${TIER_LABELS[current]} earned. ` : ""}${status.line}`}
+      aria-label={`${copy.label}. ${current && !singleTier(status.category) ? `${TIER_LABELS[current]} earned. ` : ""}${status.line}`}
       className="flex min-h-[4.5rem] w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50 focus-visible:outline-none dark:hover:bg-white/[0.03] dark:focus-visible:bg-white/[0.05]"
     >
       {current ? (
         <Badge category={status.category} tier={current} size={52} animate={false} label="" />
       ) : (
-        <Badge category={status.category} tier="bronze" size={52} locked label="" className="opacity-60" />
+        <Badge
+          category={status.category}
+          tier={categoryTiers(status.category)[0]}
+          size={52}
+          locked
+          label=""
+          className="opacity-60"
+        />
       )}
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-1.5">
           <span className="truncate text-15 font-semibold">{copy.label}</span>
           {current ? (
-            <span className="shrink-0 text-xs text-zinc-500">{TIER_LABELS[current]}</span>
+            <span className="shrink-0 text-xs text-zinc-500">{tierLabel(status.category, current)}</span>
           ) : null}
         </span>
         <span className="mt-0.5 block text-13 text-zinc-500 tabular-nums">{status.line}</span>
@@ -346,7 +357,7 @@ function TierSheet({
           </button>
         </div>
         <ol className="mt-3 divide-y divide-zinc-200 dark:divide-white/10">
-          {BADGE_TIERS.map((tier, index) => (
+          {categoryTiers(status.category).map((tier, index) => (
             <TierRow
               key={tier}
               category={status.category}
@@ -391,6 +402,7 @@ function TierRow({
 }) {
   const copy = CATEGORY_COPY[category];
   const unit = target === 1 ? copy.unitOne : copy.unit;
+  const name = badgeName(category, tier);
   return (
     <li className="flex min-h-16 items-center gap-3 py-2.5">
       <Badge
@@ -403,7 +415,7 @@ function TierRow({
       />
       <div className="min-w-0 flex-1">
         <p className={`text-15 font-semibold ${tier === "legendary" ? "text-violet-700 dark:text-[#A78BFA]" : ""}`}>
-          {TIER_LABELS[tier]}
+          {tierLabel(category, tier)}
         </p>
         <p className="text-13 text-zinc-500 tabular-nums">
           {earned ? `${target} ${unit} · ${earnedDate(earned.earnedAt)}` : `${Math.min(value, target)} / ${target} ${unit}`}
@@ -412,10 +424,10 @@ function TierRow({
       {earned && shareAs ? (
         <ShareButton
           variant="icon"
-          label={`Share ${TIER_LABELS[tier]} ${copy.label}`}
+          label={`Share ${name}`}
           target={{
             path: badgeSharePath(shareAs, category, tier),
-            title: `${TIER_LABELS[tier]} ${copy.label}`,
+            title: name,
             text: badgeShareText(category, tier),
             imagePath: badgeImagePath(shareAs, category, tier),
             source: "badge",
@@ -426,7 +438,7 @@ function TierRow({
         <button
           type="button"
           aria-pressed={pinned}
-          aria-label={`${pinned ? "Unpin" : "Pin"} ${TIER_LABELS[tier]} ${copy.label}`}
+          aria-label={`${pinned ? "Unpin" : "Pin"} ${name}`}
           onClick={() => onTogglePin({ category, tier })}
           className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${
             pinned

@@ -19,7 +19,8 @@ describe("App Store web fixes: Achievements", () => {
     const view = read("components/badges/achievements-view.tsx");
     assert.doesNotMatch(view, /Coming soon/i);
     assert.doesNotMatch(view, /LimitedRow/);
-    assert.equal(TOTAL_BADGES, 42);
+    // 42 before Recruiter (3 tiers) and Founding collector (1).
+    assert.equal(TOTAL_BADGES, 46);
     assert.match(read("lib/badges/config.ts"), /None yet, so Achievements hides Limited\./);
   });
 });

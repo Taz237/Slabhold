@@ -25,6 +25,8 @@ export const PROGRESS_CATEGORIES = [
   "voice-of-the-hobby",
   "following",
   "leaderboard",
+  "recruiter",
+  "founding-collector",
 ] as const;
 
 export type ProgressCategory = (typeof PROGRESS_CATEGORIES)[number];
@@ -33,8 +35,32 @@ export type BadgeCategory = ProgressCategory | "limited";
 
 export const BADGE_CATEGORIES: readonly BadgeCategory[] = [...PROGRESS_CATEGORIES, "limited"];
 
-/** Bronze, Silver, Gold, Platinum, Diamond, Legendary. */
-export const BADGE_THRESHOLDS: Record<ProgressCategory, readonly [number, number, number, number, number, number]> = {
+/** Categories added with the invite board. Stored only once their migration is applied. */
+export const INVITE_ERA_CATEGORIES: readonly ProgressCategory[] = ["recruiter", "founding-collector"];
+
+/**
+ * Founding collector: accounts that joined before this instant, Feb 1, 2027
+ * at 12 AM ET. The join time is auth.users.created_at, never the profile's.
+ */
+export const FOUNDING_CUTOFF = "2027-02-01T05:00:00.000Z";
+
+export const FOUNDING_CUTOFF_LABEL = "Feb 1, 2027";
+
+/**
+ * The tiers a category has, lowest first. Most have all six. Recruiter has
+ * three and Founding collector has one, so their ladders skip tiers.
+ */
+const CATEGORY_TIERS: Partial<Record<ProgressCategory, readonly BadgeTier[]>> = {
+  recruiter: ["bronze", "gold", "legendary"],
+  "founding-collector": ["legendary"],
+};
+
+export function categoryTiers(category: BadgeCategory): readonly BadgeTier[] {
+  return (category === "limited" ? undefined : CATEGORY_TIERS[category]) ?? BADGE_TIERS;
+}
+
+/** One threshold per tier in categoryTiers, lowest first. */
+export const BADGE_THRESHOLDS: Record<ProgressCategory, readonly number[]> = {
   collector: [10, 25, 50, 100, 250, 500],
   streak: [2, 4, 8, 12, 26, 52],
   "rainbow-chaser": [3, 5, 8, 12, 20, 30],
@@ -42,6 +68,8 @@ export const BADGE_THRESHOLDS: Record<ProgressCategory, readonly [number, number
   "voice-of-the-hobby": [5, 15, 40, 100, 250, 500],
   following: [10, 25, 50, 100, 250, 1000],
   leaderboard: [1, 2, 4, 8, 15, 25],
+  recruiter: [1, 5, 25],
+  "founding-collector": [1],
 };
 
 export type CategoryCopy = {
@@ -96,6 +124,18 @@ export const CATEGORY_COPY: Record<BadgeCategory, CategoryCopy> = {
     unit: "weeks",
     unitOne: "week",
   },
+  recruiter: {
+    label: "Recruiter",
+    rule: "Collectors who joined from your invite link and added a card",
+    unit: "invites",
+    unitOne: "invite",
+  },
+  "founding-collector": {
+    label: "Founding collector",
+    rule: `Joined before ${FOUNDING_CUTOFF_LABEL} and added a first card`,
+    unit: "cards",
+    unitOne: "card",
+  },
   limited: {
     label: "Limited",
     rule: "Seasonal events",
@@ -116,7 +156,8 @@ export type LimitedEvent = {
 export const LIMITED_EVENTS: readonly LimitedEvent[] = [];
 
 /** Earnable badges today: every progress tier plus each Limited event. */
-export const TOTAL_BADGES = PROGRESS_CATEGORIES.length * BADGE_TIERS.length + LIMITED_EVENTS.length;
+export const TOTAL_BADGES =
+  PROGRESS_CATEGORIES.reduce((sum, category) => sum + categoryTiers(category).length, 0) + LIMITED_EVENTS.length;
 
 /** Pinned on a profile at most. */
 export const MAX_PINNED_BADGES = 3;
@@ -137,8 +178,19 @@ export function isProgressCategory(value: unknown): value is ProgressCategory {
   return typeof value === "string" && (PROGRESS_CATEGORIES as readonly string[]).includes(value);
 }
 
-/** "Gold Collector". */
+/** A category with one badge, like Founding collector. Its name carries no tier. */
+export function singleTier(category: BadgeCategory): boolean {
+  return categoryTiers(category).length === 1;
+}
+
+/** The line under a badge's name: its tier, or what a one-badge category stands for. */
+export function tierLabel(category: BadgeCategory, tier: BadgeTier): string {
+  return singleTier(category) ? "Early member" : TIER_LABELS[tier];
+}
+
+/** "Gold Collector". A one-badge category is just its name: "Founding collector". */
 export function badgeName(category: BadgeCategory, tier: BadgeTier): string {
+  if (singleTier(category)) return CATEGORY_COPY[category].label;
   return `${TIER_LABELS[tier]} ${CATEGORY_COPY[category].label}`;
 }
 

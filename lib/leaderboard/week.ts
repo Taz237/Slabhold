@@ -193,3 +193,42 @@ export function countdownTo(resetsAt: Date, now: Date): Countdown {
     label: `Resets in ${days}d ${hh}h ${mm}m ${ss}s`,
   };
 }
+
+export type MonthWindow = {
+  /** The 1st at 00:00 in the leaderboard zone. */
+  start: Date;
+  /** The 1st of the next month at 00:00. Exclusive. */
+  end: Date;
+  /** "December". */
+  label: string;
+  /** "Jan 1": the day the month's board starts again. */
+  resetLabel: string;
+};
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** The calendar month in the leaderboard zone that holds `now`. */
+export function monthContaining(now: Date, timeZone = LEADERBOARD_TIME_ZONE): MonthWindow {
+  const parts = zonedParts(now, timeZone);
+  const nextYear = parts.month === 12 ? parts.year + 1 : parts.year;
+  const nextMonth = parts.month === 12 ? 1 : parts.month + 1;
+  return {
+    start: zonedTimeToUtc(parts.year, parts.month, 1, 0, 0, 0, timeZone),
+    end: zonedTimeToUtc(nextYear, nextMonth, 1, 0, 0, 0, timeZone),
+    label: MONTH_NAMES[parts.month - 1],
+    resetLabel: `${MONTHS[nextMonth - 1]} 1`,
+  };
+}

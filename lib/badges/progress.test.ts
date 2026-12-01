@@ -133,8 +133,8 @@ describe("tiers from thresholds", () => {
     assert.deepEqual(earnedTiers("slab-king", 4), []);
   });
 
-  it("counts 42 badges with no Limited events", () => {
-    assert.equal(TOTAL_BADGES, 42);
+  it("counts 46 badges with no Limited events: 42, Recruiter's 3 and Founding collector", () => {
+    assert.equal(TOTAL_BADGES, 46);
   });
 
   it("keeps thresholds strictly rising", () => {

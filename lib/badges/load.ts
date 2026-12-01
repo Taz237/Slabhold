@@ -4,10 +4,15 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getLeaderboardSnapshot, rowsIn, usersWithACard } from "@/lib/leaderboard/load";
 import { pageRows, type PageAdmin } from "@/lib/leaderboard/pages";
 import type { BlockPair, BoardFollow, BoardPost, BoardProfile, BoardReply } from "@/lib/leaderboard/score";
+import { qualifiedInviteCount } from "@/lib/invites/qualified";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { normalizeUsername } from "@/lib/social/usernames";
-import { PROGRESS_CATEGORIES, isBadgeCategory, isBadgeTier, TOTAL_BADGES } from "./config";
+import {
+  INVITE_ERA_CATEGORIES,
+  isBadgeCategory,
+  isBadgeTier,
+} from "./config";
 import { upgradePins } from "./pins";
 import { readVisiblePins } from "./visible-pins";
 import { closedPodiums } from "./podium";
@@ -17,6 +22,8 @@ import {
   categoryStatus,
   collectorCount,
   displayValue,
+  badgeTotal,
+  listedCategories,
   newAwards,
   type BadgeCard,
   type BadgeCounts,
@@ -260,6 +267,58 @@ async function readEarned(admin: SupabaseClient, userId: string): Promise<Stored
   return asRows(data).flatMap((row) => toBadge(row) ?? []);
 }
 
+/**
+ * Invites that count for Recruiter: rows in public.invites with this user as
+ * the inviter, where the invited collector has added at least one card.
+ * 0 when it can't be read, so a failed read never awards a badge.
+ */
+async function readInviteCount(admin: SupabaseClient, userId: string): Promise<number> {
+  try {
+    return await qualifiedInviteCount(admin, userId);
+  } catch {
+    return 0;
+  }
+}
+
+/**
+ * When the account was made. Read from auth.users, because a user can edit
+ * created_at on their own profile row. Null when it can't be read, and then
+ * Founding collector is not awarded on this check.
+ */
+async function readJoinedAt(admin: SupabaseClient, userId: string): Promise<string | null> {
+  try {
+    const { data, error } = await admin.auth.admin.getUserById(userId);
+    return error ? null : (data.user?.created_at ?? null);
+  } catch {
+    return null;
+  }
+}
+
+function inviteEra(badge: EarnedBadge): boolean {
+  return (INVITE_ERA_CATEGORIES as readonly string[]).includes(badge.category);
+}
+
+/**
+ * Stores new badges. Recruiter and Founding collector go in their own write:
+ * until their migration is applied the category check refuses them, and that
+ * must not take the other badges down with it. False when that write failed.
+ */
+async function storeAwards(admin: SupabaseClient, userId: string, awards: readonly EarnedBadge[]) {
+  const write = async (badges: readonly EarnedBadge[]) => {
+    if (badges.length === 0) return true;
+    const { error } = await admin.from("user_badges").upsert(
+      badges.map((badge) => ({ user_id: userId, category: badge.category, tier: badge.tier })),
+      { onConflict: "user_id,category,tier", ignoreDuplicates: true },
+    );
+    return !error;
+  };
+  const [stored, inviteEraStored] = await Promise.all([
+    write(awards.filter((badge) => !inviteEra(badge))),
+    write(awards.filter(inviteEra)),
+  ]);
+  return { stored, inviteEraStored };
+}
+
 /** Move saved pins up to the highest earned tier, so the stored pins match what profiles show. */
 async function saveUpgradedPins(
   admin: SupabaseClient,
@@ -285,36 +344,35 @@ export async function checkBadges(userId: string, now = new Date()): Promise<Bad
     if (!profileRow) return null;
     await recordClosedPodiums(now);
     const user = toProfile(profileRow);
-    const [input, stored] = await Promise.all([
+    const [base, stored, invites, joinedAt] = await Promise.all([
       readInput(admin as unknown as PageAdmin, user, now),
       readEarned(admin, userId),
+      readInviteCount(admin, userId),
+      readJoinedAt(admin, userId),
     ]);
     if (!stored) return null;
+    const input: BadgeInput = { ...base, invites, joinedAt };
     const counts = badgeCounts(input);
     const awards = newAwards(input, counts, stored);
     let earned = stored;
+    let inviteEraStored = true;
     if (awards.length > 0) {
-      const { error } = await admin
-        .from("user_badges")
-        .upsert(
-          awards.map((badge) => ({ user_id: userId, category: badge.category, tier: badge.tier })),
-          { onConflict: "user_id,category,tier", ignoreDuplicates: true },
-        );
-      if (!error) earned = (await readEarned(admin, userId)) ?? stored;
+      const result = await storeAwards(admin, userId, awards);
+      inviteEraStored = result.inviteEraStored;
+      if (result.stored || result.inviteEraStored) earned = (await readEarned(admin, userId)) ?? stored;
     }
+    const listed = listedCategories({ earned, joinedAt, inviteEraStored });
     const pinned = await saveUpgradedPins(admin, userId, pinsFrom(profileRow.pinned_badges), earned);
     return {
       username: text(profileRow.username),
       eligible: badgeEligible(user),
       counts,
       earned,
-      statuses: PROGRESS_CATEGORIES.map((category) =>
-        categoryStatus(category, displayValue(category, counts), earned),
-      ),
+      statuses: listed.map((category) => categoryStatus(category, displayValue(category, counts), earned)),
       showBadges: profileRow.show_badges !== false,
       pinned,
       earnedCount: earned.length,
-      total: TOTAL_BADGES,
+      total: badgeTotal(listed),
     };
   } catch {
     return null;

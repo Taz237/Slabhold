@@ -4,6 +4,7 @@ import { ProfileView } from "@/components/profile-view";
 import { ProfileSkeleton } from "@/components/status";
 import { previewMetadata } from "@/lib/social/link-preview";
 import { loadProfilePreview } from "@/lib/social/link-preview-load";
+import { loadInvitedCount } from "@/lib/invites/profile-count";
 import { loadProfileCardCount } from "@/lib/social/profile-card-count";
 import { requireProfile } from "@/lib/social/require-record";
 import { getAuthUserId } from "@/lib/supabase/server";
@@ -20,10 +21,15 @@ export default async function PublicProfilePage({ params }: Props) {
   // The profile check and the session check don't depend on each other.
   const [, viewerId] = await Promise.all([requireProfile(username), getAuthUserId()]);
   // Badges are still earned, but the profile no longer shows them, so it no longer reads them.
-  const cardCount = await loadProfileCardCount({ username }, viewerId);
+  // The invited count is one number, read on the server: clients can't count someone else's invites.
+  // It is null unless that collector opted in to leaderboards, or the viewer is the owner.
+  const [cardCount, invited] = await Promise.all([
+    loadProfileCardCount({ username }, viewerId),
+    loadInvitedCount({ username }, viewerId),
+  ]);
   return (
     <Suspense fallback={<ProfileSkeleton />}>
-      <ProfileView username={username} cardCount={cardCount} />
+      <ProfileView username={username} cardCount={cardCount} invited={invited} />
     </Suspense>
   );
 }

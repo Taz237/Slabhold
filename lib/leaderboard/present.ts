@@ -10,6 +10,8 @@ import {
   FINAL_LABEL,
   LAST_WEEK_LABEL,
   LAST_WEEK_DESCRIPTION,
+  INVITES_BOARD_ID,
+  INVITES_TAB,
   LEADERBOARD_DESCRIPTION,
   LEADERBOARD_MIN_ENTRIES,
   LEADERBOARD_TITLE,
@@ -23,6 +25,7 @@ import {
   leaderboardPageTabs,
   scoreUnit,
 } from "./rules";
+import type { InvitesSlice } from "./invites-board";
 import type { CandidateRow, Contribution, WeekBoards } from "./score";
 import { emptySnapshot } from "./snapshot";
 import { countdownTo, weekStanding } from "./week";
@@ -88,6 +91,8 @@ export type LeaderboardSnapshot = {
   scoredAt: string;
   current: LeaderboardWeekSlice;
   previous: LeaderboardWeekSlice;
+  /** This month's Invites board. Missing when its read failed: the page then leaves the board out. */
+  invites?: InvitesSlice;
 };
 
 export type LeaderboardViewer = {
@@ -142,7 +147,15 @@ export type LeaderboardBoard = {
   yourSpot: YouRow | null;
   /** Last week's top 3, viewer-filtered. Only on a thin board this week; otherwise empty. */
   lastWeekTop: LastWeekRow[];
+  /**
+   * Set on a board that does not run by the page's week. The board shows it,
+   * because the page header's dates and countdown are the week's.
+   */
+  period?: BoardPeriod;
 };
+
+/** "December" and "Resets Jan 1". */
+export type BoardPeriod = { label: string; resets: string };
 
 /** One of last week's top names, shown under a thin board's open spots. */
 export type LastWeekRow = {
@@ -413,6 +426,48 @@ export function openSpotsRow(ghosts: readonly OpenSpot[], filled: number, boardI
   };
 }
 
+/**
+ * The month's Invites board for this viewer, or null when the snapshot has
+ * none or the page is on Last week. Nobody is New and nobody moves: there is
+ * no last month in the snapshot to compare with.
+ */
+export function invitesBoard(input: {
+  slice: InvitesSlice | undefined;
+  viewer: LeaderboardViewer;
+  viewerHasSpot: boolean;
+  week: "current" | "previous";
+  focusBoardId: string | null;
+}): LeaderboardBoard | null {
+  if (!input.slice || input.week !== "current") return null;
+  const viewerId = input.viewer.userId;
+  const ranked = rankBoard(input.slice.rows, input.viewer.hiddenIds, viewerId, INVITES_TAB.scoreLabel, {
+    boardId: INVITES_BOARD_ID,
+    week: "current",
+  });
+  const entries = ranked.entries.map((entry) => ({
+    ...entry,
+    isNew: false,
+    mine: viewerId != null && entry.userId === viewerId,
+    move: null,
+  }));
+  const you = input.viewerHasSpot ? ranked.you : null;
+  const ghosts = openSpots(entries.length, INVITES_BOARD_ID, "current");
+  return {
+    id: INVITES_BOARD_ID,
+    label: INVITES_TAB.label,
+    scoreLabel: INVITES_TAB.scoreLabel,
+    thin: ranked.thin,
+    focused: input.focusBoardId === INVITES_BOARD_ID,
+    entries,
+    ghosts,
+    openRow: openSpotsRow(ghosts, entries.length, INVITES_BOARD_ID),
+    you,
+    yourSpot: entries.some((entry) => entry.mine) ? null : you,
+    lastWeekTop: [],
+    period: { label: input.slice.label, resets: `Resets ${input.slice.resetLabel}` },
+  };
+}
+
 export function presentLeaderboard(input: {
   snapshot: LeaderboardSnapshot;
   viewer: LeaderboardViewer;
@@ -479,13 +534,23 @@ export function presentLeaderboard(input: {
     };
   });
   const countdown = countdownTo(new Date(input.snapshot.current.end), input.now);
+  const invites = invitesBoard({
+    slice: input.snapshot.invites,
+    viewer: input.viewer,
+    viewerHasSpot,
+    week: input.week,
+    focusBoardId: input.focusBoardId,
+  });
+  // The weekly boards keep their order rules. Invites always comes after them.
+  const weekly = leadBoardFirst(boards, input.week).boards;
+  const shown = invites ? [...weekly, invites] : weekly;
   return {
-    ...leadBoardFirst(boards, input.week),
+    boards: shown,
 
     title: LEADERBOARD_TITLE,
     description: input.week === "previous" ? LAST_WEEK_DESCRIPTION : LEADERBOARD_DESCRIPTION,
     week: input.week,
-    focusBoardId: boards.some((board) => board.focused) ? input.focusBoardId : null,
+    focusBoardId: shown.some((board) => board.focused) ? input.focusBoardId : null,
     weekLabel: slice.label,
     standing,
     resetsAt: input.snapshot.current.end,
@@ -516,7 +581,11 @@ export function presentLeaderboard(input: {
     errorDetail: "",
     standingNote: standing === FINAL_LABEL ? CLOSED_NOTE : null,
     rulesLine: RULES_LINE,
-    rules: tabs.map((tab) => ({ id: tab.id, label: tab.label, lines: tab.howTo })),
+    rules: [...tabs, ...(invites ? [INVITES_TAB] : [])].map((tab) => ({
+      id: tab.id,
+      label: tab.label,
+      lines: tab.howTo,
+    })),
     viewerUserId: viewerId,
   };
 }

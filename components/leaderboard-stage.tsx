@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Layers, MessageCircle, TrendingUp } from "lucide-react";
+import { Layers, MessageCircle, TrendingUp, UserPlus } from "lucide-react";
 import { LeaderboardSheet, type SheetPerson } from "@/components/leaderboard-sheet";
 import { rankShareLink } from "@/lib/leaderboard/hooks";
 import { haptic } from "@/lib/ios/haptics";
@@ -11,6 +11,7 @@ const BOARD_ICON: Record<string, typeof Layers> = {
   "top-card-post": MessageCircle,
   "rising-collectors": TrendingUp,
   "most-cards-added": Layers,
+  invites: UserPlus,
 };
 
 /** A sideways drag at least this long, and twice as wide as it is tall, changes board. */
@@ -196,7 +197,7 @@ export function LeaderboardStage({
                 go(tab.id);
               }}
               onKeyDown={(event) => onKeyDown(event, index)}
-              className={`tap flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-12 leading-[1.15] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400 ${
+              className={`tap flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-13 leading-[1.15] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400 ${
                 selected ? "bg-white/[0.12] text-white" : "text-zinc-400 hover:text-zinc-200"
               }`}
             >

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Badge, badgeLabel } from "@/components/badges/badge";
-import { CATEGORY_COPY, TIER_LABELS } from "@/lib/badges/config";
+import { CATEGORY_COPY, tierLabel } from "@/lib/badges/config";
 import { formatPin } from "@/lib/badges/pins";
 import type { ProfileBadgeView } from "@/lib/badges/visibility";
 
@@ -25,7 +25,7 @@ export function ProfileBadgeStrip({ view, badgesHref }: { view: ProfileBadgeView
     );
   }
   return (
-    <section aria-label="Pinned badges" className="mt-2 h-[5.5rem]">
+    <section aria-label="Pinned badges" className="mt-2 min-h-[5.5rem]">
       <ul className="flex h-full items-start gap-1">
         {view.pins.map((badge) => (
           <li key={formatPin(badge)} className="w-[5.25rem] shrink-0">
@@ -35,7 +35,7 @@ export function ProfileBadgeStrip({ view, badgesHref }: { view: ProfileBadgeView
               className="flex flex-col items-center rounded-2xl px-0.5 pt-0.5 text-center focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
             >
               <Badge category={badge.category} tier={badge.tier} size={56} label="" />
-              <span className="mt-0.5 w-full truncate text-11 leading-4 font-semibold">
+              <span className="mt-0.5 line-clamp-2 w-full text-11 leading-[1.2] font-semibold text-balance break-words">
                 {CATEGORY_COPY[badge.category].label}
               </span>
               <span
@@ -43,7 +43,7 @@ export function ProfileBadgeStrip({ view, badgesHref }: { view: ProfileBadgeView
                   badge.tier === "legendary" ? "text-violet-700 dark:text-[#A78BFA]" : "text-zinc-500"
                 }`}
               >
-                {TIER_LABELS[badge.tier]}
+                {tierLabel(badge.category, badge.tier)}
               </span>
             </Link>
           </li>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { Badge } from "@/components/badges/badge";
-import { BADGE_CATEGORIES, CATEGORY_COPY, TIER_LABELS, tierRank } from "@/lib/badges/config";
+import { BADGE_CATEGORIES, CATEGORY_COPY, tierLabel, tierRank } from "@/lib/badges/config";
 import { loadProfileBadges } from "@/lib/badges/load";
 import { userHref } from "@/lib/social/user-href";
 import { getAuthUserId } from "@/lib/supabase/server";
@@ -61,7 +61,7 @@ export default async function ProfileBadgesPage({ params }: Props) {
                         badge.tier === "legendary" ? "text-violet-700 dark:text-[#A78BFA]" : "text-zinc-500"
                       }`}
                     >
-                      {TIER_LABELS[badge.tier]}
+                      {tierLabel(badge.category, badge.tier)}
                     </span>
                   </li>
                 ))}
