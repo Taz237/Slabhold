@@ -30,11 +30,11 @@ const noop = () => {};
 
 /**
  * Screen 2's frame. The Scan screen is drawn in it at full size, never scaled down, so its
- * smallest text is 12px. 336 tall: a 375x667 phone leaves the picture 339px, and anything taller
+ * smallest text is 12px. 338 tall: a 375x667 phone leaves the picture 339px, and anything taller
  * is shrunk to fit.
  */
 const SCAN_WIDTH = 300;
-const SCAN_HEIGHT = 336;
+const SCAN_HEIGHT = 338;
 
 /** The shape each screen's central object takes. The frame morphs between them. */
 export const SCREEN_FRAMES: readonly { width: number; height: number; radius: number; visible: boolean }[] = [
@@ -254,9 +254,9 @@ export function ScanVisual({ motion }: { motion: boolean }) {
         <div
           ref={sheet}
           data-scan-sheet
-          className="absolute inset-x-0 top-2 bottom-0 flex flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#09090B] shadow-[0_-16px_48px_rgba(9,9,11,0.4)]"
+          className="absolute inset-x-0 top-1 bottom-0 flex flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#09090B] shadow-[0_-16px_48px_rgba(9,9,11,0.4)]"
         >
-          <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-white/20" />
+          <div className="mx-auto mt-1.5 h-1 w-9 shrink-0 rounded-full bg-white/20" />
           <div className="flex h-7 shrink-0 items-center justify-between pr-2 pl-4">
             <p className="text-13 font-medium text-zinc-400">Your card</p>
             <span className="inline-flex size-7 items-center justify-center text-zinc-400">
@@ -264,12 +264,13 @@ export function ScanVisual({ motion }: { motion: boolean }) {
             </span>
           </div>
 
-          <div data-slot="card-hero" className="relative flex shrink-0 justify-center">
+          {/* The card starts beside the title, not under it: the room goes to the photo. */}
+          <div data-slot="card-hero" className="relative -mt-2 flex shrink-0 justify-center">
             <div
               data-hero-glow
               className="absolute top-1/2 left-1/2 aspect-square w-[60%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,0.6),rgba(91,33,182,0.24)_55%,transparent)] blur-2xl"
             />
-            <div data-hero-card className="relative aspect-[5/7] h-16">
+            <div data-hero-card className="relative aspect-[5/7] h-[100px]">
               {photo}
               {motion ? (
                 <div className="absolute inset-0 overflow-hidden rounded-lg">
@@ -278,8 +279,8 @@ export function ScanVisual({ motion }: { motion: boolean }) {
               ) : null}
             </div>
           </div>
-          <div data-slot="card-name" className="mt-1.5 flex shrink-0 flex-col items-center px-4 text-center">
-            <p data-slot="player" className="text-lg leading-6 font-semibold tracking-tight text-zinc-100">
+          <div data-slot="card-name" className="mt-1 flex shrink-0 flex-col items-center px-4 text-center">
+            <p data-slot="player" className="text-lg leading-5 font-semibold tracking-tight text-zinc-100">
               Puka Nacua
             </p>
             <p className="mt-0.5 text-13 leading-4 text-zinc-400">
@@ -287,7 +288,7 @@ export function ScanVisual({ motion }: { motion: boolean }) {
             </p>
           </div>
 
-          <div data-slot="value-card" className="mx-4 mt-2 shrink-0 rounded-2xl bg-white/[0.035] px-4 pt-2 pb-2 ring-1 ring-white/10 ring-inset">
+          <div data-slot="value-card" className="mx-4 mt-1.5 shrink-0 rounded-2xl bg-white/[0.035] px-4 pt-1.5 pb-1.5 ring-1 ring-white/10 ring-inset">
             <p className="text-13 leading-4 font-medium text-zinc-400">
               Last sales<span> · Stars</span>
             </p>
@@ -307,8 +308,8 @@ export function ScanVisual({ motion }: { motion: boolean }) {
             </p>
           </div>
 
-          <div data-slot="add-bar" className="mt-auto shrink-0 px-4 pt-2 pb-2">
-            <span className="flex h-9 w-full items-center justify-center rounded-full bg-violet-600 text-sm font-semibold text-white shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)]">
+          <div data-slot="add-bar" className="mt-auto shrink-0 px-4 pt-1.5 pb-1.5">
+            <span className="flex h-8 w-full items-center justify-center rounded-full bg-violet-600 text-sm font-semibold text-white shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)]">
               Add to my collection
             </span>
           </div>

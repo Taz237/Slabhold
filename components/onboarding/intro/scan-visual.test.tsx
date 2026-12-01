@@ -64,6 +64,9 @@ describe("onboarding intro, screen 2: the Scan flow", () => {
     }
     assert.ok(host.querySelector("[data-scan-frame] img"), "the card is in the frame");
     assert.ok(host.querySelector("[data-scan-sheet] [data-hero-card] img"), "and on the sheet");
+    // Big enough on the sheet to see the slab: 96 to 110px tall.
+    const tall = Number(/(?:^|\s)h-\[(\d+)px\]/.exec(host.querySelector("[data-hero-card]")?.className ?? "")?.[1]);
+    assert.ok(tall >= 96 && tall <= 110, `hero card height ${tall}`);
   });
 
   it("draws the scan page's own frame corners", async () => {
