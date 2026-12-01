@@ -196,6 +196,18 @@ describe("onboarding intro", () => {
     }
   });
 
+  it("says what the sold-prices screen shows: no median or range", async () => {
+    await mountIntro();
+    await click("Continue");
+    const title = intro()?.querySelector("h2");
+    assert.equal(title?.textContent, "Scan a card, see what it sold for");
+    const line = title?.nextElementSibling;
+    assert.equal(line?.textContent, "Recent sold prices for this exact card and grade");
+    assert.doesNotMatch(intro()?.textContent ?? "", /median|range/i);
+    // 13px or larger: the line keeps its 16px size.
+    assert.match(line?.className ?? "", /(^|\s)text-16(\s|$)/);
+  });
+
   for (const how of ["Skip", "Escape"] as const) {
     it(`ends from any screen with one ${how} and marks it seen`, async () => {
       for (let screen = 0; screen < 5; screen += 1) {
