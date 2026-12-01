@@ -103,20 +103,16 @@ describe("build 4: the web side stays web-safe", () => {
     assert.match(native, /countLaunch\(window\.localStorage, window\.sessionStorage\)/);
   });
 
-  it("asks from exactly two places, once each", () => {
+  it("asks from exactly one place, once", () => {
     const callers = [...sources("app"), ...sources("components"), ...sources("lib")].filter(
       (path) => path !== "lib/ios/review.ts" && /askForReview\(/.test(read(path)),
     );
-    assert.deepEqual(callers.sort(), ["components/card-form.tsx", "components/quick-comp/quick-comp-result.tsx"]);
+    assert.deepEqual(callers.sort(), ["components/card-form.tsx"]);
     const form = read("components/card-form.tsx");
     assert.equal(count(form, /askForReview\(/g), 1);
     assert.match(form, /if \(!existing && knownCards\.filter\(\(item\) => item\.id !== card\.id\)\.length \+ 1 >= 3\) askForReview\("third-card"\);/);
     // After the save resolves, not before.
     assert.ok(form.indexOf('askForReview("third-card")') > form.indexOf("await saved;"));
-    const comp = read("components/quick-comp/quick-comp-result.tsx");
-    assert.equal(count(comp, /askForReview\(/g), 1);
-    assert.match(comp, /const reviewKey = empty \|\| payload\.sample \? null :/);
-    assert.match(comp, /if \(reviewKey\) askForReview\("first-quick-comp"\);/);
   });
 
   it("leaves the landing demo and web push alone", () => {

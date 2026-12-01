@@ -284,6 +284,7 @@ describe("copy", () => {
     for (const text of [QUICK_COMP_DAILY_MESSAGE, QUICK_COMP_HOURLY_MESSAGE, QUICK_COMP_SAFETY_MESSAGE, ...Object.values(COMP_COPY), ...Object.values(HUB_COPY)]) {
       assert.doesNotMatch(text, /\bfree\b/i, text);
     }
-    assert.equal(HUB_COPY.unlimited, "Scan as many cards as you want.");
+    // Scanning has no cap, so the Scan screen never names one.
+    assert.doesNotMatch(Object.values(HUB_COPY).join(" "), /\blimit|\bcap\b|a day\b|per day/i);
   });
 });

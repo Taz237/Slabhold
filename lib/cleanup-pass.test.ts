@@ -66,12 +66,6 @@ describe("cleanup pass: wiring", () => {
     assert.doesNotMatch(detail, /sellDate: new Date\(\)\.toISOString\(\)/);
   });
 
-  it("lets the Quick Comp focus ring draw", () => {
-    // outline-none sets the outline style to none on the same element, so
-    // focus-visible:outline-2 never showed.
-    assert.doesNotMatch(read("components/quick-comp/tokens.ts"), /outline-none/);
-  });
-
   it("retries the server read from the route error screens", () => {
     for (const path of ["app/(app)/leaderboard/value/error.tsx", "app/(app)/p/[player]/error.tsx"]) {
       const source = read(path);

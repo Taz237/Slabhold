@@ -233,7 +233,7 @@ describe("Collection redesign: what is on the page", () => {
     assert.doesNotMatch(bloom, /teal|20 184 166|13 148 136/);
     assert.match(css, /\.hero-chart \[data-chart-line\] \{\s*filter: drop-shadow\(/);
     const still = css.slice(css.indexOf(".lane-scroll {"));
-    const reduced = still.slice(still.indexOf("@media (prefers-reduced-motion: reduce)"), still.indexOf("/* Quick Comp's manual"));
+    const reduced = still.slice(still.indexOf("@media (prefers-reduced-motion: reduce)"), still.indexOf("/* Home feed: new posts fade up."));
     assert.match(reduced, /\.lane-in-a,\s*\.lane-in-b \{\s*animation: none;/);
     assert.match(reduced, /\.collection-grid \[data-tile\] > a \{\s*transition: none;/);
     // Tile prices are Geist Mono, on Collection only.

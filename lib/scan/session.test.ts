@@ -4,8 +4,6 @@ import { INDEXED_DIRECTORY } from "@/lib/players/directory";
 import {
   HUB_COPY,
   addCardScanHref,
-  quickCompScanHref,
-  scanPurposeFrom,
   scanReadFrom,
   sheetStateFrom,
   type ScanCapture,
@@ -16,16 +14,6 @@ import type { ScanMatch } from "./match";
 function capture(partial: Partial<ScanCapture>): ScanCapture {
   return { lines: [], backLines: null, image: null, kind: null, ...partial };
 }
-
-describe("scanPurposeFrom", () => {
-  it("is comp only for for=comp, add otherwise", () => {
-    assert.equal(scanPurposeFrom("comp"), "comp");
-    assert.equal(scanPurposeFrom(["comp"]), "comp");
-    assert.equal(scanPurposeFrom("add"), "add");
-    assert.equal(scanPurposeFrom(undefined), "add");
-    assert.equal(scanPurposeFrom("anything"), "add");
-  });
-});
 
 describe("scanReadFrom", () => {
   it("reads a slab when the scanner says slab", () => {
@@ -65,11 +53,9 @@ describe("sheetStateFrom", () => {
 });
 
 describe("entry points", () => {
-  it("shows Scan a card in Add card and Quick Comp only with the scanner on", () => {
+  it("shows Scan a card in Add card only with the scanner on", () => {
     assert.equal(addCardScanHref(true), "/scan");
     assert.equal(addCardScanHref(false), null);
-    assert.equal(quickCompScanHref(true), "/scan?for=comp");
-    assert.equal(quickCompScanHref(false), null);
   });
 
   it("uses plain copy, never the word free", () => {
@@ -77,6 +63,7 @@ describe("entry points", () => {
       assert.equal(/\bfree\b/i.test(text), false, text);
       assert.equal(/!/.test(text), false, text);
     }
-    assert.equal(HUB_COPY.unlimited, "Scan as many cards as you want.");
+    // Scanning has no cap, so the Scan screen never names one.
+    assert.doesNotMatch(Object.values(HUB_COPY).join(" "), /\blimit|\bcap\b|a day\b|per day/i);
   });
 });

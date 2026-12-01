@@ -94,13 +94,12 @@ describe("launch copy: USD price basis", () => {
     assert.equal(count(chart({ sales: [], count: 0, median: null, p25: null, p75: null }), PRICE_BASIS_LINE), 0);
   });
 
-  it("reaches the card page and the public card page behind ⓘ, and Quick Comp through SalesChart", () => {
+  it("reaches the card page and the public card page behind ⓘ", () => {
     // Both card pages draw the value section, whose ⓘ always carries the USD basis with live prices.
     assert.match(read("components/card-detail.tsx"), /<CardValueView\b/);
     assert.match(read("components/public-card-view.tsx"), /<CardValueView\b/);
     assert.match(read("components/card-page/card-value.tsx"), /<PriceInfo lines=\{info\}/);
     assert.ok(priceInfoLines().includes(PRICE_BASIS_LINE));
-    assert.match(read("components/quick-comp/quick-comp-result.tsx"), /<Chart\b[\s\S]*heading="Median sold price"/);
   });
 });
 

@@ -121,7 +121,7 @@ const nextConfig: NextConfig = {
     LANDING_CLIPS: landingClips(),
     NEXT_PUBLIC_VERCEL_ENV: process.env.NEXT_PUBLIC_VERCEL_ENV || process.env.VERCEL_ENV || "",
     // Always inlined. Unset, Next leaves a runtime process.env read in the
-    // client; "" lets a build with Quick Comp off drop its nav code.
+    // client; "" lets a build with the flag off drop the review lookup.
     NEXT_PUBLIC_QUICK_COMP: process.env.NEXT_PUBLIC_QUICK_COMP === "1" ? "1" : "",
   },
   cacheComponents: false,

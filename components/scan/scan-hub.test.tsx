@@ -4,7 +4,7 @@ import { after, before, describe, it } from "node:test";
 import { JSDOM } from "jsdom";
 import { act, createElement, type ComponentType, type ReactNode } from "react";
 import type { ScanMatch, ScanMatchResult } from "@/lib/scan/match";
-import type { ScanCapture, ScanPurpose } from "@/lib/scan/session";
+import type { ScanCapture } from "@/lib/scan/session";
 import type { ScanHubDeps } from "./scan-hub";
 
 const require = createRequire(process.cwd() + "/package.json");
@@ -43,7 +43,7 @@ const router = {
   prefetch() {},
 };
 
-let ScanHub: ComponentType<{ start?: "camera" | "library"; search?: ReactNode; deps?: Partial<ScanHubDeps> }>;
+let ScanHub: ComponentType<{ start?: "camera" | "library"; deps?: Partial<ScanHubDeps> }>;
 let fixtures: typeof import("@/lib/scan/preview-fixtures");
 
 /** Add to my collection's success moment, before the add goes on. */
@@ -70,7 +70,7 @@ function result(matches: ScanMatch[]): ScanMatchResult {
 }
 
 /** `_purpose`: kept so each test still says which way in it was written for; there is one Scan flow now. */
-async function mount(_purpose: ScanPurpose, deps: Partial<ScanHubDeps>, search: ReactNode = null) {
+async function mount(_purpose: "add" | "comp", deps: Partial<ScanHubDeps>) {
   pushed.length = 0;
   win.sessionStorage.clear();
   const { createRoot } = await import("react-dom/client");
@@ -78,7 +78,7 @@ async function mount(_purpose: ScanPurpose, deps: Partial<ScanHubDeps>, search: 
   win.document.body.appendChild(host);
   const root = createRoot(host);
   await act(async () => {
-    root.render(createElement(AppRouterContext.Provider, { value: router }, createElement(ScanHub, { deps, search })));
+    root.render(createElement(AppRouterContext.Provider, { value: router }, createElement(ScanHub, { deps })));
   });
   return {
     unmount() {
@@ -191,7 +191,7 @@ describe("ScanHub with the native scanner", () => {
     try {
       await waitFor(() => scans === 1);
       assert.equal(win.document.querySelector('[role="dialog"]'), null);
-      assert.ok(text().includes("Scan as many cards as you want."));
+      assert.ok(text().includes("See what it sold for."));
       await act(async () => button("Scan a card").click());
       await waitFor(() => scans === 2);
     } finally {
@@ -442,13 +442,94 @@ describe("ScanHub without the native scanner", () => {
     }
   });
 
-  it("puts Quick Comp's search under the Scan button, on the same screen", async () => {
-    const view = await mount("add", { scannerAvailable: async () => false }, createElement("div", { "data-fixture-search": "" }, "search"));
+  it("has no sold-price search: no heading, no input, no recent list", async () => {
+    const view = await mount("add", { scannerAvailable: async () => false });
     try {
-      await waitFor(() => text().includes("Search sold prices"));
-      const section = win.document.querySelector('section[aria-labelledby="scan-search"]');
-      assert.ok(section?.querySelector("[data-fixture-search]"), "the search sits in its own section");
-      assert.ok(text().indexOf("Scan a card") < text().indexOf("Search sold prices"), "under the Scan button");
+      await waitFor(() => text().includes("Scan a card"));
+      assert.doesNotMatch(text(), /Search sold prices|Find any card by player|Can't find it|Recent comps|On this device|Quick Comp/);
+      assert.equal(win.document.querySelector('input[type="search"], input[type="text"], [role="combobox"]'), null);
+      assert.equal(win.document.querySelector('a[href^="/comp"]'), null);
+    } finally {
+      view.unmount();
+    }
+  });
+});
+
+describe("ScanHub: the idle screen", () => {
+  it("is a headline, one short line, one hero button and a quiet row", async () => {
+    const view = await mount("add", nativeDeps({ scan: async () => null }));
+    try {
+      await waitFor(() => Boolean(win.document.querySelector("[data-scan-actions] button")));
+      const headings = [...win.document.querySelectorAll("h1")];
+      assert.deepEqual(headings.map((node) => node.textContent), ["Scan"]);
+      assert.equal(win.document.querySelector("[data-scan-line]")?.textContent, "See what it sold for.");
+      assert.doesNotMatch(text(), /Scan the front, then the back|Scan as many cards/);
+      // One loud action; the two others are quiet text.
+      const actions = win.document.querySelector("[data-scan-actions]")!;
+      const loud = [...actions.querySelectorAll("button, a")].filter((node) => /\bbg-violet-600\b/.test(node.className));
+      assert.deepEqual(loud.map((node) => node.textContent?.trim()), ["Scan a card"]);
+      assert.ok(/\bmin-h-14\b/.test(loud[0].className), "the hero button is 56px tall");
+      const quiet = [...actions.querySelectorAll("[data-scan-quiet] button, [data-scan-quiet] a")];
+      assert.deepEqual(quiet.map((node) => node.textContent?.trim()), ["Choose a photo", "Type it instead"]);
+      for (const node of quiet) assert.ok(/\bmin-h-11\b/.test(node.className), "44px tap targets");
+      assert.equal(button("Type it instead").getAttribute("href"), "/cards/new");
+      // No extra sections on the page.
+      assert.equal(win.document.querySelector("section"), null);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("draws a card-shaped scanner frame: four corner brackets on the soft purple glow, hidden from screen readers", async () => {
+    const view = await mount("add", nativeDeps({ scan: async () => null }));
+    try {
+      await waitFor(() => Boolean(win.document.querySelector("[data-scan-frame]")));
+      const frame = win.document.querySelector("[data-scan-frame]")!;
+      assert.equal(frame.closest("[aria-hidden]")?.getAttribute("aria-hidden"), "true");
+      assert.ok(/aspect-\[5\/7\]/.test(frame.className), "card-shaped");
+      assert.equal(frame.querySelectorAll("[data-frame-corner]").length, 4);
+      const glow = win.document.querySelector("[data-frame-glow]")!;
+      // The same family as the Your card hero's glow: brand purple, never teal.
+      assert.match(glow.className, /rgba\(124,58,237,/);
+      assert.match(glow.className, /rgba\(91,33,182,/);
+      assert.equal(frame.querySelector("button, a, input"), null, "the frame is a picture, not a control");
+      // The frame comes before the actions, and the setting is last.
+      const order = (selector: string) => [...win.document.querySelectorAll("[data-scan-frame], [data-scan-actions], #hit-reveals")].indexOf(win.document.querySelector(selector)!);
+      assert.ok(order("[data-scan-frame]") < order("[data-scan-actions]"));
+      assert.ok(order("[data-scan-actions]") < order("#hit-reveals"));
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("moves once at most: one light sweep, motion-safe only, and nothing loops", async () => {
+    const view = await mount("add", nativeDeps({ scan: async () => null }));
+    try {
+      await waitFor(() => Boolean(win.document.querySelector("[data-frame-sweep]")));
+      const hub = win.document.querySelector("[data-scan-hub]")!;
+      const sweep = hub.querySelector("[data-frame-sweep]")!;
+      assert.match(sweep.className, /motion-safe:animate-\[/);
+      assert.match(sweep.className, /\bopacity-0\b/, "at rest (and under reduced motion) the sweep is not drawn");
+      for (const node of hub.querySelectorAll("*")) {
+        const classes = typeof node.className === "string" ? node.className : "";
+        assert.doesNotMatch(classes, /infinite|animate-pulse|animate-ping|animate-bounce|animate-spin|transition-all/, classes);
+        for (const animated of classes.split(/\s+/).filter((name) => name.includes("animate-"))) {
+          assert.ok(animated.startsWith("motion-safe:"), animated);
+        }
+      }
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("keeps Hit reveals, quieter, at the bottom", async () => {
+    const view = await mount("add", nativeDeps({ scan: async () => null }));
+    try {
+      await waitFor(() => Boolean(win.document.querySelector("#hit-reveals")));
+      const label = win.document.querySelector('label[for="hit-reveals"]')!;
+      assert.equal(label.textContent, "Hit reveals");
+      assert.doesNotMatch(label.className, /font-semibold/);
+      assert.equal(win.document.querySelector("#hit-reveals")?.getAttribute("role"), "switch");
     } finally {
       view.unmount();
     }
