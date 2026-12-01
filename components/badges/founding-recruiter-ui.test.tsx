@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, it } from "node:test";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -123,6 +125,28 @@ describe("the new badges' names", () => {
   });
 });
 
+describe("Founding collector's name in the pinned rows", () => {
+  it("wraps to two lines on Achievements and is never cut to one", () => {
+    const source = readFileSync(join(process.cwd(), "components/badges/achievements-view.tsx"), "utf8");
+    const at = source.indexOf('<ul className="mt-3 grid grid-cols-3 items-start gap-2">');
+    assert.ok(at > -1, "pinned grid, tops aligned");
+    const row = source.slice(at, source.indexOf("</ul>", at));
+    assert.match(row, /line-clamp-2 w-full text-13 leading-\[1\.2\] font-semibold text-balance break-words/);
+    assert.doesNotMatch(row, /truncate text-13/);
+  });
+
+  it("wraps in the pinned strip too", () => {
+    const markup = renderToStaticMarkup(
+      createElement(ProfileBadgeStrip, {
+        view: { kind: "strip", pins: [{ category: "founding-collector", tier: "legendary" }], more: 0 },
+        badgesHref: "/u/ada/badges",
+      }),
+    );
+    assert.match(markup, /line-clamp-2[^"]*"[^>]*>Founding collector</);
+    assert.match(markup, /min-h-\[5\.5rem\]/);
+  });
+});
+
 describe("the Invites board in the leaderboard view", () => {
   function slice(rows: InvitesSlice["rows"]): InvitesSlice {
     return { start: "2026-10-01T04:00:00.000Z", end: "2026-11-01T04:00:00.000Z", label: "October", resetLabel: "Nov 1", rows };
@@ -191,6 +215,18 @@ describe("the Invites board in the leaderboard view", () => {
       assert.ok(markup.includes(line.replace(/'/g, "&#x27;")), line);
       assert.doesNotMatch(line, BANNED, line);
     }
+  });
+
+  it("says under the board that it is opt-in, as one 44px link to the switch", () => {
+    const board = boardHtml(page(four), "invites");
+    const at = board.indexOf("data-invites-opt-in");
+    assert.ok(at > -1);
+    const note = board.slice(board.lastIndexOf("<a", at), board.indexOf("</a>", at));
+    assert.match(note, /Only collectors who turned on Show me on leaderboards appear here\./);
+    assert.match(note, /href="\/settings\/privacy"/);
+    assert.match(note, /min-h-11/);
+    assert.match(note, /text-13/);
+    assert.doesNotMatch(boardHtml(page(four), "most-cards-added"), /data-invites-opt-in/);
   });
 
   it("has no Invites board on Last week", () => {

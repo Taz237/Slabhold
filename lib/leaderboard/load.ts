@@ -330,9 +330,12 @@ async function readInvites(
     const profileRows = await rowsIn(
       admin,
       "profiles",
-      "id, username, display_name, avatar_url, accent, created_at, is_test",
+      "id, username, display_name, avatar_url, accent, created_at, is_test, leaderboard_opt_in",
       "id",
       people,
+    );
+    const optedIn = new Set(
+      profileRows.flatMap((row) => (row.leaderboard_opt_in === true && text(row.id) ? [text(row.id)] : [])),
     );
     const profiles: BoardProfile[] = profileRows.flatMap((row) => {
       const id = text(row.id);
@@ -354,7 +357,7 @@ async function readInvites(
       end: month.end.toISOString(),
       label: month.label,
       resetLabel: month.resetLabel,
-      rows: scoreInvites({ invites, profiles, blockPairs, month, now }),
+      rows: scoreInvites({ invites, profiles, blockPairs, optedIn, month, now }),
     };
   } catch {
     return undefined;

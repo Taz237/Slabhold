@@ -123,11 +123,12 @@ function Achievements({ state }: { state: AchievementsState }) {
             ) : null}
           </div>
           {shown.length > 0 ? (
-            <ul className="mt-3 grid grid-cols-3 gap-2">
+            <ul className="mt-3 grid grid-cols-3 items-start gap-2">
               {shown.map((badge) => (
                 <li key={formatPin(badge)} className="flex min-w-0 flex-col items-center text-center">
                   <Badge category={badge.category} tier={badge.tier} size={72} label="" />
-                  <p className="mt-1.5 w-full truncate text-13 font-semibold">
+                  {/* Two lines at most, so "Founding collector" is never cut off at 390. */}
+                  <p className="mt-1.5 line-clamp-2 w-full text-13 leading-[1.2] font-semibold text-balance break-words">
                     {CATEGORY_COPY[badge.category].label}
                   </p>
                   <p

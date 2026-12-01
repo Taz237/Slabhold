@@ -3,6 +3,7 @@ import {
   MAX_PINNED_BADGES,
   isBadgeCategory,
   isBadgeTier,
+  singleTier,
   tierRank,
 } from "./config";
 import type { EarnedBadge } from "./progress";
@@ -18,11 +19,17 @@ export function parsePin(value: string): EarnedBadge | null {
   return { category, tier };
 }
 
-/** The best tier in each category, highest first, then category order. Top 3. */
+/**
+ * The best tier in each category, highest first, then category order. Top 3.
+ * A one-badge category like Founding collector has no ladder to climb, so its
+ * frame does not put it ahead: it comes after every tiered badge, and only
+ * fills a place the others leave open. The owner can still pin it first.
+ */
 export function autoPins(earned: readonly EarnedBadge[]): EarnedBadge[] {
   return [...bestTiers(earned).values()]
     .sort(
       (a, b) =>
+        Number(singleTier(a.category)) - Number(singleTier(b.category)) ||
         tierRank(b.tier) - tierRank(a.tier) ||
         BADGE_CATEGORIES.indexOf(a.category) - BADGE_CATEGORIES.indexOf(b.category),
     )

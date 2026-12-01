@@ -15,7 +15,7 @@ import {
   isBadgeCategory,
   tierLabel,
 } from "./config";
-import { autoPins, parsePin } from "./pins";
+import { autoPins, parsePin, profilePins } from "./pins";
 import {
   badgeCounts,
   badgeTotal,
@@ -263,14 +263,38 @@ describe("where the new badges show", () => {
     assert.equal(reveal?.next, "1 / 5 invites to Gold");
   });
 
-  it("can be pinned, and Founding collector auto-pins", () => {
+  it("can be pinned", () => {
     assert.deepEqual(parsePin("founding-collector:legendary"), { category: "founding-collector", tier: "legendary" });
     assert.deepEqual(parsePin("recruiter:gold"), { category: "recruiter", tier: "gold" });
-    const pins = autoPins([
-      { category: "collector", tier: "bronze" },
-      { category: "founding-collector", tier: "legendary" },
-    ]);
-    assert.deepEqual(pins[0], { category: "founding-collector", tier: "legendary" });
+  });
+
+  const founding = { category: "founding-collector" as const, tier: "legendary" as const };
+
+  it("never auto-pins Founding collector ahead of a tiered badge, whatever its frame", () => {
+    const pins = autoPins([founding, { category: "collector", tier: "bronze" }, { category: "streak", tier: "silver" }]);
+    assert.deepEqual(pins, [{ category: "streak", tier: "silver" }, { category: "collector", tier: "bronze" }, founding]);
+  });
+
+  it("leaves the auto-pin order as it was once three tiered badges are held", () => {
+    const tiered = [
+      { category: "collector" as const, tier: "gold" as const },
+      { category: "streak" as const, tier: "silver" as const },
+      { category: "slab-king" as const, tier: "bronze" as const },
+      { category: "following" as const, tier: "bronze" as const },
+    ];
+    assert.deepEqual(autoPins([founding, ...tiered]), autoPins(tiered));
+    assert.ok(!autoPins([founding, ...tiered]).some((badge) => badge.category === "founding-collector"));
+  });
+
+  it("auto-pins Founding collector when it is the only badge, and Recruiter by its tier", () => {
+    assert.deepEqual(autoPins([founding]), [founding]);
+    const pins = autoPins([founding, { category: "recruiter", tier: "legendary" }, { category: "collector", tier: "gold" }]);
+    assert.deepEqual(pins.map((badge) => badge.category), ["recruiter", "collector", "founding-collector"]);
+  });
+
+  it("stays first when the owner pins it first", () => {
+    const earned = [founding, { category: "collector" as const, tier: "gold" as const }];
+    assert.deepEqual(profilePins(["founding-collector:legendary", "collector:gold"], earned), earned);
   });
 });
 

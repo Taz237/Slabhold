@@ -40,6 +40,9 @@ function realCollector(profile: BoardProfile | undefined): profile is BoardProfi
  * Top inviters for one month. Each accepted invite is one point from the
  * invited collector, so the viewer's own blocks and mutes take their invites
  * off the count the same way they take a follower off Rising collectors.
+ * Opt-in like the Value board: an inviter is shown only with "Show me on
+ * leaderboards" on. The invited collector is counted, never named, so their
+ * own switch does not matter.
  * The same hidden-account rules as the weekly boards: no test accounts, no
  * official or brand accounts, no pair that blocked each other.
  */
@@ -47,6 +50,11 @@ export function scoreInvites(input: {
   invites: readonly BoardInvite[];
   profiles: readonly BoardProfile[];
   blockPairs: readonly BlockPair[];
+  /**
+   * Profile ids with leaderboard_opt_in on ("Show me on leaderboards"), the
+   * Value board's switch. Only these inviters are shown. It is off by default.
+   */
+  optedIn: ReadonlySet<string>;
   month: Pick<MonthWindow, "start" | "end">;
   now: Date;
 }): CandidateRow[] {
@@ -65,6 +73,8 @@ export function scoreInvites(input: {
     if (!Number.isFinite(at) || at < start || at >= end) continue;
     // public.invites holds one row per invited account. A repeat never counts twice.
     if (credited.has(inviteeId)) continue;
+    // Privacy first: nobody is shown as an inviter unless they asked to be on leaderboards.
+    if (!input.optedIn.has(inviterId)) continue;
     const inviter = profiles.get(inviterId);
     if (!realCollector(inviter) || isOfficialEntrant(inviter)) continue;
     if (!realCollector(profiles.get(inviteeId))) continue;

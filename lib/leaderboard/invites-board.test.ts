@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it } from "node:test";
+import { LEADERBOARD_OPT_IN_HELP, LEADERBOARD_OPT_IN_LABEL } from "./opt-in";
 import { BRAND_ACCOUNT_IDS } from "./brand-accounts";
 import { scoreInvites, type BoardInvite, type InvitesSlice } from "./invites-board";
 import { invitesBoard, presentLeaderboard } from "./present";
 import {
   INVITES_BOARD_ID,
+  INVITES_OPT_IN_NOTE,
+  INVITES_OPT_IN_RULE,
   INVITES_TAB,
   LEADERBOARD_TABS,
   boardCallToAction,
@@ -40,8 +45,14 @@ function invite(inviterId: string, inviteeId: string, createdAt = IN_MONTH): Boa
   return { inviterId, inviteeId, createdAt };
 }
 
-function score(invites: BoardInvite[], profiles: BoardProfile[], blockPairs: { blockerId: string; blockedId: string }[] = []) {
-  return scoreInvites({ invites, profiles, blockPairs, month: MONTH, now: NOW });
+/** Every profile in the fixture opted in, unless a test passes its own set. */
+function score(
+  invites: BoardInvite[],
+  profiles: BoardProfile[],
+  blockPairs: { blockerId: string; blockedId: string }[] = [],
+  optedIn: ReadonlySet<string> = new Set(profiles.map((item) => item.id)),
+) {
+  return scoreInvites({ invites, profiles, blockPairs, optedIn, month: MONTH, now: NOW });
 }
 
 function points(rows: ReturnType<typeof score>): Record<string, number> {
@@ -147,6 +158,27 @@ describe("who is on the Invites board", () => {
     assert.deepEqual(points(rows), { ada: 1 });
   });
 
+  it("shows only inviters who turned on Show me on leaderboards", () => {
+    const invites = [invite("ada", "n1"), invite("ada", "n2"), invite("bo", "n3")];
+    assert.deepEqual(points(score(invites, people, [], new Set(["bo"]))), { bo: 1 }, "ada has more invites and is not shown");
+    assert.deepEqual(score(invites, people, [], new Set()), [], "nobody opted in: an empty board");
+  });
+
+  it("does not need the invited collector to opt in: they are counted, never named", () => {
+    const rows = score([invite("ada", "n1"), invite("ada", "n2")], people, [], new Set(["ada"]));
+    assert.deepEqual(points(rows), { ada: 2 });
+    const shown = rows.map((row) => [row.id, row.title, row.subtitle, row.href]);
+    assert.ok(!JSON.stringify(shown).includes("n1"));
+  });
+
+  it("still hides an opted-in test, review or brand account", () => {
+    const review = profile("review", { username: "slabhold_review" });
+    const brand = profile(BRAND_ACCOUNT_IDS[0], { username: "slabhold" });
+    const everyone = [...people, review, brand, profile("qa_host")];
+    const rows = score([invite("review", "n1"), invite(brand.id, "n2"), invite("qa_host", "n3")], everyone);
+    assert.deepEqual(rows, []);
+  });
+
   it("is empty with no invites", () => {
     assert.deepEqual(score([], people), []);
   });
@@ -198,6 +230,7 @@ describe("the Invites board on the page", () => {
     const unranked = board({ userId: "n4", hiddenIds: [] });
     assert.equal(unranked?.yourSpot?.rank, 0);
     assert.equal(unranked?.yourSpot?.ctaLabel, "Invite a collector");
+    assert.equal(unranked?.yourSpot?.gap, "Turn on Show me on leaderboards in Settings, then share your invite link.");
     assert.equal(unranked?.yourSpot?.ctaHref, "/settings/invite");
   });
 
@@ -267,10 +300,33 @@ describe("Invites board copy", () => {
     assert.deepEqual(boardCallToAction("invites", "current").href, "/settings/invite");
   });
 
+  it("says the board is opt-in, in the rules and on the switch", () => {
+    assert.ok(INVITES_TAB.howTo.includes(INVITES_OPT_IN_RULE));
+    assert.match(INVITES_OPT_IN_RULE, /Show me on leaderboards/);
+    assert.equal(LEADERBOARD_OPT_IN_LABEL, "Show me on leaderboards");
+    assert.match(LEADERBOARD_OPT_IN_HELP, /your name on the Invites board/);
+    assert.match(LEADERBOARD_OPT_IN_HELP, /Off until you turn it on/);
+  });
+
+  it("reads the Value board's switch for the people it scores", () => {
+    const source = readFileSync(join(process.cwd(), "lib/leaderboard/load.ts"), "utf8");
+    assert.match(source, /is_test, leaderboard_opt_in"/);
+    assert.match(source, /row\.leaderboard_opt_in === true/);
+    assert.match(source, /scoreInvites\(\{ invites, profiles, blockPairs, optedIn, month, now \}\)/);
+  });
+
   it("keeps the banned words out", () => {
     const banned = /\b(best|free|ai|number one|flip|mail)\b/i;
     const cta = boardCallToAction("invites", "current");
-    for (const line of [INVITES_TAB.label, INVITES_TAB.scoreLabel, ...INVITES_TAB.howTo, cta.label, cta.step]) {
+    for (const line of [
+      INVITES_TAB.label,
+      INVITES_TAB.scoreLabel,
+      ...INVITES_TAB.howTo,
+      cta.label,
+      cta.step,
+      INVITES_OPT_IN_NOTE,
+      LEADERBOARD_OPT_IN_HELP,
+    ]) {
       assert.doesNotMatch(line, banned, line);
     }
   });

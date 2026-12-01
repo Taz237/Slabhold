@@ -37,6 +37,8 @@ import { profileLinkFor } from "@/lib/leaderboard/profile-link";
 import {
   FINAL_LABEL,
   INVITES_BOARD_ID,
+  INVITES_OPT_IN_HREF,
+  INVITES_OPT_IN_NOTE,
   LAST_WEEK_LABEL,
   LEADERBOARD_PATH,
   RULES_SHEET_LABEL,
@@ -816,6 +818,19 @@ function Board({ board, week }: { board: LeaderboardBoard; week: "current" | "pr
               </li>
             ))}
           </ol>
+        ) : null}
+        {board.id === INVITES_BOARD_ID ? (
+          // One link, 44px tall: the whole sentence is the tap target, so the two lines stay close.
+          <Link
+            href={INVITES_OPT_IN_HREF}
+            data-invites-opt-in=""
+            className={`relative mt-2 flex min-h-11 items-center rounded-xl px-1 py-1 text-13 leading-5 text-zinc-300 ${FOCUS_RING}`}
+          >
+            <span>
+              {INVITES_OPT_IN_NOTE}{" "}
+              <span className="font-medium text-[#C4B5FD] underline underline-offset-2">Privacy settings</span>
+            </span>
+          </Link>
         ) : null}
         {board.you ? <PinnedSpot you={board.you} board={board} week={week} /> : null}
         {leaderboardInviteEligible({ week, hasSpot: Boolean(board.you && board.you.rank > 0) }) ? (

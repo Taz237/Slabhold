@@ -172,6 +172,18 @@ export function dailyCardCapRule(): string {
 
 export const INVITES_LEAD = "Share your invite link. Each collector who joins counts.";
 
+/** The Value board's switch decides who is shown here too. Off until the owner turns it on. */
+export const INVITES_OPT_IN_RULE =
+  "Only collectors who turned on Show me on leaderboards in Settings appear. It is off until you turn it on.";
+
+/** Under the Invites board, linking to the switch. */
+export const INVITES_OPT_IN_NOTE = "Only collectors who turned on Show me on leaderboards appear here.";
+
+export const INVITES_OPT_IN_HREF = "/settings/privacy";
+
+/** The viewer's next step when they are not on the board: they may have invites and the switch off. */
+export const INVITES_UNRANKED_STEP = "Turn on Show me on leaderboards in Settings, then share your invite link.";
+
 export const INVITES_MONTH_RULE = "Counts invites accepted this month. Resets on the 1st, 12 AM ET.";
 
 export const INVITES_ONCE_RULE = "Each collector counts once, for the person whose link they joined from.";
@@ -199,7 +211,7 @@ export function boardCallToAction(
     };
   }
   if (boardId === INVITES_BOARD_ID) {
-    return { label: "Invite a collector", href: "/settings/invite", step: INVITES_LEAD };
+    return { label: "Invite a collector", href: "/settings/invite", step: INVITES_UNRANKED_STEP };
   }
   if (boardId === "rising-collectors") {
     return {
@@ -273,6 +285,7 @@ export const INVITES_TAB: Omit<LeaderboardTab, "id"> & { id: typeof INVITES_BOAR
   scoreLabel: "invites",
   howTo: [
     INVITES_LEAD,
+    INVITES_OPT_IN_RULE,
     INVITES_ONCE_RULE,
     INVITES_MONTH_RULE,
     reviewAccountRule(),
