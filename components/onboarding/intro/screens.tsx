@@ -29,13 +29,11 @@ const NO_PHOTO = { kind: "none" } as const;
 const noop = () => {};
 
 /**
- * Screen 2 is the app's own Scan screen drawn at phone size (390 wide) and scaled down to fit,
- * so every size and gap keeps the real screen's proportions.
+ * Screen 2's frame. The Scan screen is drawn in it at full size, never scaled down, so its
+ * smallest text is 12px.
  */
-const SCAN_SCREEN = { width: 390, height: 744 } as const;
-const SCAN_SCALE = 0.58;
-const SCAN_WIDTH = Math.round(SCAN_SCREEN.width * SCAN_SCALE);
-const SCAN_HEIGHT = Math.round(SCAN_SCREEN.height * SCAN_SCALE);
+const SCAN_WIDTH = 300;
+const SCAN_HEIGHT = 456;
 
 /** The shape each screen's central object takes. The frame morphs between them. */
 export const SCREEN_FRAMES: readonly { width: number; height: number; radius: number; visible: boolean }[] = [
@@ -153,23 +151,32 @@ const SCAN_SWEEP =
   "absolute -inset-y-[10%] left-0 w-[42%] bg-gradient-to-r from-transparent via-white/40 to-transparent opacity-0 mix-blend-screen animate-[reveal-sweep-final_900ms_cubic-bezier(0.22,1,0.36,1)_both]";
 
 /** components/scan/sheet-parts.tsx heroTag. */
-const SCAN_TAG = "inline-flex h-7 items-center rounded-full px-3 font-mono text-xs font-medium tabular-nums";
+const SCAN_TAG = "inline-flex h-6 items-center rounded-full px-2.5 font-mono text-xs font-medium tabular-nums";
+
+/**
+ * This card's two real PSA 10 sales, newest first, and what it is worth from them. Supplied by the
+ * team: never add to or change them without real figures.
+ */
+const SCAN_SALES = [
+  { grade: "PSA 10", day: "Nov 17, 2026", price: "$99" },
+  { grade: "PSA 10", day: "Oct 24, 2026", price: "$86" },
+] as const;
+const SCAN_WORTH = "$93";
 
 /** When each beat starts: the card slides in, the sweep crosses it, the sheet comes up, its card shines. */
 const SCAN_BEATS = { card: 300, sweep: 900, sheet: 1900, shine: 2500 } as const;
 
 /**
  * 2. Scan: the card slides into the scan page's frame, a band of light crosses it, and the
- * "Your card" sheet slides up over it.
+ * "Your card" sheet slides up over it with the card's last sales.
  *
- * The markup and classes are the live ones, in their dark form (the intro is always dark, and the
- * app's `dark:` classes follow the phone's setting): the frame from components/scan/scan-hub.tsx
- * ScanFrame, the sheet from components/scan/sheet-parts.tsx SheetFrame ("scene") and CardHero, the
- * value card, sale rows and Add bar from components/scan/comp-sheet.tsx. Copied, not imported: the
- * real sheet is a full-screen dialog with live buttons that prices from a lookup.
- *
- * The repo holds no sold prices for this card, so the sale rows are drawn empty: no dates and no
- * dollar amounts. Nothing here is a control: it is one picture.
+ * The parts and their classes follow the live ones, in their dark form (the intro is always dark,
+ * and the app's `dark:` classes follow the phone's setting): the frame from
+ * components/scan/scan-hub.tsx ScanFrame, the sheet from components/scan/sheet-parts.tsx
+ * SheetFrame ("scene") and CardHero, the value card, sale rows and Add bar from
+ * components/scan/comp-sheet.tsx. Sized for this frame so the text reads on a phone: the real
+ * sheet is a full screen tall, so its gaps and its card are smaller here. Nothing here is a
+ * control: it is one picture.
  */
 export function ScanVisual({ motion }: { motion: boolean }) {
   const slab = useRef<HTMLImageElement>(null);
@@ -209,14 +216,10 @@ export function ScanVisual({ motion }: { motion: boolean }) {
   return (
     <div
       role="img"
-      aria-label="A PSA 10 Puka Nacua card in the scanner frame, with the Your card sheet open over it"
+      aria-label={`A PSA 10 Puka Nacua card in the scanner frame, with the Your card sheet open over it. Last sales: ${SCAN_SALES.map((sale) => `${sale.price} on ${sale.day}`).join(", ")}. Worth about ${SCAN_WORTH}.`}
       className="relative h-full w-full overflow-hidden rounded-[20px] bg-[#09090B] ring-1 ring-white/10 ring-inset"
     >
-      <div
-        aria-hidden
-        className="pointer-events-none absolute top-0 left-0 origin-top-left select-none"
-        style={{ width: SCAN_SCREEN.width, height: SCAN_SCREEN.height, transform: `scale(${SCAN_SCALE})` }}
-      >
+      <div aria-hidden className="pointer-events-none absolute inset-0 select-none">
         {/* The Scan page's frame, with the card in it. */}
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="relative flex w-full justify-center">
@@ -224,7 +227,7 @@ export function ScanVisual({ motion }: { motion: boolean }) {
               data-frame-glow
               className="absolute top-1/2 left-1/2 aspect-square h-[125%] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,0.5),rgba(91,33,182,0.2)_55%,transparent)] blur-2xl"
             />
-            <div data-scan-frame className="relative aspect-[5/7] h-[22rem]">
+            <div data-scan-frame className="relative aspect-[5/7] h-[18rem]">
               <div className="absolute inset-3 overflow-hidden rounded-2xl bg-gradient-to-b from-white/[0.09] to-white/[0.03] shadow-[0_24px_48px_-12px_rgba(9,9,11,0.6)] ring-1 ring-white/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -252,66 +255,65 @@ export function ScanVisual({ motion }: { motion: boolean }) {
         <div
           ref={sheet}
           data-scan-sheet
-          className="absolute inset-x-0 bottom-0 flex h-[94%] flex-col overflow-hidden rounded-t-[28px] border border-white/10 bg-[#09090B] shadow-[0_-16px_48px_rgba(9,9,11,0.4)]"
+          className="absolute inset-x-0 top-2 bottom-0 flex flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-[#09090B] shadow-[0_-16px_48px_rgba(9,9,11,0.4)]"
         >
           <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-white/20" />
-          <div className="flex shrink-0 items-center justify-between gap-2 pt-2 pr-2 pl-5">
+          <div className="flex shrink-0 items-center justify-between pr-2 pl-4">
             <p className="text-13 font-medium text-zinc-400">Your card</p>
-            <span className="inline-flex size-11 items-center justify-center rounded-full text-zinc-400">
-              <X className="size-5" />
+            <span className="inline-flex size-8 items-center justify-center text-zinc-400">
+              <X className="size-4" />
             </span>
           </div>
-          <div className="min-h-0 flex-1 overflow-hidden px-5 pt-2 pb-4">
-            <div className="space-y-6">
-              <div>
-                <div data-slot="card-hero" className="relative flex justify-center pt-2 pb-2">
-                  <div
-                    data-hero-glow
-                    className="absolute top-1/2 left-1/2 aspect-square w-[80%] max-w-[22rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,0.6),rgba(91,33,182,0.24)_55%,transparent)] blur-2xl"
-                  />
-                  <div data-hero-card className="relative aspect-[5/7] w-[45%] max-w-[13rem]">
-                    {photo}
-                    {motion ? (
-                      <div className="absolute inset-0 overflow-hidden rounded-2xl">
-                        <div data-hero-shine className={SCAN_SWEEP} style={{ animationDelay: `${SCAN_BEATS.shine}ms` }} />
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-                <div data-slot="card-name" className="mt-4 flex flex-col items-center text-center">
-                  <p data-slot="player" className="text-[1.75rem] leading-8 font-semibold tracking-tight text-balance text-zinc-100">
-                    Puka Nacua
-                  </p>
-                  <p className="mt-2 text-15 leading-5 text-balance text-zinc-400">
-                    2023 Donruss Optic <span className="font-mono tabular-nums">#238</span>
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                    <span className={`${SCAN_TAG} text-zinc-100 ring-1 ring-white/20 ring-inset`}>PSA 10</span>
-                    <span className={`${SCAN_TAG} bg-white/[0.06] text-zinc-300`}>RC</span>
-                  </div>
-                </div>
-              </div>
 
-              <div data-slot="value-card" className="rounded-3xl bg-white/[0.035] p-6 ring-1 ring-white/10 ring-inset">
-                <p className="text-13 font-medium text-zinc-400">
-                  Last sales<span> · Stars</span>
-                </p>
-                <ul className="mt-2 divide-y divide-white/[0.06]">
-                  {[0, 1, 2].map((row) => (
-                    <li data-slot="sale-row" key={row} className="flex min-h-11 items-center justify-between gap-4 text-sm">
-                      <span className="h-3 w-12 rounded-md bg-white/10" />
-                      <span className="h-3 w-16 rounded-md bg-white/[0.14]" />
-                    </li>
-                  ))}
-                </ul>
-                <p data-slot="credit" className="mt-4 text-xs leading-4 text-zinc-400">
-                  Recent sold prices via Trawl
-                </p>
-              </div>
+          <div data-slot="card-hero" className="relative flex shrink-0 justify-center">
+            <div
+              data-hero-glow
+              className="absolute top-1/2 left-1/2 aspect-square w-[60%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,0.6),rgba(91,33,182,0.24)_55%,transparent)] blur-2xl"
+            />
+            <div data-hero-card className="relative aspect-[5/7] w-[72px]">
+              {photo}
+              {motion ? (
+                <div className="absolute inset-0 overflow-hidden rounded-lg">
+                  <div data-hero-shine className={SCAN_SWEEP} style={{ animationDelay: `${SCAN_BEATS.shine}ms` }} />
+                </div>
+              ) : null}
             </div>
           </div>
-          <div data-slot="add-bar" className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#09090B] from-70% to-transparent px-5 pt-6 pb-4">
-            <span className="inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-violet-600 px-6 text-15 font-semibold text-white shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)]">
+          <div data-slot="card-name" className="mt-2 flex shrink-0 flex-col items-center px-4 text-center">
+            <p data-slot="player" className="text-xl leading-6 font-semibold tracking-tight text-zinc-100">
+              Puka Nacua
+            </p>
+            <p className="mt-0.5 text-13 leading-5 text-zinc-400">
+              2023 Donruss Optic <span className="font-mono tabular-nums">#238</span>
+            </p>
+            <div className="mt-2 flex items-center justify-center gap-2">
+              <span className={`${SCAN_TAG} text-zinc-100 ring-1 ring-white/20 ring-inset`}>PSA 10</span>
+              <span className={`${SCAN_TAG} bg-white/[0.06] text-zinc-300`}>RC</span>
+            </div>
+          </div>
+
+          <div data-slot="value-card" className="mx-4 mt-3 shrink-0 rounded-2xl bg-white/[0.035] px-4 pt-2.5 pb-2 ring-1 ring-white/10 ring-inset">
+            <p className="text-13 font-medium text-zinc-400">
+              Last sales<span> · Stars</span>
+            </p>
+            <ul className="mt-1 divide-y divide-white/[0.06]">
+              {SCAN_SALES.map((sale) => (
+                <li data-slot="sale-row" key={sale.day} className="flex h-7 items-center justify-between gap-3">
+                  <span className="text-13 text-zinc-400 tabular-nums">
+                    {sale.grade} · {sale.day}
+                  </span>
+                  <span className="font-mono text-sm font-medium text-zinc-100 tabular-nums">{sale.price}</span>
+                </li>
+              ))}
+            </ul>
+            <p data-slot="worth" className="mt-1 flex items-baseline justify-between gap-3 border-t border-white/[0.06] pt-2 text-13 text-zinc-400">
+              <span>Worth about </span>
+              <span className="font-mono text-lg leading-6 font-semibold text-[#A78BFA] tabular-nums">{SCAN_WORTH}</span>
+            </p>
+          </div>
+
+          <div data-slot="add-bar" className="mt-auto shrink-0 px-4 pt-3 pb-3">
+            <span className="flex h-10 w-full items-center justify-center rounded-full bg-violet-600 text-sm font-semibold text-white shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)]">
               Add to my collection
             </span>
           </div>

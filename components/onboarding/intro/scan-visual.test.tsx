@@ -85,21 +85,44 @@ describe("onboarding intro, screen 2: the Scan flow", () => {
     const host = await mount(false);
     const sheet = host.querySelector("[data-scan-sheet]");
     const text = sheet?.textContent ?? "";
-    for (const words of [REVEAL_COPY.yourCard, "Puka Nacua", "2023 Donruss Optic", "#238", "PSA 10", "RC", COMP_COPY.sales, "Stars", COMP_COPY.credit, QUICK_ADD_COPY.add]) {
+    for (const words of [REVEAL_COPY.yourCard, "Puka Nacua", "2023 Donruss Optic", "#238", "PSA 10", "RC", `${COMP_COPY.sales} · Stars`, QUICK_ADD_COPY.add]) {
       assert.ok(text.includes(words), words);
     }
   });
 
-  it("shows sale rows with no dollar amounts, and never says sample", async () => {
+  it("shows the card's two real sales and what it is worth, and no other price", async () => {
     const host = await mount(false);
-    const rows = [...host.querySelectorAll('[data-slot="sale-row"]')];
-    assert.equal(rows.length, 3);
-    for (const row of rows) assert.equal(row.textContent, "");
+    const rows = [...host.querySelectorAll('[data-slot="sale-row"]')].map((row) =>
+      [...row.children].map((cell) => cell.textContent).join(" · "),
+    );
+    assert.deepEqual(rows, ["PSA 10 · Nov 17, 2026 · $99", "PSA 10 · Oct 24, 2026 · $86"]);
+    const card = host.querySelector('[data-slot="value-card"]');
+    assert.equal(card?.querySelector('[data-slot="worth"]')?.textContent, "Worth about $93");
+    // The value line sits under the rows.
+    const order = [...(card?.querySelectorAll('[data-slot="sale-row"], [data-slot="worth"]') ?? [])].map((node) => node.getAttribute("data-slot"));
+    assert.deepEqual(order, ["sale-row", "sale-row", "worth"]);
+    assert.deepEqual((host.textContent ?? "").match(/\$[\d.,]+/g), ["$99", "$86", "$93"]);
+  });
+
+  it("never says sample, and names no store or marketplace", async () => {
+    const host = await mount(false);
     const said = `${host.textContent} ${[...host.querySelectorAll("[aria-label]")].map((node) => node.getAttribute("aria-label")).join(" ")}`;
-    assert.doesNotMatch(said, /\$/);
     assert.doesNotMatch(said, /sample/i);
+    assert.doesNotMatch(said, /ebay|trawl|comc|goldin|whatnot|fanatics|pwcc|myslabs|alt\b/i);
     assert.doesNotMatch(said, /\b(best|AI|free|number one|flip|mail)\b|Quick Comp/i);
     assert.doesNotMatch(host.innerHTML, /teal|cyan|emerald/);
+  });
+
+  it("is drawn at full size, with no text under 12px", async () => {
+    const host = await mount(false);
+    // Not a scaled-down screen: nothing is shrunk with a transform.
+    for (const node of host.querySelectorAll<HTMLElement>("[style]")) assert.doesNotMatch(node.getAttribute("style") ?? "", /scale\(/);
+    for (const node of host.querySelectorAll("*")) {
+      if (!node.textContent || node.children.length > 0) continue;
+      const sized = node.closest('[class*="text-"]');
+      assert.ok(sized, `sized: ${node.textContent}`);
+    }
+    assert.doesNotMatch(host.innerHTML, /text-11\b|text-\[(?:\d|1[01])px\]|text-\[0?\.[0-6]\d*rem\]/);
   });
 
   it("is one picture: nothing in it takes focus", async () => {
