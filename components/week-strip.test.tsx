@@ -95,6 +95,7 @@ describe("This week strip", () => {
     assert.match(html, /Biggest gain/);
     assert.doesNotMatch(html, /Biggest drop/);
     assert.match(html, /1 up/);
+    assert.match(html, /Sold prices via Trawl · 1 of 1 card with 2\+ sales/);
   });
 
   it("50 cards: still two movers, and the counts", () => {
@@ -138,7 +139,9 @@ describe("This week strip", () => {
     assert.match(html, /aria-label="Hide this week"/);
     assert.match(html, /aria-labelledby="week-strip-title"/);
     assert.match(html, /Up \$42\.00 this week/);
-    assert.match(html, /recent sold prices/i);
+    // One short line, at 13px.
+    assert.match(html, /<p class="[^"]*text-13 leading-5[^"]*">Sold prices via Trawl · 2 of 2 cards with 2\+ sales<\/p>/);
+    assert.doesNotMatch(html, /A card counts once/);
     assert.doesNotMatch(html, /eBay/i);
     assert.doesNotMatch(html, /font-bold/);
   });

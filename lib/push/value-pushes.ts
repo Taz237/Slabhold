@@ -111,14 +111,15 @@ const wholeDollars = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }
 
 /**
  * "Your collection this week: +$42 (3 cards up)". Null when the change reads
- * $0: that week is not sent.
+ * $0 (under 50 cents either way): that week is not sent.
  */
 export function recapBody(recap: Pick<WeekRecap, "delta" | "up" | "down">): string | null {
-  const dollars = Math.round(recap.delta);
+  // Rounded on the size of the change, so 50 cents is $1 both ways (Math.round(-0.5) is 0).
+  const dollars = Math.round(Math.abs(recap.delta));
   if (!Number.isFinite(dollars) || dollars === 0) return null;
-  const rose = dollars > 0;
+  const rose = recap.delta > 0;
   const count = rose ? recap.up : recap.down;
-  const amount = `${rose ? "+" : "−"}$${wholeDollars.format(Math.abs(dollars))}`;
+  const amount = `${rose ? "+" : "−"}$${wholeDollars.format(dollars)}`;
   const cards = `${count} ${count === 1 ? "card" : "cards"} ${rose ? "up" : "down"}`;
   return `Your collection this week: ${amount} (${cards})`;
 }

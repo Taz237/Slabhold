@@ -167,7 +167,7 @@ function HideButton({ onHide }: { onHide: () => void }) {
       type="button"
       aria-label="Hide this week"
       onClick={onHide}
-      className="tap -mt-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-zinc-500 outline-none hover:text-zinc-900 focus-visible:ring-2 focus-visible:ring-violet-600 dark:text-zinc-400 dark:hover:text-zinc-100"
+      className="tap -mt-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-zinc-600 outline-none hover:text-zinc-950 focus-visible:ring-2 focus-visible:ring-violet-600 dark:text-zinc-200 dark:hover:text-white"
     >
       <X className="h-[18px] w-[18px]" aria-hidden />
     </button>
@@ -282,9 +282,8 @@ export function WeekStripView({
         </div>
       ) : null}
 
-      <p className={`mt-4 text-12 leading-4 text-pretty ${muted}`}>
-        From recent sold prices via Trawl, on {recap.priced} of {recap.cards} {recap.cards === 1 ? "card" : "cards"}. A
-        card counts once it has 2 or more sales.
+      <p className={`mt-4 text-13 leading-5 text-pretty ${muted}`}>
+        {`Sold prices via Trawl · ${recap.priced} of ${recap.cards} ${recap.cards === 1 ? "card" : "cards"} with 2+ sales`}
       </p>
     </section>
   );

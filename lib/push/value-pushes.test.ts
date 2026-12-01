@@ -246,6 +246,18 @@ describe("weekly recap push", () => {
     assert.equal(recapBody({ delta: 0, up: 0, down: 0 }), null);
   });
 
+  it("rounds a 50-cent week the same way up and down", async () => {
+    assert.equal(recapBody({ delta: 0.5, up: 1, down: 0 }), "Your collection this week: +$1 (1 card up)");
+    assert.equal(recapBody({ delta: -0.5, up: 0, down: 1 }), "Your collection this week: −$1 (1 card down)");
+    assert.equal(recapBody({ delta: -1.5, up: 0, down: 2 }), "Your collection this week: −$2 (2 cards down)");
+    assert.equal(recapBody({ delta: 1.5, up: 2, down: 0 }), "Your collection this week: +$2 (2 cards up)");
+    // Under 50 cents still reads $0 either way: not sent.
+    assert.equal(recapBody({ delta: 0.49, up: 1, down: 0 }), null);
+    assert.equal(recapBody({ delta: -0.49, up: 0, down: 1 }), null);
+    const down = await run([{ id: "u", days: week("a", SUNDAY_10, 100, 99.5) }], SUNDAY_10);
+    assert.equal(down.sends[0]?.payload.body, "Your collection this week: −$1 (1 card down)");
+  });
+
   it("skips an account with no cards", async () => {
     assert.equal((await run([{ id: "u", days: [] }], SUNDAY_10)).sends.length, 0);
     const sold = week("a", SUNDAY_10, 100, 130, { held: false });
