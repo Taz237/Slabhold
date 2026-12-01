@@ -100,6 +100,30 @@ function withoutRepeats(phrases: readonly string[]): string[] {
   );
 }
 
+/**
+ * Words beside a color that make it another parallel: Green Rainbow, Green Rainbow Foil and Lime
+ * Green are each their own card, never Green. Unlike "Border" or "Refractor", none is optional.
+ */
+const VERSION_WORDS = new Set(["rainbow", "foil", "foilboard", "lime"]);
+
+/** The color with the version words the title writes right beside it: "Green" reads "Green Rainbow" off "Green Rainbow /99". */
+function withVersionWords(title: string, label: string): string {
+  const tokens = title.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  const own = new Set(label.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+  const at = tokens.findIndex((token) => own.has(token));
+  if (at < 0) return label;
+  const named = (token: string | undefined) => Boolean(token) && !own.has(token!) && VERSION_WORDS.has(token!);
+  const partOfName = (token: string | undefined) => Boolean(token) && (own.has(token!) || VERSION_WORDS.has(token!));
+  let start = at;
+  while (partOfName(tokens[start - 1])) start -= 1;
+  let end = at;
+  while (partOfName(tokens[end + 1])) end += 1;
+  const upper = (word: string) => word.replace(/^\w/, (letter) => letter.toUpperCase());
+  const before = tokens.slice(start, at).filter(named).map(upper);
+  const after = tokens.slice(at + 1, end + 1).filter(named).map(upper);
+  return [...before, label, ...after].join(" ");
+}
+
 const YEAR_IN_TITLE = /\b(19[5-9]\d|20[0-3]\d)(?:\s*[-/]\s*(\d{2}))?\b(?!\s*\/\s*\d)/g;
 
 function titleYears(title: string): number[] {
@@ -149,7 +173,8 @@ export function titleParallel(
   const title = rawTitle.replace(COLOR_NAME_PHRASES, " ");
   const read = readRawCardText([title], directory);
   const colors = withoutRepeats([...read.parallelWords]).sort((a, b) => title.toUpperCase().indexOf(a) - title.toUpperCase().indexOf(b));
-  const label = parallelLabel(colors);
+  const color = parallelLabel(colors);
+  const label = color ? withVersionWords(title, color) : color;
   if (read.insert) return label ? `${read.insert} ${label}` : read.insert;
   if (label) {
     // In the checklist's spelling when it lists it ("X Fractor" reads "X-Fractor").
@@ -210,9 +235,11 @@ const titleWords = (text: string) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/
  * Code"), or at least its set ("Topps") beside the code. Cheap cards of his from other products
  * print an RC-3 too, and name neither.
  */
-function titleNamesInsert(title: string, insert: string, setBrand: string): boolean {
+function titleNamesInsert(title: string, insert: string, setBrand: string, cardNumber: string): boolean {
   const text = titleWords(title);
   if (text.includes(titleWords(insert))) return true;
+  // The set alone only counts beside this card's own code.
+  if (!cardNumber || !titleHasCardNumber(title, cardNumber)) return false;
   const set = titleWords(setBrand).trim();
   return Boolean(set) && text.includes(` ${set} `);
 }
@@ -283,7 +310,7 @@ export function scanSalesFor(
       continue;
     }
     // An insert's sales name it (or its set and code): another product's RC-3 is another card.
-    if (insert && !titleNamesInsert(title, insert, setBrand)) {
+    if (insert && !titleNamesInsert(title, insert, setBrand, match.cardNumber)) {
       dropped.set += 1;
       continue;
     }
@@ -378,15 +405,26 @@ export function isMajorityGroup(group: ParallelGroup | undefined, total: number)
   return Boolean(group) && group!.sales.length >= 2 && group!.sales.length * 2 > total;
 }
 
+const nameWords = (value: string) => value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/** The same name with words added: "Green Rainbow" for "Green", "Green Rainbow Foil" for "Green Rainbow". */
+export function isFullerName(full: string, short: string): boolean {
+  const [long, few] = [nameWords(full), nameWords(short)];
+  return few.length > 0 && long.length > few.length && few.every((word) => long.includes(word));
+}
+
 /**
  * The group a card's price comes from. The picked parallel's own group first. When the card's
  * print run alone picked the parallel off the checklist (the only one at that run), every kept
  * sale already shares that run, so the clear majority is this card whatever its titles call it
- * ("Pink/Red" for Fuchsia Border /299).
+ * ("Pink/Red" for Fuchsia Border /299). Never a majority that names a shorter or longer version
+ * of the pick: "Green" sales are not the Green Rainbow.
  */
 export function groupForPick(groups: readonly ParallelGroup[], parallel: string, runPicked: boolean): ParallelGroup | null {
   const own = groupFor(groups, parallel);
   if (own || !runPicked) return own;
   const total = groups.reduce((sum, group) => sum + group.sales.length, 0);
-  return isMajorityGroup(groups[0], total) ? groups[0] : null;
+  if (!isMajorityGroup(groups[0], total)) return null;
+  const label = groups[0].label;
+  return isFullerName(label, parallel) || isFullerName(parallel, label) ? null : groups[0];
 }

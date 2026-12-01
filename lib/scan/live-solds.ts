@@ -28,7 +28,7 @@ import {
 import { comparableSales, ESTIMATE_MAX_CALLS, ESTIMATE_MIN_SALES, estimateFrom, estimateQueries, yearAgoParallels, type ScanEstimateResult } from "./estimate";
 import { withListingPhotos } from "./listing-photo";
 import { newLookupBudget, type LookupBudget } from "./live-search";
-import { asTrawlResults, groupByParallel, groupFor, groupForPick, isUnnamedLabel, scanSalesFor, type ParallelGroup, type ScanSale, type ScanSalesResult } from "./scan-sales";
+import { asTrawlResults, groupByParallel, groupFor, groupForPick, isFullerName, isUnnamedLabel, scanSalesFor, type ParallelGroup, type ScanSale, type ScanSalesResult } from "./scan-sales";
 import { scanReadFrom, type ScanCapture } from "./session";
 
 /** One rung of the search ladder, for the dev log. Queries carry card names only, never user data. */
@@ -415,13 +415,20 @@ async function lookupSolds(
   if (!best.parallel && leader.label !== "Base" && !isUnnamedLabel(leader.label)) matches = [withSalesParallel(best, leader.label), ...matches.slice(1)];
   // A parallel the print run alone picked off the checklist prices from the run's clear majority,
   // whatever those titles call it: "Pink/Red" sales are the Fuchsia Border /299.
-  const group = best.parallel ? groupForPick(groups, best.parallel, best.parallelSource === "run" && best.serialRun != null) : leader;
+  // A parallel read off sold titles is only their color ("Gold"). When most of this card's own sales
+  // spell it out ("Gold Rainbow"), that is the card's parallel, and only those sales price it.
+  const fuller =
+    best.parallel && best.parallelSource === "sales" && !groupFor(groups, best.parallel) && isMajority(leader, found.kept.length) && isFullerName(leader.label, best.parallel)
+      ? leader
+      : null;
+  if (fuller) matches = [withSalesParallel(best, fuller.label), ...matches.slice(1)];
+  const group = fuller ?? (best.parallel ? groupForPick(groups, best.parallel, best.parallelSource === "run" && best.serialRun != null) : leader);
   if (!group) return { matches, comp: { status: "split", groups: groups.map(groupSummary) }, query: usedQuery, queries: answered };
   const comp = priceScanGroup(group.sales, { asOf: fetchedAt || null, source: "live" });
   if (comp.status !== "ok") return { matches, comp: { status: "none", searched: true }, query: usedQuery, queries: answered };
 
   // Stored for the next scan or Quick Comp only when the parallel was known: an open one would file under Base.
-  const identity = identityOf(best);
+  const identity = identityOf(fuller ? matches[0] : best);
   if (identity && best.parallel && usedQuery) {
     try {
       await deps.storeQuickComp(identity, group.sales.map(toCleanedSale), results, { query: usedQuery, fetchedAt });

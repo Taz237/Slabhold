@@ -503,8 +503,9 @@ export function titleHasCardNumber(
     return hashTokens.some((token) => token === num);
   }
 
+  // A bare number is never the tail of a longer code: "NL-22" does not name #22.
   const escaped = escapeRegExp(num);
-  const re = new RegExp(`(?<![\\w#])${escaped}\\b`, "i");
+  const re = new RegExp(`(?<![\\w#-])${escaped}\\b`, "i");
   return re.test(title);
 }
 
