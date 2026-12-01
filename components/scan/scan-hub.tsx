@@ -12,6 +12,7 @@ import { HitRevealsSetting, HitStreakBadge } from "@/components/scan/hit-reveal"
 import { AddedPop } from "@/components/scan/added-pop";
 import { CollectionContext } from "@/components/collection-provider";
 import { haptic } from "@/lib/ios/haptics";
+import { askForReview } from "@/lib/ios/review";
 import { cardInputFromScan } from "@/lib/scan/quick-add";
 import { nextAccent } from "@/lib/storage";
 import { saveScan, saveScanMatch, saveScanMiss, saveScanMissFinish } from "@/lib/capture";
@@ -33,6 +34,7 @@ import { downgradesPin, keepPinned, pinOf } from "@/lib/scan/pin";
 import type { PhotoLook } from "@/lib/scan/photo-look";
 import { versionRereadSheet } from "@/lib/scan/version-reread";
 import type { RevealRead } from "@/lib/scan/reveal";
+import { showsRealSolds } from "@/lib/scan/review-ask";
 import { HUB_COPY, scanReadFrom, sheetStateFrom, withVersionLine, type ScanCapture } from "@/lib/scan/session";
 
 export type ScanHubDeps = {
@@ -640,6 +642,12 @@ export function ScanHub({
   }, [available, pickFromLibrary, start, startScan]);
 
   useEffect(() => () => run.current?.abort(), []);
+
+  // The result sheet holds real sold prices: a good moment to ask for a review. The iPhone app
+  // only, and its own rules decide (never the first launch, once a version, once for this moment).
+  useEffect(() => {
+    if (sheet?.kind === "ready" && showsRealSolds(sheet.solds)) askForReview("first-scan-solds");
+  }, [sheet]);
 
   /**
    * "Add to my collection": one tap. A card with everything read (and its version picked) is

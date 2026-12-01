@@ -20,7 +20,7 @@ export const HUB_COPY = {
   scan: "Scan a card",
   library: "Choose a photo",
   typeIt: "Type it instead",
-  readerSoon: "Card reading is coming to the iPhone app. For now, snap a photo and find the card by name.",
+  readerSoon: "Card reading is in the iPhone app. Here, snap a photo and find the card by name.",
   scannerDown: "The scanner couldn't start. Choose a photo or type the card in.",
   readFailed: "We couldn't read that one. Try again with the card flat and in good light.",
   cameraOff: "Camera is off for Slabhold",

@@ -45,12 +45,18 @@ describe("review prompt rules", () => {
 
   it("asks at most once per app version, and again on a new version", () => {
     assert.equal(shouldAskForReview({ ...base, askedVersions: ["1.0.1"] }), false);
-    assert.equal(shouldAskForReview({ ...base, moment: "first-quick-comp", askedVersions: ["1.0.1"], version: "1.0.2" }), true);
+    assert.equal(shouldAskForReview({ ...base, moment: "first-scan-solds", askedVersions: ["1.0.1"], version: "1.0.2" }), true);
   });
 
   it("asks for each moment only once ever", () => {
     assert.equal(shouldAskForReview({ ...base, askedMoments: ["third-card"], version: "1.0.2" }), false);
-    assert.equal(shouldAskForReview({ ...base, moment: "first-quick-comp", askedMoments: ["third-card"] }), true);
+    assert.equal(shouldAskForReview({ ...base, moment: "first-scan-solds", askedMoments: ["third-card"] }), true);
+  });
+
+  it("a phone that already asked at the old sold-price search has used the scan's sold-price moment", () => {
+    assert.equal(shouldAskForReview({ ...base, moment: "first-scan-solds", askedMoments: ["first-quick-comp"], version: "1.0.2" }), false);
+    // The old name never blocks the other moment.
+    assert.equal(shouldAskForReview({ ...base, moment: "third-card", askedMoments: ["first-quick-comp"], version: "1.0.2" }), true);
   });
 
   it("doesn't ask when storage is blocked or the version is unknown", () => {
@@ -81,10 +87,21 @@ describe("review prompt storage", () => {
     assert.equal(claimReviewAsk(local, "third-card", "1.0.1"), true, "second launch");
     assert.deepEqual(parseList(local.getItem(ASKED_VERSIONS_KEY)), ["1.0.1"], "recorded before asking");
     assert.deepEqual(parseList(local.getItem(ASKED_MOMENTS_KEY)), ["third-card"]);
-    assert.equal(claimReviewAsk(local, "first-quick-comp", "1.0.1"), false, "same version");
+    assert.equal(claimReviewAsk(local, "first-scan-solds", "1.0.1"), false, "same version");
     assert.equal(claimReviewAsk(local, "third-card", "1.0.2"), false, "moment already used");
-    assert.equal(claimReviewAsk(local, "first-quick-comp", "1.0.2"), true, "new version, new moment");
-    assert.equal(claimReviewAsk(local, "first-quick-comp", "1.0.3"), false, "each moment once ever");
+    assert.equal(claimReviewAsk(local, "first-scan-solds", "1.0.2"), true, "new version, new moment");
+    assert.equal(claimReviewAsk(local, "first-scan-solds", "1.0.3"), false, "each moment once ever");
+  });
+
+  it("a stored first-quick-comp from an older build keeps first-scan-solds from asking, on any version", () => {
+    const local = memory();
+    countLaunch(local, memory());
+    countLaunch(local, memory());
+    local.setItem(ASKED_MOMENTS_KEY, JSON.stringify(["first-quick-comp"]));
+    local.setItem(ASKED_VERSIONS_KEY, JSON.stringify(["1.0.1"]));
+    assert.equal(claimReviewAsk(local, "first-scan-solds", "1.0.2"), false);
+    assert.deepEqual(parseList(local.getItem(ASKED_VERSIONS_KEY)), ["1.0.1"], "nothing recorded for an ask that didn't happen");
+    assert.equal(claimReviewAsk(local, "third-card", "1.0.2"), true);
   });
 
   it("doesn't ask when storage is blocked", () => {

@@ -94,6 +94,8 @@ describe("Scan screen copy", () => {
 
   it("keeps the instruction in each fallback state", () => {
     assert.match(HUB_COPY.scannerDown, /Choose a photo or type the card in\.$/);
+    assert.equal(HUB_COPY.readerSoon, "Card reading is in the iPhone app. Here, snap a photo and find the card by name.");
+    assert.doesNotMatch(HUB_COPY.readerSoon, /coming|soon|yet/i);
     assert.match(HUB_COPY.cameraOffBody, /Settings/);
     assert.match(HUB_COPY.cameraOffManual, /open the Settings app, tap Slabhold and turn on Camera/);
     assert.match(HUB_COPY.readFailed, /Try again/);

@@ -429,11 +429,11 @@ describe("ScanHub: identify, then last eBay solds", () => {
 });
 
 describe("ScanHub without the native scanner", () => {
-  it("says reading is coming and keeps the photo and search ways in", async () => {
+  it("says reading is in the iPhone app and keeps the photo and typed ways in", async () => {
     let scans = 0;
     const view = await mount("add", { scannerAvailable: async () => false, scan: async () => (scans++, CAPTURE) });
     try {
-      await waitFor(() => text().includes("Card reading is coming to the iPhone app"));
+      await waitFor(() => text().includes("Card reading is in the iPhone app. Here, snap a photo and find the card by name."));
       assert.equal(scans, 0);
       assert.equal(button("Type it instead").getAttribute("href"), "/cards/new");
       assert.ok(button("Choose a photo"));
@@ -541,7 +541,7 @@ describe("ScanHub in the iPhone app when the scanner didn't load", () => {
     const view = await mount("add", { scannerAvailable: async () => false, nativeApp: () => true });
     try {
       await waitFor(() => text().includes("The scanner couldn't start."));
-      assert.equal(text().includes("coming to the iPhone app"), false);
+      assert.equal(text().includes("Card reading is in the iPhone app"), false);
       assert.ok(button("Choose a photo"));
     } finally {
       view.unmount();
