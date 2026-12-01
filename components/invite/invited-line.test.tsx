@@ -59,14 +59,9 @@ describe("the profile's invited line", () => {
     }
   });
 
-  it("reads the count on the server only, and never for a test or review account", () => {
+  it("is read on the server only; who may see it is tested in lib/invites/qualified.test.ts", () => {
     const source = readFileSync(join(process.cwd(), "lib/invites/profile-count.ts"), "utf8");
     assert.match(source, /^import "server-only";/);
-    assert.match(source, /isTestAccount\(username\) \|\| isReviewAccount\(username\)/);
-    assert.match(source, /is_test === true/);
-    assert.match(source, /\.eq\("inviter_id", profile\.id\)/);
-    // Only the count: no invitee ids leave the server.
-    assert.match(source, /head: true/);
-    assert.doesNotMatch(source, /invitee_id/);
+    assert.match(source, /readInvitedCount\(admin, target, viewerId\)/);
   });
 });

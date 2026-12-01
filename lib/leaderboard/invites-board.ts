@@ -42,7 +42,8 @@ function realCollector(profile: BoardProfile | undefined): profile is BoardProfi
  * off the count the same way they take a follower off Rising collectors.
  * Opt-in like the Value board: an inviter is shown only with "Show me on
  * leaderboards" on. The invited collector is counted, never named, so their
- * own switch does not matter.
+ * own switch does not matter. They do need a card: an invite counts once the
+ * invited collector has added one.
  * The same hidden-account rules as the weekly boards: no test accounts, no
  * official or brand accounts, no pair that blocked each other.
  */
@@ -55,6 +56,11 @@ export function scoreInvites(input: {
    * Value board's switch. Only these inviters are shown. It is off by default.
    */
   optedIn: ReadonlySet<string>;
+  /**
+   * Invited accounts that own at least one card. An invite counts only once
+   * its collector has added a card, so a throwaway signup counts for nothing.
+   */
+  inviteesWithCard: ReadonlySet<string>;
   month: Pick<MonthWindow, "start" | "end">;
   now: Date;
 }): CandidateRow[] {
@@ -78,6 +84,7 @@ export function scoreInvites(input: {
     const inviter = profiles.get(inviterId);
     if (!realCollector(inviter) || isOfficialEntrant(inviter)) continue;
     if (!realCollector(profiles.get(inviteeId))) continue;
+    if (!input.inviteesWithCard.has(inviteeId)) continue;
     if (blocked.has(`${inviterId}\0${inviteeId}`)) continue;
     credited.add(inviteeId);
     const set = byInviter.get(inviterId) ?? new Set<string>();

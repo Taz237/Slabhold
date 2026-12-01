@@ -5,7 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * shows a user only rows they're part of). Null when it can't be read, for
  * example before the invites migration runs. The profile's "Invited 5
  * collectors" line is read on the server instead (lib/invites/profile-count.ts),
- * because it shows other people's counts too.
+ * because it shows other people's counts too, and counts only invited
+ * collectors who added a card.
  */
 export async function inviteCount(supabase: SupabaseClient | null, userId: string): Promise<number | null> {
   if (!supabase || !userId) return null;

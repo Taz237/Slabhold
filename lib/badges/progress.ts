@@ -53,7 +53,7 @@ export type BadgeInput = {
   blockPairs: readonly BlockPair[];
   /** Week start dates (YYYY-MM-DD) this user finished top 3 on any board. */
   podiumWeeks: readonly string[];
-  /** Rows in public.invites with this user as the inviter. */
+  /** Invites that count: this user's public.invites rows whose invited collector has added a card. */
   invites?: number;
   /** When the account was made, from auth.users.created_at. Null when it can't be read. */
   joinedAt?: string | null;

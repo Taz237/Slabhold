@@ -18,7 +18,7 @@ export default async function ProfilePage() {
   // The invited count is one number, read on the server: clients can't count someone else's invites.
   const [cardCount, invited] = await Promise.all([
     loadProfileCardCount({ own: true }, viewerId),
-    loadInvitedCount({ userId: viewerId }),
+    loadInvitedCount({ userId: viewerId }, viewerId),
   ]);
   return (
     <Suspense fallback={<ProfileSkeleton />}>

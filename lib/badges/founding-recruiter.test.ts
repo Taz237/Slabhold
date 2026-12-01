@@ -106,6 +106,17 @@ describe("recruiter thresholds", () => {
     assert.deepEqual(earnedTiers("recruiter", 25), ["bronze", "gold", "legendary"]);
   });
 
+  it("says in its rule that the invited collector must add a card", () => {
+    assert.equal(CATEGORY_COPY.recruiter.rule, "Collectors who joined from your invite link and added a card");
+  });
+
+  it("goes by invites that count: five signups with one card between them is Bronze, not Gold", () => {
+    // The badge check passes only invites whose collector added a card (lib/invites/qualified.ts).
+    const counts = badgeCounts(input({ invites: 1 }));
+    assert.deepEqual(newAwards(input(), counts, []), [{ category: "recruiter", tier: "bronze" }]);
+    assert.deepEqual(newAwards(input(), badgeCounts(input({ invites: 0 })), []), []);
+  });
+
   it("counts the invites the check read, and nothing odd", () => {
     assert.equal(badgeCounts(input({ invites: 5 })).recruiter, 5);
     assert.equal(badgeCounts(input()).recruiter, 0);

@@ -170,7 +170,9 @@ export function dailyCardCapRule(): string {
   return `At most ${DAILY_CARD_CAP} cards a day count.`;
 }
 
-export const INVITES_LEAD = "Share your invite link. Each collector who joins counts.";
+export const INVITES_LEAD = "Share your invite link. Each collector who joins and adds a card counts.";
+
+export const INVITES_CARD_RULE = "An invite counts once the collector you invited adds their first card.";
 
 /** The Value board's switch decides who is shown here too. Off until the owner turns it on. */
 export const INVITES_OPT_IN_RULE =
@@ -285,6 +287,7 @@ export const INVITES_TAB: Omit<LeaderboardTab, "id"> & { id: typeof INVITES_BOAR
   scoreLabel: "invites",
   howTo: [
     INVITES_LEAD,
+    INVITES_CARD_RULE,
     INVITES_OPT_IN_RULE,
     INVITES_ONCE_RULE,
     INVITES_MONTH_RULE,

@@ -54,7 +54,7 @@ import type { ServerCardCount } from "@/lib/social/profile-card-count";
 import { InviteButton } from "@/components/invite/invite-button";
 import { TrustLine } from "@/components/vouches/trust-line";
 import { InvitedLine } from "@/components/invite/invited-line";
-import type { ServerInvitedCount } from "@/lib/invites/profile-count";
+import type { ServerInvitedCount } from "@/lib/invites/qualified";
 import { TeamBadge } from "@/components/team-badge";
 
 /**
@@ -72,7 +72,7 @@ export function ProfileView({
   invited = null,
 }: {
   username?: string;
-  /** Accepted invites, read on the server. The line shows from 1 up. */
+  /** Invites that count, read on the server. Null when this viewer may not see them. The line shows from 1 up. */
   invited?: ServerInvitedCount | null;
   /** Read on the server, so Cards never shows 0 while the lists load. */
   cardCount?: ServerCardCount | null;

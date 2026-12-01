@@ -327,13 +327,18 @@ async function readInvites(
       return inviterId && inviteeId && createdAt ? [{ inviterId, inviteeId, createdAt }] : [];
     });
     const people = invites.flatMap((invite) => [invite.inviterId, invite.inviteeId]);
-    const profileRows = await rowsIn(
-      admin,
-      "profiles",
-      "id, username, display_name, avatar_url, accent, created_at, is_test, leaderboard_opt_in",
-      "id",
-      people,
-    );
+    const [profileRows, cardOwners] = await Promise.all([
+      rowsIn(
+        admin,
+        "profiles",
+        "id, username, display_name, avatar_url, accent, created_at, is_test, leaderboard_opt_in",
+        "id",
+        people,
+      ),
+      // An invite counts once the invited collector has added a card.
+      usersWithACard(admin, invites.map((invite) => invite.inviteeId)),
+    ]);
+    const inviteesWithCard = new Set(cardOwners);
     const optedIn = new Set(
       profileRows.flatMap((row) => (row.leaderboard_opt_in === true && text(row.id) ? [text(row.id)] : [])),
     );
@@ -357,7 +362,7 @@ async function readInvites(
       end: month.end.toISOString(),
       label: month.label,
       resetLabel: month.resetLabel,
-      rows: scoreInvites({ invites, profiles, blockPairs, optedIn, month, now }),
+      rows: scoreInvites({ invites, profiles, blockPairs, optedIn, inviteesWithCard, month, now }),
     };
   } catch {
     return undefined;

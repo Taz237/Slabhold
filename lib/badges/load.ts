@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getLeaderboardSnapshot, rowsIn, usersWithACard } from "@/lib/leaderboard/load";
 import { pageRows, type PageAdmin } from "@/lib/leaderboard/pages";
 import type { BlockPair, BoardFollow, BoardPost, BoardProfile, BoardReply } from "@/lib/leaderboard/score";
+import { qualifiedInviteCount } from "@/lib/invites/qualified";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { normalizeUsername } from "@/lib/social/usernames";
@@ -266,14 +267,14 @@ async function readEarned(admin: SupabaseClient, userId: string): Promise<Stored
   return asRows(data).flatMap((row) => toBadge(row) ?? []);
 }
 
-/** Accepted invites: rows in public.invites with this user as the inviter. 0 when it can't be read. */
+/**
+ * Invites that count for Recruiter: rows in public.invites with this user as
+ * the inviter, where the invited collector has added at least one card.
+ * 0 when it can't be read, so a failed read never awards a badge.
+ */
 async function readInviteCount(admin: SupabaseClient, userId: string): Promise<number> {
   try {
-    const { count, error } = await admin
-      .from("invites")
-      .select("id", { count: "exact", head: true })
-      .eq("inviter_id", userId);
-    return error || count == null ? 0 : count;
+    return await qualifiedInviteCount(admin, userId);
   } catch {
     return 0;
   }

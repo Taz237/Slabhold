@@ -8,6 +8,7 @@ import { scoreInvites, type BoardInvite, type InvitesSlice } from "./invites-boa
 import { invitesBoard, presentLeaderboard } from "./present";
 import {
   INVITES_BOARD_ID,
+  INVITES_CARD_RULE,
   INVITES_OPT_IN_NOTE,
   INVITES_OPT_IN_RULE,
   INVITES_TAB,
@@ -45,14 +46,15 @@ function invite(inviterId: string, inviteeId: string, createdAt = IN_MONTH): Boa
   return { inviterId, inviteeId, createdAt };
 }
 
-/** Every profile in the fixture opted in, unless a test passes its own set. */
+/** Every profile in the fixture opted in and has a card, unless a test passes its own sets. */
 function score(
   invites: BoardInvite[],
   profiles: BoardProfile[],
   blockPairs: { blockerId: string; blockedId: string }[] = [],
   optedIn: ReadonlySet<string> = new Set(profiles.map((item) => item.id)),
+  inviteesWithCard: ReadonlySet<string> = new Set(profiles.map((item) => item.id)),
 ) {
-  return scoreInvites({ invites, profiles, blockPairs, optedIn, month: MONTH, now: NOW });
+  return scoreInvites({ invites, profiles, blockPairs, optedIn, inviteesWithCard, month: MONTH, now: NOW });
 }
 
 function points(rows: ReturnType<typeof score>): Record<string, number> {
@@ -169,6 +171,24 @@ describe("who is on the Invites board", () => {
     assert.deepEqual(points(rows), { ada: 2 });
     const shown = rows.map((row) => [row.id, row.title, row.subtitle, row.href]);
     assert.ok(!JSON.stringify(shown).includes("n1"));
+  });
+
+  it("counts an invite only once the invited collector has added a card", () => {
+    const invites = [invite("ada", "n1"), invite("ada", "n2"), invite("bo", "n3")];
+    const everyone = new Set(people.map((item) => item.id));
+    assert.deepEqual(points(score(invites, people, [], everyone, new Set(["n1", "n3"]))), { ada: 1, bo: 1 });
+  });
+
+  it("leaves an inviter off the board when every signup they brought added nothing", () => {
+    const invites = [invite("ada", "n1"), invite("ada", "n2"), invite("bo", "n3")];
+    const everyone = new Set(people.map((item) => item.id));
+    assert.deepEqual(points(score(invites, people, [], everyone, new Set(["n3"]))), { bo: 1 });
+    assert.deepEqual(score(invites, people, [], everyone, new Set()), [], "all throwaways: an empty board");
+  });
+
+  it("does not count the inviter's own cards as an invite's", () => {
+    const everyone = new Set(people.map((item) => item.id));
+    assert.deepEqual(score([invite("ada", "n1")], people, [], everyone, new Set(["ada"])), []);
   });
 
   it("still hides an opted-in test, review or brand account", () => {
@@ -300,6 +320,12 @@ describe("Invites board copy", () => {
     assert.deepEqual(boardCallToAction("invites", "current").href, "/settings/invite");
   });
 
+  it("says an invite needs a first card", () => {
+    assert.ok(INVITES_TAB.howTo.includes(INVITES_CARD_RULE));
+    assert.match(INVITES_CARD_RULE, /adds their first card/);
+    assert.match(INVITES_TAB.howTo[0], /joins and adds a card/);
+  });
+
   it("says the board is opt-in, in the rules and on the switch", () => {
     assert.ok(INVITES_TAB.howTo.includes(INVITES_OPT_IN_RULE));
     assert.match(INVITES_OPT_IN_RULE, /Show me on leaderboards/);
@@ -312,7 +338,7 @@ describe("Invites board copy", () => {
     const source = readFileSync(join(process.cwd(), "lib/leaderboard/load.ts"), "utf8");
     assert.match(source, /is_test, leaderboard_opt_in"/);
     assert.match(source, /row\.leaderboard_opt_in === true/);
-    assert.match(source, /scoreInvites\(\{ invites, profiles, blockPairs, optedIn, month, now \}\)/);
+    assert.match(source, /scoreInvites\(\{ invites, profiles, blockPairs, optedIn, inviteesWithCard, month, now \}\)/);
   });
 
   it("keeps the banned words out", () => {

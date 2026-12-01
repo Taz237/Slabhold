@@ -126,7 +126,7 @@ export const CATEGORY_COPY: Record<BadgeCategory, CategoryCopy> = {
   },
   recruiter: {
     label: "Recruiter",
-    rule: "Collectors who joined from your invite link",
+    rule: "Collectors who joined from your invite link and added a card",
     unit: "invites",
     unitOne: "invite",
   },
