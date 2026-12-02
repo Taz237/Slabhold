@@ -11,34 +11,41 @@ const earned: EarnedBadge[] = [
   { category: "streak", tier: "bronze" },
 ];
 
-const hidden = {
+const profile = {
   username: "quiet",
   ownerId: "owner",
-  showBadges: false,
   earned,
   pinned: ["collector:gold"],
   firstGoal: null,
 };
 
-describe("badges off", () => {
-  it("sends no pins or badges to anyone else", () => {
-    for (const viewerId of ["someone", null]) {
-      const payload = profileBadges({ ...hidden, viewerId });
-      assert.deepEqual(payload, { username: "quiet", view: { kind: "hidden" }, earned: [] });
-      assert.doesNotMatch(JSON.stringify(payload), /collector|streak|pinned/);
+describe("badges are always visible", () => {
+  it("sends the strip and every earned badge to the owner, other users and signed-out visitors", () => {
+    for (const viewerId of ["owner", "someone", null]) {
+      const payload = profileBadges({ ...profile, viewerId });
+      assert.equal(payload.view.kind, "strip");
+      assert.equal(payload.earned.length, 2);
     }
   });
 
-  it("still sends the owner their own badges", () => {
-    const payload = profileBadges({ ...hidden, viewerId: "owner" });
-    assert.deepEqual(payload.view, { kind: "hidden" });
-    assert.equal(payload.earned.length, 2);
+  it("never reads show_badges to decide what to show", () => {
+    for (const path of [
+      "lib/badges/visibility.ts",
+      "lib/badges/share.ts",
+      "lib/badges/load.ts",
+      "lib/badges/client.ts",
+      "lib/social/link-preview-load.ts",
+      "components/side-menu.tsx",
+      "app/api/badges/route.ts",
+      "app/(app)/u/[username]/badges/page.tsx",
+    ]) {
+      assert.doesNotMatch(readFileSync(join(process.cwd(), path), "utf8"), /showBadges|show_badges(?! was saved)/, path);
+    }
   });
 
-  it("shows pins to others when badges are on", () => {
-    const payload = profileBadges({ ...hidden, showBadges: true, viewerId: "someone" });
-    assert.equal(payload.view.kind, "strip");
-    assert.equal(payload.earned.length, 2);
+  it("has no client write for show_badges or pinned_badges left", () => {
+    const save = readFileSync(join(process.cwd(), "lib/badges/save.ts"), "utf8");
+    assert.doesNotMatch(save, /show_badges|pinned_badges/);
   });
 
   it("never reads badge columns into the social profile list", () => {

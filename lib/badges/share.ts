@@ -4,7 +4,6 @@ export type BadgeShareProfile = {
   username: string;
   displayName: string;
   avatarUrl: string | null;
-  showBadges: boolean;
 };
 
 export type BadgeShareView = {
@@ -22,7 +21,7 @@ export type BadgeShareView = {
 
 /**
  * The public badge page. Null (404) for an unknown user, category, or tier,
- * a badge they haven't earned, or a profile with badges turned off.
+ * or a badge they haven't earned.
  */
 export function badgeShareView(input: {
   profile: BadgeShareProfile | null;
@@ -31,7 +30,7 @@ export function badgeShareView(input: {
   tier: string;
 }): BadgeShareView | null {
   const { profile, category, tier } = input;
-  if (!profile || !profile.showBadges || !profile.username) return null;
+  if (!profile || !profile.username) return null;
   if (!isBadgeCategory(category) || !isBadgeTier(tier)) return null;
   const badge = input.earned.find((row) => row.category === category && row.tier === tier);
   if (!badge) return null;

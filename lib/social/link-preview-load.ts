@@ -34,6 +34,7 @@ import {
 } from "./share-image";
 import { badgeShareView, earnedOnLabel, type BadgeShareView } from "@/lib/badges/share";
 import { profilePins } from "@/lib/badges/pins";
+import { publicBadgeReader } from "@/lib/badges/public-reader";
 import { readVisiblePins } from "@/lib/badges/visible-pins";
 import { isBadgeCategory, isBadgeTier } from "@/lib/badges/config";
 import { createSupabaseServer, getAuthUserId } from "@/lib/supabase/server";
@@ -548,7 +549,7 @@ const PROFILE_CARD_PHOTOS = 6;
 
 /**
  * Profile image: avatar, name, handle, public card count, up to 3 public
- * card photos, and pinned badges only when show_badges is on.
+ * card photos, and their top badges.
  */
 export const loadProfileShareImage = cache(async (username: string): Promise<ShareImage> => {
   const generic = profileShareImage(profileLinkPreview({ found: false }), "COLLECTOR");
@@ -558,7 +559,7 @@ export const loadProfileShareImage = cache(async (username: string): Promise<Sha
 
   const { data, error } = await supabase
     .from("profiles")
-    .select("id, username, display_name, avatar_url, show_badges")
+    .select("id, username, display_name, avatar_url")
     .eq("username", normalized)
     .maybeSingle();
   if (error || !data) return generic;
@@ -573,16 +574,14 @@ export const loadProfileShareImage = cache(async (username: string): Promise<Sha
       .not("image_url", "is", null)
       .order("created_at", { ascending: false })
       .limit(PROFILE_CARD_PHOTOS),
-    data.show_badges === false
-      ? Promise.resolve({ data: [] as unknown[] })
-      : supabase.from("user_badges").select("category, tier").eq("user_id", userId),
-    data.show_badges === false ? Promise.resolve([] as string[]) : readVisiblePins(supabase, userId),
+    publicBadgeReader(supabase).from("user_badges").select("category, tier").eq("user_id", userId),
+    readVisiblePins(supabase, userId),
   ]);
 
   const earned: ShareBadge[] = ((badgeRows.data ?? []) as { category?: unknown; tier?: unknown }[]).flatMap((row) =>
     isBadgeCategory(row.category) && isBadgeTier(row.tier) ? [{ category: row.category, tier: row.tier }] : [],
   );
-  const badges = data.show_badges === false ? [] : profilePins(pinned, earned);
+  const badges = profilePins(pinned, earned);
 
   const cards = ((cardRows.data ?? []) as Parameters<typeof mapPublicCard>[0][]).map((row) => {
     const card = mapPublicCard(row);
@@ -613,8 +612,8 @@ export const loadProfileShareImage = cache(async (username: string): Promise<Sha
 });
 
 /**
- * One earned badge on a public profile, read with the anon client so RLS
- * also hides badges when show_badges is off. Null means 404.
+ * One earned badge on a public profile. Badges show to everyone, whatever
+ * show_badges was saved as. Null means 404.
  */
 export const loadBadgeShare = cache(
   async (username: string, category: string, tier: string): Promise<BadgeShareView | null> => {
@@ -623,12 +622,11 @@ export const loadBadgeShare = cache(
     if (!supabase || !normalized || !isBadgeCategory(category) || !isBadgeTier(tier)) return null;
     const { data: profile, error } = await supabase
       .from("profiles")
-      .select("id, username, display_name, avatar_url, show_badges")
+      .select("id, username, display_name, avatar_url")
       .eq("username", normalized)
       .maybeSingle();
     if (error || !profile) return null;
-    if (profile.show_badges === false) return null;
-    const { data: rows, error: badgeError } = await supabase
+    const { data: rows, error: badgeError } = await publicBadgeReader(supabase)
       .from("user_badges")
       .select("category, tier, earned_at")
       .eq("user_id", profile.id as string)
@@ -640,7 +638,6 @@ export const loadBadgeShare = cache(
         username: (profile.username as string) ?? "",
         displayName: (profile.display_name as string | null) ?? "",
         avatarUrl: (profile.avatar_url as string | null) ?? null,
-        showBadges: profile.show_badges !== false,
       },
       earned: ((rows ?? []) as { category?: unknown; tier?: unknown; earned_at?: unknown }[]).map((row) => ({
         category: String(row.category ?? ""),

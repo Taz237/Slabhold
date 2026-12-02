@@ -72,7 +72,7 @@ export type ShareImage = {
   slabs: ShareSlab[];
   /** Mono line for the first public card: player, year, set, parallel, grade. */
   chip: string;
-  /** Profile pins when show_badges is on, or the shared badge. */
+  /** The profile's top badges, or the shared badge. */
   badges: ShareBadge[];
   /** Post Story extras. Absent on every other image. */
   story?: ShareStory;
@@ -231,7 +231,7 @@ export function profileShareImage(
   kicker: string,
   extra: {
     username?: string | null;
-    /** Only pass pins when show_badges is on. */
+    /** The profile's top badges. */
     badges?: readonly ShareBadge[];
     /** Public card photos with their details. */
     cards?: readonly ({ imageUrl?: string | null } & ShareCardFields)[];

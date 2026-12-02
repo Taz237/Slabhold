@@ -11,13 +11,11 @@ export type ProfileBadgeView =
 export function profileBadgeView(input: {
   ownerId: string;
   viewerId: string | null;
-  showBadges: boolean;
   earned: readonly EarnedBadge[];
   pinned: readonly string[];
   /** Collector progress toward Bronze, for the owner's first-badge line. */
   firstGoal: { value: number } | null;
 }): ProfileBadgeView {
-  if (!input.showBadges) return { kind: "hidden" };
   const own = Boolean(input.viewerId) && input.viewerId === input.ownerId;
   if (input.earned.length === 0) {
     if (!own || !input.firstGoal) return { kind: "hidden" };
@@ -38,21 +36,15 @@ export type ProfileBadges = {
   earned: EarnedBadge[];
 };
 
-/**
- * What a profile page receives about badges. When show_badges is off, other
- * viewers get no pins and no badges, even if a read returned some.
- */
+/** What a profile page receives about badges. Badges show to everyone. */
 export function profileBadges(input: {
   username: string;
   ownerId: string;
   viewerId: string | null;
-  showBadges: boolean;
   earned: readonly EarnedBadge[];
   pinned: readonly string[];
   firstGoal: { value: number } | null;
 }): ProfileBadges {
-  const own = Boolean(input.viewerId) && input.viewerId === input.ownerId;
-  if (!input.showBadges && !own) return { username: input.username, view: { kind: "hidden" }, earned: [] };
   return {
     username: input.username,
     view: profileBadgeView(input),

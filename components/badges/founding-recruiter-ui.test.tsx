@@ -114,11 +114,11 @@ describe("the new badges' names", () => {
   });
 });
 
-describe("Founding collector's name in the pinned rows", () => {
+describe("Founding collector's name in the badge rows", () => {
   it("wraps to two lines on Achievements and is never cut to one", () => {
     const source = readFileSync(join(process.cwd(), "components/badges/achievements-view.tsx"), "utf8");
     const at = source.indexOf('<ul className="mt-3 grid grid-cols-3 items-start gap-2">');
-    assert.ok(at > -1, "pinned grid, tops aligned");
+    assert.ok(at > -1, "badge grid, tops aligned");
     const row = source.slice(at, source.indexOf("</ul>", at));
     assert.match(row, /line-clamp-2 w-full text-13 leading-\[1\.2\] font-semibold text-balance break-words/);
     assert.doesNotMatch(row, /truncate text-13/);

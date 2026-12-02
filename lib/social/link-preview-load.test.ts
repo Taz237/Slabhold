@@ -455,13 +455,13 @@ describe("badge share page loader", () => {
     assert.equal(result, null);
   });
 
-  it("404s when badges are off, without reading badges", async () => {
+  it("loads the badge even when show_badges was saved as off", async () => {
     const { result, badgeReads } = await withRows(
       { profile: { ...profile, username: "hidden", show_badges: false }, badges: [gold] },
       () => loadBadgeShare("hidden", "collector", "gold"),
     );
-    assert.equal(result, null);
-    assert.equal(badgeReads, 0);
+    assert.equal(result?.name, "Gold Collector");
+    assert.equal(badgeReads, 1);
   });
 
   it("404s for an unknown category or tier without any reads", async () => {

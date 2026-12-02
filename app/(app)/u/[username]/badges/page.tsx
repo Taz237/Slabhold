@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `@${decodeURIComponent(username)} badges` };
 }
 
-/** Earned badges only, read-only. Hidden when show_badges is off or there are none. */
+/** Earned badges only, read-only. A 404 only when there are none. */
 export default async function ProfileBadgesPage({ params }: Props) {
   const { username } = await params;
   const name = decodeURIComponent(username);

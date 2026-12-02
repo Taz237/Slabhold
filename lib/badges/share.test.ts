@@ -6,7 +6,6 @@ const profile = {
   username: "democollector",
   displayName: "Demo Collector",
   avatarUrl: null,
-  showBadges: true,
 };
 
 const earned = [
@@ -27,13 +26,6 @@ describe("badge share page", () => {
   it("404s when the badge is not earned", () => {
     assert.equal(badgeShareView({ profile, earned, category: "collector", tier: "platinum" }), null);
     assert.equal(badgeShareView({ profile, earned, category: "streak", tier: "gold" }), null);
-  });
-
-  it("404s when badges are off", () => {
-    assert.equal(
-      badgeShareView({ profile: { ...profile, showBadges: false }, earned, category: "collector", tier: "gold" }),
-      null,
-    );
   });
 
   it("404s for an unknown user, category, or tier", () => {

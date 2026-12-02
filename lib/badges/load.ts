@@ -14,6 +14,7 @@ import {
   isBadgeTier,
 } from "./config";
 import { upgradePins } from "./pins";
+import { publicBadgeReader } from "./public-reader";
 import { readVisiblePins } from "./visible-pins";
 import { closedPodiums } from "./podium";
 import {
@@ -47,7 +48,6 @@ export type BadgeState = {
   counts: BadgeCounts;
   earned: StoredBadge[];
   statuses: CategoryStatus[];
-  showBadges: boolean;
   pinned: string[];
   earnedCount: number;
   total: number;
@@ -250,7 +250,7 @@ export async function recordClosedPodiums(now = new Date()): Promise<void> {
 async function readProfile(admin: SupabaseClient, userId: string) {
   const { data, error } = await admin
     .from("profiles")
-    .select("id, username, display_name, created_at, is_test, show_badges, pinned_badges")
+    .select("id, username, display_name, created_at, is_test, pinned_badges")
     .eq("id", userId)
     .maybeSingle();
   if (error || !data) return null;
@@ -369,7 +369,6 @@ export async function checkBadges(userId: string, now = new Date()): Promise<Bad
       counts,
       earned,
       statuses: listed.map((category) => categoryStatus(category, displayValue(category, counts), earned)),
-      showBadges: profileRow.show_badges !== false,
       pinned,
       earnedCount: earned.length,
       total: badgeTotal(listed),
@@ -387,7 +386,7 @@ export function unseenReveal(state: BadgeState): BadgeReveal | null {
 }
 
 /**
- * Badges for a profile, read as the viewer so show_badges is enforced by RLS.
+ * Badges for a profile. They show to everyone, whatever show_badges was saved as.
  * The owner's first-badge line reads only their cards.
  */
 export async function loadProfileBadges(
@@ -397,7 +396,7 @@ export async function loadProfileBadges(
   const supabase = await createSupabaseServer();
   if (!supabase) return null;
   try {
-    let query = supabase.from("profiles").select("id, username, show_badges");
+    let query = supabase.from("profiles").select("id, username");
     if ("own" in target) {
       if (!viewerId) return null;
       query = query.eq("id", viewerId);
@@ -409,23 +408,19 @@ export async function loadProfileBadges(
     const { data: profile, error } = await query.maybeSingle();
     if (error || !profile) return null;
     const ownerId = text(profile.id);
-    const showBadges = profile.show_badges !== false;
     const pinned = await readVisiblePins(supabase, ownerId);
-    let earned: EarnedBadge[] = [];
-    if (showBadges || viewerId === ownerId) {
-      const { data, error: badgeError } = await supabase
-        .from("user_badges")
-        .select("id, category, tier, earned_at, seen_at")
-        .eq("user_id", ownerId)
-        .order("earned_at");
-      if (badgeError) return null;
-      earned = asRows(data).flatMap((row) => {
-        const badge = toBadge(row);
-        return badge ? [{ category: badge.category, tier: badge.tier }] : [];
-      });
-    }
+    const { data, error: badgeError } = await publicBadgeReader(supabase)
+      .from("user_badges")
+      .select("id, category, tier, earned_at, seen_at")
+      .eq("user_id", ownerId)
+      .order("earned_at");
+    if (badgeError) return null;
+    const earned: EarnedBadge[] = asRows(data).flatMap((row) => {
+      const badge = toBadge(row);
+      return badge ? [{ category: badge.category, tier: badge.tier }] : [];
+    });
     let firstGoal: { value: number } | null = null;
-    if (viewerId && viewerId === ownerId && showBadges && earned.length === 0) {
+    if (viewerId && viewerId === ownerId && earned.length === 0) {
       const admin = createSupabaseAdmin();
       if (admin) {
         const cards = await readCards(admin as unknown as PageAdmin, ownerId);
@@ -436,7 +431,6 @@ export async function loadProfileBadges(
       username: text(profile.username),
       ownerId,
       viewerId,
-      showBadges,
       earned,
       pinned,
       firstGoal,

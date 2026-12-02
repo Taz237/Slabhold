@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { autoPins, formatPin, parsePin, profilePins, togglePin, upgradePins } from "./pins";
@@ -118,15 +120,19 @@ describe("pin and unpin", () => {
 describe("profile strip visibility", () => {
   const base = {
     ownerId: "owner",
-    showBadges: true,
     earned,
     pinned: [] as string[],
     firstGoal: { value: 3 },
   };
 
-  it("hides badges on another user's profile when show_badges is off", () => {
-    assert.deepEqual(profileBadgeView({ ...base, viewerId: "someone", showBadges: false }), { kind: "hidden" });
-    assert.deepEqual(profileBadgeView({ ...base, viewerId: null, showBadges: false }), { kind: "hidden" });
+  it("shows badges to signed-in and signed-out visitors alike", () => {
+    assert.equal(profileBadgeView({ ...base, viewerId: "someone" }).kind, "strip");
+    assert.equal(profileBadgeView({ ...base, viewerId: null }).kind, "strip");
+  });
+
+  it("takes no show_badges setting at all", () => {
+    const source = readFileSync(join(process.cwd(), "lib/badges/visibility.ts"), "utf8");
+    assert.doesNotMatch(source, /showBadges|show_badges/);
   });
 
   it("hides the strip on another user's profile with no badges", () => {
@@ -147,9 +153,5 @@ describe("profile strip visibility", () => {
       line: "Earn your first badge: add 10 cards",
       progress: 0.3,
     });
-  });
-
-  it("hides your own strip when you turned badges off", () => {
-    assert.deepEqual(profileBadgeView({ ...base, viewerId: "owner", showBadges: false }), { kind: "hidden" });
   });
 });
