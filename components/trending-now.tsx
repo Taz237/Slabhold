@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { useSocial } from "@/components/social-provider";
 import { TrendingNowSkeleton, TrendingNowStrip } from "@/components/trending-now-strip";
+import { rememberTrendingOutcome } from "@/lib/social/trending-hint";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import {
   filterTrendingForViewer,
-  rememberTrendingPublic,
+  loadTrendingPublic,
   rememberTrendingVisible,
-  trendingItemsFromPayload,
   trendingPublicSession,
   trendingVisibleSession,
   type TrendingItem,
@@ -27,29 +27,25 @@ export function TrendingNow() {
   const viewerId = user?.id ?? null;
   const [items, setItems] = useState<TrendingItem[] | null>(() => trendingPublicSession());
   const [visible, setVisible] = useState<VisiblePosts | null>(null);
+  // A request that failed is not an answer: it is drawn as empty but not remembered.
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (trendingPublicSession() !== null) return;
-    const controller = new AbortController();
     let cancelled = false;
-    void (async () => {
-      try {
-        const response = await fetch("/api/trending-now", { signal: controller.signal });
-        if (!response.ok) throw new Error("Trending now unavailable");
-        const payload: unknown = await response.json();
+    // The same request Home started while the timeline was loading, if it did.
+    loadTrendingPublic("/api/trending-now").then(
+      (next) => {
+        if (!cancelled) setItems(next);
+      },
+      () => {
         if (cancelled) return;
-        const next = trendingItemsFromPayload(payload);
-        rememberTrendingPublic(next);
-        setItems(next);
-      } catch (error) {
-        if (cancelled) return;
-        if (error instanceof DOMException && error.name === "AbortError") return;
+        setFailed(true);
         setItems([]);
-      }
-    })();
+      },
+    );
     return () => {
       cancelled = true;
-      controller.abort();
     };
   }, []);
 
@@ -86,18 +82,25 @@ export function TrendingNow() {
     };
   }, [viewerId, items]);
 
-  if (!ready || items === null) return <TrendingNowSkeleton />;
-
   const sessionIds = viewerId ? trendingVisibleSession(viewerId) : null;
   const resolvedIds = !viewerId ? null : (sessionIds ?? (visible?.viewerId === viewerId ? visible.ids : null));
+  const waiting = !ready || items === null || (viewerId != null && items.length > 0 && resolvedIds === null);
+  const shown = waiting
+    ? []
+    : filterTrendingForViewer(items, {
+        blockedIds,
+        mutedIds,
+        visibleIds: viewerId ? new Set(resolvedIds ?? []) : null,
+      });
+  const drawn = shown.length > 0;
 
-  if (viewerId && items.length > 0 && resolvedIds === null) return <TrendingNowSkeleton />;
+  // This device remembers whether the rail drew, so the next load holds
+  // space for it only when there was something to show.
+  useEffect(() => {
+    if (!waiting && !failed) rememberTrendingOutcome(drawn);
+  }, [waiting, failed, drawn]);
 
-  const shown = filterTrendingForViewer(items, {
-    blockedIds,
-    mutedIds,
-    visibleIds: viewerId ? new Set(resolvedIds ?? []) : null,
-  });
-  if (shown.length === 0) return null;
+  if (waiting) return <TrendingNowSkeleton />;
+  if (!drawn) return null;
   return <TrendingNowStrip items={shown} />;
 }

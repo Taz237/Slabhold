@@ -124,6 +124,20 @@ describe("PortfolioHero hero", () => {
     assert.match(out, />Retry</);
   });
 
+  it("shows a failed load on the fixed change line, so the chart and cards under it never move", () => {
+    const failed = html({ valuesFailed: true, valuesMessage: "Couldn't load values." });
+    const line = failed.slice(failed.indexOf('data-slot="hero-change"') - 120, failed.indexOf('class="hero-chart'));
+    // The message and Retry are in the fixed-height row, not in a row of their own under it.
+    assert.match(line, /class="[^"]*\bh-6\b/);
+    assert.match(line, /Couldn&#x27;t load values\./);
+    assert.match(line, />Retry</);
+    assert.equal(failed.split("Couldn&#x27;t load values.").length - 1, 1);
+    // A long message cuts off with "…" and Retry stays whole and tappable.
+    assert.match(line, /class="[^"]*\btruncate\b[^"]*">Couldn/);
+    assert.match(line, /<button[^>]*class="[^"]*hit-44[^"]*shrink-0/);
+    assert.doesNotMatch(line.slice(0, 140), /overflow-hidden/);
+  });
+
   it("only hands the chart share to its top-row controls for a collection that is not private", () => {
     assert.match(html({ shareable: true, actions: chartButton }), /aria-label="Share your collection chart"/);
     assert.doesNotMatch(html({ shareable: false, actions: chartButton }), /Share your collection chart/);

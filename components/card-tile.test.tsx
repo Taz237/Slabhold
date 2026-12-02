@@ -150,6 +150,20 @@ describe("PostCardTile", () => {
     assert.match(html, /skeleton-shimmer/);
     assert.doesNotMatch(html, /\$0/);
   });
+
+  it("holds the sold link's line while the price loads, so the link never pushes the post down", () => {
+    const line = (html: string) => /<p data-sold-line="[^"]*" class="([^"]*)"/.exec(html)?.[1];
+    const pending = postTile({}, { priceText: "…" });
+    const linked = postTile({}, { soldHref: "https://www.ebay.com/sch/i.html?q=x" });
+    assert.match(pending, /<p data-sold-line="held"[^>]*aria-hidden="true"/);
+    assert.match(line(linked) ?? "", /min-h-\[18px\]/);
+    assert.equal(line(pending), line(linked));
+    assert.doesNotMatch(pending, /ebay\.com/);
+  });
+
+  it("adds no empty line under a tile whose price was there from the start", () => {
+    assert.doesNotMatch(postTile({}, { priceText: "$412.00" }), /data-sold-line/);
+  });
 });
 
 describe("390px layout", () => {
