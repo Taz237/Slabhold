@@ -419,6 +419,32 @@ export function trendingPublicSession(now = Date.now()): TrendingItem[] | null {
   return value;
 }
 
+type TrendingFetch = (url: string) => Promise<{ ok: boolean; json(): Promise<unknown> }>;
+
+let publicInFlight: Promise<TrendingItem[]> | null = null;
+
+/**
+ * The public ranking, asked for once: Home starts it while the timeline is
+ * still loading and the rail picks up the same request, so the answer is
+ * usually in before the rail draws. A failed request is not remembered.
+ */
+export function loadTrendingPublic(url: string, fetcher: TrendingFetch = (input) => fetch(input)): Promise<TrendingItem[]> {
+  const known = trendingPublicSession();
+  if (known !== null) return Promise.resolve(known);
+  publicInFlight ??= (async () => {
+    try {
+      const response = await fetcher(url);
+      if (!response.ok) throw new Error("Trending now unavailable");
+      const next = trendingItemsFromPayload(await response.json());
+      rememberTrendingPublic(next);
+      return trendingPublicSession() ?? next;
+    } finally {
+      publicInFlight = null;
+    }
+  })();
+  return publicInFlight;
+}
+
 export function rememberTrendingVisible(viewerId: string, ids: readonly string[], now = Date.now()) {
   visibleSessions.set(viewerId, { at: now, value: [...ids] });
 }
@@ -431,6 +457,7 @@ export function trendingVisibleSession(viewerId: string, now = Date.now()): stri
 
 export function clearTrendingSession() {
   publicSession = null;
+  publicInFlight = null;
   visibleSessions.clear();
 }
 

@@ -485,8 +485,14 @@ const CollectionValueCard = memo(function CollectionValueCard({
       )}
 
       {/* One fixed line: scrubbing never moves the chart. */}
-      <div className="mt-1 flex h-6 items-center gap-2 overflow-hidden whitespace-nowrap" data-slot="hero-change">
-        {changeLoading && !valuesFailed ? (
+      <div
+        className={`mt-1 flex h-6 items-center gap-2 whitespace-nowrap ${valuesFailed ? "min-w-0" : "overflow-hidden"}`}
+        data-slot="hero-change"
+      >
+        {valuesFailed ? (
+          // On this fixed line, not a row of its own: a failed load never pushes the chart and cards down.
+          <ValuesRetry onRetry={onRetry} detail={valuesMessage} oneLine />
+        ) : changeLoading ? (
           <span className={`block h-5 w-36 rounded-full ${pulse}`} aria-hidden />
         ) : liveReady && canChart && shownMove ? (
           <>
@@ -511,12 +517,6 @@ const CollectionValueCard = memo(function CollectionValueCard({
           <span className={`text-xs font-medium ${muted}`}>{countText}</span>
         )}
       </div>
-      {valuesFailed ? (
-        <div className="mt-2 text-sm font-medium">
-          <ValuesRetry onRetry={onRetry} detail={valuesMessage} />
-        </div>
-      ) : null}
-
       {/* Edge to edge on a phone: the line runs off the left of the screen. */}
       <div className="hero-chart relative mt-3 max-sm:-mr-2 max-sm:-ml-4" style={{ minHeight: CHART_HEIGHT }}>
         {loading ? (
@@ -663,10 +663,23 @@ function ThinChart({
 export function ValuesRetry({
   onRetry,
   detail,
+  oneLine = false,
 }: {
   onRetry: () => void;
   detail?: string | null;
+  /** For a fixed-height line: a long message cuts off with "…" and Retry stays whole. */
+  oneLine?: boolean;
 }) {
+  if (oneLine) {
+    return (
+      <p className="flex min-w-0 items-center gap-1 text-sm font-medium">
+        <span className="min-w-0 truncate">{detail ?? "Couldn't load values."}</span>
+        <button type="button" onClick={onRetry} className="hit-44 shrink-0 font-semibold underline">
+          Retry
+        </button>
+      </p>
+    );
+  }
   return (
     <p>
       {detail ?? "Couldn't load values."}{" "}

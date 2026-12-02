@@ -481,7 +481,8 @@ export function PostView({ id }: { id: string }) {
                 </span>
               </button>
             ) : null}
-            <span className={`mb-1 flex min-h-11 shrink-0 items-center ${replyGifsOn && !draft ? "hidden" : ""}`}>
+            {/* One fixed slot, as wide as the ring gets (28px with its count), so the buttons beside it never move as you type. */}
+            <span className="mb-1 flex min-h-11 w-7 shrink-0 items-center justify-center">
               <CharacterRing length={draft.length} limit={COMMENT_LIMIT} />
               <span className="sr-only" aria-live="polite">
                 {draft.length}/{COMMENT_LIMIT}

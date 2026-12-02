@@ -7,6 +7,7 @@ import { WebAnalytics } from "@/components/web-analytics-lazy";
 import { SITE_URL } from "@/lib/site-url";
 import { SESSION_HINT_SCRIPT } from "@/lib/auth/session-hint";
 import { NATIVE_HINT_SCRIPT } from "@/lib/ios/native-hint";
+import { TRENDING_HINT_SCRIPT } from "@/lib/social/trending-hint";
 import { TEXT_SCALE_SCRIPT } from "@/lib/ui/text-scale";
 import "./globals.css";
 
@@ -76,6 +77,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: SESSION_HINT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: NATIVE_HINT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: TEXT_SCALE_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: TRENDING_HINT_SCRIPT }} />
       </head>
       <body className="min-h-full font-sans">
         {/* The app's providers and shell live in app/(app)/layout.tsx, so the

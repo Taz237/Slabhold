@@ -36,6 +36,7 @@ import {
   type HomeLane,
 } from "@/components/timeline-ui";
 import { TrendingNow } from "@/components/trending-now";
+import { loadTrendingPublic } from "@/lib/social/trending";
 import { shouldShowFirstCardWelcome } from "@/lib/collection/welcome";
 import { Tweet } from "@/components/tweet";
 import { loginPath, signupPath } from "@/lib/auth/safe-next";
@@ -415,6 +416,12 @@ export function FeedView({
       }),
     );
   }, [cards.length, cardsReady, followingCount, ready, user]);
+
+  // Ask for the Trending ranking while the timeline is still loading, so the
+  // rail knows its answer when it draws and doesn't hold space it won't use.
+  useEffect(() => {
+    if (lane === "foryou") void loadTrendingPublic("/api/trending-now").catch(() => {});
+  }, [lane]);
 
   function openCollectors() {
     const section = document.getElementById("collectors-to-follow");

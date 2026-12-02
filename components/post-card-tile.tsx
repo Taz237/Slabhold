@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { CardTile } from "@/components/card-tile";
 import { EbaySoldLink } from "@/components/ebay-sold-link";
 import { EAGER_TILES, tileAccessibleName } from "@/lib/collection/grid";
@@ -22,6 +23,9 @@ export function postCardHref({
 /** Centered at 60% with a cap, so the card reads without taking over the feed. */
 const POST_TILE_FRAME = "isolate mx-auto mt-3 w-[60%] max-w-[260px] big:w-full";
 
+/** The sold link's line. One fixed height, link or not: 16px of text and 2px above. */
+const SOLD_LINE = "min-h-[18px] px-1.5 pt-0.5 text-xs text-zinc-500";
+
 /** The card on a post: a Collection slab tile, centered, so it doesn't take over the feed. */
 export function PostCardTile({
   card,
@@ -40,6 +44,11 @@ export function PostCardTile({
 }) {
   const pending = priceText === "…";
   const label = pending ? null : priceText;
+  // A tile that had to wait for its price keeps the sold link's line from then
+  // on, link or not, so the answer never moves the post under it. A tile whose
+  // price was there from the start has no such line.
+  const [waited, setWaited] = useState(pending);
+  if (pending && !waited) setWaited(true);
   return (
     <CardTile
       as="div"
@@ -57,9 +66,11 @@ export function PostCardTile({
       className={POST_TILE_FRAME}
     >
       {soldHref ? (
-        <p className="px-1.5 pt-0.5 text-xs text-zinc-500">
+        <p data-sold-line="link" className={SOLD_LINE}>
           <EbaySoldLink href={soldHref} />
         </p>
+      ) : waited ? (
+        <p data-sold-line="held" className={SOLD_LINE} aria-hidden="true" />
       ) : null}
     </CardTile>
   );
