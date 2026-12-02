@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { Check, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Badge } from "@/components/badges/badge";
 import { ShareButton } from "@/components/share-sheet";
 import { useReducedMotion } from "@/components/timeline-ui";
@@ -10,14 +9,12 @@ import { requestBadgeCheck } from "@/lib/badges/client";
 import {
   BADGE_TIERS,
   CATEGORY_COPY,
-  MAX_PINNED_BADGES,
   badgeName,
   type BadgeCategory,
   type BadgeTier,
 } from "@/lib/badges/config";
-import { formatPin, togglePin } from "@/lib/badges/pins";
 import type { BadgeReveal } from "@/lib/badges/reveal";
-import { markBadgesSeen, savePinnedBadges } from "@/lib/badges/save";
+import { markBadgesSeen } from "@/lib/badges/save";
 import { badgeImagePath, badgeSharePath, badgeShareText } from "@/lib/share/links";
 
 const CHECKED_KEY = "badge-check:";
@@ -60,7 +57,7 @@ export function nextStepLabel(next: string | null, tier: BadgeTier, category?: B
 
 /** Checks once per app open, then shows the reveal for unseen badges. */
 export function BadgeRevealGate({ userId, username }: { userId: string; username?: string }) {
-  const [reveal, setReveal] = useState<{ reveal: BadgeReveal; pinned: string[] } | null>(null);
+  const [reveal, setReveal] = useState<BadgeReveal | null>(null);
 
   useEffect(() => {
     const key = `${CHECKED_KEY}${userId}`;
@@ -73,7 +70,7 @@ export function BadgeRevealGate({ userId, username }: { userId: string; username
     let cancelled = false;
     void requestBadgeCheck().then((result) => {
       if (cancelled || !result?.available || !result.reveal) return;
-      setReveal({ reveal: result.reveal, pinned: result.pinned });
+      setReveal(result.reveal);
       void markBadgesSeen(result.reveal.ids);
     });
     return () => {
@@ -83,12 +80,7 @@ export function BadgeRevealGate({ userId, username }: { userId: string; username
 
   if (!reveal) return null;
   return (
-    <BadgeRevealView
-      reveal={reveal.reveal}
-      pinned={reveal.pinned}
-      username={username}
-      onClose={() => setReveal(null)}
-    />
+    <BadgeRevealView reveal={reveal} username={username} onClose={() => setReveal(null)} />
   );
 }
 
@@ -118,19 +110,13 @@ function usePrefetchedFile(src: string | null, name: string) {
 
 export function BadgeRevealView({
   reveal,
-  pinned,
   username,
   onClose,
-  savePins = savePinnedBadges,
 }: {
   reveal: BadgeReveal;
-  /** The pins the profile shows now, auto pins included. */
-  pinned: readonly string[];
   /** The owner's handle. Share shows only when it is known. */
   username?: string;
   onClose: () => void;
-  /** Tests pass a fake. */
-  savePins?: typeof savePinnedBadges;
 }) {
   const reduce = useReducedMotion();
   const titleId = useId();
@@ -141,10 +127,6 @@ export function BadgeRevealView({
     onCloseRef.current = onClose;
   });
   const { headline } = reveal;
-  const [pins, setPins] = useState<readonly string[]>(pinned);
-  const [pinState, setPinState] = useState<"idle" | "saving" | "full" | "error">("idle");
-  const [unpinned, setUnpinned] = useState(false);
-  const isPinned = pins.includes(formatPin(headline));
   const [dateLabel] = useState(() => earnedDateLabel(headline.earnedAt, new Date()));
   const nextLine = nextStepLabel(reveal.next, headline.tier, headline.category);
   const imageFile = usePrefetchedFile(
@@ -199,33 +181,6 @@ export function BadgeRevealView({
     return () => window.clearTimeout(timer);
   }, [reduce]);
 
-  // "Unpinned" stays up for 4s, long enough to read and undo.
-  useEffect(() => {
-    if (!unpinned) return;
-    const timer = window.setTimeout(() => setUnpinned(false), 4000);
-    return () => window.clearTimeout(timer);
-  }, [unpinned]);
-
-  async function onPin() {
-    if (pinState === "saving") return;
-    const removing = isPinned;
-    const result = togglePin(pins, headline);
-    if (result.full) {
-      setPinState("full");
-      return;
-    }
-    setPinState("saving");
-    setUnpinned(false);
-    const saved = await savePins(result.pins);
-    if (!saved.ok) {
-      setPinState("error");
-      return;
-    }
-    setPins(result.pins);
-    setPinState("idle");
-    setUnpinned(removing);
-  }
-
   // Swipe down to close: translateY only, straight on the node so a drag never re-renders.
   const drag = useRef<{ id: number; y: number; t: number; dy: number; active: boolean } | null>(null);
 
@@ -279,9 +234,6 @@ export function BadgeRevealView({
         source: "badge" as const,
       }
     : null;
-
-  const secondary =
-    "tap inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-white/10 px-5 text-15 font-medium text-[#F4F4F5] transition-colors hover:bg-white/[0.06]";
 
   return (
     <div
@@ -373,47 +325,11 @@ export function BadgeRevealView({
           </div>
         </div>
 
-        <div className="flex flex-col gap-3">
-          <p role="status" className="min-h-5 text-center text-13 leading-5 text-zinc-400">
-            {pinState === "full"
-              ? `You already pinned ${MAX_PINNED_BADGES}. Unpin one to make room.`
-              : pinState === "error"
-                ? isPinned
-                  ? "Couldn't unpin it. Try again from Achievements."
-                  : "Couldn't pin it. Try again from Achievements."
-                : unpinned
-                  ? "Unpinned. Tap Pin to profile to undo."
-                  : ""}
-          </p>
-          {pinState === "full" ? (
-            <Link href="/achievements" onClick={onClose} className={secondary}>
-              Choose pins
-            </Link>
-          ) : (
-            <button
-              type="button"
-              aria-busy={pinState === "saving" || undefined}
-              onClick={() => void onPin()}
-              className={secondary}
-            >
-              {pinState === "saving" ? (
-                "Saving…"
-              ) : isPinned ? (
-                <>
-                  <Check aria-hidden size={16} strokeWidth={1.5} />
-                  Pinned
-                </>
-              ) : (
-                "Pin to profile"
-              )}
-            </button>
-          )}
-          {target ? (
-            <div className="badge-reveal-cta">
-              <ShareButton variant="primary" target={target} />
-            </div>
-          ) : null}
-        </div>
+        {target ? (
+          <div className="badge-reveal-cta">
+            <ShareButton variant="primary" target={target} />
+          </div>
+        ) : null}
       </div>
     </div>
   );

@@ -43,7 +43,7 @@ const BANNED = /\b(best|free|ai|number one|flip|mail)\b/i;
 
 describe("founding collector in the badge reveal", () => {
   it("names the badge with no tier, says how it was earned, and lists Recruiter under it", () => {
-    mount(createElement(BadgeRevealView, { reveal: founding, pinned: [], username: "ada", onClose() {} }));
+    mount(createElement(BadgeRevealView, { reveal: founding, username: "ada", onClose() {} }));
     const dialog = document.querySelector("[role='dialog']");
     assert.ok(dialog);
     assert.equal(dialog.querySelector("h2")?.textContent, "Founding collector");
@@ -57,7 +57,7 @@ describe("founding collector in the badge reveal", () => {
   });
 
   it("draws the purple crest with the founding icon, and purple sparks", () => {
-    mount(createElement(BadgeRevealView, { reveal: founding, pinned: [], onClose() {} }));
+    mount(createElement(BadgeRevealView, { reveal: founding, onClose() {} }));
     const badge = document.querySelector("[data-reveal-badge] [data-badge]");
     assert.equal(badge?.getAttribute("data-badge"), "founding-collector:legendary");
     const sources = [...(badge?.querySelectorAll("img") ?? [])].map((img) => img.getAttribute("src"));
@@ -66,30 +66,19 @@ describe("founding collector in the badge reveal", () => {
     assert.equal(sparks?.style.getPropertyValue("--spark"), "#E9D5FF");
   });
 
-  it("can be pinned from the reveal", async () => {
-    const saves: string[][] = [];
-    mount(
-      createElement(BadgeRevealView, {
-        reveal: founding,
-        pinned: [],
-        savePins: async (pins: readonly string[]) => {
-          saves.push([...pins]);
-          return { ok: true as const };
-        },
-        onClose() {},
-      }),
+  it("shows Share as the only bottom button, with no pin controls", () => {
+    mount(createElement(BadgeRevealView, { reveal: founding, username: "ada", onClose() {} }));
+    const dialog = document.querySelector("[role='dialog']")!;
+    const controls = [...dialog.querySelectorAll("button, a")].map(
+      (node) => node.getAttribute("aria-label") ?? node.textContent,
     );
-    const pin = [...document.querySelectorAll("button")].find((node) => node.textContent === "Pin to profile");
-    assert.ok(pin);
-    await act(async () => {
-      pin.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    });
-    assert.deepEqual(saves, [["founding-collector:legendary"]]);
+    assert.deepEqual(controls, ["Close", "Share"]);
+    assert.doesNotMatch(dialog.textContent ?? "", /pin/i);
   });
 
   it("stays still with Reduce Motion", () => {
     state.reducedMotion = true;
-    mount(createElement(BadgeRevealView, { reveal: founding, pinned: [], onClose() {} }));
+    mount(createElement(BadgeRevealView, { reveal: founding, onClose() {} }));
     assert.equal(document.querySelector(".badge-reveal-sparks"), null);
     assert.equal(document.querySelector(".badge-reveal-in"), null);
     assert.equal(document.querySelector("h2")?.textContent, "Founding collector");
