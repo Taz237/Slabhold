@@ -85,7 +85,6 @@ expose("fetch", async (url: unknown) => {
         earnedCount: 9,
         total: 42,
         pinned: ["collector:gold", "streak:silver"],
-        showBadges: true,
         reveal: null,
       }),
       { status: 200, headers: { "content-type": "application/json" } },

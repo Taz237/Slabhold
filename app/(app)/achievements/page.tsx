@@ -22,7 +22,6 @@ export default async function AchievementsPage() {
               eligible: state.eligible,
               statuses: state.statuses,
               earned: state.earned.map(({ category, tier, earnedAt }) => ({ category, tier, earnedAt })),
-              showBadges: state.showBadges,
               pinned: state.pinned,
               earnedCount: state.earnedCount,
               total: state.total,

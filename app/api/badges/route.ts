@@ -20,7 +20,6 @@ export async function POST() {
       earnedCount: state.earnedCount,
       total: state.total,
       pinned: profilePins(state.pinned, state.earned).map(formatPin),
-      showBadges: state.showBadges,
       reveal: unseenReveal(state),
     },
     { headers: { "cache-control": "no-store" } },

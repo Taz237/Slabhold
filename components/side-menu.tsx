@@ -481,9 +481,7 @@ export function SideMenu({
         setBadges({ userId, label: null, pins: [] });
         return;
       }
-      const pins = result.showBadges
-        ? result.pinned.flatMap((value) => parsePin(value) ?? []).slice(0, 3)
-        : [];
+      const pins = result.pinned.flatMap((value) => parsePin(value) ?? []).slice(0, 3);
       setBadges({ userId, label: `${result.earnedCount} / ${result.total}`, pins });
     });
     return () => {

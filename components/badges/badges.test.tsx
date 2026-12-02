@@ -109,7 +109,7 @@ describe("reduced motion", () => {
   });
 
   it("scales the reveal in with a shine by default", () => {
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], onClose() {} }));
+    mount(createElement(BadgeRevealView, { reveal, onClose() {} }));
     const badge = document.querySelector("[data-reveal-badge]");
     assert.ok(badge?.classList.contains("badge-reveal-in"));
     assert.ok(document.querySelector(".badge-reveal-sheen"));
@@ -118,7 +118,7 @@ describe("reduced motion", () => {
 
   it("shows the reveal without scale or shine for reduced motion", () => {
     state.reducedMotion = true;
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], onClose() {} }));
+    mount(createElement(BadgeRevealView, { reveal, onClose() {} }));
     const badge = document.querySelector("[data-reveal-badge]");
     assert.ok(badge);
     assert.equal(badge.classList.contains("badge-reveal-in"), false);
@@ -128,26 +128,19 @@ describe("reduced motion", () => {
 });
 
 describe("earn reveal", () => {
-  it("lists the other badges and offers Close and Pin to profile", () => {
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], onClose() {} }));
+  it("lists the other badges and offers Close only without a handle", () => {
+    mount(createElement(BadgeRevealView, { reveal, onClose() {} }));
     const text = document.body.textContent ?? "";
     assert.match(text, /Also earned/);
     assert.match(text, /Gold Streak/);
     const buttons = [...document.querySelectorAll("button")].map((button) => button.getAttribute("aria-label") ?? button.textContent);
-    assert.deepEqual(buttons, ["Close", "Pin to profile"]);
+    assert.deepEqual(buttons, ["Close"]);
     assert.equal(document.activeElement?.getAttribute("role"), "dialog");
-  });
-
-  it("says pinned when the badge already shows on the profile", () => {
-    mount(createElement(BadgeRevealView, { reveal, pinned: ["collector:legendary"], onClose() {} }));
-    const pinnedButton = [...document.querySelectorAll("button")].find((button) => button.textContent === "Pinned");
-    assert.ok(pinnedButton);
-    assert.equal(pinnedButton.disabled, false);
   });
 
   it("closes on the close button", () => {
     let closed = 0;
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], onClose: () => (closed += 1) }));
+    mount(createElement(BadgeRevealView, { reveal, onClose: () => (closed += 1) }));
     const nice = [...document.querySelectorAll("button")].find((button) => button.getAttribute("aria-label") === "Close");
     act(() => nice!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
     assert.equal(closed, 1);
@@ -155,14 +148,14 @@ describe("earn reveal", () => {
 });
 
 describe("earn reveal share", () => {
-  it("puts Share next to Pin to profile for the owner", () => {
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], username: "democollector", onClose() {} }));
+  it("makes Share the only bottom button for the owner", () => {
+    mount(createElement(BadgeRevealView, { reveal, username: "democollector", onClose() {} }));
     const buttons = [...document.querySelectorAll("button")].map((button) => button.getAttribute("aria-label") ?? button.textContent);
-    assert.deepEqual(buttons, ["Close", "Pin to profile", "Share"]);
+    assert.deepEqual(buttons, ["Close", "Share"]);
   });
 
   it("opens the share sheet with the badge link when there is no native share", async () => {
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], username: "democollector", onClose() {} }));
+    mount(createElement(BadgeRevealView, { reveal, username: "democollector", onClose() {} }));
     const share = [...document.querySelectorAll("button")].find((button) => button.textContent === "Share");
     await act(async () => {
       share!.dispatchEvent(new MouseEvent("click", { bubbles: true }));

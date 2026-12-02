@@ -39,67 +39,36 @@ function button(name: string) {
   );
 }
 
-async function click(node: Element | undefined) {
-  assert.ok(node, "button");
-  await act(async () => {
-    node.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-  });
-}
-
-describe("reveal pin toggle", () => {
-  it("unpins a pinned badge, saves the rest, then pins it again", async () => {
-    const saves: string[][] = [];
-    const savePins = async (pins: readonly string[]) => {
-      saves.push([...pins]);
-      return { ok: true as const };
-    };
-    mount(
-      createElement(BadgeRevealView, {
-        reveal,
-        pinned: ["collector:gold", "leaderboard:silver"],
-        savePins,
-        onClose() {},
-      }),
+describe("reveal has no pin controls", () => {
+  it("offers Close and Share only, with no pin button, link or status line", () => {
+    mount(createElement(BadgeRevealView, { reveal, username: "democollector", onClose() {} }));
+    const dialog = document.querySelector("[role='dialog']")!;
+    const controls = [...dialog.querySelectorAll("button, a")].map(
+      (node) => node.getAttribute("aria-label") ?? node.textContent,
     );
-    const pinned = button("Pinned");
-    assert.ok(pinned, "Pinned");
-    assert.equal(pinned.hasAttribute("disabled"), false);
-    await click(pinned);
-    assert.deepEqual(saves, [["collector:gold"]]);
-    assert.ok(button("Pin to profile"), "back to Pin to profile");
-    assert.match(document.querySelector("[role='status']")?.textContent ?? "", /Unpinned\. Tap Pin to profile to undo\./);
-
-    await click(button("Pin to profile"));
-    assert.deepEqual(saves[1], ["collector:gold", "leaderboard:silver"]);
-    assert.ok(button("Pinned"), "pinned again");
+    assert.deepEqual(controls, ["Close", "Share"]);
+    assert.equal(dialog.querySelector("[role='status']"), null);
+    assert.doesNotMatch(dialog.textContent ?? "", /pin/i);
   });
 
-  it("shows Saving… with aria-busy while the save runs", async () => {
-    let finish: (value: { ok: true }) => void = () => {};
-    const savePins = () => new Promise<{ ok: true }>((resolve) => (finish = resolve));
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], savePins, onClose() {} }));
-    await click(button("Pin to profile"));
-    const saving = button("Saving…");
-    assert.ok(saving, "Saving…");
-    assert.equal(saving.getAttribute("aria-busy"), "true");
-    assert.doesNotMatch(saving.className, /opacity/);
-    await act(async () => finish({ ok: true }));
-    assert.ok(button("Pinned"));
+  it("leaves no empty row at the bottom when Share is hidden", () => {
+    mount(createElement(BadgeRevealView, { reveal, onClose() {} }));
+    assert.equal(button("Share"), undefined);
+    assert.equal(document.querySelector(".badge-reveal-cta"), null);
+    const panel = document.querySelector("[role='dialog'] > div")!;
+    assert.equal(panel.children.length, 2, "close row and the badge block, nothing under them");
   });
 
-  it("says so in the status line when the save fails", async () => {
-    const savePins = async () => ({ ok: false as const, error: "nope" });
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], savePins, onClose() {} }));
-    await click(button("Pin to profile"));
-    assert.match(document.querySelector("[role='status']")?.textContent ?? "", /Couldn't pin it/);
-    assert.ok(button("Pin to profile"));
+  it("keeps pin code out of the reveal source", () => {
+    const source = readFileSync(join(process.cwd(), "components/badges/badge-reveal.tsx"), "utf8");
+    assert.doesNotMatch(source, /savePinnedBadges|togglePin|Choose pins|Pin to profile|Unpin/);
   });
 });
 
 describe("reveal close and focus", () => {
   it("closes on Escape and on the X", () => {
     let closed = 0;
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], onClose: () => (closed += 1) }));
+    mount(createElement(BadgeRevealView, { reveal, onClose: () => (closed += 1) }));
     act(() => {
       document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
@@ -111,7 +80,7 @@ describe("reveal close and focus", () => {
   });
 
   it("focuses the dialog on open and keeps Tab inside it", () => {
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], username: "democollector", onClose() {} }));
+    mount(createElement(BadgeRevealView, { reveal, username: "democollector", onClose() {} }));
     const dialog = document.querySelector<HTMLElement>("[role='dialog']");
     assert.ok(dialog);
     assert.equal(document.activeElement, dialog);
@@ -135,12 +104,12 @@ describe("reveal close and focus", () => {
 describe("reveal motion", () => {
   it("draws no sparks with reduced motion", () => {
     state.reducedMotion = true;
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], onClose() {} }));
+    mount(createElement(BadgeRevealView, { reveal, onClose() {} }));
     assert.equal(document.querySelector(".badge-reveal-sparks"), null);
   });
 
   it("colours the sparks with the tier's metal, never purple", () => {
-    mount(createElement(BadgeRevealView, { reveal, pinned: [], onClose() {} }));
+    mount(createElement(BadgeRevealView, { reveal, onClose() {} }));
     const sparks = document.querySelector<HTMLElement>(".badge-reveal-sparks");
     assert.ok(sparks);
     assert.equal(sparks.style.getPropertyValue("--spark"), SPARK_COLORS.silver);
@@ -157,7 +126,7 @@ describe("reveal motion", () => {
     mount(
       createElement(BadgeRevealView, {
         reveal: { ...reveal, headline: { id: "l", category: "collector", tier: "legendary" }, next: null },
-        pinned: [],
+       
         onClose() {},
       }),
     );
@@ -178,7 +147,7 @@ describe("reveal haptic", () => {
     Object.defineProperty(nav, "userActivation", { configurable: true, value: activation });
     Object.defineProperty(nav, "vibrate", { configurable: true, value: (ms: number) => (calls.push(ms), true) });
     try {
-      mount(createElement(BadgeRevealView, { reveal, pinned: [], onClose() {} }));
+      mount(createElement(BadgeRevealView, { reveal, onClose() {} }));
       await new Promise((resolve) => setTimeout(resolve, 700));
       assert.deepEqual(calls, [], "no tap yet: Chrome would log a blocked call");
       act(() => root!.unmount());
@@ -187,7 +156,7 @@ describe("reveal haptic", () => {
       const host = document.createElement("div");
       document.body.append(host);
       root = createRoot(host);
-      mount(createElement(BadgeRevealView, { reveal, pinned: [], onClose() {} }));
+      mount(createElement(BadgeRevealView, { reveal, onClose() {} }));
       await new Promise((resolve) => setTimeout(resolve, 700));
       assert.deepEqual(calls, [8]);
     } finally {
@@ -202,7 +171,7 @@ describe("reveal copy", () => {
     mount(
       createElement(BadgeRevealView, {
         reveal: { ...reveal, headline: { ...reveal.headline, earnedAt: "2026-11-03T15:00:00.000Z" } },
-        pinned: [],
+       
         onClose() {},
       }),
     );
