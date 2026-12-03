@@ -12,8 +12,7 @@ const css = read("app/globals.css");
 /** Chrome that blurs what's behind it: still blurred, and marked for the solid fallback. */
 const GLASS: [file: string, marker: RegExp][] = [
   ["components/app-shell.tsx", /glass sticky top-0 z-20 bg-\[var\(--chrome-bg\)\][^`]*backdrop-blur-xl/],
-  // The floating tab bar and the side menu panel: liquid glass, blurred in globals.css.
-  ["components/app-shell.tsx", /glass liquid-glass fixed inset-x-2 bottom-\[var\(--tabbar-bottom\)\] z-30/],
+  // The side menu panel: liquid glass, blurred in globals.css. (The bottom tab bar is solid.)
   ["components/side-menu.tsx", /glass liquid-glass-panel absolute inset-y-0 left-0/],
   ["components/timeline-ui.tsx", /glass bg-\[var\(--chrome-bg\)\] backdrop-blur-xl/],
   ["components/add-card/flow-ui.tsx", /glass bg-\[color-mix[^"]*backdrop-blur-xl/],

@@ -1,5 +1,5 @@
 /**
- * Where the Post page's reply box sits. Keyboard down: above the floating tab
+ * Where the Post page's reply box sits. Keyboard down: above the tab
  * bar. Keyboard up: the tab bar is hidden, so the box rests right on the keys,
  * lifted only by the measured inset (lib/ui/use-keyboard-inset.ts), with no
  * safe-area or tab-bar room added on top.

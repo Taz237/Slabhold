@@ -169,7 +169,7 @@ describe("keyboard lift, measured", () => {
 });
 
 describe("reply box dock", () => {
-  it("keyboard down: above the floating tab bar and the home indicator", () => {
+  it("keyboard down: above the tab bar and the home indicator", () => {
     assert.deepEqual(replyDockStyle({ inset: 0, keyboardOpen: false }), {
       bottom: "calc(6.15rem + env(safe-area-inset-bottom))",
     });

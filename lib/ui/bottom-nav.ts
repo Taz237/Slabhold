@@ -47,7 +47,7 @@ export function labelWidthFits(
 
 /**
  * True when every label fits in an equal slot at the phone width.
- * Horizontal padding matches the floating bar: 8px off each screen edge, px-1 inside it, px-0.5 on each tab.
+ * Horizontal padding is an allowance: 24px for the row, 4px for each tab (the bar has px-1, each tab px-0.5).
  */
 export function bottomNavLabelsFit(
   labels: readonly string[],

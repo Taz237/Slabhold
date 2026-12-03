@@ -253,7 +253,7 @@ function Shell({
   const router = useRouter();
   const { mode } = useSocial();
   const onboardingBusy = useOnboardingBusy();
-  /** Typing: the floating tab bar and the Post button step aside so the field sits on the keys. */
+  /** Typing: the tab bar and the Post button step aside so the field sits on the keys. */
   const keyboardOpen = useKeyboardOpen();
   const tabs = TABS;
   /** Collection needs a wider desktop column; feed/timeline stay max-w-lg. */
@@ -271,14 +271,12 @@ function Shell({
         : "pb-[max(1.5rem,env(safe-area-inset-bottom))]";
 
   /*
-   * The glass pill sits behind the current tab. A tap moves it at once, before
-   * the new page arrives; the tap is forgotten as soon as the path changes.
+   * The current tab is brighter. A tap brightens it at once, before the new
+   * page arrives; the tap is forgotten as soon as the path changes.
    */
   const [tapped, setTapped] = useState<{ href: BottomNavTab["href"]; from: string } | null>(null);
   if (tapped && tapped.from !== pathname) setTapped(null);
-  const pillHref = tapped?.href ?? tabs.find((tab) => isActive(pathname, tab.href, user))?.href ?? null;
-  const pillIndex = tabs.findIndex((tab) => tab.href === pillHref);
-  const pillShown = pillIndex >= 0 && pillHref !== SCAN_TAB_HREF;
+  const brightHref = tapped?.href ?? tabs.find((tab) => isActive(pathname, tab.href, user))?.href ?? null;
 
   /** A tap on the tab (or the logo) for the screen you are on: scroll to the top, or refresh when already there. */
   const onTabClick = (event: React.MouseEvent<HTMLAnchorElement>, href: BottomNavTab["href"]) => {
@@ -387,20 +385,8 @@ function Shell({
           data-keyboard-hides=""
           data-keyboard-open={keyboardOpen ? "" : undefined}
           aria-hidden={keyboardOpen ? true : undefined}
-          className="glass liquid-glass fixed inset-x-2 bottom-[var(--tabbar-bottom)] z-30 mx-auto max-w-[31rem] rounded-full max-[359px]:inset-x-1">
-          <div className="relative flex h-[var(--tabbar-h)] items-stretch px-1">
-            {/* One pill for the whole bar: it slides to the tab you pick. Scan is its own purple button. */}
-            <span
-              aria-hidden
-              data-tab-pill=""
-              style={{
-                width: `calc((100% - 0.5rem) / ${tabs.length})`,
-                transform: `translateX(${Math.max(0, pillIndex) * 100}%)`,
-              }}
-              className={`glass-highlight pointer-events-none absolute inset-y-1 left-1 rounded-full transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-                pillShown ? "opacity-100" : "opacity-0"
-              }`}
-            />
+          className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-[var(--background)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] dark:border-zinc-800 dark:bg-black">
+          <div className="mx-auto flex h-[var(--tabbar-h)] max-w-lg items-stretch px-1">
             {tabs.map((tab) => {
               const active = isActive(pathname, tab.href, user);
               const Icon = tab.icon;
@@ -422,6 +408,7 @@ function Shell({
                   </Link>
                 );
               }
+              const bright = tab.href === brightHref;
               const messageBadge = tab.href === "/messages" ? unreadMessageCount : 0;
               return (
                 <Link
@@ -434,7 +421,7 @@ function Shell({
                   }
                   aria-current={active ? "page" : undefined}
                   className={`hit-44 tap relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-[min(0.6875rem,13px)] font-medium leading-none ${
-                    active ? "text-zinc-950 dark:text-white" : "text-zinc-700 dark:text-zinc-300"
+                    bright ? "text-zinc-950 dark:text-white" : "text-zinc-500 dark:text-zinc-400"
                   }`}
                 >
                   <span className="relative">
