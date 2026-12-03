@@ -35,7 +35,7 @@ import { useAttachedChip } from "@/lib/social/use-attachment-label";
 import { PostBody, PostPill, useReducedMotion } from "@/components/timeline-ui";
 import { isOfficialUpdatesAccount } from "@/lib/social/official-updates";
 import { TeamBadge } from "@/components/team-badge";
-import { gradedLabel, postPill } from "@/lib/ui/timeline";
+import { postPill } from "@/lib/ui/timeline";
 import { useCloseOnOutsideTap } from "@/lib/ui/menu-outside-tap";
 import type { CardValueResult } from "@/lib/value/types";
 import { haptic } from "@/lib/ios/haptics";
@@ -146,7 +146,6 @@ export const Tweet = memo(function Tweet({
 
   const bodyClass = variant === "detail" ? "text-17 leading-6" : "text-15 leading-[1.4]";
   const pill = postPill(post);
-  const graded = Boolean(post.card && post.postType !== "mail_day" && gradedLabel(post.card));
   const inThreadView = threadAbove || threadBelow;
 
   return (
@@ -242,11 +241,6 @@ export const Tweet = memo(function Tweet({
             {post.gif && !photos.length ? <PostGifPlayer gif={post.gif} /> : null}
             {post.video && !photos.length && !post.gif ? (
               <PostVideoPlayer video={post.video} fit={variant === "detail" ? "full" : "feed"} />
-            ) : null}
-            {post.card && pill ? (
-              <div className="mt-3 -mb-1 flex justify-center">
-                <PostPill label={pill} solid={graded} />
-              </div>
             ) : null}
             {post.card ? (
               <CardMedia

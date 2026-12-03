@@ -1,16 +1,18 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback } from "react";
-import { PhotoPlaceholder, SlabFrame, type ArtCard, type SlabFit, type SlabLabel } from "@/components/card-slab-frame";
+import { useCallback, type CSSProperties } from "react";
+import { PhotoPlaceholder, SlabFrame, showsWholeSlab, type ArtCard, type SlabFit, type SlabLabel } from "@/components/card-slab-frame";
 import {
   TILE_IMAGE_SIZES,
   showPhotoPlaceholder,
+  tileKind,
   tileLoading,
   type PhotoSource,
   type PhotoStatus,
 } from "@/lib/collection/grid";
 import { measureShape, useCardShape, type CardShape } from "@/lib/ui/card-shape";
+import type { PhotoTurn } from "@/lib/ui/sideways-photos";
 
 export type { ArtCard } from "@/components/card-slab-frame";
 export { PhotoPlaceholder } from "@/components/card-slab-frame";
@@ -19,6 +21,8 @@ export { PhotoPlaceholder } from "@/components/card-slab-frame";
  * The art for a collection tile: a clear slab with a grader label for graded
  * cards, a plain card for raw ones. Fills a 3:5 box so grid rows line up.
  * A landscape photo is measured once loaded and shown whole in a wide window.
+ * So is a tall photo of a horizontal card saved on its side (`turn`), drawn
+ * turned back. On a post, a photo of the whole real slab is shown whole.
  */
 export function CardSlabArt({
   card,
@@ -31,6 +35,7 @@ export function CardSlabArt({
   fetchPriority,
   fit,
   label,
+  turn = null,
 }: {
   card: ArtCard;
   index: number;
@@ -46,11 +51,18 @@ export function CardSlabArt({
   fit?: SlabFit;
   /** "sample" for a made-up slab only (onboarding). Real cards keep their grader label. */
   label?: SlabLabel;
+  /** The saved photo is a horizontal raw card on its side: draw it turned back, wide. */
+  turn?: PhotoTurn | null;
 }) {
   // Seeded from photos already measured in this tab, so a revisit doesn't flip.
   const [learned, onShape] = useCardShape(source.kind === "none" ? null : source.src);
+  const placeholder = showPhotoPlaceholder(source, status);
+  // Only a raw card's tall photo is turned: a photo that is already wide is
+  // upright, and a horizontal card sits sideways in its slab on purpose.
+  const turned = !placeholder && source.kind !== "none" && learned !== "landscape" && tileKind(card) === "card" ? turn : null;
   // The placeholder always fills the portrait frame.
-  const shape: CardShape = showPhotoPlaceholder(source, status) ? "portrait" : learned;
+  const shape: CardShape = placeholder ? "portrait" : turned ? "landscape" : learned;
+  const whole = showsWholeSlab(card, shape, fit);
 
   const photo = (
     <CardFace
@@ -61,6 +73,8 @@ export function CardSlabArt({
       onStatus={onStatus}
       onShape={onShape}
       shape={shape}
+      whole={whole}
+      turn={turned}
       sizes={sizes}
       preload={preload}
       fetchPriority={fetchPriority}
@@ -79,17 +93,36 @@ export function photoClass({
   eager,
   status,
   shape = "portrait",
+  whole = false,
 }: {
   eager: boolean;
   status: PhotoStatus;
   /** Landscape shows the whole photo: never cropped to portrait. */
   shape?: CardShape;
+  /** A whole-slab photo on a post: never cropped either. */
+  whole?: boolean;
 }): string {
-  const base = `absolute inset-0 h-full w-full ${shape === "landscape" ? "object-contain" : "object-cover"}`;
+  const base = `absolute inset-0 h-full w-full ${shape === "landscape" || whole ? "object-contain" : "object-cover"}`;
   if (eager) return base;
   return `${base} transition-opacity duration-300 motion-reduce:transition-none ${
     status === "loaded" ? "opacity-100" : "opacity-0"
   }`;
+}
+
+/**
+ * A tall photo drawn a quarter turn in the wide 7:5 window: a box with the
+ * window's height and width swapped, centered, then turned, with the photo
+ * filling it. The file itself is untouched.
+ */
+export function turnedPhotoStyle(turn: PhotoTurn): CSSProperties {
+  return {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    width: `${(5 / 7) * 100}%`,
+    height: "140%",
+    transform: `translate(-50%, -50%) rotate(${turn === "right" ? 90 : -90}deg)`,
+  };
 }
 
 function CardFace({
@@ -100,6 +133,8 @@ function CardFace({
   onStatus,
   onShape,
   shape,
+  whole,
+  turn,
   sizes,
   preload,
   fetchPriority,
@@ -111,6 +146,8 @@ function CardFace({
   onStatus: (event: "load" | "error") => void;
   onShape: (shape: CardShape) => void;
   shape: CardShape;
+  whole: boolean;
+  turn: PhotoTurn | null;
   sizes: string;
   preload: boolean;
   fetchPriority?: "high" | "auto";
@@ -135,12 +172,10 @@ function CardFace({
 
   const eager = tileLoading(index) === "eager";
   const priority = fetchPriority ?? (eager ? "high" : "auto");
-  const imgClass = photoClass({ eager: eager || preload, status, shape });
+  const imgClass = photoClass({ eager: eager || preload, status, shape, whole });
 
-  return (
-    <>
-      {placeholder}
-      {source.kind === "optimized" ? (
+  const img =
+      source.kind === "optimized" ? (
         <Image
           ref={imgRef}
           src={source.src}
@@ -177,6 +212,18 @@ function CardFace({
           onError={() => onStatus("error")}
           className={imgClass}
         />
+      );
+
+  return (
+    <>
+      {/* Nothing behind a whole slab: its 3:5 box may be a hair wider than the photo. */}
+      {whole ? null : placeholder}
+      {turn ? (
+        <div data-turn={turn} style={turnedPhotoStyle(turn)}>
+          {img}
+        </div>
+      ) : (
+        img
       )}
     </>
   );

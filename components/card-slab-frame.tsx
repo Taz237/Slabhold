@@ -43,6 +43,14 @@ export type SlabLabel = "grader" | "sample";
 /** "tile" fills a 3:5 box so grid rows line up. "hug" fits a raw card to its photo. */
 export type SlabFit = "tile" | "hug";
 
+/**
+ * On a post, a graded card whose photo is the whole real slab (case and grader's
+ * label) is shown as that photo, whole, with no drawn slab or label over it.
+ */
+export function showsWholeSlab(card: ArtCard, shape: CardShape, fit: SlabFit | undefined): boolean {
+  return fit === "hug" && shape === "slab" && tileKind(card) === "slab";
+}
+
 const FALLBACK_ACCENT = "#7C3AED";
 
 function accentColor(accent: string | null | undefined): string {
@@ -59,7 +67,10 @@ function accentColor(accent: string | null | undefined): string {
  * under the label for a slab.
  *
  * fit "hug" (posts) draws a raw card as only its photo box, so no empty band
- * sits above it. A slab draws the same either way.
+ * sits above it. A slab draws the same either way, unless its photo is the
+ * whole real slab: then the photo fills the same 3:5 box, uncropped, and the
+ * drawn case and label step aside. The box and the tree stay the same, so
+ * nothing moves and the photo isn't loaded twice.
  */
 export function SlabFrame({
   card,
@@ -105,14 +116,17 @@ export function SlabFrame({
   const number = slabNumber(card);
   const qualifier = card.gradeQualifier.trim();
   const cert = card.certNumber.trim();
+  const whole = showsWholeSlab(card, shape, fit);
 
   return (
     <div
-      className="relative flex aspect-[3/5] w-full flex-col gap-1.5 overflow-hidden rounded-[10px] border border-white/25 bg-gradient-to-b from-zinc-100/90 to-zinc-300/70 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_0_0_1px_rgba(255,255,255,0.25),inset_0_-8px_18px_rgba(0,0,0,0.12),0_12px_28px_-12px_rgba(0,0,0,0.6)] dark:border-white/15 dark:from-white/[0.14] dark:to-white/[0.04] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_0_0_1px_rgba(255,255,255,0.05),inset_0_-10px_20px_rgba(0,0,0,0.35),0_14px_30px_-12px_rgba(0,0,0,0.8)]"
+      className={whole ? "relative flex aspect-[3/5] w-full flex-col" : SLAB_SHELL}
       data-kind="slab"
       data-tone={tone}
       data-shape={wide ? "landscape" : undefined}
+      data-photo={whole ? "whole-slab" : undefined}
     >
+      {whole ? null : (
       <div className={`shrink-0 rounded-[5px] px-1.5 py-1 ${LABEL_TONES[tone]}`}>
         <div className="flex items-start justify-between gap-1.5">
           <div className="min-w-0 flex-1">
@@ -142,18 +156,25 @@ export function SlabFrame({
           </span>
         </div>
       </div>
+      )}
       <div className="flex min-h-0 flex-1 items-center justify-center">
         <div
-          className={`relative ${wide ? "aspect-[7/5] max-h-full w-full" : "aspect-[5/7] h-full max-w-full"} overflow-hidden rounded-[3px] bg-zinc-900 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]`}
+          className={
+            whole
+              ? "relative h-full w-full"
+              : `relative ${wide ? "aspect-[7/5] max-h-full w-full" : "aspect-[5/7] h-full max-w-full"} overflow-hidden rounded-[3px] bg-zinc-900 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]`
+          }
         >
           {children}
         </div>
       </div>
-      {/* Acrylic glare, top-left. */}
-      <span
-        className="pointer-events-none absolute inset-0 rounded-[10px] bg-[linear-gradient(135deg,rgba(255,255,255,0.35)_0%,rgba(255,255,255,0.08)_22%,transparent_42%)] mix-blend-screen"
-        aria-hidden
-      />
+      {/* Acrylic glare, top-left. The real slab brings its own. */}
+      {whole ? null : (
+        <span
+          className="pointer-events-none absolute inset-0 rounded-[10px] bg-[linear-gradient(135deg,rgba(255,255,255,0.35)_0%,rgba(255,255,255,0.08)_22%,transparent_42%)] mix-blend-screen"
+          aria-hidden
+        />
+      )}
     </div>
   );
 }

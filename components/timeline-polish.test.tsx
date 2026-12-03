@@ -177,8 +177,8 @@ function Providers({
   );
 }
 
-function feedPost(partial: Partial<Post> = {}) {
-  return createElement(Providers, null, createElement(Tweet, { post: post(partial), author: maya }));
+function feedPost(partial: Partial<Post> = {}, extra: { variant?: "feed" | "detail" } = {}) {
+  return createElement(Providers, null, createElement(Tweet, { post: post(partial), author: maya, ...extra }));
 }
 
 describe("1. For You / Following tabs", () => {
@@ -285,11 +285,26 @@ describe("3. Long posts", () => {
 });
 
 describe("4. Card posts", () => {
-  it("shows the grade pill above the card tile", () => {
-    mount(feedPost({ card: card({ grade: "PSA 10", grader: "PSA", conditionType: "graded" }) }));
-    const pill = document.querySelector("[data-post-pill]");
-    assert.equal(pill?.textContent, "PSA 10");
-    assert.ok(document.querySelector("[data-tile='c1']"), "PostCardTile renders");
+  it("shows no grade, Raw or Rookie pill above the card tile, in the feed or on the post page", () => {
+    for (const shown of [
+      card({ grade: "PSA 10", grader: "PSA", conditionType: "graded" }),
+      card({ grade: "PSA 9", grader: "PSA", conditionType: "graded" }),
+      card({ conditionType: "raw" }),
+      card({ isRookie: true }),
+    ]) {
+      for (const variant of ["feed", "detail"] as const) {
+        mount(feedPost({ card: shown }, { variant }));
+        assert.equal(document.querySelector("[data-post-pill]"), null);
+        assert.equal(document.querySelector("[data-grade-badge]"), null);
+        assert.ok(document.querySelector("[data-tile='c1']"), "PostCardTile renders");
+      }
+    }
+  });
+
+  it("keeps the Pickup pill on a pickups post", () => {
+    mount(feedPost({ postType: "mail_day", card: card({ grade: "PSA 10", grader: "PSA", conditionType: "graded" }) }));
+    const pills = [...document.querySelectorAll("[data-post-pill]")].map((pill) => pill.textContent);
+    assert.deepEqual(pills, ["Pickup"]);
   });
 
   it("renders no pill without a card", () => {
@@ -300,7 +315,6 @@ describe("4. Card posts", () => {
 
   it("never says Mail Day", () => {
     mount(feedPost({ card: card({ isRookie: true }) }));
-    assert.equal(document.querySelector("[data-post-pill]")?.textContent, "Rookie");
     assert.doesNotMatch(document.body.textContent ?? "", /mail day/i);
   });
 });
@@ -448,22 +462,19 @@ describe("9. Names", () => {
 });
 
 describe("10. Card and photo frames", () => {
-  it("frames a graded card in a purple-tinted slab with a solid purple grade badge", () => {
+  it("frames a graded card in its slab, with the grade on the slab label only", () => {
     mount(feedPost({ card: card({ grade: "10", grader: "PSA", conditionType: "graded" }) }));
-    const pill = document.querySelector("[data-post-pill]");
-    assert.equal(pill?.textContent, "PSA 10");
-    assert.equal(pill?.getAttribute("data-grade-badge"), "");
-    assert.match(pill?.className ?? "", /bg-violet-600/);
+    assert.equal(document.querySelector("[data-post-pill]"), null);
+    assert.ok(document.querySelector("article [data-kind='slab'][data-tone='psa']"));
     const frame = document.querySelector("article [data-tile]");
     assert.ok(frame);
     assert.doesNotMatch(frame.className, /rgba\(124,58,237/);
   });
 
-  it("keeps the soft pill for a raw card", () => {
+  it("shows a raw card with no pill", () => {
     mount(feedPost({ card: card({ conditionType: "raw" }) }));
-    const pill = document.querySelector("[data-post-pill]");
-    assert.equal(pill?.textContent, "Raw");
-    assert.equal(pill?.getAttribute("data-grade-badge"), null);
+    assert.equal(document.querySelector("[data-post-pill]"), null);
+    assert.ok(document.querySelector("article [data-kind='card']"));
   });
 
   it("rounds post photos with a purple-tinted edge, lazy and sized", () => {

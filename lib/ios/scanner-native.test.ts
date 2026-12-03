@@ -232,6 +232,72 @@ describe("native scanner: the photo we keep", () => {
   });
 });
 
+describe("native scanner: a slab keeps its case and label", () => {
+  it("weighs several rectangles and swaps the card inside a slab for the slab around it", () => {
+    assert.match(reader, /static let maxCardCandidates = 8/);
+    assert.match(reader, /request\.maximumObservations = maxCardCandidates/);
+    assert.match(reader, /guard let found = request\.results, let first = found\.first else \{ return nil \}\s*return slabAround\(first, among: found, width: image\.width, height: image\.height\) \?\? first/);
+    // The camera's reveal and the vote frames use the same finder, so they agree with the read.
+    assert.match(reader, /guard let edge = detectCard\(in: still\), let flat = straighten\(still, to: edge\)/);
+  });
+
+  it("only takes a slab-shaped rectangle that holds the card, the card about half of it: never a table or a toploader", () => {
+    const body = reader.slice(reader.indexOf("static func slabAround("), reader.indexOf("static func run(of"));
+    assert.ok(body.length > 0);
+    // A find that is already slab-shaped is kept as it is.
+    assert.match(body, /guard aspect\(of: card, width: width, height: height\) >= slabAspectBelow else \{ return nil \}/);
+    assert.match(body, /edge\.boundingBox\.contains\(core\)/);
+    assert.match(body, /guard share >= slabCardMinShare, share <= slabCardMaxShare else \{ return false \}/);
+    assert.match(body, /return aspect\(of: edge, width: width, height: height\) < slabAspectBelow/);
+    // The closest fit, not the largest thing in the photo.
+    assert.match(body, /return slabs\.min \{ area\(\$0\) < area\(\$1\) \}/);
+    assert.match(reader, /static let slabCardMinShare: CGFloat = 0\.35/);
+    assert.match(reader, /static let slabCardMaxShare: CGFloat = 0\.7/);
+    // A slab's kept photo is never cut down to the card inside.
+    assert.match(reader, /if !slab, let inner = detectInnerCard\(in: image\)/);
+  });
+
+  it("draws the same line between a slab and a card as the timeline does", async () => {
+    const { SLAB_ASPECT_BELOW } = await import("@/lib/ui/card-shape-core");
+    assert.equal(Number(reader.match(/static let slabAspectBelow: Float = ([\d.]+)/)?.[1]), SLAB_ASPECT_BELOW);
+  });
+});
+
+describe("native scanner: a horizontal card turned to fit the guide is saved wide and upright", () => {
+  it("notes which way each line runs, from its corners", () => {
+    assert.match(reader, /var run: Int = 0/);
+    assert.match(reader, /let way = CardTextReader\.run\(of: observation, width: image\.width, height: image\.height\)/);
+    assert.match(reader, /if abs\(dx\) >= abs\(dy\) \{ return dx >= 0 \? 0 : 2 \}\s*return dy > 0 \? 1 : -1/);
+  });
+
+  it("turns the crop back before the photo is kept, and reads the text again level", () => {
+    const body = reader.slice(reader.indexOf("static func read(image: UIImage"), reader.indexOf("private final class FrameReads"));
+    assert.match(
+      body,
+      /if kind == "card", cropped\.height > cropped\.width, !looksLikeLabel\(details\),\s*let clockwise = sidewaysTurn\(details\), let level = turned\(cropped, clockwise: clockwise, scale: 1\) \{\s*cropped = level\s*details = recognizeText\(in: level\)\s*upright = true\s*\}/,
+    );
+    // The turn comes before the kept photo, so the photo sent to the web is the turned one.
+    assert.ok(body.indexOf("cropped = level") < body.indexOf("let photo = edge == nil ? cropped : tighten("));
+    // Frames that were not turned don't vote on turned lines.
+    assert.match(body, /if !frames\.isEmpty, !upright \{/);
+  });
+
+  it("open beats wrong: several lines and nearly every letter must run the same way, or the photo stays as shot", () => {
+    assert.match(reader, /static let sidewaysMinLines = 3/);
+    assert.match(reader, /static let sidewaysLetterShare = 0\.9/);
+    const body = reader.slice(reader.indexOf("static func sidewaysTurn("), reader.indexOf("/// Short side over long side"));
+    assert.match(body, /guard all > 0, up != down else \{ return nil \}/);
+    assert.match(body, /guard count >= sidewaysMinLines, Double\(letters\) >= Double\(all\) \* sidewaysLetterShare else \{ return nil \}/);
+    assert.match(body, /return up > down/);
+  });
+
+  it("never turns a slab, and keeps tap to take: no auto-capture, the camera screen untouched", () => {
+    assert.match(reader, /if kind == "card", cropped\.height > cropped\.width, !looksLikeLabel\(details\)/);
+    assert.doesNotMatch(camera, /sidewaysTurn|slabAround|maxCardCandidates/);
+    assert.match(camera, /static let guideAspect: CGFloat = 3\.5 \/ 2\.5/);
+  });
+});
+
 describe("native scanner: the border color, for ties only", () => {
   it("averages the kept photo's outer band on the phone and sends hue, saturation, brightness", () => {
     assert.match(reader, /var border: \[Double\]\? = nil/);
@@ -259,7 +325,7 @@ describe("native scanner: small print (OCR settings, alternates, re-reads)", () 
 
   it("keeps the top 3 readings of each line, with its box and how sure Vision was", () => {
     assert.match(reader, /observation\.topCandidates\(3\)/);
-    assert.match(reader, /TextLine\(text: text, alternates: alternates, confidence: best\.confidence, box: observation\.boundingBox, source: "card"\)/);
+    assert.match(reader, /TextLine\(text: text, alternates: alternates, confidence: best\.confidence, box: observation\.boundingBox, source: "card", run: way\)/);
   });
 
   it("sends the new keys beside the old ones, so an older web build still works", () => {

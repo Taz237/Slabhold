@@ -37,18 +37,12 @@ export function gradedLabel(
 }
 
 /**
- * The small label above a card on a post, from fields the post already has:
- * Pickup, the grade (PSA 10), Raw, Rookie, or Card. Null without a card.
+ * The small label above a card on a post: only "Pickup", on a pickups post.
+ * The grade is on the slab itself and Rookie is the tile's RC tag, so no other
+ * post has a pill.
  */
 export function postPill(post: Pick<Post, "card" | "postType">): string | null {
-  const card = post.card;
-  if (!card) return null;
-  if (post.postType === "mail_day") return "Pickup";
-  const graded = gradedLabel(card);
-  if (graded) return graded;
-  if (card.isRookie) return "Rookie";
-  if (card.conditionType === "raw") return "Raw";
-  return "Card";
+  return post.card && post.postType === "mail_day" ? "Pickup" : null;
 }
 
 /**
