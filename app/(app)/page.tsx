@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { HomeGate } from "@/components/home-gate";
 import { LandingPage } from "@/components/landing-page";
+import { TrendingUpFront } from "@/components/trending-up-front";
 import { LANDING_DESCRIPTION, LANDING_OPEN_GRAPH, LANDING_TITLE, LANDING_TWITTER } from "@/lib/landing/seo";
 import { landingTimelinePosts } from "@/lib/landing/timeline-load";
 import { requestHomeSeed } from "@/lib/social/request-home-seed";
@@ -29,9 +30,12 @@ export default async function Home() {
   const landing = <LandingPage posts={posts} />;
   if (await isRouterRequest()) return <HomeGate landing={landing} />;
   return (
-    <Suspense fallback={<HomeGate landing={null} />}>
-      <SeededHome landing={landing} />
-    </Suspense>
+    <>
+      <TrendingUpFront />
+      <Suspense fallback={<HomeGate landing={null} />}>
+        <SeededHome landing={landing} />
+      </Suspense>
+    </>
   );
 }
 
