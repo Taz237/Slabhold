@@ -214,6 +214,18 @@ describe("Horizontal cards on posts", () => {
     assert.equal(turnedPhotoStyle("left").transform, "translate(-50%, -50%) rotate(-90deg)");
   });
 
+  it("lists the 2026 Topps LeBron James: a quarter turn counter-clockwise, and no other card", () => {
+    assert.deepEqual(SIDEWAYS_CARD_PHOTOS, { "e6f1c3e5-c145-49a5-99fa-e8eca21c3f6d": "left" });
+    assert.equal(photoTurn("e6f1c3e5-c145-49a5-99fa-e8eca21c3f6d"), "left");
+  });
+
+  it("the LeBron's post shows it wide and turned back from the first paint", () => {
+    postTile(publicCard({ id: "e6f1c3e5-c145-49a5-99fa-e8eca21c3f6d", conditionType: "raw", photoDataUrl: SIDEWAYS_PLAIN }));
+    const box = host.querySelector("[data-kind='card']")!;
+    assert.match(box.className, /aspect-\[7\/5\]/);
+    assert.equal(host.querySelector<HTMLElement>("[data-turn='left']")!.style.transform, "translate(-50%, -50%) rotate(-90deg)");
+  });
+
   function art(props: Partial<Parameters<typeof CardSlabArt>[0]> = {}) {
     act(() =>
       root!.render(

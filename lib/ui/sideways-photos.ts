@@ -10,7 +10,10 @@
  */
 export type PhotoTurn = "left" | "right";
 
-export const SIDEWAYS_CARD_PHOTOS: Readonly<Record<string, PhotoTurn>> = {};
+export const SIDEWAYS_CARD_PHOTOS: Readonly<Record<string, PhotoTurn>> = {
+  // 2026 Topps LeBron James, raw: the horizontal card saved on its side.
+  "e6f1c3e5-c145-49a5-99fa-e8eca21c3f6d": "left",
+};
 
 /** The turn a card's saved photo needs, or null for nearly every card. */
 export function photoTurn(
