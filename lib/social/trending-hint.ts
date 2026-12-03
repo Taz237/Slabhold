@@ -39,3 +39,44 @@ function browserStorage(): HintStorage | null {
     return null;
   }
 }
+
+/**
+ * A device that has never opened Home has nothing remembered, so its first
+ * load held the rail's space and the timeline jumped when there was nothing
+ * trending. On a full page load the server already knows (the rail's own
+ * cached read), so Home says so before the timeline paints. The server's
+ * answer wins over what this device remembered. The rail itself is never
+ * hidden: only the space held for it while it loads.
+ */
+export function trendingUpFrontScript(trending: boolean): string {
+  return `try{var d=document.documentElement.dataset;${trending ? "delete d.trendingEmpty" : 'd.trendingEmpty=""'}}catch(e){}`;
+}
+
+/** Long enough for a cached answer, short enough that Home never waits on a cold read. */
+export const TRENDING_UP_FRONT_MS = 300;
+
+/**
+ * The script for this request, or null to leave it to the device's memory:
+ * a signed-out visitor, a visit from inside the app, a failed read, or a slow one.
+ */
+export async function trendingUpFront(input: {
+  fullLoad: boolean;
+  signedIn: boolean;
+  read: () => Promise<readonly unknown[]>;
+  shows: (items: readonly unknown[]) => boolean;
+  timeoutMs?: number;
+}): Promise<string | null> {
+  if (!input.fullLoad || !input.signedIn) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const slow = new Promise<null>((resolve) => {
+      timer = setTimeout(() => resolve(null), input.timeoutMs ?? TRENDING_UP_FRONT_MS);
+    });
+    const items = await Promise.race([input.read(), slow]);
+    return items ? trendingUpFrontScript(input.shows(items)) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}

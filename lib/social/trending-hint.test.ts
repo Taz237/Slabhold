@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import { clearTrendingSession, loadTrendingPublic, trendingPublicSession } from "./trending";
-import { TRENDING_EMPTY_KEY, TRENDING_HINT_SCRIPT, rememberTrendingOutcome } from "./trending-hint";
+import {
+  TRENDING_EMPTY_KEY,
+  TRENDING_HINT_SCRIPT,
+  rememberTrendingOutcome,
+  trendingUpFront,
+  trendingUpFrontScript,
+} from "./trending-hint";
 
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
@@ -103,5 +109,70 @@ describe("trending rail: the answer is asked for early, once", () => {
     // Before the loading screen returns, so it runs while the timeline waits.
     assert.ok(start < feed.indexOf("if (!ready) {"));
     assert.match(read("components/trending-now.tsx"), /loadTrendingPublic\("\/api\/trending-now"\)/);
+  });
+});
+
+describe("trending rail: the server says up front whether anything is trending", () => {
+  function runUpFront(script: string, start: Record<string, string> = {}) {
+    const root = { dataset: { ...start } as Record<string, string> };
+    new Function("document", script)({ documentElement: root });
+    return root.dataset;
+  }
+  const ask = (over: Partial<Parameters<typeof trendingUpFront>[0]> = {}) =>
+    trendingUpFront({ fullLoad: true, signedIn: true, read: async () => [], shows: (items) => items.length >= 3, ...over });
+
+  it("holds no space when nothing is trending, on a device that has never opened Home", () => {
+    assert.equal(runUpFront(trendingUpFrontScript(false)).trendingEmpty, "");
+  });
+
+  it("holds the space when something is trending, even if this device last saw it empty", () => {
+    assert.equal("trendingEmpty" in runUpFront(trendingUpFrontScript(true), { trendingEmpty: "" }), false);
+    assert.equal("trendingEmpty" in runUpFront(trendingUpFrontScript(true)), false);
+  });
+
+  it("answers from the rail's own read, by the rail's own minimum", async () => {
+    assert.equal(await ask({ read: async () => [1, 2] }), trendingUpFrontScript(false));
+    assert.equal(await ask({ read: async () => [1, 2, 3] }), trendingUpFrontScript(true));
+  });
+
+  it("asks nothing for a signed-out visitor or a visit from inside the app", async () => {
+    let reads = 0;
+    const read = async () => {
+      reads += 1;
+      return [];
+    };
+    assert.equal(await ask({ signedIn: false, read }), null);
+    assert.equal(await ask({ fullLoad: false, read }), null);
+    assert.equal(reads, 0);
+  });
+
+  it("says nothing when the read fails or is slow, so the page never waits on it", async () => {
+    assert.equal(
+      await ask({
+        read: async () => {
+          throw new Error("down");
+        },
+      }),
+      null,
+    );
+    const started = Date.now();
+    assert.equal(await ask({ read: () => new Promise((resolve) => setTimeout(() => resolve([1, 2, 3]), 400)), timeoutMs: 20 }), null);
+    assert.ok(Date.now() - started < 300);
+  });
+
+  it("reads through the rail's cached read and adds no query of its own", () => {
+    const server = read("lib/social/trending-up-front.ts");
+    assert.match(server, /import "server-only";/);
+    assert.match(server, /read: getTrendingNow/);
+    assert.match(server, /shows: shouldShowTrending/);
+    assert.doesNotMatch(server, /createSupabase|\.from\(|unstable_cache|\.rpc\(/);
+    // Home draws it before the timeline, on a full page load only.
+    const home = read("app/(app)/page.tsx");
+    const gate = home.indexOf("<Suspense fallback={<HomeGate landing={null} />}>");
+    const hint = home.indexOf("<TrendingUpFront />");
+    assert.ok(hint > 0 && hint < gate);
+    assert.ok(home.indexOf("if (await isRouterRequest()) return <HomeGate landing={landing} />;") < hint);
+    // The strip itself is never skipped or hidden by this: only its placeholder's space changes.
+    assert.doesNotMatch(read("app/globals.css"), /data-trending-empty\] \[data-trending-now\]/);
   });
 });
