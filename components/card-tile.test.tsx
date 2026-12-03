@@ -118,12 +118,12 @@ describe("PostCardTile", () => {
       { conditionType: "graded", grade: "SGC 9.5", photoDataUrl: PHOTO },
       { priceText: "$412.00", href: "/u/luka77/cards/c1" },
     );
-    assert.match(html, /mx-auto[^"]*w-\[60%\][^"]*max-w-\[260px\]/);
+    assert.match(html, /mx-auto[^"]*w-\[68%\][^"]*max-w-\[300px\]/);
     assert.match(html, /href="\/u\/luka77\/cards\/c1"/);
     assert.match(html, /data-kind="slab"/);
     assert.match(html, /data-tone="sgc"/);
     assert.match(html, /\$412\.00/);
-    assert.match(html, /sizes="260px"/);
+    assert.match(html, /sizes="300px"/);
     assert.match(html, /loading="lazy"/);
     assert.doesNotMatch(html, /max-h-80/);
   });
@@ -177,7 +177,7 @@ describe("390px layout", () => {
       assert.match(name, /\bmin-w-0\b/);
       assert.match(name, /\btruncate\b/);
       assert.match(html, /<p class="[^"]*\btruncate\b[^"]*">[^<]*Giannis[^<]*<\/p>/);
-      assert.match(html, /<p class="min-w-0 truncate text-sm font-semibold[^"]*" title=/);
+      assert.match(html, /<p class="min-w-0 truncate text-(sm|15) font-semibold[^"]*" title=/);
       assert.doesNotMatch(html, /(?<![\w-])(?:w|min-w)-\[\d+px\]/);
     }
   });
@@ -201,8 +201,43 @@ describe("390px layout", () => {
   it("sizes the post tile by percent with a cap, never a fixed width", () => {
     const html = postTile();
     const outer = html.match(/^<div data-tile="c1" class="([^"]*)"/)?.[1] ?? "";
-    assert.match(outer, /\bw-\[60%\]/);
-    assert.match(outer, /\bmax-w-\[260px\]/);
+    assert.match(outer, /\bw-\[68%\]/);
+    assert.match(outer, /\bmax-w-\[300px\]/);
+  });
+});
+
+describe("Post tile size (timeline posts only)", () => {
+  const name = (html: string) => html.match(/<p class="([^"]*)">Luka Dončić<\/p>/)?.[1] ?? "";
+  const caption = (html: string) => html.match(/<p class="([^"]*)">2018 · Prizm<\/p>/)?.[1] ?? "";
+  const price = (html: string) => html.match(/<p class="([^"]*)" title="\$412\.00" data-price="">/)?.[1] ?? "";
+
+  it("draws the post card a little bigger than before: 68% wide, 300px at most (was 60%, 260px)", () => {
+    const html = postTile();
+    assert.doesNotMatch(html, /w-\[60%\]|max-w-\[260px\]|sizes="260px"/);
+    assert.match(html, /^<div data-tile="c1" class="[^"]*\bw-\[68%\][^"]*\bmax-w-\[300px\]/);
+  });
+
+  it("sets the name and price at 15px and the year and set at 13px on a post", () => {
+    const html = postTile({}, { priceText: "$412.00" });
+    assert.match(html, /data-density="post"/);
+    assert.match(name(html), /\btext-15\b/);
+    assert.doesNotMatch(name(html), /\btext-sm\b/);
+    assert.match(caption(html), /\btext-13\b/);
+    assert.doesNotMatch(caption(html), /\btext-xs\b/);
+    assert.match(price(html), /\btext-15\b/);
+  });
+
+  it("leaves the collection grid's text as it was", () => {
+    const html = profileGrid([card()], new Map([["c1", ok(412)]]));
+    assert.match(name(html), /\btext-sm\b/);
+    assert.match(caption(html), /\btext-xs\b/);
+    assert.doesNotMatch(html, /data-density="post"|w-\[68%\]/);
+    assert.doesNotMatch(name(html) + caption(html), /text-15|text-13/);
+  });
+
+  it("the loading skeleton reserves the same width", async () => {
+    const { PostSkeleton } = await import("@/components/post-skeleton");
+    assert.match(render(createElement(PostSkeleton, { withCard: true })), /mx-auto mt-4 w-\[68%\] max-w-\[300px\]/);
   });
 });
 

@@ -18,6 +18,7 @@ import {
 } from "@/lib/collection/grid";
 import { MoveArrow } from "@/components/move-arrow";
 import { MOVE_PILL } from "@/lib/chart/theme";
+import { photoTurn } from "@/lib/ui/sideways-photos";
 
 export const tileFocusRing =
   "outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]";
@@ -117,8 +118,8 @@ export function CardTile({
    * the whole page when on screen, for the first few tiles of a rail or grid.
    */
   prefetch?: boolean;
-  /** Compact: tighter text under the art, for rails and 3-column grids. */
-  density?: "regular" | "compact";
+  /** Compact: tighter text under the art, for rails and 3-column grids. Post: a step larger, on timeline posts. */
+  density?: "regular" | "compact" | "post";
   /** The gain chip's % counts up once (Home rail, first paint). */
   countUp?: boolean;
   /** "hug" fits a raw card's art to its photo, for posts. Grids leave it unset. */
@@ -151,6 +152,13 @@ export function CardTile({
   const price = noValue || priceLabel ? tilePriceSlot(priceLabel) : null;
   const placeholder = showPhotoPlaceholder(source, status);
   const compact = density === "compact";
+  // Name and price, then year and set, by density.
+  const mainText = compact ? "text-13" : density === "post" ? "text-15" : "text-sm";
+  const captionText = compact
+    ? "text-11 leading-4"
+    : density === "post"
+      ? "text-13 leading-[1.125rem]"
+      : "text-xs";
 
   return (
     <Tag data-tile={card.id} className={`relative ${className}`.trim()} style={style}>
@@ -170,6 +178,7 @@ export function CardTile({
               onStatus={onStatus}
               sizes={sizes}
               fit={artFit}
+              turn={photoTurn(card.id)}
             />
             {sold ? <SoldRibbon /> : null}
           </div>
@@ -181,7 +190,7 @@ export function CardTile({
               className={
                 compact
                   ? "min-w-0 truncate text-13 leading-[1.125rem] font-semibold tracking-tight"
-                  : "min-w-0 truncate text-sm font-semibold tracking-tight"
+                  : `min-w-0 truncate ${mainText} font-semibold tracking-tight`
               }
             >
               {card.playerName}
@@ -201,7 +210,7 @@ export function CardTile({
             ) : null}
           </div>
           {/* Wraps to 2 lines instead of cutting off: "2026-27 · Topps Rookie Code" stays whole. */}
-          <p className={compact ? "line-clamp-2 break-words text-11 leading-4 text-zinc-500 dark:text-zinc-400" : "line-clamp-2 break-words text-xs text-zinc-500 dark:text-zinc-400"}>
+          <p className={`line-clamp-2 break-words ${captionText} text-zinc-500 dark:text-zinc-400`}>
             {yearSetLine({ ...art, insertName: card.insertName })}
           </p>
           <div
@@ -215,13 +224,13 @@ export function CardTile({
             ) : price?.muted ? (
               <p
                 data-no-value=""
-                className={`min-w-0 truncate ${compact ? "text-13" : "text-sm"} font-medium tracking-tight text-zinc-500 dark:text-zinc-400`}
+                className={`min-w-0 truncate ${mainText} font-medium tracking-tight text-zinc-500 dark:text-zinc-400`}
               >
                 {price.text}
               </p>
             ) : (
               <p
-                className={`min-w-0 truncate ${compact ? "text-13" : "text-sm"} font-semibold tracking-tight tabular-nums`}
+                className={`min-w-0 truncate ${mainText} font-semibold tracking-tight tabular-nums`}
                 title={price?.text}
                 data-price=""
               >

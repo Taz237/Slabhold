@@ -20,8 +20,8 @@ export function postCardHref({
   return owned ? `/cards/${cardId}` : `${userHref(username)}/cards/${encodeURIComponent(cardId)}`;
 }
 
-/** Centered at 60% with a cap, so the card reads without taking over the feed. */
-const POST_TILE_FRAME = "isolate mx-auto mt-3 w-[60%] max-w-[260px] big:w-full";
+/** Centered at 68% with a cap, so the card reads without taking over the feed. */
+const POST_TILE_FRAME = "isolate mx-auto mt-3 w-[68%] max-w-[300px] big:w-full";
 
 /** The sold link's line. One fixed height, link or not: 16px of text and 2px above. */
 const SOLD_LINE = "min-h-[18px] px-1.5 pt-0.5 text-xs text-zinc-500";
@@ -57,9 +57,12 @@ export function PostCardTile({
       // Feed tiles load lazily, except a first-screen one.
       index={eager ? 0 : EAGER_TILES}
       prefetch={false}
-      sizes="260px"
-      // A raw card fits its photo, with no empty band above it.
+      sizes="300px"
+      // A raw card fits its photo, with no empty band above it. A slab photo
+      // that holds the real case and label is shown whole.
       artFit="hug"
+      // A step up from the grid's text, on posts only.
+      density="post"
       ariaLabel={tileAccessibleName(card, label)}
       priceLabel={label}
       pricePending={pending}

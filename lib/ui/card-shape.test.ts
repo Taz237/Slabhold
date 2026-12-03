@@ -16,6 +16,20 @@ describe("cardShape", () => {
     assert.equal(cardShape(1101, 1000), "landscape");
   });
 
+  it("calls a photo as tall as a whole slab a slab (about 3.1 x 5.3 in)", () => {
+    // A slab straight from the scanner, and the common graders' cases.
+    assert.equal(cardShape(749, 1280), "slab");
+    assert.equal(cardShape(325, 5375 / 10), "slab");
+    assert.equal(cardShape(330, 530), "slab");
+    // A crop tight on the card inside the case is a card's shape: portrait.
+    assert.equal(cardShape(914, 1280), "portrait");
+    assert.equal(cardShape(650, 1000), "portrait");
+    assert.equal(cardShape(649, 1000), "slab");
+    // Far taller than any slab: not one.
+    assert.equal(cardShape(499, 1000), "portrait");
+    assert.equal(cardShape(500, 1000), "slab");
+  });
+
   it("treats a missing or broken size as portrait", () => {
     assert.equal(cardShape(0, 0), "portrait");
     assert.equal(cardShape(800, 0), "portrait");

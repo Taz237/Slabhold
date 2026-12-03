@@ -18,6 +18,9 @@ struct TextLine {
     /// "serial" (a serial's box, read again larger), "vote" (three frames agreed) or
     /// "edge" (a serial printed sideways along the card's left or right edge).
     var source: String
+    /// Which way the line runs in the crop: 0 level, 1 up the crop (bottom to top),
+    /// -1 down it (top to bottom), 2 upside down.
+    var run: Int = 0
 }
 
 struct CardRead {
@@ -80,6 +83,17 @@ enum CardTextReader {
     static let innerCardMaxArea: CGFloat = 0.97
     /// Each side of the kept photo loses this share, so no table or plastic edge shows.
     static let edgeTrim: CGFloat = 0.012
+    /// How many rectangles the card finder weighs, so a slab's outer case is among them.
+    static let maxCardCandidates = 8
+    /// The card inside a slab covers about half of it. Outside this share, it isn't that card's slab.
+    static let slabCardMinShare: CGFloat = 0.35
+    static let slabCardMaxShare: CGFloat = 0.7
+    /// The card's box may poke this share of its own size past the slab's box (tilt, a soft edge).
+    static let slabSlack: CGFloat = 0.04
+    /// A card is turned upright only when at least this many lines run sideways, the same way,
+    /// and they hold this share of all the letters read. Anything less stays as it was shot.
+    static let sidewaysMinLines = 3
+    static let sidewaysLetterShare = 0.9
     private static let context = CIContext()
 
     /// The smallest text Vision reads, as a share of the image height. Vision's default is 1/32,
@@ -118,10 +132,21 @@ enum CardTextReader {
             }
         }
         let edge = detectCard(in: cgImage)
-        let cropped = edge.flatMap { straighten(cgImage, to: $0) } ?? cgImage
+        var cropped = edge.flatMap { straighten(cgImage, to: $0) } ?? cgImage
         var details = recognizeText(in: cropped)
         let kind = edge.map { aspect(of: $0, width: cgImage.width, height: cgImage.height) < slabAspectBelow ? "slab" : "card" }
-        if !frames.isEmpty {
+        // A horizontal card turned sideways to fit the guide: the crop is turned back, so the
+        // kept photo is wide and upright, and the text is read again level. Never a slab: a
+        // horizontal card sits sideways in its slab, and that is how the slab is shown.
+        var upright = false
+        if kind == "card", cropped.height > cropped.width, !looksLikeLabel(details),
+           let clockwise = sidewaysTurn(details), let level = turned(cropped, clockwise: clockwise, scale: 1) {
+            cropped = level
+            details = recognizeText(in: level)
+            upright = true
+        }
+        // The other frames were not turned, so their boxes would not line up: no vote then.
+        if !frames.isEmpty, !upright {
             _ = group.wait(timeout: .now() + voteWaitSeconds)
             details = voted(details, with: others.all())
         }
@@ -572,14 +597,15 @@ enum CardTextReader {
         return image.cropping(to: rect) ?? image
     }
 
-    /// The largest card-shaped rectangle in the image, or nil.
+    /// The card-shaped rectangle Vision is surest of, or nil. When that is the card inside a
+    /// slab, the slab's outer case is returned instead, so the label and the plastic are kept.
     static func detectCard(in image: CGImage) -> VNRectangleObservation? {
         let request = VNDetectRectanglesRequest()
         request.minimumAspectRatio = 0.45
         request.maximumAspectRatio = 0.9
         request.minimumSize = 0.25
         request.minimumConfidence = 0.6
-        request.maximumObservations = 1
+        request.maximumObservations = maxCardCandidates
         request.quadratureTolerance = 20
         let handler = VNImageRequestHandler(cgImage: image, options: [:])
         do {
@@ -587,7 +613,62 @@ enum CardTextReader {
         } catch {
             return nil
         }
-        return request.results?.first
+        guard let found = request.results, let first = found.first else { return nil }
+        return slabAround(first, among: found, width: image.width, height: image.height) ?? first
+    }
+
+    /// The slab whose case holds `card`, when the card finder locked onto the card inside it.
+    /// Only a slab-shaped rectangle that contains the card, with the card covering about half
+    /// of it, counts: a table, a mat or a toploader never does. The closest fit wins. Nil when
+    /// `card` is already slab-shaped or nothing fits, and the first find is kept as before.
+    static func slabAround(_ card: VNRectangleObservation, among found: [VNRectangleObservation], width: Int, height: Int) -> VNRectangleObservation? {
+        guard aspect(of: card, width: width, height: height) >= slabAspectBelow else { return nil }
+        let inner = card.boundingBox
+        let innerArea = inner.width * inner.height
+        guard innerArea > 0 else { return nil }
+        let core = inner.insetBy(dx: inner.width * slabSlack, dy: inner.height * slabSlack)
+        func area(_ edge: VNRectangleObservation) -> CGFloat { edge.boundingBox.width * edge.boundingBox.height }
+        let slabs = found.filter { edge in
+            let outerArea = area(edge)
+            guard outerArea > 0, edge.boundingBox.contains(core) else { return false }
+            let share = innerArea / outerArea
+            guard share >= slabCardMinShare, share <= slabCardMaxShare else { return false }
+            return aspect(of: edge, width: width, height: height) < slabAspectBelow
+        }
+        return slabs.min { area($0) < area($1) }
+    }
+
+    /// Which way one read line runs, from its corners (Vision's y runs up).
+    static func run(of observation: VNRectangleObservation, width: Int, height: Int) -> Int {
+        let dx = (observation.topRight.x - observation.topLeft.x) * CGFloat(width)
+        let dy = (observation.topRight.y - observation.topLeft.y) * CGFloat(height)
+        if abs(dx) >= abs(dy) { return dx >= 0 ? 0 : 2 }
+        return dy > 0 ? 1 : -1
+    }
+
+    /// The quarter turn that sets a sideways card upright: true for clockwise, false for
+    /// counter-clockwise, nil to leave it alone. Nearly all the letters must run the same way
+    /// up or down the crop, over several lines. A name printed up the side of an upright card
+    /// is not enough: when in doubt the photo stays as it was shot.
+    static func sidewaysTurn(_ lines: [TextLine]) -> Bool? {
+        var up = 0, down = 0, all = 0, upLines = 0, downLines = 0
+        for line in lines {
+            let letters = line.text.count
+            all += letters
+            if line.run == 1 {
+                up += letters
+                upLines += 1
+            } else if line.run == -1 {
+                down += letters
+                downLines += 1
+            }
+        }
+        guard all > 0, up != down else { return nil }
+        let letters = max(up, down)
+        let count = up > down ? upLines : downLines
+        guard count >= sidewaysMinLines, Double(letters) >= Double(all) * sidewaysLetterShare else { return nil }
+        // Text running up the crop is level after a clockwise turn (see `turned`).
+        return up > down
     }
 
     /// Short side over long side, in pixels, so a tilted card still reads right.
@@ -648,7 +729,8 @@ enum CardTextReader {
                 let other = clean(candidate.string)
                 if !other.isEmpty, other != text, !alternates.contains(other) { alternates.append(other) }
             }
-            lines.append(TextLine(text: text, alternates: alternates, confidence: best.confidence, box: observation.boundingBox, source: "card"))
+            let way = CardTextReader.run(of: observation, width: image.width, height: image.height)
+            lines.append(TextLine(text: text, alternates: alternates, confidence: best.confidence, box: observation.boundingBox, source: "card", run: way))
         }
         return Array(ordered(lines).prefix(maxLines))
     }

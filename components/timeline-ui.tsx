@@ -290,17 +290,12 @@ export function PostBody({
   );
 }
 
-/** Small brand pill above a card on a post: Pickup, PSA 10, Rookie. A grade is a solid purple badge. */
-export function PostPill({ label, solid = false }: { label: string; solid?: boolean }) {
+/** Small brand pill above the cards on a pickups post: "Pickup". */
+export function PostPill({ label }: { label: string }) {
   return (
     <span
       data-post-pill=""
-      data-grade-badge={solid ? "" : undefined}
-      className={`inline-flex h-6 items-center rounded-full px-2.5 font-mono text-11 font-medium ${
-        solid
-          ? "bg-violet-600 text-white ring-1 ring-white/15 ring-inset"
-          : "bg-violet-600/10 text-violet-700 ring-1 ring-violet-600/20 ring-inset dark:bg-violet-500/15 dark:text-[#A78BFA] dark:ring-violet-400/25"
-      }`}
+      className="inline-flex h-6 items-center rounded-full bg-violet-600/10 px-2.5 font-mono text-11 font-medium text-violet-700 ring-1 ring-violet-600/20 ring-inset dark:bg-violet-500/15 dark:text-[#A78BFA] dark:ring-violet-400/25"
     >
       {label}
     </span>

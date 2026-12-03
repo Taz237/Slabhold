@@ -6,6 +6,7 @@ import {
   createLaneScrollMemory,
   entranceDelayMs,
   estimateBodyLines,
+  gradedLabel,
   newItemsAbove,
   postPill,
   shouldCollapseBody,
@@ -51,25 +52,35 @@ describe("postPill", () => {
     assert.equal(label, "Pickup");
   });
 
+  it("has no grade, Raw, Rookie or Card pill: only a pickup has one", () => {
+    for (const shown of [
+      card({ grade: "PSA 10", grader: "PSA", conditionType: "graded" }),
+      card({ grade: "PSA 9", grader: "PSA", conditionType: "graded" }),
+      card({ grade: "9.5", grader: "BGS" }),
+      card({ grade: "Raw", conditionType: "raw" }),
+      card({ grade: "", grader: "Raw / Ungraded" }),
+      card({ isRookie: true }),
+      card(),
+    ]) {
+      assert.equal(postPill(post({ card: shown })), null);
+    }
+    const pickup = post({ postType: "mail_day", card: card({ grade: "PSA 10", grader: "PSA", conditionType: "graded" }) });
+    assert.equal(postPill(pickup), "Pickup");
+  });
+});
+
+describe("gradedLabel (messages and offers still name the grade)", () => {
   it("shows the grade when the card is graded", () => {
-    assert.equal(
-      postPill(post({ card: card({ grade: "PSA 10", grader: "PSA", conditionType: "graded" }) })),
-      "PSA 10",
-    );
+    assert.equal(gradedLabel(card({ grade: "PSA 10", grader: "PSA", conditionType: "graded" })), "PSA 10");
   });
 
   it("adds the grader when the grade is only a number", () => {
-    assert.equal(postPill(post({ card: card({ grade: "9.5", grader: "BGS" }) })), "BGS 9.5");
+    assert.equal(gradedLabel(card({ grade: "9.5", grader: "BGS" })), "BGS 9.5");
   });
 
   it("does not call a raw card graded", () => {
-    assert.equal(postPill(post({ card: card({ grade: "Raw", conditionType: "raw" }) })), "Raw");
-    assert.equal(postPill(post({ card: card({ grade: "", grader: "Raw / Ungraded" }) })), "Card");
-  });
-
-  it("falls back to Rookie, then Card", () => {
-    assert.equal(postPill(post({ card: card({ isRookie: true }) })), "Rookie");
-    assert.equal(postPill(post({ card: card() })), "Card");
+    assert.equal(gradedLabel(card({ grade: "Raw", conditionType: "raw" })), null);
+    assert.equal(gradedLabel(card({ grade: "", grader: "Raw / Ungraded" })), null);
   });
 });
 
