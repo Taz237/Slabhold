@@ -1,4 +1,4 @@
--- UNAPPLIED. Needs review before running.
+-- Applied to prod 2026-12-04 (QA Guard QG-9 fixes)
 -- Do not run supabase db push. Do not apply this with the Supabase CLI.
 --
 -- Extra photos for a card: the back, corner close-ups, anything else.
@@ -40,8 +40,6 @@
 --
 -- Safe to run twice.
 
-begin;
-
 set local lock_timeout = '5s';
 
 -- ---------------------------------------------------------------------------
@@ -57,7 +55,7 @@ create table if not exists public.card_photos (
   position smallint not null default 0,
   created_at timestamptz not null default now(),
   constraint card_photos_label check (label in ('back', 'corners', 'other')),
-  constraint card_photos_position check (position >= 0),
+  constraint card_photos_position check (position between 0 and 1000),
   -- Our storage only, in the owner's own folder. Same idea as mail_day_photo_ok.
   constraint card_photos_url check (
     url !~ '\.\.'
@@ -69,8 +67,10 @@ create table if not exists public.card_photos (
   )
 );
 
-create index if not exists card_photos_card_position_idx
+create unique index if not exists card_photos_card_position_idx
   on public.card_photos (card_id, position);
+
+create index if not exists card_photos_user_id_idx on public.card_photos (user_id);
 
 comment on table public.card_photos is
   'Extra photos of a card (back, corners, other), up to 4 per card. The main photo stays on cards.image_url. Files are in the card-photos bucket, in the owner''s folder.';
@@ -185,25 +185,39 @@ security definer
 set search_path = ''
 as $$
 begin
-  -- One add at a time per card, so two at once can't both slip in as the 4th.
-  perform pg_catalog.pg_advisory_xact_lock(
-    pg_catalog.hashtextextended('card_photos:' || new.card_id::text, 0)
-  );
-  if (select count(*) from public.card_photos p where p.card_id = new.card_id) >= 4 then
-    raise exception 'A card can have up to 4 extra photos'
-      using errcode = '23514';
+  -- The card must belong to the row's owner.
+  if not exists (
+    select 1 from public.cards c
+    where c.id = new.card_id and c.user_id = new.user_id
+  ) then
+    raise exception 'new row violates row-level security policy for table "card_photos"'
+      using errcode = '42501';
+  end if;
+
+  if tg_op = 'INSERT' or new.card_id is distinct from old.card_id then
+    -- One add at a time per card, so two at once can't both slip in as the 4th.
+    perform pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended('card_photos:' || new.card_id::text, 0)
+    );
+    if tg_op = 'INSERT' then
+      new.position := coalesce(
+        (select max(p.position) + 1 from public.card_photos p where p.card_id = new.card_id),
+        0
+      );
+    end if;
+    if (select count(*) from public.card_photos p where p.card_id = new.card_id) >= 4 then
+      raise exception 'A card can have up to 4 extra photos'
+        using errcode = '23514';
+    end if;
   end if;
   return new;
 end;
 $$;
 
-revoke all on function private.card_photos_enforce_limit() from public;
-grant execute on function private.card_photos_enforce_limit() to authenticated, service_role;
+revoke all on function private.card_photos_enforce_limit() from public, anon, authenticated;
 
 drop trigger if exists card_photos_enforce_limit on public.card_photos;
 create trigger card_photos_enforce_limit
-  before insert on public.card_photos
+  before insert or update of card_id, user_id on public.card_photos
   for each row
   execute function private.card_photos_enforce_limit();
-
-commit;
