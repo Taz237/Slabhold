@@ -33,7 +33,7 @@ export function isHeicPhoto(file: { type: string; name: string }): boolean {
 }
 
 /** Same compress path as every other photo. Rejects instead of keeping a raw HEIC or a huge original. */
-export async function readPhotoFile(file: File, maxSize = 720): Promise<string> {
+export async function readPhotoFile(file: File, maxSize = 720, maxChars = MAX_COMPRESSED_CHARS): Promise<string> {
   if (!isAcceptedPhoto(file)) throw new Error(PHOTO_TYPE_ERROR);
   if (file.size > MAX_PHOTO_BYTES) throw new Error(PHOTO_TOO_LARGE_ERROR);
   const heic = isHeicPhoto(file);
@@ -43,7 +43,7 @@ export async function readPhotoFile(file: File, maxSize = 720): Promise<string> 
   } catch {
     throw new Error(heic ? PHOTO_HEIC_ERROR : PHOTO_READ_ERROR);
   }
-  if (!dataUrl.startsWith("data:image/jpeg") || dataUrl.length > MAX_COMPRESSED_CHARS) {
+  if (!dataUrl.startsWith("data:image/jpeg") || dataUrl.length > maxChars) {
     throw new Error(heic ? PHOTO_HEIC_ERROR : PHOTO_READ_ERROR);
   }
   return dataUrl;

@@ -10,6 +10,8 @@ export type LightboxOptions = {
   footer?: (close: () => void) => React.ReactNode;
   /** Opens this video instead of a photo. `src` is its poster. */
   video?: LightboxVideo;
+  /** A short caption per photo, by gallery index ("Back"). It is that photo's alt too. */
+  captions?: readonly (string | null | undefined)[];
 };
 
 type OpenLightbox = (src: string, alt: string, gallery?: readonly string[], options?: LightboxOptions) => void;
@@ -21,6 +23,7 @@ export type ViewerState = {
   origins: readonly (HTMLElement | null | undefined)[];
   footer?: (close: () => void) => React.ReactNode;
   video?: LightboxVideo;
+  captions?: readonly (string | null | undefined)[];
   key: number;
 };
 
@@ -65,6 +68,7 @@ export function ImageLightboxProvider({ children }: { children: React.ReactNode 
       origins: options?.origins ?? [],
       footer: options?.footer,
       video: options?.video,
+      captions: options?.captions,
       key: keyRef.current,
     });
   }, []);

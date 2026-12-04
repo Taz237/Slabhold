@@ -159,7 +159,7 @@ type Gesture =
   | { kind: "pinch"; start: { pan: ZoomState; mid: Point; distance: number } };
 
 export default function PhotoViewer({ viewer, onClosed }: { viewer: ViewerState; onClosed: () => void }) {
-  const { images, alt, origins, footer, video } = viewer;
+  const { images, alt, origins, footer, video, captions } = viewer;
   const count = images.length;
   const [index, setIndex] = useState(viewer.index);
   const [chromeOn, setChromeOn] = useState(true);
@@ -686,7 +686,7 @@ export default function PhotoViewer({ viewer, onClosed }: { viewer: ViewerState;
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={seen.has(i) ? src : undefined}
-                        alt={i === index ? alt : ""}
+                        alt={i === index ? (captions?.[i] ?? alt) : ""}
                         draggable={false}
                         decoding={i === index ? "sync" : "async"}
                         onLoad={(event) => onLoad(i, event.currentTarget)}
@@ -720,6 +720,11 @@ export default function PhotoViewer({ viewer, onClosed }: { viewer: ViewerState;
           {video ? <ViewerVideoControls player={player} placement="center" /> : null}
           <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 via-black/35 to-transparent pt-10 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
             {video ? <ViewerVideoControls player={player} placement="bar" /> : null}
+            {captions?.[index] ? (
+              <p data-photo-caption="" className="pb-2 text-center text-sm font-medium text-white">
+                {captions[index]}
+              </p>
+            ) : null}
             {count > 1 ? (
               <div
                 role="img"
