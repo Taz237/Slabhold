@@ -14,6 +14,7 @@ import { EbaySoldLine } from "@/components/price-readout";
 import { WantButton } from "@/components/want-button";
 import { outlineButton } from "@/components/button-styles";
 import { CardStage } from "@/components/card-page/card-stage";
+import { useCardExtraPhotos } from "@/components/card-page/use-card-extra-photos";
 import { CardHeading, cardSpecs } from "@/components/card-page/card-heading";
 import { PriceInfo } from "@/components/card-page/price-info";
 import {
@@ -406,6 +407,9 @@ function PublicCardAnalytics({
     setChartAttempt((attempt) => attempt + 1);
   };
 
+  // Back and corner photos, when the owner added any. Loaded after the page draws.
+  const extras = useCardExtraPhotos(card.id);
+
   return (
     <div className="space-y-6" data-card-page="">
       <Link
@@ -420,7 +424,7 @@ function PublicCardAnalytics({
         <TeamBadge username={ownerUsername} inLink />
       </Link>
 
-      <CardStage card={card} />
+      <CardStage card={card} extras={extras} />
 
       <div className="space-y-4">
         <CardHeading

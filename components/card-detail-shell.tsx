@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { ArrowLeft, Ellipsis, Pencil } from "lucide-react";
 import { CardStage } from "@/components/card-page/card-stage";
+import { useCardExtraPhotos } from "@/components/card-page/use-card-extra-photos";
 import { CardStageSkeleton } from "@/components/card-page/card-stage-frame";
 import { CardHeading, cardSpecs } from "@/components/card-page/card-heading";
 import {
@@ -105,9 +106,11 @@ export function CardHero({
   /** The parallel's checklist name. The loading shell shows it as saved. */
   parallelName?: (setBrand: string, parallel: string) => string;
 }) {
+  // Back and corner photos, when there are any. Loaded after the page draws.
+  const extras = useCardExtraPhotos(card.id);
   return (
     <>
-      <CardStage card={card} />
+      <CardStage card={card} extras={extras} />
       <div>
         <CardHeading
           eyebrow={`${cardTitle(card)}${card.isRookie ? " · Rookie" : ""}`}

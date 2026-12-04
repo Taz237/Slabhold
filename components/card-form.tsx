@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from "react";
+import { Fragment, Suspense, lazy, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
 import { AddCardFlow } from "@/components/add-card/add-card-flow";
 import { Chip, DraftSlab, PrimaryButton, QuietButton, StepDock, focusRing } from "@/components/add-card/flow-ui";
@@ -153,6 +153,9 @@ import { pickNativePhoto, usesNativePicker } from "@/lib/ios/camera";
 import type { CardCategory, SportsCard } from "@/lib/types";
 
 /** Copy this card keeps the number in the draft key, so it never resumes an Add another draft. */
+/** Edit only, and its own chunk: the upload code adds nothing to the form's first load. */
+const MorePhotos = lazy(() => import("@/components/edit-card/more-photos").then((mod) => ({ default: mod.MorePhotos })));
+
 function prefillNumberKey(prefill: AddAnotherPrefill): string {
   if (prefill.noNumber) return "|nonumber";
   return prefill.number ? `|#${prefill.number}` : "";
@@ -2017,6 +2020,13 @@ export function CardForm({
           </SheetRowButton>
         </div>
       )}
+
+      {/* Back and corner photos. Hidden until the card_photos table exists. */}
+      {existing ? (
+        <Suspense fallback={null}>
+          <MorePhotos cardId={existing.id} />
+        </Suspense>
+      ) : null}
 
       {/* Read-only: recent sold prices for this card, next to the card itself. */}
       <EditGroup>

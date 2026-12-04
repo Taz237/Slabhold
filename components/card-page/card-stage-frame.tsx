@@ -21,13 +21,23 @@ const GLOW =
 /** The card art's corner, shadow and hairline. */
 export const CARD_ART = "rounded-xl shadow-[0_20px_36px_-20px_rgb(0_0_0/0.6)] ring-1 ring-black/10 dark:ring-white/10";
 
-export function CardStageFrame({ children, busy = false }: { children?: ReactNode; busy?: boolean }) {
+export function CardStageFrame({
+  children,
+  busy = false,
+  below,
+}: {
+  children?: ReactNode;
+  busy?: boolean;
+  /** Sits in the stage's bottom padding, out of the flow: it never changes the stage's height. */
+  below?: ReactNode;
+}) {
   return (
     <section data-slot="card-hero" data-card-stage="" className="relative -mx-4 overflow-x-clip py-5" aria-busy={busy || undefined}>
       <div aria-hidden="true" data-card-glow="" className="pointer-events-none absolute inset-0 opacity-60 dark:opacity-65" style={{ background: GLOW }} />
       <div className="relative flex items-center justify-center px-4" style={{ height: STAGE_HEIGHT }}>
         {children}
       </div>
+      {below}
     </section>
   );
 }
