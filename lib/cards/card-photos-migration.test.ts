@@ -11,10 +11,10 @@ const code = sql
   .join("\n")
   .toLowerCase();
 
-describe("card_photos migration (unapplied)", () => {
-  it("opens with the UNAPPLIED header and the no-db-push line", () => {
+describe("card_photos migration (applied to prod)", () => {
+  it("opens with the applied-to-prod header and the no-db-push line", () => {
     const [first, second] = sql.split("\n");
-    assert.equal(first, "-- UNAPPLIED. Needs review before running.");
+    assert.equal(first, "-- Applied to prod 2026-12-04 (QA Guard QG-9 fixes)");
     assert.match(second, /^-- Do not run supabase db push\./);
     assert.match(sql, /Who can do what/);
   });
@@ -43,10 +43,35 @@ describe("card_photos migration (unapplied)", () => {
     assert.doesNotMatch(code, /grant (insert|update|delete|all)[^;]*to[^;]*anon/);
   });
 
-  it("refuses a 5th photo for one card with a before-insert trigger", () => {
-    assert.match(code, /before insert on public\.card_photos/);
+  it("refuses a 5th photo for one card with a trigger on insert and on a moved row", () => {
+    assert.match(code, /before insert or update of card_id, user_id on public\.card_photos/);
     assert.match(code, />= 4/);
     assert.match(code, /up to 4 extra photos/);
+  });
+
+  it("carries the QA Guard fixes that are on prod", () => {
+    // One photo per place in a card's row, and a quick lookup by owner.
+    assert.match(code, /create unique index if not exists card_photos_card_position_idx\s+on public\.card_photos \(card_id, position\)/);
+    assert.match(code, /create index if not exists card_photos_user_id_idx on public\.card_photos \(user_id\)/);
+    assert.match(code, /constraint card_photos_position check \(position between 0 and 1000\)/);
+    // No transaction wrapper.
+    assert.doesNotMatch(code, /^\s*begin;\s*$/m);
+    assert.doesNotMatch(code, /^\s*commit;\s*$/m);
+    // Nobody can call the trigger function directly.
+    assert.match(code, /function private\.card_photos_enforce_limit\(\)\s+returns trigger\s+language plpgsql\s+security definer\s+set search_path = ''/);
+    assert.match(code, /revoke all on function private\.card_photos_enforce_limit\(\) from public, anon, authenticated;/);
+    assert.doesNotMatch(code, /grant execute on function private\.card_photos_enforce_limit\(\)/);
+    // The card must belong to the row's owner.
+    assert.match(code, /where c\.id = new\.card_id and c\.user_id = new\.user_id/);
+    assert.match(code, /new row violates row-level security policy for table "card_photos"'\s+using errcode = '42501'/);
+    // The cap runs on insert, or when a row moves to another card.
+    assert.match(code, /if tg_op = 'insert' or new\.card_id is distinct from old\.card_id then/);
+    assert.match(code, /using errcode = '23514'/);
+    // On insert the database picks the next free place.
+    assert.match(
+      code,
+      /if tg_op = 'insert' then\s+new\.position := coalesce\(\s*\(select max\(p\.position\) \+ 1 from public\.card_photos p where p\.card_id = new\.card_id\),\s*0\s*\);/,
+    );
   });
 
   it("only takes a url in the owner's own card-photos folder", () => {
