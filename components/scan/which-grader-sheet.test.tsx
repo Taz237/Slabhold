@@ -95,6 +95,8 @@ async function mount(sheet: "comp" | "confirm", state: ConfirmSheetState, option
 }
 
 const settle = () => act(async () => new Promise<void>((resolve) => setTimeout(resolve, 0)));
+/** The button carries the dim class itself (not the base "disabled:opacity-40", which only a disabled button takes). */
+const dimmed = (node: HTMLElement | undefined) => (node?.className ?? "").split(/\s+/).includes("opacity-40");
 
 describe("a slab whose grader didn't read", () => {
   for (const sheet of ["comp", "confirm"] as const) {
@@ -129,6 +131,40 @@ describe("a slab whose grader didn't read", () => {
       }
       assert.equal(view.button("Another grader")?.textContent?.trim(), "Other");
       assert.equal(view.ask()?.querySelector('[role="group"]')?.getAttribute("aria-label"), "Which grader?");
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("the choices wrap onto a second line instead of scrolling, so 'Not graded' is never off screen", async () => {
+    for (const match of [fixtures.PREVIEW_SLAB_GRADER, fixtures.PREVIEW_SLAB_GRADE]) {
+      const view = await mount("comp", { kind: "ready", matches: [match], solds: ASKING });
+      try {
+        const group = view.ask()?.querySelector<HTMLElement>('[role="group"]');
+        assert.ok(group);
+        assert.match(group.className, /\bflex-wrap\b/);
+        assert.doesNotMatch(group.className, /overflow-x-auto|snap-x/);
+        // No fade over the row's right edge: nothing is hidden there.
+        assert.equal(view.ask()?.querySelector("[data-edge-fade]"), null);
+        assert.equal(view.chips().at(-1), "Not graded");
+      } finally {
+        view.unmount();
+      }
+    }
+  });
+
+  it("Add is dimmed until the grader is picked, and comes back once the collector says 'Not graded'", async () => {
+    const view = await mount("confirm", { kind: "ready", matches: [fixtures.PREVIEW_SLAB_GRADER], solds: ASKING });
+    try {
+      const add = () => view.button("Add to my collection")!;
+      assert.equal(add().getAttribute("aria-disabled"), "true");
+      assert.equal(dimmed(add()), true);
+      // Still a real button: a tap says why (the test below), it never goes dead.
+      assert.equal(add().hasAttribute("disabled"), false);
+      await act(async () => view.button("Not graded")!.click());
+      await settle();
+      assert.equal(add().getAttribute("aria-disabled"), null);
+      assert.equal(dimmed(add()), false);
     } finally {
       view.unmount();
     }
@@ -222,6 +258,9 @@ describe("a slab whose grade read never asks", () => {
       assert.equal(view.ask(), null);
       assert.doesNotMatch(view.text(), /Which grader\?|Which grade\?/);
       assert.equal(view.button("PSA 10")?.getAttribute("aria-pressed"), "true");
+      // Add is as it was: never dimmed for a slab whose grade read.
+      assert.equal(view.button("Add to my collection")?.getAttribute("aria-disabled"), null);
+      assert.equal(dimmed(view.button("Add to my collection")), false);
     } finally {
       view.unmount();
     }

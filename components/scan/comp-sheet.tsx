@@ -480,14 +480,15 @@ export function CardPrice({
             <SectionLabel>{COMP_COPY.grade}</SectionLabel>
             <p className="mb-2 text-right text-13 text-zinc-500 dark:text-zinc-400">{graderKnown ? CONFIRM_COPY.whichGrade : CONFIRM_COPY.whichGrader}</p>
           </div>
-          <ChipRow label={graderKnown ? CONFIRM_COPY.whichGrade : CONFIRM_COPY.whichGrader}>
+          {/* The choices wrap instead of scrolling: "Not graded" is always on screen, never past the edge. */}
+          <div role="group" aria-label={graderKnown ? CONFIRM_COPY.whichGrade : CONFIRM_COPY.whichGrader} className="flex flex-wrap gap-2 pt-1 pb-3">
             {(graderKnown ? GRADE_NUMBER_CHOICES : GRADER_CHOICES).map((choice) => (
               <Chip
                 key={choice}
                 selected={false}
                 onClick={() => chooseGrade(choice)}
                 aria-label={graderKnown ? `${top.grade?.company} ${choice}` : choice === "Other" ? CONFIRM_COPY.otherGrader : choice}
-                className={`min-w-11 shrink-0 snap-start justify-center font-mono tabular-nums ${CHIP_PICK}`}
+                className={`min-w-11 justify-center font-mono tabular-nums ${CHIP_PICK}`}
               >
                 {choice}
               </Chip>
@@ -499,11 +500,11 @@ export function CardPrice({
                 setAddError(null);
                 setGrade("Raw");
               }}
-              className={`shrink-0 snap-start font-mono ${CHIP_PICK}`}
+              className={`font-mono ${CHIP_PICK}`}
             >
               {CONFIRM_COPY.notGraded}
             </Chip>
-          </ChipRow>
+          </div>
         </div>
       ) : (
       <div>
@@ -552,9 +553,11 @@ export function CardPrice({
           onClick={add}
           data-added={added ? "true" : undefined}
           aria-describedby={addError ? "scan-add-error" : undefined}
-          className={`min-h-14 gap-2 text-15 shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)] transition-transform duration-150 ${
-            added ? ADD_POP : "motion-safe:active:scale-[0.98]"
-          }`}
+          // Dimmed while "Which grader?" is open. Still a real button: a tap says to pick the grader first.
+          aria-disabled={gradeAsk ? true : undefined}
+          className={`min-h-14 gap-2 text-15 transition-[transform,opacity] duration-150 ${
+            gradeAsk ? "opacity-40" : "shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)]"
+          } ${added ? ADD_POP : "motion-safe:active:scale-[0.98]"}`}
         >
           {added ? (
             <>
