@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { useInstallPlatform, useNativeApp } from "@/components/onboarding/use-install-platform";
+import { useInstallPlatform, useNativeApp, useReturningDevice } from "@/components/onboarding/use-install-platform";
 import { appHomeLoginPath } from "@/lib/pwa/install-step";
 
 /**
@@ -12,8 +12,8 @@ import { appHomeLoginPath } from "@/lib/pwa/install-step";
  */
 export function StandaloneRedirect() {
   const router = useRouter();
-  // The iPhone app goes to log in as well: it never shows the website's landing page.
-  const loginPath = appHomeLoginPath(useInstallPlatform(), useNativeApp());
+  // The iPhone app never shows the website's landing page: create account, or log in on a phone that has one.
+  const loginPath = appHomeLoginPath(useInstallPlatform(), useNativeApp(), useReturningDevice());
 
   useEffect(() => {
     if (loginPath) router.replace(loginPath);

@@ -51,7 +51,7 @@ import {
 } from "@/lib/onboarding/signup-flow";
 import { TAKEN_USERNAME } from "@/lib/social/username-taken";
 import { isStandaloneApp } from "@/lib/pwa/add-to-home";
-import { forgetEmailHint, loginFinishesSetup, readEmailHint } from "@/lib/pwa/install-step";
+import { forgetEmailHint, loginFinishesSetup, readEmailHint, rememberDeviceAccount } from "@/lib/pwa/install-step";
 import { readStoredUtm } from "@/lib/utm";
 import { browserSignupSource } from "@/lib/invites/signup-source";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
@@ -242,6 +242,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       return;
     }
     if (mode === "signup") trackEvent("signup_completed", readStoredUtm());
+    // Signed up or logged in here: from now on the iPhone app opens on log in.
+    rememberDeviceAccount();
     if (fromApp) forgetEmailHint();
     releaseCaptcha(captchaRef.current, () => setCaptchaToken(null));
     if (result.notice) {
@@ -669,7 +671,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   const social = step === "email" && SOCIAL_ON;
-  const copy = social ? SOCIAL_COPY : STEP_COPY[step];
+  // The iPhone app opens here: the first screen says what this is before it asks for an email.
+  const appDoor = step === "email" && nativeApp;
+  const copy = social || appDoor ? SOCIAL_COPY : STEP_COPY[step];
   const stepNumber = SIGNUP_STEPS.indexOf(step) + 1;
   const blocked = signupStepBlocked(step, { email, password, username, displayName }, usernameCheck.status);
   const finalStep = step === "name";
@@ -678,7 +682,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     <div className={`mx-auto max-w-md ${AUTH_FORM_SCROLL}`}>
       <AuthTopBar
         homeHref={authLogoHref(next)}
-        onBack={goBack}
+        // In the iPhone app this is the first screen: there is nothing to go back to.
+        onBack={appDoor ? undefined : goBack}
+        hideBack={appDoor}
         backLabel={step === "email" ? "Back to Slabhold" : "Back"}
         trailing={
           <span className="font-mono text-11 font-medium text-zinc-500">
@@ -729,7 +735,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               spellCheck={false}
               inputMode="email"
               enterKeyHint="next"
-              focusOnMount={!social}
+              focusOnMount={!social && !appDoor}
               value={email}
               onChange={setEmail}
               onBlur={mode === "signup" ? () => touch("email") : undefined}
@@ -818,8 +824,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </>
         ) : null}
         {step === "email" ? (
-          <Link href={otherHref} className={quietLink}>
-            Have an account? Log in
+          <Link href={otherHref} className={quietLink} data-signup-login="">
+            Already have an account?{" "}
+            <span className="ml-1 font-semibold text-violet-700 dark:text-violet-300">Log in</span>
           </Link>
         ) : null}
       </div>
@@ -831,12 +838,14 @@ function AuthTopBar({
   homeHref,
   backHref,
   onBack,
+  hideBack = false,
   backLabel,
   trailing,
 }: {
   homeHref: string;
   backHref?: string;
   onBack?: () => void;
+  hideBack?: boolean;
   backLabel: string;
   trailing?: ReactNode;
 }) {
@@ -845,7 +854,9 @@ function AuthTopBar({
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-center">
       <div className="justify-self-start">
-        {onBack ? (
+        {hideBack ? (
+          <span aria-hidden className="block h-11 w-11" />
+        ) : onBack ? (
           <button type="button" onClick={onBack} aria-label={backLabel} className={backClass}>
             <ArrowLeft aria-hidden className="h-6 w-6" />
           </button>

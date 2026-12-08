@@ -84,9 +84,21 @@ async function render(node: ReactNode) {
   return host;
 }
 
-async function mountIntro(onEnd: () => void = () => {}) {
+type Alerts = { canAsk: (userId: string) => Promise<boolean>; turnOn: (userId: string) => Promise<boolean> };
+
+/** A phone that can be asked, by default. Counts what the screen called. */
+function alerts(over: Partial<Alerts> = {}) {
+  const calls = { canAsk: 0, turnOn: 0 };
+  const value: Alerts = {
+    canAsk: async (userId) => ((calls.canAsk += 1), over.canAsk ? over.canAsk(userId) : true),
+    turnOn: async (userId) => ((calls.turnOn += 1), over.turnOn ? over.turnOn(userId) : true),
+  };
+  return { value, calls };
+}
+
+async function mountIntro(onEnd: () => void = () => {}, using: Alerts = alerts().value) {
   const { default: OnboardingIntro } = await import("@/components/onboarding/intro/intro");
-  return render(createElement(OnboardingIntro, { userId: ada.id, onEnd }));
+  return render(createElement(OnboardingIntro, { userId: ada.id, onEnd, alerts: using }));
 }
 
 function intro() {
@@ -116,6 +128,17 @@ async function key(name: string) {
   });
 }
 
+async function settle(ms = 300) {
+  await act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+}
+
+/** Inside the iPhone app, or back on the website. */
+function nativeApp(on: boolean) {
+  const host = win as unknown as { Capacitor?: unknown };
+  if (on) host.Capacitor = { isNativePlatform: () => true };
+  else delete host.Capacitor;
+}
+
 beforeEach(async () => {
   const { resetOnboarding } = await import("@/lib/onboarding/store");
   resetOnboarding();
@@ -126,149 +149,170 @@ afterEach(() => {
   for (const unmount of unmounts) unmount();
   unmounts = [];
   state.reducedMotion = false;
+  nativeApp(false);
 });
 
 describe("onboarding intro, in the setup", () => {
-  it("shows once for a new account, then hands over to What do you collect?", async () => {
+  it("is gone on the website: a new account starts on What do you collect?", async () => {
     const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
     await render(createElement(FirstRunSetup));
-    assert.ok(intro(), "the intro comes first");
-    assert.equal(setupHeading(), null);
-    assert.equal(intro()?.getAttribute("role"), "dialog");
-    assert.equal(intro()?.getAttribute("aria-label"), "Slabhold intro");
-
-    await click("Continue");
-    await click("Skip");
     assert.equal(intro(), null);
-    assert.equal(win.localStorage.getItem(KEY), "1");
-    assert.equal(setupHeading(), "What do you collect?");
-
-    for (const unmount of unmounts) unmount();
-    unmounts = [];
-    await render(createElement(FirstRunSetup));
-    assert.equal(intro(), null, "never twice");
+    assert.equal(win.document.querySelector("[data-intro-loading]"), null);
     assert.equal(setupHeading(), "What do you collect?");
   });
 
-  it("never shows for an account whose setup is done", async () => {
+  it("in the iPhone app without the push plugin it moves on to setup: nothing is called, nothing crashes", async () => {
+    nativeApp(true);
+    const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
+    await render(createElement(FirstRunSetup));
+    await settle();
+    assert.equal(intro(), null);
+    assert.equal(setupHeading(), "What do you collect?");
+    assert.equal(win.localStorage.getItem(KEY), "1", "and it never comes back");
+  });
+
+  it("never shows for an account whose setup is done, or past the first step", async () => {
+    nativeApp(true);
     const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
     win.localStorage.setItem("slabhold.setup.user-ada", "done");
     await render(createElement(FirstRunSetup));
     assert.equal(intro(), null);
     assert.equal(win.localStorage.getItem(KEY), null);
-  });
-
-  it("waits for setup steps past the first one", async () => {
-    const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
+    for (const unmount of unmounts) unmount();
+    unmounts = [];
     win.localStorage.setItem("slabhold.setup.user-ada", "people");
     await render(createElement(FirstRunSetup));
     assert.equal(intro(), null);
   });
+
+  it("only shows in the iPhone app", async () => {
+    const { introShows } = await import("@/lib/onboarding/intro");
+    const base = { setupShown: true, step: "collect", seen: false, nativeApp: true };
+    assert.equal(introShows(base), true);
+    assert.equal(introShows({ ...base, nativeApp: false }), false);
+    assert.equal(introShows({ ...base, seen: true }), false);
+    assert.equal(introShows({ ...base, step: "people" }), false);
+    assert.equal(introShows({ ...base, setupShown: false }), false);
+  });
 });
 
-describe("onboarding intro", () => {
-  it("tracks the step in five dots, with Back from screen 2", async () => {
+describe("onboarding intro: one screen", () => {
+  it("is a single screen: the alerts ask, with no dots, Back, Skip or Continue", async () => {
     await mountIntro();
-    const progress = () => intro()?.querySelector('[role="progressbar"]');
-    assert.equal(progress()?.getAttribute("aria-label"), "Step 1 of 5");
-    assert.equal(progress()?.querySelectorAll("span").length, 5);
-    assert.equal([...(progress()?.children ?? [])].findIndex((dot) => dot.getAttribute("data-dot") === "current"), 0);
-    assert.equal(win.document.activeElement?.textContent, "Continue", "focus starts on the main button");
-    assert.equal(intro()?.querySelector('[aria-label="Back"]'), null);
+    const node = intro()!;
+    assert.equal(node.getAttribute("role"), "dialog");
+    assert.equal(node.querySelector("h2")?.textContent, "Know when it matters");
+    assert.equal(win.document.getElementById(node.getAttribute("aria-labelledby") ?? "")?.textContent, "Know when it matters");
+    assert.deepEqual(
+      [...node.querySelectorAll("button")].map((item) => item.textContent?.trim()),
+      ["Turn on alerts", "Maybe later"],
+    );
+    assert.equal(node.querySelector('[role="progressbar"]'), null);
+    assert.equal(win.document.activeElement?.textContent, "Turn on alerts", "focus starts on the main button");
+    const title = node.querySelector("h2");
+    assert.match(title?.className ?? "", /(^|\s)text-balance(\s|$)/);
+    assert.match(title?.nextElementSibling?.className ?? "", /(^|\s)text-balance(\s|$)/);
+  });
 
-    for (let step = 2; step <= 5; step += 1) {
-      await click("Continue");
-      assert.equal(progress()?.getAttribute("aria-label"), `Step ${step} of 5`);
-      assert.equal([...(progress()?.children ?? [])].findIndex((dot) => dot.getAttribute("data-dot") === "current"), step - 1);
+  it("Turn on alerts really asks, once, then hands over to setup", async () => {
+    let answer: (on: boolean) => void = () => {};
+    const { value, calls } = alerts({ turnOn: () => new Promise((resolve) => (answer = resolve)) });
+    let ended = 0;
+    await mountIntro(() => (ended += 1), value);
+    await click("Turn on alerts");
+    await click("Turn on alerts");
+    assert.equal(calls.turnOn, 1, "a second tap while iOS is asking does nothing");
+    assert.equal(ended, 0, "it waits for the answer");
+    assert.equal(button("Turn on alerts").getAttribute("aria-busy"), "true");
+    await act(async () => answer(true));
+    await settle();
+    assert.equal(ended, 1);
+    assert.equal(win.localStorage.getItem(KEY), "1");
+  });
+
+  it("a no from iOS, or a plugin error, still moves on", async () => {
+    for (const turnOn of [async () => false, async () => Promise.reject(new Error("plugin not implemented"))]) {
+      win.localStorage.clear();
+      let ended = 0;
+      await mountIntro(() => (ended += 1), alerts({ turnOn }).value);
+      await click("Turn on alerts");
+      await settle();
+      assert.equal(ended, 1);
+      assert.equal(win.localStorage.getItem(KEY), "1");
+      for (const unmount of unmounts) unmount();
+      unmounts = [];
     }
-    assert.match(intro()?.querySelector("h2")?.textContent ?? "", /Know when it matters/);
-    await click("Back");
-    assert.equal(progress()?.getAttribute("aria-label"), "Step 4 of 5");
   });
 
-  it("balances the title and its line on every screen, so no word sits alone", async () => {
-    await mountIntro();
-    for (let step = 1; step <= 5; step += 1) {
-      if (step > 1) await click("Continue");
-      const title = intro()?.querySelector("h2");
-      assert.match(title?.className ?? "", /(^|\s)text-balance(\s|$)/, `title, screen ${step}`);
-      assert.match(title?.nextElementSibling?.className ?? "", /(^|\s)text-balance(\s|$)/, `line, screen ${step}`);
-    }
-  });
-
-  it("says what the sold-prices screen shows: no median or range", async () => {
-    await mountIntro();
-    await click("Continue");
-    const title = intro()?.querySelector("h2");
-    assert.equal(title?.textContent, "Scan a card, see what it sold for");
-    const line = title?.nextElementSibling;
-    assert.equal(line?.textContent, "Recent sold prices for this exact card and grade");
-    assert.doesNotMatch(intro()?.textContent ?? "", /median|range/i);
-    // 13px or larger: the line keeps its 16px size.
-    assert.match(line?.className ?? "", /(^|\s)text-16(\s|$)/);
-  });
-
-  for (const how of ["Skip", "Escape"] as const) {
-    it(`ends from any screen with one ${how} and marks it seen`, async () => {
-      for (let screen = 0; screen < 5; screen += 1) {
-        win.localStorage.clear();
-        let ended = 0;
-        await mountIntro(() => (ended += 1));
-        for (let step = 0; step < screen; step += 1) await click("Continue");
-        assert.ok([...(intro()?.querySelectorAll("header button") ?? [])].some((node) => node.textContent === "Skip"), "Skip is always there");
-        if (how === "Skip") await click("Skip");
-        else await key("Escape");
-        assert.equal(ended, 1, `screen ${screen + 1}`);
-        assert.equal(win.localStorage.getItem(KEY), "1");
-        for (const unmount of unmounts) unmount();
-        unmounts = [];
-      }
+  for (const how of ["Maybe later", "Escape"] as const) {
+    it(`${how} ends it in one go without asking`, async () => {
+      const { value, calls } = alerts();
+      let ended = 0;
+      await mountIntro(() => (ended += 1), value);
+      if (how === "Escape") await key("Escape");
+      else await click(how);
+      await settle();
+      assert.equal(ended, 1);
+      assert.equal(calls.turnOn, 0);
+      assert.equal(win.localStorage.getItem(KEY), "1");
     });
   }
 
-  for (const how of ["Turn on alerts", "Maybe later"] as const) {
-    it(`${how} ends it without asking the browser for notifications`, async () => {
-      let asked = 0;
-      const realNotification = (globalThis as { Notification?: unknown }).Notification;
-      Object.defineProperty(globalThis, "Notification", {
-        configurable: true,
-        writable: true,
-        value: { permission: "default", requestPermission: async () => ((asked += 1), "granted") },
-      });
-      try {
-        let ended = 0;
-        await mountIntro(() => (ended += 1));
-        for (let step = 0; step < 4; step += 1) await click("Continue");
-        await click(how);
-        await act(async () => new Promise((resolve) => setTimeout(resolve, 300)));
-        assert.equal(ended, 1);
-        assert.equal(win.localStorage.getItem(KEY), "1");
-        assert.equal(asked, 0);
-      } finally {
-        Object.defineProperty(globalThis, "Notification", { configurable: true, writable: true, value: realNotification });
-      }
-    });
-  }
-
-  it("says the personas are sample accounts on screens 4 and 5", async () => {
-    await mountIntro();
-    for (let step = 0; step < 3; step += 1) await click("Continue");
-    for (let screen = 4; screen <= 5; screen += 1) {
-      const node = intro()!;
-      assert.match(node.textContent ?? "", /Sample accounts/);
-      assert.ok(node.querySelector('[aria-label="Sample accounts, not real collectors"]'), `screen ${screen}`);
-      for (const link of node.querySelectorAll("a")) assert.doesNotMatch(link.getAttribute("href") ?? "", /\/u\//);
-      if (screen === 4) await click("Continue");
+  it("is skipped when this phone can't be asked, or the check fails", async () => {
+    for (const canAsk of [async () => false, async () => Promise.reject(new Error("offline"))]) {
+      win.localStorage.clear();
+      let ended = 0;
+      await mountIntro(() => (ended += 1), alerts({ canAsk }).value);
+      assert.equal(intro(), null);
+      assert.equal(ended, 1);
+      assert.equal(win.localStorage.getItem(KEY), "1");
+      for (const unmount of unmounts) unmount();
+      unmounts = [];
     }
   });
 
-  it("shows each screen's final frame with reduced motion: no dust, every alert in place", async () => {
+  it("never asks the browser for notifications", async () => {
+    let asked = 0;
+    const realNotification = (globalThis as { Notification?: unknown }).Notification;
+    Object.defineProperty(globalThis, "Notification", {
+      configurable: true,
+      writable: true,
+      value: { permission: "default", requestPermission: async () => ((asked += 1), "granted") },
+    });
+    try {
+      await mountIntro();
+      await click("Turn on alerts");
+      await settle();
+      assert.equal(asked, 0);
+    } finally {
+      Object.defineProperty(globalThis, "Notification", { configurable: true, writable: true, value: realNotification });
+    }
+  });
+
+  it("shows no made-up people: no faces, no names, no handles, only icons and what happened", async () => {
+    state.reducedMotion = true;
+    await mountIntro();
+    const node = intro()!;
+    const { PERSONAS } = await import("@/components/landing/showcase/sample-data");
+    for (const persona of Object.values(PERSONAS)) {
+      assert.doesNotMatch(node.textContent ?? "", new RegExp(`${persona.handle}|${persona.name}`));
+    }
+    assert.doesNotMatch(node.textContent ?? "", /Sample/);
+    assert.equal(node.querySelector('img[src*="avatars"]'), null, "no avatar photos");
+    assert.deepEqual(
+      [...node.querySelectorAll('[aria-label="Alerts you can get"] li')].map((item) => item.querySelector("p:last-child")?.textContent),
+      ["New message", "New reply to your post", "Someone liked your pickup", "A collector followed you"],
+    );
+    for (const item of node.querySelectorAll('[aria-label="Alerts you can get"] li')) assert.ok(item.querySelector("svg"));
+    assert.equal(node.querySelector("a"), null);
+  });
+
+  it("shows the final frame with reduced motion: no dust, every alert in place", async () => {
     state.reducedMotion = true;
     await mountIntro();
     assert.equal(intro()?.querySelector(".overflow-hidden.pointer-events-none"), null, "no dust");
-    for (let step = 0; step < 4; step += 1) await click("Continue");
-    const banners = intro()?.querySelectorAll('[aria-label="Sample accounts, not real collectors"] li') ?? [];
+    const banners = intro()?.querySelectorAll('[aria-label="Alerts you can get"] li') ?? [];
     assert.equal(banners.length, 4);
-    assert.match(intro()?.textContent ?? "", /paolo_lolocards followed you/);
+    assert.match(intro()?.textContent ?? "", /A collector followed you/);
   });
 });

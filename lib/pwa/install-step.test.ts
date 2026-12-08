@@ -15,6 +15,9 @@ import {
   parseInstallChoice,
   readEmailHint,
   standaloneLoginPath,
+  DEVICE_ACCOUNT_KEY,
+  deviceHasAccount,
+  rememberDeviceAccount,
   standaloneNeedsLogin,
 } from "./install-step";
 
@@ -177,5 +180,46 @@ describe("installed app login", () => {
     assert.equal(loginFinishesSetup({ appParam: "1", standalone: true, cookie: "" }), false);
     assert.equal(loginFinishesSetup({ appParam: "1", standalone: false, cookie }), false);
     assert.equal(loginFinishesSetup({ appParam: null, standalone: true, cookie }), false);
+  });
+
+  it("remembers that this device has had an account, without storing anything about it", () => {
+    const data = new Map<string, string>();
+    const store = {
+      getItem: (key: string) => data.get(key) ?? null,
+      setItem: (key: string, value: string) => void data.set(key, value),
+      key: (index: number) => [...data.keys()][index] ?? null,
+      get length() {
+        return data.size;
+      },
+    };
+    assert.equal(deviceHasAccount(store), false, "a new download");
+    rememberDeviceAccount(store);
+    assert.deepEqual([...data.entries()], [[DEVICE_ACCOUNT_KEY, "1"]]);
+    assert.equal(deviceHasAccount(store), true);
+  });
+
+  it("counts flags an earlier sign-in left behind, so people already using the app still open on log in", () => {
+    for (const key of ["slabhold.setup.user-ada", "slabhold.pushAsk.user-ada"]) {
+      const store = { getItem: () => null, setItem() {}, key: (index: number) => (index === 0 ? key : null), length: 1 };
+      assert.equal(deviceHasAccount(store), true, key);
+    }
+    const other = { getItem: () => null, setItem() {}, key: (index: number) => (index === 0 ? "theme" : null), length: 1 };
+    assert.equal(deviceHasAccount(other), false);
+  });
+
+  it("blocked storage reads as a new download and never throws", () => {
+    const blocked = {
+      getItem: () => {
+        throw new Error("SecurityError");
+      },
+      setItem: () => {
+        throw new Error("SecurityError");
+      },
+      key: () => null,
+      length: 0,
+    };
+    assert.equal(deviceHasAccount(blocked), false);
+    assert.doesNotThrow(() => rememberDeviceAccount(blocked));
+    assert.equal(deviceHasAccount(null), false);
   });
 });

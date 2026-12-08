@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { Heart, X } from "lucide-react";
+import { Heart, Mail, MessageCircle, UserPlus, X, type LucideIcon } from "lucide-react";
 import { Badge } from "@/components/badges/badge";
 import { CardSlabArt } from "@/components/card-slab-art";
 import { ValueChart } from "@/components/charts/value-chart";
@@ -10,7 +10,6 @@ import { EASE, canAnimate, countUp, dollars } from "@/components/landing/showcas
 import {
   SAMPLE_ACCOUNTS_LABEL,
   SAMPLE_ACCOUNTS_NOTE,
-  SAMPLE_ALERTS,
   SAMPLE_POSTS,
   avatarSrc,
   sampleValueLine,
@@ -525,14 +524,25 @@ export function SocialVisual({ motion }: { motion: boolean }) {
   );
 }
 
+/**
+ * The alerts the app really sends, with no one's name or face on them: an
+ * icon and what happened. Nobody here is made up.
+ */
+export const ALERT_BANNERS: readonly { id: string; Icon: LucideIcon; text: string }[] = [
+  { id: "follow", Icon: UserPlus, text: "A collector followed you" },
+  { id: "like", Icon: Heart, text: "Someone liked your pickup" },
+  { id: "reply", Icon: MessageCircle, text: "New reply to your post" },
+  { id: "dm", Icon: Mail, text: "New message" },
+];
+
 /** 5. Alerts: banners drop in one by one and the red count pops each time. */
 export function AlertsVisual({ motion }: { motion: boolean }) {
-  const [shown, setShown] = useState(motion ? 0 : SAMPLE_ALERTS.length);
+  const [shown, setShown] = useState(motion ? 0 : ALERT_BANNERS.length);
   const count = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!motion) return;
-    const timers = SAMPLE_ALERTS.map((_, index) => window.setTimeout(() => setShown(index + 1), 400 + index * 700));
+    const timers = ALERT_BANNERS.map((_, index) => window.setTimeout(() => setShown(index + 1), 400 + index * 700));
     return () => {
       for (const timer of timers) window.clearTimeout(timer);
     };
@@ -546,7 +556,7 @@ export function AlertsVisual({ motion }: { motion: boolean }) {
     });
   }, [motion, shown]);
 
-  const banners = SAMPLE_ALERTS.slice(0, shown).reverse();
+  const banners = ALERT_BANNERS.slice(0, shown).reverse();
   return (
     <div className="flex w-full min-w-0 flex-col items-center">
       <div className="relative">
@@ -562,7 +572,7 @@ export function AlertsVisual({ motion }: { motion: boolean }) {
           {shown}
         </span>
       </div>
-      <ul role="region" aria-label={SAMPLE_ACCOUNTS_LABEL} className="mt-5 flex h-[264px] w-full flex-col gap-2">
+      <ul aria-label="Alerts you can get" className="mt-5 flex h-[264px] w-full flex-col gap-2">
         {banners.map((alert) => (
           <li
             key={alert.id}
@@ -580,29 +590,21 @@ export function AlertsVisual({ motion }: { motion: boolean }) {
             }}
             className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#18181B] p-3"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={avatarSrc(alert.persona)}
-              alt=""
-              width={36}
-              height={36}
-              decoding="async"
-              draggable={false}
-              className="h-9 w-9 shrink-0 rounded-full bg-zinc-800 object-cover"
-            />
+            <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/[0.06] text-zinc-300">
+              <alert.Icon size={18} strokeWidth={1.5} />
+            </span>
             <div className="min-w-0 flex-1">
               <p className="flex justify-between text-12 leading-4 text-zinc-500">
                 <span>Slabhold</span>
                 <span>now</span>
               </p>
               <p className="truncate text-14 leading-5 text-zinc-100">
-                <span className="font-semibold">{alert.persona.handle}</span> {alert.text}
+                {alert.text}
               </p>
             </div>
           </li>
         ))}
       </ul>
-      <SampleNote />
     </div>
   );
 }

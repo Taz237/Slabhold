@@ -19,6 +19,7 @@ import { FollowButton } from "@/components/follow-button";
 import { InviteWelcome } from "@/components/invite/invite-welcome";
 import { OnboardingIntroPart } from "@/components/onboarding/intro-loader";
 import { InstallGuide, useInstallPlatform, type GuidePlatform } from "@/components/onboarding/install-step";
+import { useNativeApp } from "@/components/onboarding/use-install-platform";
 import { useSocial } from "@/components/social-provider";
 import {
   SETUP_STEPS,
@@ -161,6 +162,7 @@ export function FirstRunSetup() {
   const titleId = useId();
   const sportOptions = useCollectSports(catalogSports);
   const platform = useInstallPlatform();
+  const nativeApp = useNativeApp();
 
   if (stored.userId !== userId) {
     const value = userId && typeof window !== "undefined" ? readSetupState(userId) : null;
@@ -212,9 +214,10 @@ export function FirstRunSetup() {
     visible &&
     installChoice.userId === userId &&
     installStepShows({ platform, choice: installChoice.value, setupStored: stored.value });
-  // A new account sees the intro first, then "What do you collect?".
+  // In the iPhone app a new account may be asked about alerts first, then "What do you collect?".
   const introUp =
-    intro.userId === userId && introShows({ setupShown: visible && !installFirst, step, seen: intro.seen });
+    intro.userId === userId &&
+    introShows({ setupShown: visible && !installFirst, step, seen: intro.seen, nativeApp });
   const setupShown = visible && !installFirst && !introUp;
 
   useEffect(() => {

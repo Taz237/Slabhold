@@ -15,9 +15,11 @@ function read(path: string): string {
 }
 
 describe("4.2: the iPhone app never opens on the website's landing page", () => {
-  it("signed-out Home goes to log in inside the iPhone app", () => {
-    assert.equal(appHomeLoginPath("desktop", true), "/login?next=%2F");
-    assert.equal(appHomeLoginPath(null, true), "/login?next=%2F");
+  it("signed-out Home opens on Create account inside the iPhone app, or log in on a phone that has had an account", () => {
+    assert.equal(appHomeLoginPath("desktop", true), "/signup?next=%2F");
+    assert.equal(appHomeLoginPath(null, true), "/signup?next=%2F");
+    assert.equal(appHomeLoginPath("desktop", true, true), "/login?next=%2F");
+    assert.equal(appHomeLoginPath(null, true, true), "/login?next=%2F");
   });
 
   it("the home-screen app keeps its log-in-once screen, and browsers keep the landing page", () => {

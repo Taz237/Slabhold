@@ -1,5 +1,5 @@
 import { isIosSafari, isStandaloneApp } from "@/lib/pwa/add-to-home";
-import { loginPath } from "@/lib/auth/safe-next";
+import { loginPath, signupPath } from "@/lib/auth/safe-next";
 import type { SetupState } from "@/lib/onboarding/first-run";
 
 /**
@@ -124,12 +124,56 @@ export function standaloneLoginPath(): string {
 
 /**
  * Where signed-out Home goes inside an app, or null for the landing page.
- * The iPhone app opens on log in, never on the website's landing page. The
+ * The iPhone app never shows the website's landing page. A new download opens
+ * on "Create account"; a phone that has had an account opens on log in. The
  * home-screen app gets its "log in once" screen.
  */
-export function appHomeLoginPath(platform: InstallPlatform | null, nativeApp: boolean): string | null {
-  if (nativeApp) return loginPath("/");
+export function appHomeLoginPath(
+  platform: InstallPlatform | null,
+  nativeApp: boolean,
+  returning = false,
+): string | null {
+  if (nativeApp) return returning ? loginPath("/") : signupPath("/");
   return platform === "installed" ? standaloneLoginPath() : null;
+}
+
+/** Set once someone has signed up or signed in on this device. Holds nothing about them. */
+export const DEVICE_ACCOUNT_KEY = "slabhold.device.account";
+
+/** Per-account flags older app versions already left behind: the same signal. */
+const ACCOUNT_KEY_PREFIXES = ["slabhold.setup.", "slabhold.pushAsk."];
+
+type DeviceStore = Pick<Storage, "getItem" | "setItem" | "key" | "length">;
+
+function deviceStore(): DeviceStore | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function rememberDeviceAccount(store: DeviceStore | null = deviceStore()): void {
+  try {
+    store?.setItem(DEVICE_ACCOUNT_KEY, "1");
+  } catch {
+    // Storage blocked: the app just opens on "Create account" again.
+  }
+}
+
+/** This device has had an account, so the iPhone app opens on log in. */
+export function deviceHasAccount(store: DeviceStore | null = deviceStore()): boolean {
+  if (!store) return false;
+  try {
+    if (store.getItem(DEVICE_ACCOUNT_KEY) === "1") return true;
+    for (let index = 0; index < store.length; index += 1) {
+      const key = store.key(index);
+      if (key && ACCOUNT_KEY_PREFIXES.some((prefix) => key.startsWith(prefix))) return true;
+    }
+  } catch {
+    // Storage blocked: treat it as a new download.
+  }
+  return false;
 }
 
 /**
