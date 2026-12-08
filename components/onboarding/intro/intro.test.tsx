@@ -289,20 +289,30 @@ describe("onboarding intro: one screen", () => {
     }
   });
 
-  it("says the personas are sample accounts", async () => {
+  it("shows no made-up people: no faces, no names, no handles, only icons and what happened", async () => {
+    state.reducedMotion = true;
     await mountIntro();
     const node = intro()!;
-    assert.match(node.textContent ?? "", /Sample accounts/);
-    assert.ok(node.querySelector('[aria-label="Sample accounts, not real collectors"]'));
-    for (const link of node.querySelectorAll("a")) assert.doesNotMatch(link.getAttribute("href") ?? "", /\/u\//);
+    const { PERSONAS } = await import("@/components/landing/showcase/sample-data");
+    for (const persona of Object.values(PERSONAS)) {
+      assert.doesNotMatch(node.textContent ?? "", new RegExp(`${persona.handle}|${persona.name}`));
+    }
+    assert.doesNotMatch(node.textContent ?? "", /Sample/);
+    assert.equal(node.querySelector('img[src*="avatars"]'), null, "no avatar photos");
+    assert.deepEqual(
+      [...node.querySelectorAll('[aria-label="Alerts you can get"] li')].map((item) => item.querySelector("p:last-child")?.textContent),
+      ["New message", "New reply to your post", "Someone liked your pickup", "A collector followed you"],
+    );
+    for (const item of node.querySelectorAll('[aria-label="Alerts you can get"] li')) assert.ok(item.querySelector("svg"));
+    assert.equal(node.querySelector("a"), null);
   });
 
   it("shows the final frame with reduced motion: no dust, every alert in place", async () => {
     state.reducedMotion = true;
     await mountIntro();
     assert.equal(intro()?.querySelector(".overflow-hidden.pointer-events-none"), null, "no dust");
-    const banners = intro()?.querySelectorAll('[aria-label="Sample accounts, not real collectors"] li') ?? [];
+    const banners = intro()?.querySelectorAll('[aria-label="Alerts you can get"] li') ?? [];
     assert.equal(banners.length, 4);
-    assert.match(intro()?.textContent ?? "", /paolo_lolocards followed you/);
+    assert.match(intro()?.textContent ?? "", /A collector followed you/);
   });
 });
