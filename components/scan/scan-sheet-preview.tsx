@@ -20,6 +20,8 @@ import {
   PREVIEW_RAW,
   PREVIEW_SLAB,
   PREVIEW_SLAB_VERSION,
+  PREVIEW_SLAB_GRADER,
+  PREVIEW_SLAB_GRADE,
   PREVIEW_SLAB_VERSION_PICKED,
   PREVIEW_FROM_SALES,
   PREVIEW_SOLDS,
@@ -90,6 +92,9 @@ export type PreviewKind =
   | "comp-sapphire-ask"
   | "slab-looking"
   | "slab-version"
+  | "slab-grader"
+  | "slab-grade"
+  | "comp-slab-grader"
   | "slab-version-unavailable"
   | "from-sales"
   | "comp-from-sales"
@@ -110,6 +115,9 @@ const STATES: Record<Exclude<PreviewKind, "hub" | "hub-comp" | "door">, ConfirmS
   slab: { kind: "ready", matches: [PREVIEW_SLAB], solds: PREVIEW_SOLDS },
   "slab-looking": { kind: "ready", matches: [PREVIEW_SLAB], solds: PREVIEW_SOLDS_LOOKING },
   "slab-version": { kind: "ready", matches: [PREVIEW_SLAB_VERSION], solds: { status: "done", comp: { status: "version" }, query: null } },
+  "slab-grader": { kind: "ready", matches: [PREVIEW_SLAB_GRADER], solds: { status: "done", comp: { status: "grade" }, query: null } },
+  "slab-grade": { kind: "ready", matches: [PREVIEW_SLAB_GRADE], solds: { status: "done", comp: { status: "grade" }, query: null } },
+  "comp-slab-grader": { kind: "ready", matches: [PREVIEW_SLAB_GRADER], solds: { status: "done", comp: { status: "grade" }, query: null } },
   "slab-version-unavailable": { kind: "ready", matches: [PREVIEW_SLAB_VERSION_PICKED], solds: { status: "done", comp: { status: "unavailable" }, query: null } },
   "from-sales": { kind: "ready", matches: [PREVIEW_FROM_SALES], solds: PREVIEW_SOLDS_PARALLEL },
   "comp-from-sales": { kind: "ready", matches: [PREVIEW_FROM_SALES], solds: PREVIEW_SOLDS_PARALLEL },
@@ -228,6 +236,9 @@ const LABELS: Record<PreviewKind, string> = {
   "comp-sapphire-ask": "Comp, is this Sapphire?",
   "slab-looking": "Slab, looking up",
   "slab-version": "Slab, which version",
+  "slab-grader": "Slab, which grader",
+  "slab-grade": "Slab, which grade",
+  "comp-slab-grader": "Comp, slab, which grader",
   "slab-version-unavailable": "Slab, version picked, read failed",
   "from-sales": "Parallel from sales",
   "comp-from-sales": "Comp, parallel from sales",

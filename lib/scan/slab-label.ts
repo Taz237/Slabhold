@@ -39,6 +39,18 @@ export type SlabLabelRead = {
   hasSubgrades: boolean;
   /** The lines left after grader, grade and cert lines are taken out. */
   cardLines: string[];
+  /**
+   * Lines read outside the label's own block (after its last line, or before its first), when the
+   * caller couldn't say where each line sat: most likely words off the card inside the case
+   * ("RATED ROOKIE", the team). They are never part of the variety. Missing when there are none.
+   */
+  strayLines?: string[];
+  /** The variety is the version the collector picked ("Which version?"), not a read of the label. */
+  versionPicked?: true;
+  /** A line the variety came from was read unsure (SlabLabelOptions.unsure). */
+  varietyUnsure?: true;
+  /** The lines were the label strip alone (SlabLabelOptions.labelOnly). */
+  labelOnly?: true;
 };
 
 export type SlabLabelOptions = {
@@ -50,6 +62,18 @@ export type SlabLabelOptions = {
    * wherever it sits. Without it (or with no hit), the first line shaped like a name is used.
    */
   playerScore?: (line: string) => number;
+  /**
+   * The lines are the slab's label strip and nothing else (the phone said where each line sat, and
+   * label-strip.ts kept the strip). Every line left over is then the label's own. Without it the
+   * card inside the case may be among the lines, so only a line inside the label's own block
+   * (between its first and last year, set, card #, player, grader, grade-word or cert line) can
+   * be the variety.
+   */
+  labelOnly?: boolean;
+  /** The version the collector picked. It is the variety, whatever the label's own lines say. */
+  version?: string;
+  /** One flag per entry of `lines`: the phone was unsure of that line. */
+  unsure?: readonly boolean[];
 };
 
 const MAX_LINES = 60;
@@ -183,15 +207,14 @@ function emptyRead(): SlabLabelRead {
   };
 }
 
-function cleanLines(lines: readonly string[]): string[] {
-  const out: string[] = [];
-  for (const raw of lines) {
-    if (typeof raw !== "string") continue;
+/** The lines trimmed, each with its place in the list the caller gave. */
+function cleanLines(lines: readonly string[]): { line: string; at: number }[] {
+  const out: { line: string; at: number }[] = [];
+  lines.forEach((raw, at) => {
+    if (typeof raw !== "string" || out.length >= MAX_LINES) return;
     const line = raw.slice(0, MAX_LINE_LENGTH).replace(/\s+/g, " ").trim();
-    if (!line) continue;
-    out.push(line);
-    if (out.length >= MAX_LINES) break;
-  }
+    if (line) out.push({ line, at });
+  });
   return out;
 }
 
@@ -355,37 +378,51 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
   const read = emptyRead();
   const gradeLines: GradeLine[] = [];
   const cardLines: string[] = [];
+  /** Each card line's place in the caller's list. */
+  const cardAt: number[] = [];
+  /** The places of the label's own grader, grade-word, sub-grade and cert lines. */
+  const anchors: number[] = [];
   let logoGrader = "";
 
-  const classify = (line: string) => {
+  const classify = (line: string, at: number) => {
     if (SUBGRADE_LINE.test(line)) {
       read.hasSubgrades = true;
+      anchors.push(at);
       return;
     }
     const auto = AUTO_GRADE_LINE.exec(line);
     if (auto && gradeNumberToken(auto[1])) {
       read.autoGrade = gradeNumberToken(auto[1]);
+      anchors.push(at);
       return;
     }
     const graderLine = readGraderLine(line);
     if (graderLine) {
       if (!logoGrader) logoGrader = graderLine.grader;
-      if (graderLine.rest) classify(graderLine.rest);
+      anchors.push(at);
+      if (graderLine.rest) classify(graderLine.rest, at);
       return;
     }
     const cert = certFromLine(line);
     if (cert) {
       if (!read.certNumber) read.certNumber = cert;
+      anchors.push(at);
       return;
     }
-    if (/\bCERT/i.test(line)) return;
+    if (/\bCERT/i.test(line)) {
+      anchors.push(at);
+      return;
+    }
     if (SUBGRADE_ROW.test(line)) {
       read.hasSubgrades = true;
+      anchors.push(at);
       return;
     }
     const grade = readGradeLine(line);
     if (grade) {
       gradeLines.push(grade);
+      // A number alone ("10") is also a jersey number on the card inside: only grade words mark the label.
+      if (grade.descriptor || grade.authentic) anchors.push(at);
       return;
     }
     if (line.split(" ").every((word) => BOILERPLATE.test(word))) return;
@@ -395,12 +432,22 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
     if (tail && tailGrade) {
       gradeLines.push(tailGrade);
       cardLines.push(tail[1].trim());
+      cardAt.push(at);
+      anchors.push(at);
       return;
     }
     cardLines.push(line);
+    cardAt.push(at);
   };
 
-  for (const line of cleanLines(lines)) classify(line);
+  // The collector's own pick is never read as a label line: it is the variety, below.
+  const version = (options.version ?? "").replace(/\s+/g, " ").trim();
+  const given = [...lines];
+  if (version) {
+    const picked = given.map((line) => (typeof line === "string" ? line.replace(/\s+/g, " ").trim().toUpperCase() : "")).lastIndexOf(version.toUpperCase());
+    if (picked >= 0) given.splice(picked, 1);
+  }
+  for (const { line, at } of cleanLines(given)) classify(line, at);
 
   read.grader =
     logoGrader ||
@@ -426,14 +473,22 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
   read.gradeNumber = numbered?.number ?? impliedNumber(described?.descriptor ?? "", read.grader);
   if (read.authentic && !numbered) read.gradeNumber = "";
 
-  readCardLines(read, cardLines, options);
+  readCardLines(read, cardLines, options, cardAt, anchors);
+  if (options.labelOnly) read.labelOnly = true;
+  if (version) {
+    read.varietyText = version;
+    read.versionPicked = true;
+    delete read.varietyUnsure;
+  }
   return read;
 }
 
-function readCardLines(read: SlabLabelRead, lines: string[], options: SlabLabelOptions = {}) {
+function readCardLines(read: SlabLabelRead, lines: string[], options: SlabLabelOptions = {}, cardAt: readonly number[] = [], anchors: number[] = []) {
   read.cardLines = lines;
   const rest = lines.map((line) => line.replace(CHROME_SHORT, "CHROME ").replace(/\s+/g, " ").trim());
   read.isRookie = rest.some((line) => /\b(RC|ROOKIE)\b/i.test(line));
+  /** The card line's place in the caller's list. */
+  const placeOf = (index: number) => cardAt[index] ?? index;
 
   // A stamped serial ("432/499", "/99"), taken out before anything reads its digits.
   for (let i = 0; i < rest.length && !read.serial; i += 1) {
@@ -451,6 +506,7 @@ function readCardLines(read: SlabLabelRead, lines: string[], options: SlabLabelO
     if (!match) continue;
     read.cardNumber = match[1].toUpperCase();
     rest[i] = rest[i].replace(match[0], " ").replace(/\s+/g, " ").trim();
+    anchors.push(placeOf(i));
     break;
   }
 
@@ -464,6 +520,7 @@ function readCardLines(read: SlabLabelRead, lines: string[], options: SlabLabelO
     yearRest = match[2].trim();
     return true;
   });
+  if (yearIndex >= 0) anchors.push(placeOf(yearIndex));
 
   const others = rest.map((line, i) => (i === yearIndex ? "" : line));
 
@@ -486,9 +543,12 @@ function readCardLines(read: SlabLabelRead, lines: string[], options: SlabLabelO
   if (playerIndex >= 0) {
     read.playerText = others[playerIndex].replace(ROOKIE_TAIL, "").trim() || others[playerIndex];
     others[playerIndex] = "";
+    anchors.push(placeOf(playerIndex));
   }
 
   const variety: string[] = [];
+  /** The card lines the variety's words came from. */
+  const from: number[] = [];
   if (yearIndex >= 0) {
     let set = matchSet(yearRest);
     // The set name can wrap onto the next line ("2023 TOPPS CHROME" / "UPDATE"), or sit under a bare year.
@@ -499,6 +559,7 @@ function readCardLines(read: SlabLabelRead, lines: string[], options: SlabLabelO
       if (reach(joined) > Math.max(reach(set), yearRest ? yearRest.split(" ").length : 0)) {
         set = joined;
         others[yearIndex + 1] = "";
+        anchors.push(placeOf(yearIndex + 1));
       }
     }
     if (yearRest || set.setName) {
@@ -518,15 +579,41 @@ function readCardLines(read: SlabLabelRead, lines: string[], options: SlabLabelO
       const nobodyElse = !read.playerText || (score ? score(read.playerText) === 0 : false);
       if (namedHere && nobodyElse) {
         // A line taken for the player only because nothing else was ("SILVER PRIZM") goes back to the variety.
-        if (read.playerText) variety.push(read.playerText);
+        if (read.playerText) {
+          variety.push(read.playerText);
+          if (playerIndex >= 0) from.push(playerIndex);
+        }
         read.playerText = setRest.replace(ROOKIE_TAIL, "").trim() || setRest;
         setRest = "";
       }
-      if (setRest) variety.push(setRest);
+      if (setRest) {
+        variety.push(setRest);
+        from.push(yearIndex);
+      }
     }
   }
-  variety.push(...others.filter(Boolean));
+  // The label's own block: from its first to its last line that is plainly the label's (year and
+  // set, card #, player, grader, grade words, cert). With the label strip alone every line is.
+  // Otherwise a line outside the block is most likely off the card inside the case, and is set
+  // aside: it never joins the variety, and the matcher won't call the parallel sure beside it.
+  const first = anchors.length > 0 ? Math.min(...anchors) : -1;
+  const last = anchors.length > 0 ? Math.max(...anchors) : -1;
+  const stray: string[] = [];
+  others.forEach((line, i) => {
+    if (!line) return;
+    const at = placeOf(i);
+    // A line of numbers alone (a cert read with a slip, "4567B912") is no card's words: as before, it stays.
+    const numbersOnly = line.split(" ").every((word) => /\d/.test(word));
+    if (options.labelOnly || numbersOnly || anchors.length === 0 || (at >= first && at <= last)) {
+      variety.push(line);
+      from.push(i);
+    } else {
+      stray.push(line);
+    }
+  });
   read.varietyText = variety.join(" ");
+  if (stray.length > 0) read.strayLines = stray;
+  if (options.unsure && from.some((index) => options.unsure![placeOf(index)] === true)) read.varietyUnsure = true;
 }
 
 /** True when the lines read like a grading label rather than a raw card. */

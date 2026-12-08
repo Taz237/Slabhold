@@ -1,5 +1,6 @@
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import type { ScanRead } from "./match";
+import { withLabelStrip } from "./label-strip";
 import { scanReadFrom, type ScanCapture } from "./session";
 
 /**
@@ -125,6 +126,15 @@ export function withAlternates(capture: ScanCapture, directory: readonly Indexed
     }
   }
   return { ...current, alternates: null, backAlternates: null };
+}
+
+/**
+ * The capture as everything after the camera reads it: a slab narrowed to its label strip
+ * (label-strip.ts), then the alternates settled. Once, on the phone, so the phone and the server
+ * read the same lines.
+ */
+export function settleCapture(capture: ScanCapture, directory: readonly IndexedDirectoryPlayer[]): ScanCapture {
+  return withAlternates(withLabelStrip(capture, directory), directory);
 }
 
 export type { Fillable };

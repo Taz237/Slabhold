@@ -43,9 +43,11 @@ describe("Topps Update by its US code", () => {
 });
 
 describe("Contenders tickets on a slab", () => {
-  it("CHAMPIONSHIP TICKET is the parallel Championship Ticket", () => {
-    const match = top(["2000 PLAYOFF CONTENDERS #144", "TOM BRADY", "CHAMPIONSHIP TICKET AUTO", "PSA", "72345678"], null, "slab");
-    assert.equal(match.parallel, "Championship Ticket");
+  it("CHAMPIONSHIP TICKET is the parallel Championship Ticket: with no list for the set it is offered to pick, never a subset", () => {
+    const match = top(["2000 PLAYOFF CONTENDERS #144", "TOM BRADY", "CHAMPIONSHIP TICKET AUTO", "NM-MT 8", "PSA", "72345678"], null, "slab");
+    assert.equal(match.parallel, "");
+    assert.deepEqual(match.parallelOptions.map((option) => option.name), ["Championship Ticket"]);
+    assert.equal(match.subset ?? "", "");
   });
 
   it("ROOKIE TICKET is the subset, never a parallel", () => {

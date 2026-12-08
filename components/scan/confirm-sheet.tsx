@@ -56,6 +56,8 @@ type Props = {
   onSapphire?: () => void;
   /** "Which version?": read the slab again as the version picked and look that version's sales up. */
   onVersion?: (version: string, rows: ScanMatch[]) => void;
+  /** "Which grader?": read the slab again with the grader (or the grade) picked and look its sales up. */
+  onGrade?: (grade: string) => void;
   /** "Scan the back" on the Flip it over step. */
   onScanBack?: () => void;
   /** "Skip" on the Flip it over step: go on with the front as read. */
@@ -82,7 +84,7 @@ function closestBodyOf(closest: { player: string; read?: string }): string {
   return closest.read ? `We read ${closest.player}, ${closest.read}, ${CONFIRM_COPY.closestNumberBody}` : `We read ${closest.player}, ${CONFIRM_COPY.closestBody}`;
 }
 
-export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, state, onConfirm, onStepByStep, onRetake, onSapphire, onVersion, onScanBack, onSkipBack, onPickClosest, onFind, onAddFound, onClose }: Props) {
+export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, state, onConfirm, onStepByStep, onRetake, onSapphire, onVersion, onGrade, onScanBack, onSkipBack, onPickClosest, onFind, onAddFound, onClose }: Props) {
   const steps = useScanSteps(state);
   // "Search" on the no-read screen: the finder opens with empty chips and the keyboard up.
   const [searchingOn, setSearchingOn] = useState<ConfirmSheetState | null>(null);
@@ -123,6 +125,7 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
           onSearch={onStepByStep}
           onSapphire={onSapphire}
           onVersion={onVersion}
+          onGrade={onGrade}
         />
       ) : null}
       {state.kind === "back" || (none && (choices || noRead || !finder)) ? <RevealCard photo={photo} /> : null}

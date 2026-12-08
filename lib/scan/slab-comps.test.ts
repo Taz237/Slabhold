@@ -79,7 +79,8 @@ async function ladder(lines: string[], kind: "slab" | "card" = "slab") {
 
 describe("a slab's search is its label's wording", () => {
   it("year, set, player, card #, parallel and grade lead the ladder", async () => {
-    const rungs = await ladder([...LABEL, "X-FRACTOR"]);
+    // The variety line sits inside the label, where the grader prints it.
+    const rungs = await ladder([...LABEL.slice(0, 2), "X-FRACTOR", ...LABEL.slice(2)]);
     assert.equal(rungs[0], "2025 Topps Chrome Jaxson Dart 306 X-Fractor PSA 10");
     assert.ok(rungs.length <= 4);
     // The wider searches stay behind it, for a card whose sellers leave words out.
@@ -113,7 +114,7 @@ describe("a slab's sold prices are its own version's", () => {
 
   it("X-Fractor picked: one search by the label's wording, and only the 4 X-Fractor PSA 10 sales, in every spelling", async () => {
     const { deps, queries } = harness();
-    const result = await lookupLiveSolds({ capture: capture(withVersionLine(capture(LABEL), "X-Fractor").lines), rows: [] }, "fixture-user", deps);
+    const result = await lookupLiveSolds({ capture: withVersionLine(capture(LABEL), "X-Fractor"), rows: [] }, "fixture-user", deps);
     assert.deepEqual(queries, ["2025 Topps Chrome Jaxson Dart 306 X-Fractor PSA 10"]);
     assert.equal(result.matches[0]?.parallel, "X-Fractor");
     assert.ok(result.comp.status === "ok");
@@ -123,7 +124,7 @@ describe("a slab's sold prices are its own version's", () => {
 
   it("Base picked: only the 3 base PSA 10 sales. No X-Fractor, Refractor, Gold, PSA 9 or raw", async () => {
     const { deps, queries } = harness();
-    const result = await lookupLiveSolds({ capture: capture(withVersionLine(capture(LABEL), "Base").lines), rows: [] }, "fixture-user", deps);
+    const result = await lookupLiveSolds({ capture: withVersionLine(capture(LABEL), "Base"), rows: [] }, "fixture-user", deps);
     assert.deepEqual(queries, ["2025 Topps Chrome Jaxson Dart 306 PSA 10"]);
     assert.equal(result.matches[0]?.parallel, "Base");
     assert.ok(result.comp.status === "ok");
@@ -132,7 +133,7 @@ describe("a slab's sold prices are its own version's", () => {
 
   it("Refractor picked: the 2 Refractor sales, never the Gold Refractor /50", async () => {
     const { deps } = harness();
-    const result = await lookupLiveSolds({ capture: capture(withVersionLine(capture(LABEL), "Refractor").lines), rows: [] }, "fixture-user", deps);
+    const result = await lookupLiveSolds({ capture: withVersionLine(capture(LABEL), "Refractor"), rows: [] }, "fixture-user", deps);
     assert.ok(result.comp.status === "ok");
     assert.deepEqual(result.comp.sales.map((sale) => sale.priceCents).sort((a, b) => a - b), [9500, 9900]);
   });

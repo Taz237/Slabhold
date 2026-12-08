@@ -64,6 +64,10 @@ export const COMP_COPY = {
   search: "Look it up by name",
   /** A slab with its version open: the sold prices wait for the pick. */
   pickVersion: "Pick the version to see its sold prices",
+  /** A slab whose grader wasn't read: the sold prices wait for it. Never raw prices on a guess. */
+  pickGrader: "Pick the grader to see its sold prices",
+  /** A slab whose grade number wasn't read (a label cut off): the sold prices wait for it. */
+  pickGrade: "Pick the grade to see its sold prices",
   needYear: "We need the year to show sold prices. Tap the card below that matches.",
   needPlayer: "We need the player to show sold prices. Add the card and name the player.",
 } as const;
@@ -111,6 +115,11 @@ export type ScanCompResult =
    * searched or priced, so Base never stands in for an X-Fractor.
    */
   | { status: "version" }
+  /**
+   * A slab whose grader or grade wasn't read: the sheet asks "Which grader?" first. Nothing was
+   * searched or priced, so a graded card is never shown raw prices.
+   */
+  | { status: "grade" }
   | { status: "unavailable" };
 
 /**
@@ -144,21 +153,40 @@ const MAX_SALES = 10;
 const TREND_MIN_SALES = 4;
 const TREND_THRESHOLD = 0.05;
 
-/** The slab's grade, or Raw. Authentic has no number to comp, so it reads Raw. */
-export function scanCompGrade(match: Pick<ScanMatch, "grade">): string {
+/**
+ * A slab (by its shape, its cert or its label's words) whose grader or grade number wasn't read:
+ * a logo that didn't read, a label cut off or half covered. It is asked ("Which grader?"), never
+ * priced or saved as a raw card. Authentic has no number and is not open.
+ */
+export function gradeOpen(match: Pick<ScanMatch, "grade">): boolean {
   const grade = match.grade;
-  if (!grade?.company || !grade.number) return RAW_GRADE;
+  if (!grade) return false;
+  return !grade.company || (!grade.number && !grade.authentic);
+}
+
+/**
+ * The slab's grade, Raw for a raw card, or null for a slab whose grade is open: nothing is priced
+ * until the collector says who graded it. Authentic has no number to comp, so it reads Raw.
+ */
+export function scanCompGrade(match: Pick<ScanMatch, "grade">): string | null {
+  const grade = match.grade;
+  if (!grade) return RAW_GRADE;
+  if (gradeOpen(match)) return null;
+  if (!grade.number) return RAW_GRADE;
   return gradeLabel({ ...grade, qualifier: "" }) ?? RAW_GRADE;
 }
 
-/** The quick comp identity for this match and grade. An open parallel prices Base and says so. */
+/**
+ * The quick comp identity for this match and grade. An open parallel prices Base and says so.
+ * Null with no grade (a slab's is open): there is nothing to price yet.
+ */
 export function compIdentityFromMatch(
   match: ScanMatch,
-  grade: string,
+  grade: string | null,
 ): { identity: QuickCompIdentity; assumedBase: boolean } | null {
   const player = match.playerName.trim();
   const year = parseYearLabel(match.yearLabel);
-  if (!player || !year) return null;
+  if (!player || !year || grade == null) return null;
   const parallel = match.parallel.trim();
   return {
     identity: {

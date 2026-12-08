@@ -13,11 +13,15 @@ import { ERA_BAKEOFF_CASES } from "./bakeoff-fixtures-era";
 import { BACK_BAKEOFF_CASES } from "./bakeoff-fixtures-back";
 import { PANINI_BAKEOFF_CASES } from "./bakeoff-fixtures-panini";
 import { TOPPS_MARK_BAKEOFF_CASES } from "./bakeoff-fixtures-topps-mark";
+import { SLAB_LABEL_BAKEOFF_CASES } from "./bakeoff-fixtures-slab-label";
+import { gradeOpen, scanCompGrade } from "./comp";
+import { readyToSave } from "./confirm";
+import { versionChoicesFor } from "./version-list";
 import { BAKEOFF_BASELINE } from "./bakeoff-baseline";
 import { lookupLiveSolds } from "./live-solds";
 import { nameKey } from "./player-lookup";
 import { rankScanMatches, scanChecklistKey, type ScanMatch } from "./match";
-import { withAlternates } from "./alternates";
+import { settleCapture } from "./alternates";
 import { scanReadFrom, type ScanCapture } from "./session";
 
 /**
@@ -45,7 +49,7 @@ function mark(got: string, truth: string): Mark {
 
 /** The capture as the hub hands it on: the phone's alternates settled into plain lines first. */
 function captureOf(scan: BakeoffCase): ScanCapture {
-  return withAlternates(
+  return settleCapture(
     {
       lines: scan.front,
       backLines: scan.back,
@@ -54,6 +58,10 @@ function captureOf(scan: BakeoffCase): ScanCapture {
       alternates: scan.alternates ?? null,
       backAlternates: scan.backAlternates ?? null,
       cert: scan.barcodeCert ?? null,
+      // Where the phone says each front line sat, when the case carries it (the slab-label set).
+      ...(scan.boxes ? { boxes: scan.boxes } : {}),
+      ...(scan.confidences ? { confidences: scan.confidences } : {}),
+      ...(scan.sources ? { sources: scan.sources } : {}),
     },
     INDEXED_DIRECTORY,
   );
@@ -143,7 +151,7 @@ function board(title: string, rows: readonly Row[]): string[] {
   ];
 }
 
-const ALL_CASES: BakeoffCase[] = [...BAKEOFF_CASES, ...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES, ...LOOKUP_BAKEOFF_CASES, ...ERA_BAKEOFF_CASES, ...BACK_BAKEOFF_CASES, ...PANINI_BAKEOFF_CASES, ...TOPPS_MARK_BAKEOFF_CASES];
+const ALL_CASES: BakeoffCase[] = [...BAKEOFF_CASES, ...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES, ...LOOKUP_BAKEOFF_CASES, ...ERA_BAKEOFF_CASES, ...BACK_BAKEOFF_CASES, ...PANINI_BAKEOFF_CASES, ...TOPPS_MARK_BAKEOFF_CASES, ...SLAB_LABEL_BAKEOFF_CASES];
 /** Where the lookup set starts. */
 const LOOKUP_START = BAKEOFF_CASES.length + WIDE_BAKEOFF_CASES.length + PLAYER_LIST_BAKEOFF_CASES.length;
 /** Where the era set starts. */
@@ -154,6 +162,14 @@ const BACK_START = ERA_START + ERA_BAKEOFF_CASES.length;
 const PANINI_START = BACK_START + BACK_BAKEOFF_CASES.length;
 /** Where the Topps-mark set starts. */
 const TOPPS_MARK_START = PANINI_START + PANINI_BAKEOFF_CASES.length;
+/** Where the slab-label set starts. */
+const SLAB_LABEL_START = TOPPS_MARK_START + TOPPS_MARK_BAKEOFF_CASES.length;
+/**
+ * Slabs whose label names a parallel the set's family list doesn't have. With no product lists
+ * loaded (this run) it is asked, the label's words first; with them, it is named when the
+ * product's own list has it whole.
+ */
+const NOT_ON_THE_FAMILY_LIST = new Set(["Slab PSA: Williams Blue Ice Prizm /99", "Slab PSA: Wembanyama Tiger Stripe Prizm"]);
 /** The scans the scoreboard had before the wider player list: checked field by field against bakeoff-baseline.ts. */
 const BASELINE_CASES = BAKEOFF_CASES.length + WIDE_BAKEOFF_CASES.length;
 const LETTER: Record<Mark, string> = { right: "r", open: "o", wrong: "w" };
@@ -167,7 +183,8 @@ describe("the scanner bake-off", () => {
   const era = rows.slice(ERA_START, BACK_START);
   const backSet = rows.slice(BACK_START, PANINI_START);
   const panini = rows.slice(PANINI_START, TOPPS_MARK_START);
-  const toppsMark = rows.slice(TOPPS_MARK_START);
+  const toppsMark = rows.slice(TOPPS_MARK_START, SLAB_LABEL_START);
+  const slabLabel = rows.slice(SLAB_LABEL_START);
 
   it("prints the scoreboard", () => {
     const lines = [
@@ -181,6 +198,8 @@ describe("the scanner bake-off", () => {
       ...board("Back-number set", backSet),
       ...board("Panini batch", panini),
       ...board("Topps-mark set", toppsMark),
+      ...board("Slab-label set", slabLabel),
+      ...board("All before the slab-label set", rows.slice(0, SLAB_LABEL_START)),
       ...board("All", rows),
       `Known misses marked: ${ALL_CASES.reduce((sum, scan) => sum + (scan.knownWrong?.length ?? 0), 0)}`,
     ];
@@ -226,7 +245,14 @@ describe("the scanner bake-off", () => {
       }),
     );
     const missed = withList.filter((row) => FIELDS.some((field) => row[field] === "wrong")).map((row) => `✗ ${FIELDS.filter((field) => row[field] === "wrong").join(", ")}: ${row.name}: ${row.shown}`);
-    console.log([...board("All, with the checklist", withList), ...missed].join("\n"));
+    console.log(
+      [
+        ...board("Slab-label set, with the checklist", withList.slice(SLAB_LABEL_START)),
+        ...board("All before the slab-label set, with the checklist", withList.slice(0, SLAB_LABEL_START)),
+        ...board("All, with the checklist", withList),
+        ...missed,
+      ].join("\n"),
+    );
     withList.forEach((row, index) => {
       const known = ALL_CASES[index].knownWrong ?? [];
       for (const field of FIELDS) {
@@ -235,6 +261,44 @@ describe("the scanner bake-off", () => {
         else assert.notEqual(row[field], "wrong", `${row.name}: ${field}: ${row.shown}`);
       }
     });
+  });
+
+  it("the slab-label set, with the real lists: a parallel on the set's own list is named, anything else is asked; a slab with no grader read is asked, never raw", async () => {
+    const products = await loadProductData();
+    assert.ok(SLAB_LABEL_BAKEOFF_CASES.length >= 12);
+    for (const scan of SLAB_LABEL_BAKEOFF_CASES) {
+      const match = top(scan, products, await storeChecklists(scan));
+      assert.ok(match, scan.name);
+      const row = marks(match, scan);
+      const shown = `${scan.name}: ${shownLine(match)}`;
+      for (const field of FIELDS) assert.notEqual(row[field], "wrong", `${field}: ${shown}`);
+      for (const field of ["player", "year", "set"] as const) assert.equal(row[field], "right", `${field}: ${shown}`);
+      // What "Which version?" lists on the sheet: the closest choices first, then the set's whole list.
+      const offered = versionChoicesFor(match).map((option) => option.name);
+      if (scan.asks?.includes("parallel")) {
+        // Asked ("Which version?"), with the real version among the choices: never named, never sure.
+        assert.equal(match.parallel, "", shown);
+        assert.equal(match.sureness.parallel, "unsure", shown);
+        assert.ok(offered.includes(scan.truth.parallel), `${shown}: offered ${offered.join(", ")}`);
+        // The closest choices are never the card's own words (RATED ROOKIE, the team, the name again).
+        const closest = match.parallelOptions.map((option) => option.name);
+        assert.ok(!closest.some((name) => /rookie|rams|nacua/i.test(name)), `${shown}: closest ${closest.join(", ")}`);
+      } else {
+        assert.equal(match.parallel, scan.truth.parallel, shown);
+        assert.equal(match.sureness.parallel, "sure", shown);
+      }
+      // A slab is a slab, whatever the shape said: it always carries a grade, never null (raw).
+      assert.ok(match.grade, shown);
+      if (scan.asks?.includes("grade")) {
+        // "Which grader?": nothing to price it as, and never saved in one tap.
+        assert.equal(gradeOpen(match), true, shown);
+        assert.equal(scanCompGrade(match), null, shown);
+        assert.equal(readyToSave({ ...match, parallel: scan.truth.parallel }), false, shown);
+      } else {
+        assert.equal(gradeOpen(match), false, shown);
+        assert.equal(scanCompGrade(match), scan.truth.grade, shown);
+      }
+    }
   });
 
   it("the player-list set: an unknown name stays open, a listed name is never read where it isn't the player", () => {
@@ -367,10 +431,14 @@ describe("the scanner bake-off", () => {
 
   it("slab labels are gold: every slab reads its year, set, player and parallel off the label, with no miss", () => {
     ALL_CASES.forEach((scan, index) => {
-      if (!scan.truth.cert) return;
+      // The slab-label set has its own checks below: some of its labels must end asked.
+      if (!scan.truth.cert || index >= SLAB_LABEL_START) return;
       assert.deepEqual(scan.knownWrong ?? [], [], scan.name);
       const row = rows[index];
-      for (const field of ["player", "year", "set", "parallel", "run"] as const) assert.equal(row[field], "right", `${scan.name}: ${field}: ${row.shown}`);
+      for (const field of ["player", "year", "set", "parallel", "run"] as const) {
+        const want = field === "parallel" && NOT_ON_THE_FAMILY_LIST.has(scan.name) ? "open" : "right";
+        assert.equal(row[field], want, `${scan.name}: ${field}: ${row.shown}`);
+      }
       assert.notEqual(row.number, "wrong", scan.name);
     });
   });
@@ -421,7 +489,7 @@ describe("the scanner bake-off", () => {
       assert.ok(match, scan.name);
       assert.notEqual(match.cardNumber.replace(/\D/g, ""), scan.truth.cert!.replace(/\D/g, ""), `${scan.name}: the cert as the card #`);
       assert.ok(!match.cardNumber.includes(scan.truth.cert!), scan.name);
-      if (scan.truth.grade) {
+      if (scan.truth.grade && !scan.asks?.includes("grade")) {
         // The grader and the grade are the label's, every time.
         assert.equal(`${match.grade?.company ?? ""} ${match.grade?.number ?? ""}`.trim(), scan.truth.grade, scan.name);
       }

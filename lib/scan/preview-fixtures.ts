@@ -81,6 +81,21 @@ export const PREVIEW_SLAB_VERSION: ScanMatch = {
   ],
 };
 
+/** A slab whose grader didn't read (the logo is a picture): the sheet asks "Which grader?". Nothing is priced. */
+export const PREVIEW_SLAB_GRADER: ScanMatch = {
+  ...PREVIEW_SLAB_VERSION,
+  parallel: "X-Fractor",
+  sureness: { ...SURE },
+  parallelOptions: [{ name: "X-Fractor", serialRun: null }],
+  grade: { company: "", number: "10", qualifier: "", certNumber: "00000000", authentic: false, autoGrade: "" },
+};
+
+/** A slab whose label was cut off under the grader: "Which grade?". */
+export const PREVIEW_SLAB_GRADE: ScanMatch = {
+  ...PREVIEW_SLAB_GRADER,
+  grade: { company: "PSA", number: "", qualifier: "", certNumber: "", authentic: false, autoGrade: "" },
+};
+
 /** The same slab after X-Fractor was picked and the read again failed: the pick stays, prices say unavailable. */
 export const PREVIEW_SLAB_VERSION_PICKED: ScanMatch = {
   ...PREVIEW_SLAB_VERSION,

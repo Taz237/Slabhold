@@ -35,7 +35,7 @@ import type { PhotoLook } from "@/lib/scan/photo-look";
 import { versionRereadSheet } from "@/lib/scan/version-reread";
 import type { RevealRead } from "@/lib/scan/reveal";
 import { showsRealSolds } from "@/lib/scan/review-ask";
-import { HUB_COPY, scanReadFrom, sheetStateFrom, withVersionLine, type ScanCapture } from "@/lib/scan/session";
+import { HUB_COPY, scanReadFrom, sheetStateFrom, withGradeLine, withVersionLine, type ScanCapture } from "@/lib/scan/session";
 
 export type ScanHubDeps = {
   /** Async so no plugin code ships in /scan's first load. */
@@ -177,11 +177,13 @@ function defaultConfirm(readKey: string, card: ClosestCard): void {
   void fetch("/api/scan/confirmed", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", keepalive: true, body: JSON.stringify({ key: readKey, card }) }).catch(() => {});
 }
 
-/** The phone's alternate readings fill open fields (lib/scan/alternates.ts); the result is plain lines. */
+/**
+ * A slab is narrowed to its label strip (lib/scan/label-strip.ts) and the phone's alternate
+ * readings fill open fields (lib/scan/alternates.ts); the result is plain lines.
+ */
 async function defaultSettle(capture: ScanCapture): Promise<ScanCapture> {
-  if (!capture.alternates?.length && !capture.backAlternates?.length) return capture;
-  const [{ SCAN_DIRECTORY }, { withAlternates }] = await Promise.all([import("@/lib/players/scan-directory"), import("@/lib/scan/alternates")]);
-  return withAlternates(capture, SCAN_DIRECTORY);
+  const [{ SCAN_DIRECTORY }, { settleCapture }] = await Promise.all([import("@/lib/players/scan-directory"), import("@/lib/scan/alternates")]);
+  return settleCapture(capture, SCAN_DIRECTORY);
 }
 
 /** The player, set, card # and serial as the phone read them. Nothing is looked up. */
@@ -251,6 +253,11 @@ async function defaultSolds(capture: ScanCapture, matches: ScanMatch[], signal: 
       border: capture.border ?? null,
       // Names only (a border color, a sheen): the photo itself never leaves the phone here.
       look: capture.look ?? null,
+      // A slab as it was settled here (label-strip.ts), so the server reads it the same way.
+      versionLine: capture.versionLine ?? null,
+      gradeLine: capture.gradeLine ?? null,
+      labelOnly: capture.labelOnly === true,
+      labelUnsure: capture.labelUnsure === true,
       // The card this read pinned (an insert and its #): the server's re-read never drops it.
       pin: pinOf(matches[0]),
       rows: matches.filter((match) => match.catalogId).map((match) => ({
@@ -542,6 +549,19 @@ export function ScanHub({
     if (!capture || capture.lines.some((line) => /\bsapphire\b/i.test(line))) return;
     void identify({ ...capture, lines: [...capture.lines, "SAPPHIRE"] });
   }, [identify]);
+
+  /**
+   * The collector said who graded the slab ("Which grader?"), or its grade: the same scan is read
+   * again as if the label printed it, and that grade's sales are looked up. Never a raw card's.
+   */
+  const asGrade = useCallback(
+    (grade: string) => {
+      const capture = lastCapture.current;
+      if (!capture) return;
+      void identify(withGradeLine(capture, grade), null);
+    },
+    [identify],
+  );
 
   /**
    * The collector picked the slab's version ("Which version?"): the same scan is read again as if
@@ -848,6 +868,7 @@ export function ScanHub({
           onRetake={() => void startScan()}
           onSapphire={asSapphire}
           onVersion={asVersion}
+          onGrade={asGrade}
           onScanBack={() => void scanBack()}
           onSkipBack={skipBack}
           onPickClosest={pickClosest}

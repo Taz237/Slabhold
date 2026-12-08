@@ -38,10 +38,11 @@ const ORANGE_ONLY: ProductRecord[] = [
 const prizm = (variety: string) => ["2025 PANINI PRIZM #332", "JAXSON DART", variety, "GEM MT 10", "PSA", "98765432"];
 
 describe("a parallel is named only when the list's name covers the label's words", () => {
-  it("ORANGE PULSAR PRIZM with only Orange in the list keeps the label's words, never 'Orange', sure", async () => {
+  it("ORANGE PULSAR PRIZM with only Orange in the list is asked, the label's words first: never 'Orange', never named on our say-so", async () => {
     const top = await slab(prizm("ORANGE PULSAR PRIZM"), ORANGE_ONLY);
-    assert.equal(top.parallel, "Orange Pulsar");
-    assert.equal(top.sureness.parallel, "likely");
+    assert.equal(top.parallel, "");
+    assert.equal(top.sureness.parallel, "unsure");
+    assert.deepEqual(top.parallelOptions.map((option) => option.name), ["Orange Pulsar", "Orange"]);
     // Never the /249 of a parallel the label didn't name.
     assert.equal(top.serialRun, null);
   });
@@ -62,8 +63,9 @@ describe("a parallel is named only when the list's name covers the label's words
 
   it("a word the list doesn't have beside one it does: GOLD WAVE is not Gold or Wave", async () => {
     const top = await slab(prizm("GOLD WAVE PRIZM"), ORANGE_ONLY);
-    assert.equal(top.parallel, "Gold Wave");
-    assert.equal(top.sureness.parallel, "likely");
+    assert.equal(top.parallel, "");
+    assert.equal(top.sureness.parallel, "unsure");
+    assert.deepEqual(top.parallelOptions.map((option) => option.name), ["Gold Wave", "Gold"]);
     assert.equal(top.serialRun, null);
   });
 });
@@ -84,10 +86,21 @@ describe("short forms on a label are spelled out", () => {
     });
   }
 
-  it("GLD REF is Gold, BLU REF is Blue, GRN is Green, PRPL is Purple, ORNG is Orange, BLK is Black, PNK is Pink", async () => {
-    for (const [label, want] of [["GLD REF", "Gold"], ["BLU REF.", "Blue"], ["GRN", "Green"], ["PRPL", "Purple"], ["ORNG", "Orange"], ["BLK", "Black"], ["PNK", "Pink"]] as const) {
+  it("GLD REF is Gold, BLU REF is Blue: the list's own parallel, whole", async () => {
+    for (const [label, want] of [["GLD REF", "Gold"], ["BLU REF.", "Blue"]] as const) {
       const top = await slab(chrome(label));
       assert.match(top.parallel, new RegExp(`^${want}( Refractor)?$`), label);
+      assert.equal(top.sureness.parallel, "sure", label);
+    }
+  });
+
+  it("GRN, PRPL, ORNG, BLK and PNK alone are spelled out and asked: the list has several of that color, and none by that word alone", async () => {
+    for (const [label, want] of [["GRN", "Green"], ["PRPL", "Purple"], ["ORNG", "Orange"], ["BLK", "Black"], ["PNK", "Pink"]] as const) {
+      const top = await slab(chrome(label));
+      assert.equal(top.parallel, "", label);
+      assert.equal(top.sureness.parallel, "unsure", label);
+      assert.equal(top.parallelOptions[0]?.name, `${want} Refractor`, label);
+      assert.ok(top.parallelOptions.every((option) => option.name.includes(want)), label);
     }
   });
 
@@ -96,10 +109,11 @@ describe("short forms on a label are spelled out", () => {
     assert.equal((await slab(prizm("SLVR PRIZM"), ORANGE_ONLY)).parallel, "Silver");
   });
 
-  it("a short form we don't know stays the label's own word, marked likely: never Base", async () => {
+  it("a short form we don't know is asked, as the label's own word: never Base, never named on our say-so", async () => {
     const top = await slab(chrome("ZZQ"));
-    assert.equal(top.parallel, "Zzq");
-    assert.equal(top.sureness.parallel, "likely");
+    assert.equal(top.parallel, "");
+    assert.equal(top.sureness.parallel, "unsure");
+    assert.deepEqual(top.parallelOptions.map((option) => option.name), ["Zzq"]);
   });
 });
 

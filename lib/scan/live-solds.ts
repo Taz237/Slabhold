@@ -7,7 +7,7 @@ import type { CleanedSale, TrawlSoldResult } from "@/lib/comps/types";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { toMatchCard, type QuickCompIdentity } from "@/lib/quick-comp/identity";
 import type { QuickCompLimitReason } from "@/lib/quick-comp/limits";
-import { compIdentityFromMatch, scanCompGrade, type ScanCompResult } from "./comp";
+import { compIdentityFromMatch, gradeOpen, scanCompGrade, type ScanCompResult } from "./comp";
 import { type QuickCompCachedSale } from "./comp-lookup";
 import { cleanCompFor, cleanGroups, priceScanGroup } from "./clean-sales";
 import { keepPinned, matchFromPin, pinOf, samePinnedCard, type ScanPin } from "./pin";
@@ -94,7 +94,7 @@ export type LiveSoldsDeps = {
 };
 
 export type LiveSoldsInput = {
-  capture: Pick<ScanCapture, "lines" | "backLines" | "kind" | "border" | "look">;
+  capture: Pick<ScanCapture, "lines" | "backLines" | "kind" | "border" | "look" | "versionLine" | "gradeLine" | "labelOnly" | "labelUnsure">;
   /** The rows the phone already ranked (catalog cards), so the re-rank keeps them. */
   rows: CatalogCard[];
   /**
@@ -124,6 +124,11 @@ export type LiveSoldsResult = {
 /** A slab with its parallel open and versions to choose from ("Which version?"), even if Base is the only one. */
 export function awaitsVersion(match: ScanMatch | undefined): boolean {
   return Boolean(match?.grade) && !match!.parallel && match!.serialRun == null && match!.parallelOptions.length > 0;
+}
+
+/** A slab whose grader (or grade) wasn't read ("Which grader?"): never priced as a raw card, never as a guessed grade. */
+export function awaitsGrade(match: ScanMatch | undefined): boolean {
+  return Boolean(match) && gradeOpen(match!);
 }
 
 /** The card # is open among several of the player's cards on the checklist: a pick list, never a price. */
@@ -295,6 +300,10 @@ async function lookupSolds(
   // are offered to pick from. No search and no price until one is picked: open beats wrong.
   if (awaitsCardPick(top)) return { matches: first, comp: { status: "none" }, query: null };
 
+  // A slab whose grader or grade wasn't read: the sheet asks "Which grader?" first. No cache read,
+  // no search, no price until the collector says. Never a raw card's price for a slab.
+  if (awaitsGrade(top)) return { matches: first, comp: { status: "grade" }, query: null };
+
   // A slab whose label named no parallel, in a set with versions that look like Base: the sheet
   // asks "Which version?" first. No cache read, no search, no price until the collector picks.
   if (awaitsVersion(top)) return { matches: first, comp: { status: "version" }, query: null };
@@ -350,10 +359,13 @@ async function lookupSolds(
     // The titles named the year and set, and the checklist lists him at more than one # there: the
     // sales are of several of his cards. None is this card's price until its # is picked.
     if (awaitsCardPick(best)) return { matches, comp: { status: "none", searched: true }, query: usedQuery, queries: answered };
-    found = best?.playerName
+    // The re-rank left a slab with its grade open: nothing is priced until the collector says.
+    const grade = best ? scanCompGrade(best) : null;
+    if (best && grade == null) return { matches, comp: { status: "grade" }, query: usedQuery, queries: answered };
+    found = best?.playerName && grade != null
       ? scanSalesFor(
           { ...best, neverPlain: Boolean(best.isRelic) },
-          { grade: scanCompGrade(best), setBrand: best.setBrand, parallel: best.parallel, insertName: best.insertName, listedParallels: listedFor(products, best) },
+          { grade, setBrand: best.setBrand, parallel: best.parallel, insertName: best.insertName, listedParallels: listedFor(products, best) },
           results,
           deps.directory,
         )

@@ -82,6 +82,20 @@ export type BakeoffCase = {
   backAlternates?: string[][];
   /** A slab's cert number from its barcode. */
   barcodeCert?: string;
+  /**
+   * What a current app build sends beside the front lines, one entry per line: where the line sat
+   * in the crop ([x, y, width, height], 0...1, origin bottom left, so the label strip is y near 1),
+   * how sure Vision was, and which pass read it. Missing: an older build, lines only.
+   */
+  boxes?: number[][];
+  confidences?: number[];
+  sources?: string[];
+  /**
+   * The slab-label set: what this scan must leave to the collector with the real product lists
+   * loaded. "parallel": asked ("Which version?"), never named. "grade": the grader or grade is
+   * asked ("Which grader?"), never priced or saved as a raw card. Missing: both are named.
+   */
+  asks?: ("parallel" | "grade")[];
   /** Fields the scanner gets wrong on this scan today (the wide set). Empty or missing: none may be wrong. */
   knownWrong?: ("player" | "year" | "set" | "number" | "run" | "parallel")[];
   /** What a live eBay search returns, junk included. None: Trawl finds nothing on any rung. */

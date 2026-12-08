@@ -40,7 +40,7 @@ import {
   type ScanCompResult,
   type SoldsState,
 } from "@/lib/scan/comp";
-import { CONFIRM_COPY, confirmMatch, initialChoice, matchesKey, promoteMatch, readyToSave, versionLabel, type ParallelPick } from "@/lib/scan/confirm";
+import { CONFIRM_COPY, GRADER_CHOICES, GRADE_NUMBER_CHOICES, confirmMatch, initialChoice, matchesKey, promoteMatch, readyToSave, versionLabel, type ParallelPick } from "@/lib/scan/confirm";
 import type { ScanEstimate } from "@/lib/scan/estimate";
 import type { ScanMatch } from "@/lib/scan/match";
 import { isUnnamedRunLabel } from "@/lib/scan/scan-sales";
@@ -79,6 +79,8 @@ type Props = {
   onSapphire?: () => void;
   /** "Which version?": read the slab again as the version picked and look that version's sales up. */
   onVersion?: (version: string, rows: ScanMatch[]) => void;
+  /** "Which grader?": read the slab again with the grader (or the grade) picked and look its sales up. */
+  onGrade?: (grade: string) => void;
   /** "Scan the back" on the Flip it over step. */
   onScanBack?: () => void;
   /** "Skip" on the Flip it over step: go on with the front as read. */
@@ -92,7 +94,7 @@ type Props = {
  * sales we already have). A different parallel, grade or card is one tap, and
  * its prices load in place from the same search. No sales is said plainly.
  */
-export function CompSheet({ photo, backPhoto = null, state, lookup, onAdd, onScanAnother, onSearch, onSapphire, onVersion, onScanBack, onSkipBack, onClose }: Props) {
+export function CompSheet({ photo, backPhoto = null, state, lookup, onAdd, onScanAnother, onSearch, onSapphire, onVersion, onGrade, onScanBack, onSkipBack, onClose }: Props) {
   const steps = useScanSteps(state);
   const title = state.kind === "none" ? CONFIRM_COPY.noMatchTitle : steps.view === "list" ? REVEAL_COPY.pickTitle : COMP_COPY.title;
   return (
@@ -131,6 +133,7 @@ export function CompSheet({ photo, backPhoto = null, state, lookup, onAdd, onSca
           onSearch={onSearch}
           onSapphire={onSapphire}
           onVersion={onVersion}
+          onGrade={onGrade}
         />
       ) : null}
     </SheetFrame>
@@ -183,7 +186,8 @@ function pickedInView<T extends { name: string }>(options: T[], pick: ParallelPi
   return at > 3 ? [options[at], ...options.slice(0, at), ...options.slice(at + 1)] : options;
 }
 
-function gradeChoices(scanned: string): string[] {
+function gradeChoices(scanned: string | null): string[] {
+  if (scanned == null) return [...QUICK_GRADES];
   const presets: string[] = [...QUICK_GRADES];
   return presets.includes(scanned) ? presets : [scanned, ...presets];
 }
@@ -205,6 +209,7 @@ export function CardPrice({
   onSearch,
   onSapphire,
   onVersion,
+  onGrade,
   onBack,
   arrive = false,
   hit = null,
@@ -223,13 +228,19 @@ export function CardPrice({
   onSearch: () => void;
   onSapphire?: () => void;
   onVersion?: (version: string, rows: ScanMatch[]) => void;
+  onGrade?: (grade: string) => void;
   onBack?: () => void;
 }) {
   const [rows, setRows] = useState(matches);
   const top = rows[0];
   // A read serial that exactly one checklist version fits picks it; anything less stays open.
   const [pick, setPick] = useState<ParallelPick>(() => (top ? (initialChoice(top) ?? versionFromSerial(top)) : null));
-  const [grade, setGrade] = useState(() => (top ? scanCompGrade(top) : "Raw"));
+  // Null: a slab whose grader or grade wasn't read. It is asked ("Which grader?"), and nothing is
+  // priced or added until the collector says. Never a raw card's prices for a slab.
+  const [grade, setGrade] = useState<string | null>(() => (top ? scanCompGrade(top) : "Raw"));
+  const gradeAsk = Boolean(top) && grade == null;
+  // The grader read (or was picked) and the number didn't: a label cut off. "Which grade?".
+  const graderKnown = Boolean(top?.grade?.company);
   // Every card, parallel and grade looked up on this sheet, so switching back is instant.
   const [results, setResults] = useState<ReadonlyMap<string, ScanCompResult>>(new Map());
 
@@ -332,6 +343,10 @@ export function CardPrice({
    */
   function add() {
     if (added) return;
+    if (grade == null) {
+      setAddError(graderKnown ? QUICK_ADD_COPY.pickGradeFirst : QUICK_ADD_COPY.pickGraderFirst);
+      return;
+    }
     if (!pick) {
       setAddError(QUICK_ADD_COPY.pickFirst);
       return;
@@ -375,6 +390,18 @@ export function CardPrice({
     setAddError(null);
   };
 
+  // "Which grader?" (or "Which grade?"): the scan is read again with the answer, as if the label
+  // printed it, and that grade's sales are looked up. With no re-read (a preview), a whole grade
+  // is kept on the sheet; half a grade never is.
+  const chooseGrade = (choice: string) => {
+    setAddError(null);
+    const company = graderKnown ? (top.grade?.company ?? "") : choice;
+    const number = graderKnown ? choice : (top.grade?.number ?? "");
+    const whole = [company, number].filter(Boolean).join(" ");
+    if (onGrade) onGrade(whole);
+    else if (company && number) setGrade(whole);
+  };
+
   // The hit is the scanned card's: another row promoted to the top doesn't carry it.
   const hitShown = Boolean(hit) && matchesKey([top]) === matchesKey([scanMatch]);
 
@@ -391,7 +418,11 @@ export function CardPrice({
       {hitShown && hit ? <HitRow hit={hit.hit} match={scanMatch} onReplay={hit.onReplay} onShare={hit.onShare} glow={hit.glow} /> : null}
       <SetNotes match={top} onSapphire={matchesKey([top]) === matchesKey([scanMatch]) ? onSapphire : undefined} />
 
-      {pickFromList && versionList ? (
+      {gradeAsk ? (
+        <ValueCard state="grade" role="status" data-slot="pick-grade">
+          <p className="text-sm font-medium">{graderKnown ? COMP_COPY.pickGrade : COMP_COPY.pickGrader}</p>
+        </ValueCard>
+      ) : pickFromList && versionList ? (
         <VersionList
           rows={versionList.rows}
           unnamed={versionList.unnamed}
@@ -420,7 +451,7 @@ export function CardPrice({
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{top.playerName ? COMP_COPY.needYear : COMP_COPY.needPlayer}</p>
       )}
 
-      {pickFromList ? null : (
+      {pickFromList || gradeAsk ? null : (
         <ParallelStrip
         options={pickedInView(withSoldGroups(versionChoices, solds, top.serialRun, assumedBase), pick)}
         pick={pick}
@@ -442,10 +473,44 @@ export function CardPrice({
         />
       )}
 
+      {gradeAsk ? (
+        // One question at a time: the grader first, then the version.
+        <div data-slot="grade-ask">
+          <div className="flex items-baseline justify-between gap-3">
+            <SectionLabel>{COMP_COPY.grade}</SectionLabel>
+            <p className="mb-2 text-right text-13 text-zinc-500 dark:text-zinc-400">{graderKnown ? CONFIRM_COPY.whichGrade : CONFIRM_COPY.whichGrader}</p>
+          </div>
+          {/* The choices wrap instead of scrolling: "Not graded" is always on screen, never past the edge. */}
+          <div role="group" aria-label={graderKnown ? CONFIRM_COPY.whichGrade : CONFIRM_COPY.whichGrader} className="flex flex-wrap gap-2 pt-1 pb-3">
+            {(graderKnown ? GRADE_NUMBER_CHOICES : GRADER_CHOICES).map((choice) => (
+              <Chip
+                key={choice}
+                selected={false}
+                onClick={() => chooseGrade(choice)}
+                aria-label={graderKnown ? `${top.grade?.company} ${choice}` : choice === "Other" ? CONFIRM_COPY.otherGrader : choice}
+                className={`min-w-11 justify-center font-mono tabular-nums ${CHIP_PICK}`}
+              >
+                {choice}
+              </Chip>
+            ))}
+            {/* The way out for a raw card in a tall holder the camera took for a slab. */}
+            <Chip
+              selected={false}
+              onClick={() => {
+                setAddError(null);
+                setGrade("Raw");
+              }}
+              className={`font-mono ${CHIP_PICK}`}
+            >
+              {CONFIRM_COPY.notGraded}
+            </Chip>
+          </div>
+        </div>
+      ) : (
       <div>
         <SectionLabel>{COMP_COPY.grade}</SectionLabel>
         <ChipRow label={COMP_COPY.grade}>
-          {gradeChoices(scanCompGrade(top)).map((choice) => (
+          {gradeChoices(scanCompGrade(top) ?? grade).map((choice) => (
             <Chip
               key={choice}
               selected={grade === choice}
@@ -457,6 +522,7 @@ export function CardPrice({
           ))}
         </ChipRow>
       </div>
+      )}
 
       {onBack ? null : <OtherMatches rows={rows} onPromote={promote} photo={photo} />}
 
@@ -487,9 +553,11 @@ export function CardPrice({
           onClick={add}
           data-added={added ? "true" : undefined}
           aria-describedby={addError ? "scan-add-error" : undefined}
-          className={`min-h-14 gap-2 text-15 shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)] transition-transform duration-150 ${
-            added ? ADD_POP : "motion-safe:active:scale-[0.98]"
-          }`}
+          // Dimmed while "Which grader?" is open. Still a real button: a tap says to pick the grader first.
+          aria-disabled={gradeAsk ? true : undefined}
+          className={`min-h-14 gap-2 text-15 transition-[transform,opacity] duration-150 ${
+            gradeAsk ? "opacity-40" : "shadow-[0_12px_28px_-12px_rgba(124,58,237,0.7)]"
+          } ${added ? ADD_POP : "motion-safe:active:scale-[0.98]"}`}
         >
           {added ? (
             <>
@@ -573,6 +641,7 @@ export function ScanSteps({
   onSearch,
   onSapphire,
   onVersion,
+  onGrade,
 }: {
   state: Extract<ConfirmSheetState, { kind: "matching" | "ready" }>;
   steps: ReturnType<typeof useScanSteps>;
@@ -584,6 +653,7 @@ export function ScanSteps({
   onSearch: () => void;
   onSapphire?: () => void;
   onVersion?: (version: string, rows: ScanMatch[]) => void;
+  onGrade?: (grade: string) => void;
 }) {
   const ready = state.kind === "ready" ? state : null;
   const key = ready ? matchesKey(ready.matches) : "";
@@ -762,6 +832,8 @@ export function ScanSteps({
         onSearch={onSearch}
         onSapphire={index === 0 ? onSapphire : undefined}
         onVersion={onVersion}
+        // The grade is the scanned slab's own: a row picked from the list is read again as that slab too.
+        onGrade={onGrade}
         onBack={steps.canPickAnother ? steps.backToList : undefined}
       />
       {replayed}
@@ -951,6 +1023,14 @@ function ValuePanel({
     return (
       <ValueCard state="limited" role="status">
         <p className="text-sm font-medium">{quickCompLimitMessage(result.reason)}</p>
+      </ValueCard>
+    );
+  }
+
+  if (result.status === "grade") {
+    return (
+      <ValueCard state="grade" role="status" data-slot="pick-grade">
+        <p className="text-sm font-medium">{COMP_COPY.pickGrader}</p>
       </ValueCard>
     );
   }

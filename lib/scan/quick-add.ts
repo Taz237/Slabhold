@@ -17,6 +17,9 @@ export const QUICK_ADD_COPY = {
   added: "Added to your collection",
   /** The version isn't picked yet: the Add button says so instead of guessing Base. */
   pickFirst: "Pick your version first",
+  /** A slab whose grader isn't known yet: the Add button says so instead of saving it as raw. */
+  pickGraderFirst: "Pick the grader first",
+  pickGradeFirst: "Pick the grade first",
 } as const;
 
 /**
@@ -24,8 +27,9 @@ export const QUICK_ADD_COPY = {
  * Unchanged keeps the slab's own read (qualifier, cert). Raw saves no grade. Another chip saves
  * that company and number; the cert stays only when the company is the same.
  */
-export function matchWithChosenGrade(match: ScanMatch, chosen: string): ScanMatch {
-  if (chosen === scanCompGrade(match)) return match;
+export function matchWithChosenGrade(match: ScanMatch, chosen: string | null): ScanMatch {
+  // No grade chosen (a slab's is still open): the read stays as it is, and is never saved as raw (readyToSave).
+  if (chosen == null || chosen === scanCompGrade(match)) return match;
   const parsed = parseGrade(chosen);
   if (parsed.company === RAW_GRADE) return { ...match, grade: null };
   // A chip we can't read as a company and number: keep the scan's own grade, never a half grade.
