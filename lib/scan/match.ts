@@ -292,6 +292,14 @@ type Evidence = {
   runUnsure?: boolean;
   /** Slab: the variety line with flag words removed. Raw: parallel words. */
   parallelWords: string[];
+  /** Slab: the variety is the version the collector picked ("Which version?"), not a read of the label. */
+  versionPicked?: boolean;
+  /**
+   * Slab: the label's read can't be called sure. A variety line the phone doubted, lines off the
+   * card inside the case among the label's, or a label missing its year, set, player or grade
+   * (cut off, or half covered). The parallel is then asked, never named.
+   */
+  labelDoubt?: boolean;
   isRookie: boolean;
   isAuto: boolean;
   /** The card says it holds a patch, a swatch or a relic. */
@@ -379,6 +387,18 @@ function seasonFor(sport: string, yearLabel: string, setBrand = ""): string {
 /** A slab label's word for a piece of memorabilia: PATCH, RELIC, JERSEY, SWATCH, MEMORABILIA, MATERIAL(S). */
 const RELIC_LABEL_WORD = /^(?:patch(?:es)?|relics?|jerseys?|swatch(?:es)?|memorabilia|materials?|rpa)$/i;
 
+/**
+ * A label read we won't call sure: the phone doubted a line the variety came from, words off the
+ * card inside the case sit among the lines, or the label is missing its year, set, player or
+ * grade (cut off, half covered, or lost to glare). A missing grader alone is not doubt: the logo
+ * is a picture, often unread on a label whose text read whole, and it is asked on its own.
+ */
+function labelInDoubt(label: SlabLabelRead): boolean {
+  if (label.varietyUnsure || label.strayLines?.length) return true;
+  const graded = Boolean(label.gradeNumber) || label.authentic;
+  return !label.yearLabel || !(label.setName || label.setText) || !label.playerText || !graded;
+}
+
 function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer[]): Evidence {
   if (read.kind === "slab") {
     const label = read.label;
@@ -405,6 +425,8 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
       backMaker: null,
       serial: label.serial ?? null,
       parallelWords: slabParallelWords(label.varietyText),
+      ...(label.versionPicked ? { versionPicked: true } : {}),
+      ...(!label.versionPicked && labelInDoubt(label) ? { labelDoubt: true } : {}),
       isRookie: label.isRookie,
       isAuto: Boolean(label.autoGrade) || variety.some((word) => word.startsWith("auto")),
       ...(variety.some((word) => RELIC_LABEL_WORD.test(word)) ? { isRelic: true } : {}),
@@ -1726,9 +1748,12 @@ const LABEL_OPTIONAL_WORDS = new Set(["refractor", "border"]);
  * label, and the label printed nothing more (bar "Refractor" or "Border" after a color).
  * "ORANGE PULSAR" is not the list's Orange, and "GOLD WAVE" is neither Gold nor Wave.
  */
-function coveringLabel(options: ProductParallel[], shown: readonly string[]): ProductParallel[] {
+function coveringLabel(options: ProductParallel[], printed: readonly string[]): ProductParallel[] {
+  // A label prints "RED WHITE BLUE" for the list's "Red White and Blue": the joining word never decides it.
+  const joined = (list: readonly string[]) => list.filter((word) => word !== "and");
+  const shown = joined(printed);
   const covering = options.filter((option) => {
-    const own = words(parallelMatchKey(option.name));
+    const own = joined(words(parallelMatchKey(option.name)));
     if (own.length === 0 || !own.every((word) => shown.includes(word))) return false;
     const extra = shown.filter((word) => !own.includes(word));
     return extra.every((word) => LABEL_OPTIONAL_WORDS.has(word)) && (extra.length === 0 || own.some((word) => !LABEL_OPTIONAL_WORDS.has(word)));
@@ -1797,6 +1822,9 @@ export function yearBefore(label: string): string {
   return /^\d{4}$/.test(label.trim()) ? String(Number(label.trim()) - 1) : "";
 }
 
+/** A label's variety longer than this is not offered back as a choice: a parallel's name is a few words. */
+const MAX_PRINTED_WORDS = 3;
+
 /** How many versions "Which version?" offers, Base included. */
 const CLOSEST_VERSIONS = 5;
 
@@ -1842,13 +1870,39 @@ function pickParallel(
       // So we always ask "Which version?", Base first, in every set. Never Base on our say-so.
       return { parallel: "", sureness: "unsure", serialRun: null, options: baseOnly ? [base] : [base, ...closestToBase(checklist)] };
     }
-    const named = coveringLabel(checklist, evidence.parallelWords);
-    if (named.length === 1) {
+    // The list's "Red White and Blue" is the "Red White & Blue" sold titles read as: one name for one parallel.
+    const named = coveringLabel(checklist, evidence.parallelWords).map((option) =>
+      parallelLabel([option.name]) === "Red White & Blue" ? { ...option, name: "Red White & Blue" } : option,
+    );
+    const printed = titleCase(evidence.parallelWords.join(" "));
+    // The collector's own pick ("Which version?") is the version: the list's name for it, else as picked.
+    if (evidence.versionPicked) {
+      const option = named.length === 1 ? named[0] : { name: printed, serialRun: labelRun };
+      return { parallel: option.name, sureness: "sure", serialRun: labelRun ?? runOf(option), options: [option] };
+    }
+    // The label names exactly one parallel on this set's list, whole, on a read nothing casts doubt on.
+    if (named.length === 1 && !evidence.labelDoubt) {
       return { parallel: named[0].name, sureness: "sure", serialRun: labelRun ?? runOf(named[0]), options: named };
     }
-    // Printed on the label, but not a parallel our lists know whole: keep the label's words.
-    const printed = titleCase(evidence.parallelWords.join(" "));
-    return { parallel: printed, sureness: "likely", serialRun: labelRun, options: [{ name: printed, serialRun: labelRun }] };
+    // Anything else is asked ("Which version?"), never named: words the list doesn't have whole
+    // (a misread, a line off the card inside the case), a set with no list of ours, or a read in
+    // doubt. Offered, in order: the list's parallels that carry every word the label printed, the
+    // label's own words (when short enough to be a parallel's name), then the list's parallels
+    // that share only some of them. Never one at another print run than the label's own.
+    const isNamed = (option: ProductParallel) => named.some((item) => sameParallelLoosely(item.name, option.name));
+    const shared = (option: ProductParallel) => words(parallelMatchKey(option.name)).filter((word) => evidence.parallelWords.includes(word)).length;
+    const close = checklist
+      .map((option, index) => ({ option, index, count: shared(option) }))
+      .filter(({ option, count }) => count > 0 && parallelMatchKey(option.name) !== "base" && (labelRun == null || option.serialRun == null || option.serialRun === labelRun))
+      .sort((a, b) => Number(isNamed(b.option)) - Number(isNamed(a.option)) || b.count - a.count || words(a.option.name).length - words(b.option.name).length || a.index - b.index);
+    const whole = close.filter(({ count }) => count === evidence.parallelWords.length).map(({ option }) => option);
+    const partial = close.filter(({ count }) => count < evidence.parallelWords.length).map(({ option }) => option);
+    const asPrinted =
+      evidence.parallelWords.length <= MAX_PRINTED_WORDS && !close.some(({ option }) => sameParallelLoosely(option.name, printed)) ? [{ name: printed, serialRun: labelRun }] : [];
+    const offered = [...whole, ...asPrinted, ...partial];
+    // Nothing of ours to offer (a long junk line, a set with no list): the closest to Base, so the sheet still asks first.
+    const options = offered.length > 0 ? offered : labelRun != null ? [] : closestToBase(checklist);
+    return { parallel: "", sureness: "unsure", serialRun: labelRun, options: options.slice(0, MAX_PARALLEL_OPTIONS) };
   }
 
   const run = evidence.serial ? Number(evidence.serial.run) : null;

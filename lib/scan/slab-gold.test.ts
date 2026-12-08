@@ -39,16 +39,23 @@ describe("slab labels are gold", () => {
     open(scan(["CGC", "Connor Bedard", "2023 Upper Deck Series 2", "#451 Young Guns", "MINT 9", "4098765432"]));
   });
 
-  it("a parallel our lists don't know keeps the label's words, without 'Prizm' or the run", () => {
+  it("a parallel our lists don't know is asked, the label's words first, without 'Prizm' or the run", () => {
+    // No product lists are loaded here: the family list has no Blue Ice and no Tiger Stripe.
     const blueIce = scan(["PSA", "2024 PANINI PRIZM", "#301", "CALEB WILLIAMS", "BLUE ICE PRIZM /99", "GEM MT 10", "99887766"]);
-    assert.equal(blueIce.parallel, "Blue Ice");
+    assert.equal(blueIce.parallel, "");
+    assert.equal(blueIce.parallelOptions[0]?.name, "Blue Ice");
     assert.equal(blueIce.serialRun, 99);
-    assert.equal(scan(["PSA", "2023 PANINI PRIZM", "#136", "VICTOR WEMBANYAMA", "TIGER STRIPE PRIZM", "GEM MT 10", "77665544"]).parallel, "Tiger Stripe");
+    const tiger = scan(["PSA", "2023 PANINI PRIZM", "#136", "VICTOR WEMBANYAMA", "TIGER STRIPE PRIZM", "GEM MT 10", "77665544"]);
+    assert.equal(tiger.parallel, "");
+    assert.equal(tiger.parallelOptions[0]?.name, "Tiger Stripe");
+    // On the list, whole: named.
     assert.equal(scan(["PSA", "2024 PANINI PRIZM", "#347", "JAYDEN DANIELS", "RED WHITE BLUE PRIZM", "MINT 9", "88776655"]).parallel, "Red White & Blue");
   });
 
-  it("'PRIZM' alone on the variety line is the parallel's own name, not Base", () => {
-    assert.equal(scan(["PSA", "2012 PANINI PRIZM", "#236", "ANTHONY DAVIS", "PRIZM", "GEM MT 10", "21234567"]).parallel, "Prizm");
+  it("'PRIZM' alone on the variety line is the parallel's own name, offered to pick: never Base", () => {
+    const davis = scan(["PSA", "2012 PANINI PRIZM", "#236", "ANTHONY DAVIS", "PRIZM", "GEM MT 10", "21234567"]);
+    assert.equal(davis.parallel, "");
+    assert.deepEqual(davis.parallelOptions.map((option) => option.name), ["Prizm"]);
   });
 
   it("a serial on the label is the run, and a numbered slab with no parallel named is never Base", () => {

@@ -666,6 +666,43 @@ describe("ScanHub: a slab's version picked from \"Which version?\"", () => {
 
 });
 
+describe("ScanHub: a slab's grader picked from \"Which grader?\"", () => {
+  it("asks first, then reads the same scan again with the grader as a label line, and shows that grade's price", async () => {
+    const scans: { lines: string[]; gradeLine?: string | null }[] = [];
+    const view = await mount(
+      "add",
+      nativeDeps({
+        // The first read has no grader; the read after the pick has it, as if the label printed it.
+        identify: async (capture) => {
+          scans.push({ lines: capture.lines, gradeLine: capture.gradeLine });
+          return result([capture.gradeLine ? { ...fixtures.PREVIEW_SLAB_GRADER, grade: fixtures.PREVIEW_SLAB.grade } : fixtures.PREVIEW_SLAB_GRADER]);
+        },
+        solds: async (capture, matches) =>
+          capture.gradeLine
+            ? {
+                matches,
+                comp: { status: "ok" as const, sales: [{ priceCents: 15000, soldAt: "2026-11-10" }], nSales: 1, medianCents: null, lowCents: null, highCents: null, trend: null, asOf: null, source: "live" as const, parallel: "X-Fractor" },
+                query: "fixture",
+              }
+            : { matches, comp: { status: "grade" as const }, query: null },
+      }),
+    );
+    try {
+      await waitFor(() => text().includes("Which grader?"));
+      assert.doesNotMatch(text(), /\$\d/);
+      assert.equal(scans.length, 1);
+      await act(async () => button("PSA").click());
+      await waitFor(() => scans.length === 2 && !text().includes("Which grader?") && text().includes("$150"));
+      // The same scan, with the pick as its first line.
+      assert.equal(scans[1].gradeLine, "PSA 10");
+      assert.deepEqual(scans[1].lines, ["PSA 10", ...scans[0].lines]);
+      assert.equal(button("PSA 10").getAttribute("aria-pressed"), "true");
+    } finally {
+      view.unmount();
+    }
+  });
+});
+
 describe("ScanHub: picking another version after a read", () => {
   const rowsFor = () => [fixtures.PREVIEW_SLAB_VERSION];
   const waiting = (matches: ScanMatch[]) => ({ matches, comp: { status: "version" as const }, query: null });

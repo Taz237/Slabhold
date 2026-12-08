@@ -55,7 +55,10 @@ export function listingPhotoFor(
   directory: readonly IndexedDirectoryPlayer[],
 ): ListingPhoto | null {
   if (results.length === 0 || !match.playerName || !match.setBrand.trim() || !match.cardNumber.trim()) return null;
-  const { kept } = scanSalesFor(match, { grade: scanCompGrade(match), setBrand: match.setBrand, parallel: match.parallel }, results, directory);
+  // A slab whose grader or grade is open: no listing is surely this card's.
+  const grade = scanCompGrade(match);
+  if (grade == null) return null;
+  const { kept } = scanSalesFor(match, { grade, setBrand: match.setBrand, parallel: match.parallel }, results, directory);
   const wanted = match.parallel || (match.serialRun == null && !match.isAuto && !match.subset ? "Base" : "");
   if (!wanted) return null;
   const byId = new Map(results.map((result) => [result.item_id, result]));

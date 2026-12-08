@@ -72,6 +72,15 @@ export async function respondLiveSolds(request: Request, deps: LiveSoldsRouteDep
         border: typeof body?.border === "string" && BORDER_NAMES.has(body.border) ? body.border : null,
         // The photo's look as names only (a border color, a sheen). Never the photo.
         look: lookFromBody(body?.look),
+        // A slab as the phone settled it (label-strip.ts): the version and grader the collector picked, whether
+        // the lines are the label strip alone, and whether a line that names the card was read unsure.
+        versionLine: text(body?.versionLine) || null,
+        // The grader or grade the collector picked ("Which grader?"), as the line it was added as.
+        gradeLine: text(body?.gradeLine, 24) || null,
+        // A page loaded before these were sent has no versionLine key: its lines are read as it
+        // read them (nothing set aside), so the version it picked still lands.
+        labelOnly: body?.labelOnly === true || !(body && "versionLine" in body),
+        labelUnsure: body?.labelUnsure === true,
       },
       rows: rowsFromBody(body?.rows),
       // The card the phone's read pinned (an insert and its #), checked field by field.

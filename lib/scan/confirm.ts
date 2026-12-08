@@ -28,6 +28,14 @@ export const CONFIRM_COPY = {
   pickParallel: "Pick the parallel",
   /** A slab whose label named no parallel: Base and the versions that look like it. */
   whichVersion: "Which version?",
+  /** A slab whose grader wasn't read (the logo is a picture): asked, never priced as raw. */
+  whichGrader: "Which grader?",
+  /** The grader is known and the grade number isn't (a label cut off). */
+  whichGrade: "Which grade?",
+  /** The way out for a raw card in a tall holder that the camera took for a slab. */
+  notGraded: "Not graded",
+  /** The "Other" grader chip's accessible name. */
+  otherGrader: "Another grader",
   somethingElse: "Something else",
   serialLabel: "Your number",
   notSure: "Not sure",
@@ -76,6 +84,12 @@ export function setWithInsert(match: Pick<ScanMatch, "setBrand"> & Pick<Partial<
 export function versionLabel(name: string, insertName?: string): string {
   return insertName?.trim() && /^base$/i.test(name.trim()) ? insertName.trim() : name;
 }
+
+/** The graders "Which grader?" offers. "Other" is any other company: it is never priced as raw either. */
+export const GRADER_CHOICES = ["PSA", "BGS", "SGC", "CGC", "Other"] as const;
+
+/** The grade numbers "Which grade?" offers once the grader is known. */
+export const GRADE_NUMBER_CHOICES = ["10", "9.5", "9", "8.5", "8", "7", "6", "5"] as const;
 
 export function gradeLabel(grade: ScanGrade | null): string | null {
   if (!grade?.company) return null;
@@ -151,7 +165,8 @@ export function confirmMatch(
 export function readyToSave(match: ScanMatch): boolean {
   if (!match.playerName.trim() || !match.setBrand.trim() || !match.parallel.trim()) return false;
   if (!isValidYear(match.yearLabel) || !isValidCardNumber(match.cardNumber)) return false;
-  if (match.grade?.company && !match.grade.number && !match.grade.authentic) return false;
+  // A slab whose grader or grade wasn't read is never saved as a raw card: Add card asks.
+  if (match.grade && (!match.grade.company || (!match.grade.number && !match.grade.authentic))) return false;
   return true;
 }
 

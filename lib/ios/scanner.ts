@@ -29,6 +29,17 @@ export type RawScan = {
   backImage?: unknown;
   /** The camera asked for the back, whether it was taken or skipped. */
   backAsked?: unknown;
+  /**
+   * One entry per front line, same order (CardTextReader.swift, CardRead.jsObject). Optional: an
+   * older app build sends none, and a list that doesn't line up with `lines` is dropped whole.
+   * boxes: [x, y, width, height] in the straightened crop, each 0...1, origin bottom left
+   * (Apple Vision's own), so a slab's label strip is the top of the crop: y near 1.
+   */
+  boxes?: unknown;
+  /** How sure Vision was of each line, 0...1. */
+  confidences?: unknown;
+  /** Which pass read each line: "card", "label", "serial", "vote" or "edge". */
+  sources?: unknown;
 };
 
 export const SCANNER_PLUGIN = "SlabholdScanner";
@@ -71,6 +82,38 @@ function image(value: unknown): string | null {
   return null;
 }
 
+/** The passes the phone names (TextLine.source). Anything else is dropped with the whole list. */
+const LINE_SOURCES = new Set(["card", "label", "serial", "vote", "edge"]);
+/** Vision's boxes can poke a hair past the crop. Further out than this is not a box. */
+const BOX_SLACK = 0.05;
+
+const unit = (value: unknown, slack = 0): value is number => typeof value === "number" && Number.isFinite(value) && value >= -slack && value <= 1 + slack;
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+/** One [x, y, width, height] per line, each 0...1 (origin bottom left). Null unless every entry is a box. */
+function boxes(value: unknown, count: number): number[][] | null {
+  if (!Array.isArray(value) || value.length !== count) return null;
+  const out: number[][] = [];
+  for (const item of value) {
+    if (!Array.isArray(item) || item.length !== 4 || !item.every((part) => unit(part, BOX_SLACK))) return null;
+    out.push((item as number[]).map(clamp));
+  }
+  return out;
+}
+
+/** One confidence per line, 0...1. Null unless every entry is one. */
+function confidences(value: unknown, count: number): number[] | null {
+  if (!Array.isArray(value) || value.length !== count || !value.every((item) => unit(item))) return null;
+  return [...(value as number[])];
+}
+
+/** One known pass name per line. Null unless every entry is one. */
+function sources(value: unknown, count: number): string[] | null {
+  if (!Array.isArray(value) || value.length !== count) return null;
+  if (!value.every((item) => typeof item === "string" && LINE_SOURCES.has(item))) return null;
+  return [...(value as string[])];
+}
+
 /** A plugin result checked field by field. Null on cancel or anything unusable. */
 export function scanCaptureFrom(raw: unknown): ScanCapture | null {
   if (!raw || typeof raw !== "object") return null;
@@ -93,6 +136,18 @@ export function scanCaptureFrom(raw: unknown): ScanCapture | null {
   if (backAlternates) capture.backAlternates = backAlternates;
   const barcode = cert(scan.cert);
   if (barcode) capture.cert = barcode;
+  // Where each front line sits, how sure Vision was and which pass read it. Only when the phone
+  // sent a string for every line (so nothing shifted) and each list has one entry per line.
+  // An older build sends none of them, and its result is unchanged.
+  const whole = Array.isArray(scan.lines) && scan.lines.length === front.length && scan.lines.every((line) => typeof line === "string");
+  if (whole && front.length > 0) {
+    const where = boxes(scan.boxes, front.length);
+    if (where) capture.boxes = where;
+    const sure = confidences(scan.confidences, front.length);
+    if (sure) capture.confidences = sure;
+    const passes = sources(scan.sources, front.length);
+    if (passes) capture.sources = passes;
+  }
   // Front then back: the back's photo, only beside its read, and that the camera asked at all.
   const backPhoto = back ? image(scan.backImage) : null;
   if (backPhoto) capture.backImage = backPhoto;

@@ -197,7 +197,7 @@ describe("sold listings for the card we named", () => {
 
   it("a sale of another maker's card never prices this one", async () => {
     const top = (await scan(BOOZER_FRONT, BOOZER_BACK)).matches[0];
-    const { kept } = scanSalesFor(top, { grade: scanCompGrade(top), setBrand: top.setBrand, parallel: "" }, [sold("2026 Leaf Cameron Boozer RC-3", "leaf"), sold("2026-27 Topps Cameron Boozer RC-3 Rookie Code", "topps")], SCAN_DIRECTORY);
+    const { kept } = scanSalesFor(top, { grade: scanCompGrade(top) ?? "Raw", setBrand: top.setBrand, parallel: "" }, [sold("2026 Leaf Cameron Boozer RC-3", "leaf"), sold("2026-27 Topps Cameron Boozer RC-3 Rookie Code", "topps")], SCAN_DIRECTORY);
     assert.deepEqual(kept.map((sale) => sale.itemId), ["topps"]);
   });
 });

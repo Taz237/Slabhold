@@ -72,7 +72,7 @@ export function versionRereadSheet(
   const version = top?.parallel ?? "";
   const found = solds?.matches[0];
   const same = Boolean(top && found && sameCardRow(top, found) && key(found.parallel) === key(top.parallel));
-  if (!solds || !same || solds.comp.status === "version") {
+  if (!solds || !same || solds.comp.status === "version" || solds.comp.status === "grade") {
     return { kind: "ready", matches: rows, solds: { status: "done", comp: { status: "unavailable" }, query: null, version } };
   }
   return {

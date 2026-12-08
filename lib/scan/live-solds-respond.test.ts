@@ -56,7 +56,24 @@ describe("respondLiveSolds", () => {
     );
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "private, no-store");
-    assert.deepEqual(seen[0].capture, { lines: ["AIDAN MILLER"], backLines: ["BP-27"], kind: "card", border: null, look: null });
+    // No versionLine key: a page loaded before it was sent. Its lines are read as it read them (labelOnly).
+    assert.deepEqual(seen[0].capture, { lines: ["AIDAN MILLER"], backLines: ["BP-27"], kind: "card", border: null, look: null, versionLine: null, gradeLine: null, labelOnly: true, labelUnsure: false });
+  });
+
+  it("passes a slab as the phone settled it: the picked version, label-strip lines, an unsure label line", async () => {
+    const { value, seen } = route();
+    const lines = ["2023 DONRUSS OPTIC", "PUKA NACUA", "#238", "PSA", "GEM MT 10", "STARS"];
+    await respondLiveSolds(post({ lines, kind: "slab", versionLine: "STARS", gradeLine: "PSA", labelOnly: true, labelUnsure: true }), value);
+    assert.deepEqual(
+      { versionLine: seen[0].capture.versionLine, gradeLine: seen[0].capture.gradeLine, labelOnly: seen[0].capture.labelOnly, labelUnsure: seen[0].capture.labelUnsure },
+      { versionLine: "STARS", gradeLine: "PSA", labelOnly: true, labelUnsure: true },
+    );
+    // Sent with no pick and no flags: nothing is assumed. Anything but true is false.
+    await respondLiveSolds(post({ lines, kind: "slab", versionLine: null, labelOnly: "yes", labelUnsure: 1 }), value);
+    assert.deepEqual(
+      { versionLine: seen[1].capture.versionLine, labelOnly: seen[1].capture.labelOnly, labelUnsure: seen[1].capture.labelUnsure },
+      { versionLine: null, labelOnly: false, labelUnsure: false },
+    );
   });
 
   it("passes the photo's look as names only, and drops anything it doesn't know", async () => {

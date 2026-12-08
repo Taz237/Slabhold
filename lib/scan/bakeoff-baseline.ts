@@ -53,8 +53,11 @@ export const BAKEOFF_BASELINE: readonly (readonly [name: string, marks: string])
   ["Slab PSA: Chourio Bowman Chrome, PSA's abbreviations and a wrapped set line", "rrrrrr"],
   ["Slab PSA: Soto Topps Update, scanner couldn't tell slab from card", "rrrrrr"],
   ["Slab PSA: Williams Prizm, the card # didn't read (only the cert is a number)", "rrrorr"],
-  ["Slab PSA: Williams Blue Ice Prizm /99", "rrrrrr"],
-  ["Slab PSA: Wembanyama Tiger Stripe Prizm", "rrrrrr"],
+  // These two were "right" by keeping the label's words on trust. A slab's parallel is now named
+  // only when the set's own list has it whole; this run loads no product lists, and the family
+  // list has neither, so both are asked ("Which version?", the label's words first).
+  ["Slab PSA: Williams Blue Ice Prizm /99", "rrrrro"],
+  ["Slab PSA: Wembanyama Tiger Stripe Prizm", "rrrrro"],
   ["Slab PSA: Daniels Red White Blue Prizm", "rrrrrr"],
   ["Slab PSA: Burrow Contenders Rookie Ticket auto, dual grade", "rrrrrr"],
   ["Slab PSA: Stroud Silver Prizm, the label prints C.J. and our directory says CJ", "rrrrrr"],

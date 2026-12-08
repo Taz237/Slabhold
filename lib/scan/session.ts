@@ -3,7 +3,7 @@ import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import type { ScanMatchResult, ScanRead } from "./match";
 import { withNativeBorder, type PhotoLook } from "./photo-look";
 import { findPlayers, readRawCardText } from "./raw-text";
-import { looksLikeSlabLabel, readSlabLabel } from "./slab-label";
+import { looksLikeSlabLabel, readSlabLabel, type SlabLabelRead } from "./slab-label";
 
 export { HUB_COPY, addCardScanHref } from "./entry";
 
@@ -40,16 +40,55 @@ export type ScanCapture = {
   backAlternates?: string[][] | null;
   /** A slab's cert number from its barcode. Only ever the cert, never the card #. */
   cert?: string | null;
+  /**
+   * Phone only, one entry per line in `lines`: where the line sits in the straightened crop
+   * ([x, y, width, height], 0...1, origin bottom left), how sure Vision was (0...1), and which
+   * pass read it. An older app build sends none. They are settled into `lines` once, before
+   * anything reads the card (label-strip.ts), and never sent on.
+   */
+  boxes?: number[][] | null;
+  confidences?: number[] | null;
+  sources?: string[] | null;
+  /** A slab whose `lines` were narrowed to its label strip: no word of the card inside the case is among them. */
+  labelOnly?: boolean;
+  /** A label line that names the card was read unsure (Vision's own doubt, or its passes disagree on the words). */
+  labelUnsure?: boolean;
+  /** The grader or grade the collector picked ("Which grader?"), as the line it was added as. */
+  gradeLine?: string | null;
 };
+
+/**
+ * A slab's label as this capture reads it. The label is gold: the line that names a player we
+ * know is the player line, wherever it sits. Roster-file players only: a wider-list name never
+ * picks which label line is the player's. `unsure`: one flag per line the phone doubted.
+ */
+export function slabLabelOf(capture: ScanCapture, directory: readonly IndexedDirectoryPlayer[], unsure?: readonly boolean[]): SlabLabelRead {
+  const playerScore = (line: string) => findPlayers([line], directory).find((hit) => !hit.more)?.score ?? 0;
+  const label = readSlabLabel(capture.lines, {
+    playerScore,
+    ...(capture.labelOnly ? { labelOnly: true } : {}),
+    ...(capture.versionLine ? { version: capture.versionLine } : {}),
+    ...(unsure ? { unsure } : {}),
+  });
+  if (label.versionPicked) return label;
+  if (capture.labelUnsure) label.varietyUnsure = true;
+  // The collector's own grade line ("Which grader?") says nothing of how well the label read: a
+  // label that printed no grade of its own (cut off, half covered) keeps its parallel in doubt.
+  if (capture.gradeLine) {
+    const lines = [...capture.lines];
+    const at = lines.indexOf(capture.gradeLine);
+    if (at >= 0) lines.splice(at, 1);
+    const own = readSlabLabel(lines, capture.labelOnly ? { labelOnly: true } : {});
+    if (!own.gradeNumber && !own.authentic) label.varietyUnsure = true;
+  }
+  return label;
+}
 
 /** The scanner's slab or card call wins; with no call, a label-looking read is a slab. */
 export function scanReadFrom(capture: ScanCapture, directory: readonly IndexedDirectoryPlayer[]): ScanRead {
   const slab = capture.kind === "slab" || (capture.kind === null && looksLikeSlabLabel(capture.lines));
   if (slab) {
-    // The label is gold: the line that names a player we know is the player line, wherever it sits.
-    // Roster-file players only: a wider-list name never picks which label line is the player's.
-    const playerScore = (line: string) => findPlayers([line], directory).find((hit) => !hit.more)?.score ?? 0;
-    const label = readSlabLabel(capture.lines, { playerScore });
+    const label = slabLabelOf(capture, directory);
     // The barcode's cert fills the cert when the label's own wasn't read. It is never the card #.
     if (!label.certNumber && capture.cert) label.certNumber = capture.cert;
     if (label.certNumber && label.cardNumber.replace(/\D/g, "") === label.certNumber.replace(/\D/g, "")) label.cardNumber = "";
@@ -70,6 +109,23 @@ export function sheetStateFrom(result: ScanMatchResult | null, online: boolean):
   if (!result) return { kind: "none", offline: !online };
   if (result.matches.length === 0) return { kind: "none", offline: false, ...(result.unpinned ? { unpinned: true } : {}) };
   return { kind: "ready", matches: result.matches };
+}
+
+/**
+ * The collector said who graded the slab ("Which grader?"), or its grade: the same scan, read
+ * again as if the label printed it ("PSA", "PSA 9") on a line of its own. A second pick replaces
+ * the first. An empty pick takes the line back off.
+ */
+export function withGradeLine<T extends { lines: string[]; gradeLine?: string | null }>(capture: T, grade: string): T {
+  const line = grade.replace(/\s+/g, " ").trim().toUpperCase();
+  const lines = [...capture.lines];
+  if (capture.gradeLine) {
+    const at = lines.indexOf(capture.gradeLine);
+    if (at >= 0) lines.splice(at, 1);
+  }
+  if (!line) return { ...capture, lines, gradeLine: null };
+  // First, so the label's own block still ends where it ended: no line is pushed outside it.
+  return { ...capture, lines: [line, ...lines], gradeLine: line };
 }
 
 /**

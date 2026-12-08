@@ -1,0 +1,183 @@
+import type { BakeoffCase } from "./bakeoff-fixtures";
+
+/**
+ * The slab-label set: a graded slab is named from its label strip and nothing else. Its parallel
+ * is one on the set's own list or it is asked ("Which version?"), and a slab whose grader or
+ * grade didn't read is asked ("Which grader?"), never priced or saved as a raw card.
+ *
+ * Every line is typed, not captured: the label as its grader prints it, a made-up cert, and the
+ * words a card inside a case prints (the name again, the team, RATED ROOKIE). No photo, no person.
+ * Boxes are what a current app build sends beside the lines ([x, y, width, height], 0...1, origin
+ * bottom left: the label is the top of the crop, y near 1). A case with none is an older build.
+ *
+ * `asks` is what the scan must leave to the collector with the real product lists loaded, as
+ * production loads them. A case with no `asks` must name the parallel and the grade.
+ */
+
+const box = (y: number, x = 0.05, width = 0.4) => [x, y, width, 0.03];
+
+/** A PSA label for the 2023 Donruss Optic Puka Nacua #238, with the variety line given. */
+const psa = (variety: string) => ["PSA", "2023 DONRUSS OPTIC", "#238", "PUKA NACUA", variety, "GEM MT 10", "87654321"];
+/** Where those seven label lines sit: three rows in the top strip. */
+const PSA_BOXES = [box(0.93, 0.05, 0.1), box(0.93, 0.2), box(0.93, 0.7, 0.2), box(0.88), box(0.84), box(0.88, 0.7), box(0.84, 0.7)];
+/** The card inside the case, as its front prints. */
+const CARD_FRONT = ["RATED ROOKIE", "PUKA NACUA", "RAMS", "WR", "OPTIC"];
+const CARD_BOXES = [box(0.62), box(0.12), box(0.08), box(0.05, 0.6, 0.1), box(0.7, 0.6, 0.2)];
+
+const NACUA = { player: "Puka Nacua", year: "2023", set: "Donruss Optic", number: "238", run: null } as const;
+
+export const SLAB_LABEL_BAKEOFF_CASES: BakeoffCase[] = [
+  {
+    name: "Slab label: Nacua Stars PSA 10, the card's own words read too, each line's place sent",
+    kind: "slab",
+    front: [...psa("STARS"), ...CARD_FRONT],
+    back: null,
+    boxes: [...PSA_BOXES, ...CARD_BOXES],
+    confidences: Array(12).fill(1),
+    sources: Array(12).fill("card"),
+    truth: { ...NACUA, parallel: "Stars", grade: "PSA 10", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Stars PSA 10, the card's words first and the label pass's lines last",
+    kind: "slab",
+    front: [...CARD_FRONT, ...psa("STARS")],
+    back: null,
+    boxes: [...CARD_BOXES, ...PSA_BOXES],
+    confidences: Array(12).fill(1),
+    sources: [...Array(5).fill("card"), ...Array(7).fill("label")],
+    truth: { ...NACUA, parallel: "Stars", grade: "PSA 10", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Stars PSA 10, the card's own words read too, an older build (lines only)",
+    kind: "slab",
+    front: [...psa("STARS"), ...CARD_FRONT],
+    back: null,
+    // Nothing says which lines are the label's: the version is asked, Stars first. Never the card's words.
+    asks: ["parallel"],
+    truth: { ...NACUA, parallel: "Stars", grade: "PSA 10", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Stars, the PSA logo didn't read",
+    kind: "slab",
+    front: psa("STARS").slice(1),
+    back: null,
+    asks: ["grade"],
+    truth: { ...NACUA, parallel: "Stars", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Stars, no logo, the shape said card, the card's words read too",
+    kind: "card",
+    front: [...psa("STARS").slice(1), ...CARD_FRONT],
+    back: null,
+    asks: ["grade", "parallel"],
+    truth: { ...NACUA, parallel: "Stars", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Stars, no logo and no grade line, the shape said card, the barcode gave the cert",
+    kind: "card",
+    front: ["2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "STARS", ...CARD_FRONT],
+    back: null,
+    barcodeCert: "87654321",
+    asks: ["grade", "parallel"],
+    truth: { ...NACUA, parallel: "Stars" },
+  },
+  {
+    name: "Slab label: Nacua Stars, the label's right half covered (no card #, no grade, no cert)",
+    kind: "slab",
+    front: ["2023 DONRUSS OPTIC", "PUKA NACUA", "STARS"],
+    back: null,
+    asks: ["grade", "parallel"],
+    truth: { ...NACUA, parallel: "Stars" },
+  },
+  {
+    name: "Slab label: Nacua Stars, the label cut off under the grader (no grade, no card #)",
+    kind: "slab",
+    front: ["PSA", "2023 DONRUSS OPTIC", "PUKA NACUA", "STARS", "87654321"],
+    back: null,
+    asks: ["grade", "parallel"],
+    truth: { ...NACUA, parallel: "Stars", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Red Stars, STARS covered, the phone unsure of the line",
+    kind: "slab",
+    front: psa("RED"),
+    back: null,
+    boxes: PSA_BOXES,
+    confidences: [1, 1, 1, 1, 0.3, 1, 1],
+    sources: Array(7).fill("label"),
+    // "Red" is a parallel on the list too (/99). A line the phone doubted never names one.
+    asks: ["parallel"],
+    truth: { ...NACUA, parallel: "Red Stars", grade: "PSA 10", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Red Stars read as RED, another reading of the line has RED STARS",
+    kind: "slab",
+    front: psa("RED"),
+    back: null,
+    boxes: PSA_BOXES,
+    confidences: Array(7).fill(1),
+    sources: Array(7).fill("label"),
+    alternates: [[], [], [], [], ["RED STARS"], [], []],
+    asks: ["parallel"],
+    truth: { ...NACUA, parallel: "Red Stars", grade: "PSA 10", cert: "87654321" },
+  },
+  {
+    name: "Slab label: BGS 9.5 Nacua Holo with sub-grades",
+    kind: "slab",
+    front: ["BECKETT", "2023 DONRUSS OPTIC", "#238 PUKA NACUA", "HOLO", "GEM MINT 9.5", "CENTERING 9.5", "CORNERS 9.5", "EDGES 9.5", "SURFACE 10", "0012345678"],
+    back: null,
+    truth: { ...NACUA, parallel: "Holo", grade: "BGS 9.5", cert: "0012345678" },
+  },
+  {
+    name: "Slab label: BGS Nacua Holo, the Beckett name didn't read, the sub-grades did",
+    kind: "slab",
+    front: ["2023 DONRUSS OPTIC", "#238 PUKA NACUA", "HOLO", "GEM MINT 9.5", "CENTERING 9.5", "CORNERS 9.5", "EDGES 9.5", "SURFACE 10", "0012345678"],
+    back: null,
+    truth: { ...NACUA, parallel: "Holo", grade: "BGS 9.5", cert: "0012345678" },
+  },
+  {
+    name: "Slab label: SGC 10 Nacua Holo",
+    kind: "slab",
+    front: ["SGC", "2023 DONRUSS OPTIC", "PUKA NACUA", "#238 HOLO", "10 GM", "7654321"],
+    back: null,
+    truth: { ...NACUA, parallel: "Holo", grade: "SGC 10", cert: "7654321" },
+  },
+  {
+    name: "Slab label: CGC 10 Nacua Holo",
+    kind: "slab",
+    front: ["CGC", "Puka Nacua", "2023 Donruss Optic", "#238 Holo", "GEM MINT 10", "4098765432"],
+    back: null,
+    truth: { ...NACUA, parallel: "Holo", grade: "CGC 10", cert: "4098765432" },
+  },
+  {
+    name: "Slab label: Nacua Holo PSA 10, the card inside shows PINK, each line's place sent",
+    kind: "slab",
+    front: [...psa("HOLO"), "RATED ROOKIE", "PINK", "PUKA NACUA", "RAMS"],
+    back: null,
+    boxes: [...PSA_BOXES, box(0.62), box(0.4), box(0.12), box(0.08)],
+    confidences: Array(11).fill(1),
+    sources: Array(11).fill("card"),
+    truth: { ...NACUA, parallel: "Holo", grade: "PSA 10", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Holo PSA 10, the card inside shows PINK, an older build (lines only)",
+    kind: "slab",
+    front: [...psa("HOLO"), "RATED ROOKIE", "PINK", "PUKA NACUA", "RAMS"],
+    back: null,
+    // Never Pink, never "Holo Pink": asked, Holo first.
+    asks: ["parallel"],
+    truth: { ...NACUA, parallel: "Holo", grade: "PSA 10", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua PSA 10, a base label, the card's own words read too, each line's place sent",
+    kind: "slab",
+    front: ["PSA", "2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "GEM MT 10", "87654321", ...CARD_FRONT],
+    back: null,
+    boxes: [box(0.93, 0.05, 0.1), box(0.93, 0.2), box(0.93, 0.7, 0.2), box(0.88), box(0.88, 0.7), box(0.84, 0.7), ...CARD_BOXES],
+    confidences: Array(11).fill(1),
+    sources: Array(11).fill("card"),
+    // A base label prints no variety line, and neither does one whose variety didn't read: asked, Base first.
+    asks: ["parallel"],
+    truth: { ...NACUA, parallel: "Base", grade: "PSA 10", cert: "87654321" },
+  },
+];

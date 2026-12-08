@@ -10,7 +10,7 @@ import { lookupScanComp } from "./comp-lookup";
 import { LIVE_SEARCH_DAYS, LIVE_SEARCH_MAX_PAGES, liveSearchKey, makeLiveCacheRead, makeLiveSearch } from "./live-search";
 import { lookupLiveSolds, type LiveSoldsDeps, type LiveSoldsInput } from "./live-solds";
 import { liveSearchQuery, type ScanMatch, type SoldTitle } from "./match";
-import { scanReadFrom } from "./session";
+import { scanReadFrom, withVersionLine } from "./session";
 
 /**
  * The live eBay lookup with fixture Trawl responses. Nothing here reaches Trawl
@@ -324,8 +324,9 @@ describe("live eBay solds: raw and graded never mix", () => {
 
   it("a PSA 9 slab shows PSA 9 sales only", async () => {
     const { value } = deps({ live: RESULTS });
-    const slab = ["PSA", "2024 BOWMAN", "#BP-27", "AIDAN MILLER", "MAGENTA", "MINT 9", "12345678"];
-    const result = await lookupLiveSolds(input(slab, null, "slab"), "u1", value);
+    // No list of ours has this set's parallels, so the label's MAGENTA is asked: here it was picked.
+    const slab = withVersionLine({ lines: ["PSA", "2024 BOWMAN", "#BP-27", "AIDAN MILLER", "MINT 9", "12345678"] }, "Magenta");
+    const result = await lookupLiveSolds({ capture: { ...slab, backLines: null, kind: "slab" }, rows: [] }, "u1", value);
     assert.equal(result.matches[0]?.grade?.number, "9");
     assert.ok(result.comp.status === "ok");
     assert.deepEqual(result.comp.sales.map((sale) => sale.priceCents), [9000]);
