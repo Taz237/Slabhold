@@ -107,6 +107,51 @@ afterEach(() => {
   device(JSDOM_UA, false);
 });
 
+describe("iPhone app, signed out", () => {
+  function nativeApp(on: boolean) {
+    const host = win as unknown as { Capacitor?: unknown };
+    if (on) host.Capacitor = { isNativePlatform: () => true };
+    else delete host.Capacitor;
+  }
+
+  afterEach(() => {
+    nativeApp(false);
+    win.localStorage.clear();
+  });
+
+  for (const door of ["StandaloneLoginGate", "StandaloneRedirect"] as const) {
+    it(`${door}: a new download opens on Create account, never the landing page`, async () => {
+      nativeApp(true);
+      const node =
+        door === "StandaloneLoginGate"
+          ? createElement(
+              (await import("@/components/onboarding/standalone-login")).StandaloneLoginGate,
+              null,
+              createElement("p", { id: "landing" }, "Landing"),
+            )
+          : createElement((await import("@/components/landing/standalone-redirect")).StandaloneRedirect);
+      const host = await mount(node, { pathname: "/" });
+      assert.deepEqual(replaced, ["/signup?next=%2F"]);
+      assert.equal(host.querySelector("#landing"), null, "no landing flash");
+    });
+
+    it(`${door}: a phone that has had an account opens on log in`, async () => {
+      nativeApp(true);
+      win.localStorage.setItem("slabhold.device.account", "1");
+      const node =
+        door === "StandaloneLoginGate"
+          ? createElement(
+              (await import("@/components/onboarding/standalone-login")).StandaloneLoginGate,
+              null,
+              createElement("p", { id: "landing" }, "Landing"),
+            )
+          : createElement((await import("@/components/landing/standalone-redirect")).StandaloneRedirect);
+      await mount(node, { pathname: "/" });
+      assert.deepEqual(replaced, ["/login?next=%2F"]);
+    });
+  }
+});
+
 describe("installed app, signed out", () => {
   it("goes to a log-in-once screen instead of the landing page", async () => {
     device(IPHONE_SAFARI, true);

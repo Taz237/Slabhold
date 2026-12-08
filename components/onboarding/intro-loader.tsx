@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, type ComponentType } from "react";
-import { INTRO_STEPS } from "@/lib/onboarding/intro";
 import { lazyPart } from "@/lib/ui/lazy-part";
 
 type IntroProps = { userId: string; onEnd: () => void };
@@ -9,8 +8,9 @@ type IntroProps = { userId: string; onEnd: () => void };
 const PULSE = "skeleton-shimmer on-dark";
 
 /**
- * Holds the screen while the intro's chunk loads: the intro's own background,
- * dots, art frame, title and button, quiet. The setup never flashes first.
+ * Holds the screen while the intro's chunk loads, and while it learns whether
+ * this phone can be asked: the intro's own background, art frame, title and
+ * button, quiet. The setup never flashes first.
  */
 export function IntroLoading() {
   return (
@@ -18,18 +18,8 @@ export function IntroLoading() {
       aria-busy="true"
       aria-label="Loading"
       data-intro-loading=""
-      className="fixed inset-0 z-50 flex flex-col bg-[linear-gradient(180deg,#09090B_0%,#09090B_30%,#1E1036_100%)]"
+      className="fixed inset-0 z-50 flex flex-col bg-[linear-gradient(180deg,#09090B_0%,#09090B_30%,#1E1036_100%)] pt-[max(0.5rem,env(safe-area-inset-top))]"
     >
-      <div className="mx-auto w-full max-w-lg px-3 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <div data-skeleton="" className="flex h-11 items-center justify-center gap-1.5">
-          {Array.from({ length: INTRO_STEPS }, (_, index) => (
-            <span
-              key={index}
-              className={`block h-1.5 rounded-full ${index === 0 ? "w-6 bg-[#7C3AED]" : "w-1.5 bg-white/20"}`}
-            />
-          ))}
-        </div>
-      </div>
       <div className="mx-auto flex min-h-0 w-full max-w-lg flex-1 items-center justify-center px-4 py-4">
         <div
           data-skeleton=""
@@ -61,7 +51,7 @@ export function introPart(load: () => Promise<ComponentType<IntroProps>>) {
   return lazyPart<IntroProps>(load, IntroLoading, { name: "onboarding-intro", failed: IntroSkipped });
 }
 
-/** The five-screen intro: fetched only when a new account is about to see it. */
+/** The intro screen: fetched only in the iPhone app, when a new account is about to see it. */
 export const OnboardingIntroPart = introPart(() =>
   import("@/components/onboarding/intro/intro").then((mod) => mod.default),
 );

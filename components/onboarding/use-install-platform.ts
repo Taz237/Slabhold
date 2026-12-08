@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { installPlatform, type InstallPlatform } from "@/lib/pwa/install-step";
+import { deviceHasAccount, installPlatform, type InstallPlatform } from "@/lib/pwa/install-step";
 import { isNativeApp } from "@/lib/ios/platform";
 
 const noopSubscribe = () => () => {};
@@ -30,4 +30,9 @@ export function useInstallPlatform(): InstallPlatform | null {
 /** True inside the iPhone app. False on the server and during hydration. */
 export function useNativeApp(): boolean {
   return useSyncExternalStore(noopSubscribe, isNativeApp, () => false);
+}
+
+/** This device has had an account before. False on the server and during hydration. */
+export function useReturningDevice(): boolean {
+  return useSyncExternalStore(noopSubscribe, deviceHasAccount, () => false);
 }

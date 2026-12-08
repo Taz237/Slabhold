@@ -65,7 +65,7 @@ export function oldPromptsHidden(input: { setupActive: boolean; celebrating: boo
 export type TourTarget = "menu" | "add-card" | "catalog" | "collection" | "messages";
 
 export const TOUR_STEPS: readonly { target: TourTarget; title: string; body: string }[] = [
-  { target: "menu", title: "Your menu", body: "Your menu: profile, achievements, Moving today, settings." },
+  { target: "menu", title: "Your menu", body: "Your profile, achievements, leaderboard and settings." },
   { target: "add-card", title: "Scan", body: "Scan a card to see what it sold for, then add it in one tap." },
   { target: "catalog", title: "Catalog", body: "Browse public cards from collectors." },
   { target: "collection", title: "Collection", body: "Your cards and their value." },

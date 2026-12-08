@@ -296,6 +296,76 @@ describe("sign-up flow", () => {
   });
 });
 
+/** Inside the iPhone app, or back on the website. */
+function nativeApp(on: boolean) {
+  const host = win as unknown as { Capacitor?: unknown };
+  if (on) host.Capacitor = { isNativePlatform: () => true };
+  else delete host.Capacitor;
+}
+
+function loginLink() {
+  return win.document.querySelector<HTMLAnchorElement>("a[data-signup-login]");
+}
+
+describe("the iPhone app's first screen: Create account", () => {
+  afterEach(() => {
+    nativeApp(false);
+    win.localStorage.clear();
+  });
+
+  it("opens on Create your account with a clear way to log in, and nothing to go back to", async () => {
+    nativeApp(true);
+    const view = await mount([]);
+    cleanup = view.unmount;
+    assert.equal(heading(), "Create your account");
+    assert.equal(progress(), "Step 1 of 4");
+    assert.equal(input().type, "email");
+    assert.equal(loginLink()?.textContent?.replace(/\s+/g, " ").trim(), "Already have an account? Log in");
+    assert.equal(loginLink()?.getAttribute("href"), "/login?next=%2F");
+    assert.match(loginLink()?.className ?? "", /min-h-11/, "a full-size tap target");
+    assert.equal(win.document.querySelector('[aria-label="Back to Slabhold"]'), null);
+    assert.notEqual(win.document.activeElement, input(), "the keyboard doesn't cover the screen on open");
+    assert.doesNotMatch(win.document.body.textContent ?? "", /\bfree\b/i);
+  });
+
+  it("keeps Back on the later steps", async () => {
+    nativeApp(true);
+    const view = await mount([]);
+    cleanup = view.unmount;
+    await type("ada@example.com");
+    await pressEnter();
+    assert.equal(heading(), "Make a password");
+    await click("Back");
+    assert.equal(heading(), "Create your account");
+  });
+
+  it("the website keeps its sign-up screen, with the same Log in link", async () => {
+    const view = await mount([]);
+    cleanup = view.unmount;
+    assert.equal(heading(), "What's your email?");
+    assert.ok(win.document.querySelector('[aria-label="Back to Slabhold"]'));
+    assert.equal(loginLink()?.textContent?.replace(/\s+/g, " ").trim(), "Already have an account? Log in");
+  });
+
+  it("after signing up here, the app opens on log in next time", async () => {
+    const { deviceHasAccount } = await import("@/lib/pwa/install-step");
+    nativeApp(true);
+    assert.equal(deviceHasAccount(), false);
+    const view = await mount([]);
+    cleanup = view.unmount;
+    await type("ada@example.com");
+    await pressEnter();
+    await type("hunter22");
+    await pressEnter();
+    await type("ada_cards");
+    await waitForText(/available/i);
+    await pressEnter();
+    await click("Create account");
+    await waitForText(/Check your email/);
+    assert.equal(deviceHasAccount(), true);
+  });
+});
+
 describe("login copy", () => {
   const SETUP = "Log in once to finish setup. You'll pick up right where you left off.";
   const NORMAL = "Log in to your collection, your feed and your DMs.";

@@ -106,7 +106,9 @@ describe("quick tour", () => {
       TOUR_STEPS.map((step) => step.target),
       ["menu", "add-card", "catalog", "collection", "messages"],
     );
-    assert.equal(TOUR_STEPS[0].body, "Your menu: profile, achievements, Moving today, settings.");
+    assert.equal(TOUR_STEPS[0].body, "Your profile, achievements, leaderboard and settings.");
+    // Every stop names things that exist today: the old "Moving today" page is gone from the menu.
+    for (const step of TOUR_STEPS) assert.doesNotMatch(`${step.title} ${step.body}`, /moving today|mail day|quick comp/i);
     assert.equal(TOUR_STEPS[1].title, "Scan");
     assert.equal(TOUR_STEPS[1].body, "Scan a card to see what it sold for, then add it in one tap.");
     assert.equal(TOUR_STEPS[2].title, "Catalog");

@@ -1,9 +1,12 @@
 /**
- * The five-screen intro that runs once for a new account, before "What do
- * you collect?". Stored per user on this device, like the tour.
+ * The one intro screen a new account may see, before "What do you collect?":
+ * "Turn on alerts", and only in the iPhone app, where the button can really
+ * ask. The website goes straight to setup. Stored per user on this device,
+ * like the tour.
  */
 
-export const INTRO_STEPS = 5;
+/** How long the screen waits to learn whether this phone can be asked. Then setup goes on. */
+export const INTRO_CHECK_MS = 2500;
 
 export function introKey(userId: string): string {
   return `slabhold.intro.seen.${userId}`;
@@ -37,9 +40,10 @@ export function markIntroSeen(userId: string, store: Store | null = browserStore
 }
 
 /**
- * The intro shows while the setup sits on its first step, for an account
- * that hasn't seen it, and never before the phone install step.
+ * The intro shows in the iPhone app while the setup sits on its first step,
+ * for an account that hasn't seen it. Never on the website, which has no
+ * alerts to ask for here.
  */
-export function introShows(input: { setupShown: boolean; step: string; seen: boolean }): boolean {
-  return input.setupShown && input.step === "collect" && !input.seen;
+export function introShows(input: { setupShown: boolean; step: string; seen: boolean; nativeApp: boolean }): boolean {
+  return input.nativeApp && input.setupShown && input.step === "collect" && !input.seen;
 }

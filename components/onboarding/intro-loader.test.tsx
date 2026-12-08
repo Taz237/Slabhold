@@ -37,8 +37,8 @@ describe("intro loading", () => {
     const markup = renderToStaticMarkup(createElement(IntroLoading));
     assert.match(markup, /aria-busy="true"/);
     assert.match(markup, /data-intro-loading/);
-    // Progress dots, the art frame, two text lines and the button shape.
-    assert.ok((markup.match(/data-skeleton/g) ?? []).length >= 4);
+    // The art frame, two text lines and the button shape.
+    assert.ok((markup.match(/data-skeleton/g) ?? []).length >= 3);
     // The shared shimmer holds still for Reduce Motion (globals.css).
     assert.match(markup, /skeleton-shimmer/);
     assert.doesNotMatch(markup, /animate-pulse/);
