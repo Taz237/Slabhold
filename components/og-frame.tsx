@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
+import { homeOgNode } from "@/components/og-home";
 import { LANDSCAPE, shareNode, type Canvas } from "@/components/og-share";
 import { cleanImageUrl, type LinkPreview } from "@/lib/social/link-preview";
 import { leaderboardCacheControl } from "@/lib/leaderboard/cache";
 import type { LeaderboardShareModel, RankShareModel } from "@/lib/leaderboard/share";
+import { repackOpaquePng } from "@/lib/og/png-repack";
 import { stripUnsupportedOgText } from "@/lib/og/safe-text";
 import { movingTodayCacheControl } from "@/lib/moving-today/cache";
 import type { MovingTodayShareModel } from "@/lib/moving-today/share";
@@ -434,8 +436,24 @@ export async function renderProfileOg(
   }
 }
 
-export async function renderHomeOg() {
-  return paint(homeShareImage(), PUBLIC_OG_CACHE_CONTROL);
+/**
+ * The link preview for Home and /welcome: the headline beside the landing
+ * hero's two real card photos. If it can't be drawn (a photo is missing),
+ * the plain headline image is served on the short cache instead.
+ */
+export async function renderHomeOg(): Promise<ImageResponse> {
+  try {
+    const drawn = new ImageResponse(<>{homeOgNode()}</>, {
+      ...ogSize,
+      fonts: ogFonts,
+      headers: { "Cache-Control": PUBLIC_OG_CACHE_CONTROL },
+    });
+    // Two photos make a heavy PNG. Pack it tighter, pixel for pixel, to stay under the byte budget.
+    return packOg(repackOpaquePng(await ogBytes(drawn)), drawn);
+  } catch (error) {
+    console.error("[og] share image render failed", { kind: "home", stage: "render" }, error);
+    return consumeOg(paint(homeShareImage(), OG_FAILURE_CACHE_CONTROL));
+  }
 }
 
 /** Catalog share image. Same frame, fonts, and brand as the other Open Graph cards. */

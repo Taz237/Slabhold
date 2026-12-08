@@ -26,9 +26,15 @@ unchanged from developer.apple.com. Don't recolor, redraw or crop it.
 
 The real iPhone screenshot slots for signed-out Home. See
 `screens/README.md` for every slot and its exact file name. An empty slot
-shows nothing. The home Open Graph and Twitter image
-(`components/og-frame.tsx`) draws the logo and the headline on a solid dark
-purple field.
+shows nothing.
+
+## The link preview image
+
+The home Open Graph and Twitter image (`components/og-home.tsx`) draws the
+logo and the headline beside `hero-card.jpg` and the slab. Its renderer can't
+read WebP, so it uses `assets/og/home-slab.png`: the same slab photo, only
+resized to 320px wide and saved as PNG. If the slab photo changes, remake that
+copy. If a photo is missing, the plain headline image is served instead.
 
 ## `kitchen-table-card.webp`
 
