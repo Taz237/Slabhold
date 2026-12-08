@@ -11,6 +11,8 @@ export const POST_IT_COPY = {
   done: "Done",
   posted: "Posted to your feed",
   failed: "Couldn't post it. Try again.",
+  /** The post failed, and so did putting a private card back: say where the card stands. */
+  failedStillPublic: "Couldn't post it. This card is still public on your profile.",
   /** A private card: posting it is what shows it. Said plainly, never asked twice. */
   showsCard: "Posting shows this card on your profile",
   askTitle: "Show new cards on your profile?",

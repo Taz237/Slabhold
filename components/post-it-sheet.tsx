@@ -10,6 +10,7 @@ import { useSocial } from "@/components/social-provider";
 import { readBrowserVisibilityChoice, writeBrowserVisibilityChoice } from "@/lib/cards/visibility-choice";
 import { photoSource, photoStatusAfter, type PhotoStatus } from "@/lib/collection/grid";
 import { haptic } from "@/lib/ios/haptics";
+import { isSaveTimeout } from "@/lib/save/attempt";
 import { isBrandAccount } from "@/lib/leaderboard/brand-accounts";
 import { publicTogglePatch } from "@/lib/offers/open-to-offers";
 import { queueCardPost, pendingCardPost } from "@/lib/social/card-post-queue";
@@ -108,6 +109,9 @@ export function PostItSheet({
   const cardRef = useRef(card);
   // While a post is sending nothing closes the sheet, so a failure is always seen.
   const inFlight = useRef(false);
+  // How to put a card this sheet made public back to private, while that is still owed.
+  const undoRef = useRef<Partial<SportsCard> | null>(null);
+  const [stillPublic, setStillPublic] = useState(false);
   const close = useCallback(() => {
     if (!inFlight.current) onClose();
   }, [onClose]);
@@ -166,18 +170,22 @@ export function PostItSheet({
       // The card as it is now (they may have switched Public / Private since the add), with the stored photo.
       const before: SportsCard = { ...cardRef.current, photoDataUrl: offer.stored().photoDataUrl };
       let shown = before;
-      let hide: (() => Promise<void>) | null = null;
-      if (!before.isPublic) {
-        // Private cards stay off the feed: posting is what shows this one. A post that fails puts it back.
-        const patch = publicTogglePatch(before, true);
-        const undo = Object.fromEntries(Object.keys(patch).map((key) => [key, before[key as keyof SportsCard]])) as Partial<SportsCard>;
-        const change = updateCard(card.id, patch);
-        hide = () => Promise.resolve(updateCard(card.id, undo).saved).then(() => undefined, () => undefined);
-        await change.saved;
-        shown = { ...before, ...patch, photoDataUrl: change.stored?.().photoDataUrl ?? before.photoDataUrl };
-      }
       let postId: string | null = null;
       try {
+        if (!before.isPublic) {
+          // Private cards stay off the feed: posting is what shows this one. A post that fails puts it back.
+          const patch = publicTogglePatch(before, true);
+          undoRef.current = Object.fromEntries(Object.keys(patch).map((key) => [key, before[key as keyof SportsCard]])) as Partial<SportsCard>;
+          const change = updateCard(card.id, patch);
+          try {
+            await change.saved;
+          } catch (error) {
+            // A save that failed outright was put back already. One that timed out may have landed: undo it below.
+            if (!isSaveTimeout(error)) undoRef.current = null;
+            throw error;
+          }
+          shown = { ...before, ...patch, photoDataUrl: change.stored?.().photoDataUrl ?? before.photoDataUrl };
+        }
         const draft = sharePostFromCard({ isPublic: true, share: true, caption, card: toPublicAttachment(shown) });
         const posted = draft ? await createPost(draft) : null;
         if (posted && !posted.error) postId = posted.postId ?? "posted";
@@ -185,10 +193,16 @@ export function PostItSheet({
         postId = null;
       }
       if (!postId) {
-        // No post went up: the card goes back to how it was.
-        await hide?.();
+        // No post went up: the card goes back to how it was. If that fails too, the sheet says it is still public.
+        const undo = undoRef.current;
+        if (undo) {
+          const hidden = await Promise.resolve(updateCard(card.id, undo).saved).then(() => true, () => false);
+          if (hidden) undoRef.current = null;
+        }
         return { postId: null };
       }
+      // The post is up: the card stays public.
+      undoRef.current = null;
       const store = shareSessionStore();
       if (postId !== "posted" && store) recordCardPost(store, card.id, postId);
       return { postId };
@@ -200,6 +214,7 @@ export function PostItSheet({
         return;
       }
       sending.current = false;
+      setStillPublic(undoRef.current !== null);
       setStatus("failed");
     });
   }
@@ -271,7 +286,7 @@ export function PostItSheet({
             )}
             <p role="status" aria-live="polite" className="mt-2 min-h-5 text-sm">
               {status === "failed" ? (
-                <span className="text-rose-600 dark:text-rose-400">{POST_IT_COPY.failed}</span>
+                <span className="text-rose-600 dark:text-rose-400">{stillPublic ? POST_IT_COPY.failedStillPublic : POST_IT_COPY.failed}</span>
               ) : done ? (
                 <span className="inline-flex items-center gap-1.5 font-medium text-zinc-700 dark:text-zinc-200">
                   <span className="grid size-4 place-items-center rounded-full bg-violet-600 text-white">

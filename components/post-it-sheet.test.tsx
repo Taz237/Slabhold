@@ -2,6 +2,7 @@ import "@/lib/test/server-only-stub";
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { act, createElement, useContext, type ReactNode } from "react";
+import { SaveTimeoutError } from "@/lib/save/attempt";
 import { installDom } from "@/lib/test/dom";
 import type { CardInput } from "@/lib/types";
 
@@ -81,6 +82,9 @@ type Collection = {
   cards: { id: string; isPublic?: boolean }[];
 };
 let collection: Collection | null = null;
+/** What the sheet's next card saves do: fail outright, time out, or (null) work. */
+let saveFails: ("error" | "timeout" | null)[] = [];
+let updates: object[] = [];
 let unmount: (() => void) | null = null;
 
 /** The real collection (local mode), with the sheet mounted the way Collection mounts it. */
@@ -96,11 +100,26 @@ async function mount(props: { when?: boolean } = {}) {
   const host = win.document.createElement("div");
   win.document.body.appendChild(host);
   const root = createRoot(host);
+  /** Lets a test make the next card saves fail, the way a remote save can. */
+  function FlakySaves({ children }: { children: ReactNode }): ReactNode {
+    const real = useContext(CollectionContext) as unknown as { updateCard: (id: string, patch: object) => { saved: Promise<unknown> } };
+    const value = {
+      ...real,
+      updateCard: (id: string, patch: object) => {
+        const fail = saveFails.shift() ?? null;
+        updates.push(patch);
+        if (fail === "error") return { card: null, saved: Promise.reject(new Error("offline")) }; // the change is put back
+        const result = real.updateCard(id, patch);
+        return fail === "timeout" ? { ...result, saved: Promise.reject(new SaveTimeoutError(null)) } : result; // the change stays on screen
+      },
+    };
+    return createElement(CollectionContext.Provider, { value: value as never }, children);
+  }
   const tree = (next: { when?: boolean }) =>
     createElement(
       SocialContext.Provider,
       { value: social() as never },
-      createElement(CollectionProvider, null, createElement(Grab), createElement(PostItOffer, { when: next.when ?? true })),
+      createElement(CollectionProvider, null, createElement(Grab), createElement(FlakySaves, null, createElement(PostItOffer, { when: next.when ?? true }))),
     );
   await act(async () => root.render(tree(props)));
   await settle();
@@ -166,6 +185,8 @@ beforeEach(async () => {
   win.localStorage.clear();
   win.sessionStorage.clear();
   posts = [];
+  saveFails = [];
+  updates = [];
   postResult = { postId: "post-1" };
   (await import("@/lib/social/post-offer")).postOffers.reset();
 });
@@ -264,6 +285,57 @@ describe("Post it, after a card is added", () => {
     await click("Post it");
     await settle(60);
     assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, true);
+  });
+
+  it("says the card is still public when the post fails and it can't be put back to private", async () => {
+    const view = await start();
+    const [id] = await add("Fixture Player");
+    await view.rerender({ when: true });
+    await settle();
+    postResult = { error: "offline" };
+    saveFails = [null, "error"]; // shown for the post, then the undo fails
+    await click("Post it");
+    await settle(60);
+    assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, true);
+    assert.match(sheet()?.textContent ?? "", /Couldn't post it\. This card is still public on your profile\./);
+    assert.doesNotMatch(sheet()?.textContent ?? "", /Try again\./);
+    // Another failed try, and the undo fails again: the note stays.
+    saveFails = ["error"];
+    await click("Post it");
+    await settle(60);
+    assert.match(sheet()?.textContent ?? "", /This card is still public on your profile\./);
+    // A failed try whose undo works: private again, and the plain message.
+    await click("Post it");
+    await settle(60);
+    assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, false);
+    assert.doesNotMatch(sheet()?.textContent ?? "", /still public/);
+    assert.match(sheet()?.textContent ?? "", /Couldn't post it\. Try again\./);
+  });
+
+  it("a timeout while showing the card still puts it back to private, and posts nothing", async () => {
+    const view = await start();
+    const [id] = await add("Fixture Player");
+    await view.rerender({ when: true });
+    await settle();
+    saveFails = ["timeout"];
+    await click("Post it");
+    await settle(60);
+    assert.equal(posts.length, 0, "no post for a card that may not be public");
+    assert.deepEqual(updates.map((patch) => (patch as { isPublic?: boolean }).isPublic), [true, false], "the undo ran");
+    assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, false);
+    assert.match(sheet()?.textContent ?? "", /Couldn't post it\. Try again\./);
+  });
+
+  it("a timeout while showing the card, then a failed undo, says it is still public", async () => {
+    const view = await start();
+    await add("Fixture Player");
+    await view.rerender({ when: true });
+    await settle();
+    saveFails = ["timeout", "error"];
+    await click("Post it");
+    await settle(60);
+    assert.equal(posts.length, 0);
+    assert.match(sheet()?.textContent ?? "", /Couldn't post it\. This card is still public on your profile\./);
   });
 
   it("a post that throws leaves a private card private too", async () => {
