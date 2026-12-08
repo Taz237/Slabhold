@@ -151,7 +151,7 @@ describe("landing copy", () => {
     assert.equal(LANDING_TWITTER.title, LANDING_TITLE);
     assert.equal(LANDING_TWITTER.description, LANDING_DESCRIPTION);
     assert.deepEqual(LANDING_OPEN_GRAPH.images.map((image) => image.url), ["/opengraph-image"]);
-    assert.deepEqual([...LANDING_TWITTER.images], ["/twitter-image"]);
+    assert.deepEqual(LANDING_TWITTER.images.map((image) => image.url), ["/twitter-image"]);
     for (const page of ["app/welcome/page.tsx", "app/(app)/page.tsx"]) {
       const source = read(page);
       assert.match(source, /title: LANDING_TITLE,\s*description: LANDING_DESCRIPTION,/, page);
@@ -168,6 +168,9 @@ describe("landing copy", () => {
     for (const [name, pattern] of BANNED) assert.doesNotMatch(words, pattern, name);
     assert.equal(`${image.title}${image.detail}`, "Talk cards here.");
     const og = read("components/og-frame.tsx");
-    assert.doesNotMatch(og, /HOME_GALAXY|radial-gradient\(circle at 8% 0%|HomeSlab|loadHomeCard|landingMedia/, "a solid field: no galaxy and no card");
+    assert.doesNotMatch(og, /HOME_GALAXY|radial-gradient\(circle at 8% 0%|HomeSlab|loadHomeCard|landingMedia/, "the fallback is a solid field: no galaxy and no drawn card");
+    // The link preview itself (components/og-home.tsx) has its own words, checked in og-home.test.tsx.
+    const { HOME_OG_COPY } = await import("@/components/og-home");
+    for (const [name, pattern] of BANNED) assert.doesNotMatch(Object.values(HOME_OG_COPY).join("\n"), pattern, name);
   });
 });
