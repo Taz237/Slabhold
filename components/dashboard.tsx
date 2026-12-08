@@ -306,7 +306,7 @@ export function Dashboard({
         />
       ) : null}
       {/* A card added from the scan lands here: offer to post it, once the first-card scene (if any) is closed. */}
-      <PostItOffer when={!pickup} fromScan />
+      <PostItOffer when={!pickup} />
       {/* The week's change, first: it is what the weekly recap push opens. */}
       {cards.length > 0 ? <WeekStrip cards={cards} days={seed ? (seed.recapDays ?? null) : undefined} /> : null}
       {cards.length === 0 ? (

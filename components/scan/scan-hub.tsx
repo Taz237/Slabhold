@@ -11,6 +11,7 @@ import { ConfirmSheet, type ConfirmSheetState } from "@/components/scan/confirm-
 import { HitRevealsSetting, HitStreakBadge } from "@/components/scan/hit-reveal";
 import { AddedPop } from "@/components/scan/added-pop";
 import { CollectionContext } from "@/components/collection-provider";
+import { SocialContext } from "@/components/social-provider";
 import { haptic } from "@/lib/ios/haptics";
 import { askForReview } from "@/lib/ios/review";
 import { cardInputFromScan } from "@/lib/scan/quick-add";
@@ -24,6 +25,7 @@ import { checklistChoices, closestCards, closestMatch, onlyPlayerRead, readKeyOf
 import { compQueryString, type ScanCompResult } from "@/lib/scan/comp";
 import { newScanId, scanAddPath, scanHandoffFrom } from "@/lib/scan/handoff";
 import { firstPickupFromScan, saveFirstPickup } from "@/lib/cards/first-pickup";
+import { readBrowserVisibilityChoice } from "@/lib/cards/visibility-choice";
 import type { LiveSoldsResult } from "@/lib/scan/live-solds";
 import type { ChecklistProduct } from "@/lib/cards/checklists";
 import type { ChecklistCacheReader } from "@/lib/cards/checklist-load";
@@ -361,6 +363,7 @@ export function ScanHub({
   const [added, setAdded] = useState(false);
   // Null outside the app's collection (tests, previews): Add then goes through Add card.
   const collection = useContext(CollectionContext);
+  const viewerId = useContext(SocialContext)?.user?.id ?? null;
   // Camera access is off for Slabhold. `settings`: this build can open the Settings app.
   const [cameraOff, setCameraOff] = useState<{ settings: boolean } | null>(null);
   const run = useRef<AbortController | null>(null);
@@ -687,7 +690,7 @@ export function ScanHub({
       deps.logFinish({ miss: missed.current, path: options.found ? "search" : suggested ? "suggestion" : "scan", added: { sport: match.sport, yearLabel: match.yearLabel, setBrand: match.setBrand } });
       missed.current = null;
     }
-    const input = collection && options.save ? cardInputFromScan(match, { photo, accent: nextAccent(collection.cards.length), isPublic: false }) : null;
+    const input = collection && options.save ? cardInputFromScan(match, { photo, accent: nextAccent(collection.cards.length), isPublic: viewerId ? readBrowserVisibilityChoice(viewerId) === true : false }) : null;
     if (collection && input) {
       const firstCard = collection.ready && collection.cards.length === 0;
       const saved = collection.addCard(input);

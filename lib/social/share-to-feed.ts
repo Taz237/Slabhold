@@ -1,4 +1,5 @@
 import type { PublicCard } from "./types";
+import { postItCaption } from "./post-it";
 import { POST_LIMIT } from "./types";
 
 export const SHARE_PRIVATE_REASON =
@@ -105,25 +106,18 @@ export const FEED_POST_HELD_REASON =
 
 export const FEED_POST_FAILED_TEXT = "Saved the card, but couldn't post it to your feed.";
 
-const NOT_SURE = "parallel (not sure)";
-
 /**
- * "Just added my 2024 Donruss Optic Downtown Tyrese Maxey". Names only: no
- * price, no paid amount, no cert, no notes. Base and "not sure" are left out.
+ * "Added Tyrese Maxey 2024 Donruss to the collection": the same words as the
+ * "Post it" sheet. Names only: no price, no paid amount, no cert, no notes.
+ * Empty until the card has a name, year or set.
  */
 export function justAddedCaption(input: {
   yearLabel?: string | null;
   setBrand?: string | null;
-  parallel?: string | null;
   playerName?: string | null;
 }): string {
-  const clean = (value: string | null | undefined) => (value ?? "").trim().replace(/\s+/g, " ");
-  const parallel = clean(input.parallel);
-  const shownParallel =
-    parallel && parallel.toLowerCase() !== "base" && parallel.toLowerCase() !== NOT_SURE ? parallel : "";
-  const parts = [clean(input.yearLabel), clean(input.setBrand), shownParallel, clean(input.playerName)].filter(Boolean);
-  if (parts.length === 0) return "";
-  return Array.from(`Just added my ${parts.join(" ")}`).slice(0, POST_LIMIT).join("");
+  const filled = [input.playerName, input.yearLabel, input.setBrand].some((value) => (value ?? "").trim());
+  return filled ? postItCaption(input) : "";
 }
 
 /** Brand, official and test accounts never post from Add card. */

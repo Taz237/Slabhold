@@ -78,7 +78,7 @@ let collection: Collection | null = null;
 let unmount: (() => void) | null = null;
 
 /** The real collection (local mode), with the sheet mounted the way Collection mounts it. */
-async function mount(props: { when?: boolean; fromScan?: boolean } = {}) {
+async function mount(props: { when?: boolean } = {}) {
   const { SocialContext } = await import("@/components/social-provider");
   const { CollectionProvider, CollectionContext } = await import("@/components/collection-provider");
   const { PostItOffer } = await import("@/components/post-it-offer");
@@ -90,11 +90,11 @@ async function mount(props: { when?: boolean; fromScan?: boolean } = {}) {
   const host = win.document.createElement("div");
   win.document.body.appendChild(host);
   const root = createRoot(host);
-  const tree = (next: { when?: boolean; fromScan?: boolean }) =>
+  const tree = (next: { when?: boolean }) =>
     createElement(
       SocialContext.Provider,
       { value: social() as never },
-      createElement(CollectionProvider, null, createElement(Grab), createElement(PostItOffer, { when: next.when ?? true, fromScan: next.fromScan })),
+      createElement(CollectionProvider, null, createElement(Grab), createElement(PostItOffer, { when: next.when ?? true })),
     );
   await act(async () => root.render(tree(props)));
   await settle();
@@ -102,7 +102,7 @@ async function mount(props: { when?: boolean; fromScan?: boolean } = {}) {
     act(() => root.unmount());
     host.remove();
   };
-  return { rerender: async (next: { when?: boolean; fromScan?: boolean }) => act(async () => root.render(tree(next))) };
+  return { rerender: async (next: { when?: boolean }) => act(async () => root.render(tree(next))) };
 }
 
 async function settle(ms = 20) {
@@ -139,10 +139,10 @@ function caption() {
 }
 
 /** An account with cards already, and (by default) a saved answer to the profile question. */
-async function start(options: { answered?: "public" | "private" | null; when?: boolean; fromScan?: boolean } = {}) {
+async function start(options: { answered?: "public" | "private" | null; when?: boolean } = {}) {
   const answered = options.answered === undefined ? "private" : options.answered;
   if (answered) win.localStorage.setItem(CHOICE_KEY, answered);
-  const view = await mount({ when: false, fromScan: options.fromScan });
+  const view = await mount({ when: false });
   // The first card has its own "Nice pickup" prompt: it never gets this sheet.
   await add("First Fixture");
   return view;
@@ -308,15 +308,6 @@ describe("Post it: show new cards on your profile?", () => {
     assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, false);
     assert.match(sheet()?.textContent ?? "", /Posting shows this card on your profile/);
     assert.equal(posts.length, 0);
-  });
-
-  it("after a scan, a card follows a saved Show my cards answer without asking", async () => {
-    const view = await start({ answered: "public", fromScan: true });
-    const [id] = await add("Fixture Player");
-    await view.rerender({ when: true, fromScan: true });
-    await settle(40);
-    assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, true);
-    assert.doesNotMatch(sheet()?.textContent ?? "", /Show new cards|Posting shows this card/);
   });
 
   it("a card added by hand as private stays private until they post it", async () => {

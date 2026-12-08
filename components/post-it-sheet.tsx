@@ -39,20 +39,11 @@ export const POSTED_CLOSE_MS = 1100;
 
 /**
  * The offer a card add left behind, once a screen has taken it (PostItOffer).
- * Decides whether the sheet shows, and after a scan applies a saved "show my
- * cards" answer to the new card, which the scan saves private.
+ * Decides whether the sheet shows for it.
  */
-export function PostItGate({
-  offer,
-  fromScan = false,
-  onClose,
-}: {
-  offer: PostOffer<SportsCard>;
-  fromScan?: boolean;
-  onClose: () => void;
-}) {
+export function PostItGate({ offer, onClose }: { offer: PostOffer<SportsCard>; onClose: () => void }) {
   const { user } = useSocial();
-  const { cards, updateCard } = useCollection();
+  const { cards } = useCollection();
   const card = cards.find((item) => item.id === offer.cardId) ?? null;
   const userId = user?.id ?? null;
   const username = user?.username ?? "";
@@ -71,15 +62,6 @@ export function PostItGate({
       alreadyPosted: Boolean((store && cardPostId(store, offer.cardId)) || pendingCardPost(offer.cardId)),
     });
   });
-
-  // They already said "show my cards": a scanned card (saved private) follows that answer.
-  const applied = useRef<string | null>(null);
-  useEffect(() => {
-    if (!fromScan || !card || !userId || card.isPublic || applied.current === card.id) return;
-    if (readBrowserVisibilityChoice(userId) !== true) return;
-    applied.current = card.id;
-    void offer.saved.then(() => updateCard(card.id, publicTogglePatch(card, true)).saved).catch(() => undefined);
-  }, [card, fromScan, offer, updateCard, userId]);
 
   useEffect(() => {
     if (!shows) onClose();

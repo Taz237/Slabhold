@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ComponentProps } from "react";
-import type { PostItGate } from "@/components/post-it-sheet";
+import type { PostItGate, PostItSheet } from "@/components/post-it-sheet";
 import { postOffers, type PostOffer } from "@/lib/social/post-offer";
 import { lazyPart } from "@/lib/ui/lazy-part";
 import type { SportsCard } from "@/lib/types";
@@ -13,23 +13,30 @@ const LazyPostIt = lazyPart<ComponentProps<typeof PostItGate>>(
   { name: "post-it-sheet" },
 );
 
+/** The sheet on its own, for a button that opens it (the Added scene's "Post it"). */
+export const LazyPostItSheet = lazyPart<ComponentProps<typeof PostItSheet>>(
+  () => import("@/components/post-it-sheet").then((mod) => mod.PostItSheet),
+  null,
+  { name: "post-it-sheet" },
+);
+
 /**
  * Takes the "Post it" offer a card add left behind and shows the sheet for it.
- * Mounted where an add lands: Collection (after a scan) and the card page
- * (after Add card, once its Added scene is closed). `when` holds it back while
- * another scene is up. `cardId` limits it to that card's own offer.
+ * Mounted on Collection, where a scan's add lands. (Add card lands on the
+ * Added scene, whose own "Post it" button opens the sheet.) `when` holds it
+ * back while another scene is up.
  */
-export function PostItOffer({ when, cardId, fromScan = false }: { when: boolean; cardId?: string; fromScan?: boolean }) {
+export function PostItOffer({ when }: { when: boolean }) {
   const [offer, setOffer] = useState<PostOffer<SportsCard> | null>(null);
 
   useEffect(() => {
     if (!when || offer) return;
-    const next = postOffers.take(Date.now(), cardId) as PostOffer<SportsCard> | null;
+    const next = postOffers.take(Date.now()) as PostOffer<SportsCard> | null;
     // The offer lives outside React: read once this screen is ready for it.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (next) setOffer(next);
-  }, [when, cardId, offer]);
+  }, [when, offer]);
 
   if (!offer) return null;
-  return <LazyPostIt offer={offer} fromScan={fromScan} onClose={() => setOffer(null)} />;
+  return <LazyPostIt offer={offer} onClose={() => setOffer(null)} />;
 }
