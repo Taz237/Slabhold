@@ -9,6 +9,7 @@ import { CardShareButton } from "@/components/card-share";
 import { useVisibilitySave, type VisibilitySave } from "@/components/card-visibility";
 import { CardSlabArt } from "@/components/card-slab-art";
 import { AddedInviteAction } from "@/components/invite/invite-moment";
+import { LazyPostItSheet } from "@/components/post-it-offer";
 import { tileArtCard } from "@/components/card-tile";
 import { useCollection } from "@/components/collection-provider";
 import { Logo } from "@/components/logo";
@@ -23,8 +24,13 @@ import {
 } from "@/lib/cards/added-panel";
 import { writeBrowserVisibilityChoice } from "@/lib/cards/visibility-choice";
 import { haptic } from "@/lib/ios/haptics";
+import { isBrandAccount } from "@/lib/leaderboard/brand-accounts";
 import { useFocusTrap } from "@/lib/ui/focus-trap";
-import { cardPostFailed, shareSessionStore, takeSharedPost, cardPostId } from "@/lib/social/share-to-feed";
+import { isOfficialUpdatesAccount } from "@/lib/social/official-updates";
+import { POST_IT_COPY, showsPostIt } from "@/lib/social/post-it";
+import { postOffers, type PostOffer } from "@/lib/social/post-offer";
+import { addCardMayPost, cardPostFailed, shareSessionStore, takeSharedPost, cardPostId } from "@/lib/social/share-to-feed";
+import { isTestAccount } from "@/lib/test-accounts";
 import { pendingCardPost } from "@/lib/social/card-post-queue";
 import { photoSource, photoStatusAfter, type PhotoStatus } from "@/lib/collection/grid";
 import type { SportsCard } from "@/lib/types";
@@ -80,7 +86,7 @@ function prefersReducedMotion(): boolean {
  * Shown once, right after Add card: a full-screen scene over the card page.
  * The card flips over with a tap of haptics and a short confetti burst, then
  * one big price (the value the card page shows, never another), Add another
- * and Share. Recent sales wait behind See sales; Public / Private sits small
+ * Post it and Add another (Add another and Share, once the card has its post). Recent sales wait behind See sales; Public / Private sits small
  * at the end. Reduced motion fades it in with no flip and no confetti.
  * Reads card_values and the sold comps the card page already loaded: no fetch
  * of its own for prices.
@@ -140,6 +146,29 @@ export function CardAddedPanel({
   const [landed, setLanded] = useState(false);
   const dialogRef = useRef<HTMLElement>(null);
   const failedPost = useFailedPost(cardId);
+  // This add's "Post it" offer, taken here so no other screen shows a sheet for the card.
+  const [offer, setOffer] = useState<PostOffer<SportsCard> | null>(null);
+  const [posting, setPosting] = useState(false);
+  const postRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const next = postOffers.take(Date.now(), cardId) as PostOffer<SportsCard> | null;
+    // The offer lives outside React: read once the scene is up.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (next) setOffer(next);
+  }, [cardId]);
+  // Post it is the main button until the card has its post; then Share comes back.
+  const canPost =
+    Boolean(offer && card && viewer) &&
+    showsPostIt({
+      hasCard: true,
+      signedIn: true,
+      mayPost: addCardMayPost({
+        isBrand: isBrandAccount(viewer?.id),
+        isOfficial: isOfficialUpdatesAccount(viewer?.id),
+        isTest: isTestAccount(viewer?.username ?? ""),
+      }),
+      alreadyPosted: hasPost(cardId),
+    });
 
   // The flip lands: a tap of haptics and, with motion allowed, the confetti.
   useEffect(() => {
@@ -151,8 +180,8 @@ export function CardAddedPanel({
     return () => window.clearTimeout(timer);
   }, [card, landed, reduce]);
 
-  // Tab stays inside the scene while it's open.
-  useFocusTrap(dialogRef);
+  // Tab stays inside the scene while it's open, and inside the Post it sheet while that is.
+  useFocusTrap(dialogRef, !posting);
 
   useEffect(() => {
     dialogRef.current?.focus();
@@ -358,17 +387,23 @@ export function CardAddedPanel({
           </div>
         ) : (
           <div data-slot="reveal-actions" className="mt-4 flex w-full gap-2 big:flex-col">
+            {/* Just added and not posted yet: Post it is the main button. After that, Add another is. */}
+            {card && canPost ? (
+              <button ref={postRef} type="button" onClick={() => setPosting(true)} className={mainButton}>
+                {POST_IT_COPY.post}
+              </button>
+            ) : null}
             <Link
               href={addAnotherPath(card)}
               onClick={(event) => {
                 // A plain tap closes this and opens the Add card sheet again.
                 if (openSheetFromLink(event)) onDismiss();
               }}
-              className={mainButton}
+              className={canPost ? secondButton : mainButton}
             >
               {ADDED_COPY.addAnother}
             </Link>
-            {card ? (
+            {card && !canPost ? (
               <CardShareButton
                 card={card}
                 username={viewer?.username}
@@ -394,6 +429,17 @@ export function CardAddedPanel({
           />
         ) : null}
       </section>
+      {posting && offer && card && viewer ? (
+        <LazyPostItSheet
+          card={card}
+          offer={offer}
+          userId={viewer.id}
+          onClose={() => {
+            setPosting(false);
+            postRef.current?.focus({ preventScroll: true });
+          }}
+        />
+      ) : null}
     </div>
   );
   // On document.body, so the page column's own layer (and the tab bar) never sits over the scene.
@@ -489,6 +535,16 @@ function useFailedPost(cardId: string): boolean {
     };
   }, [cardId]);
   return failed;
+}
+
+/** The card's post is up, or on its way (Add card's "Also post to my feed", or the sheet). */
+function hasPost(cardId: string): boolean {
+  try {
+    const store = shareSessionStore();
+    return Boolean((store && cardPostId(store, cardId)) || pendingCardPost(cardId));
+  } catch {
+    return false;
+  }
 }
 
 function readFailedPost(cardId: string): boolean {

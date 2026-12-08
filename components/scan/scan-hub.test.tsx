@@ -1413,8 +1413,10 @@ describe("every scan ends with a card added: the miss path", () => {
   }
 
   /** The hub inside a collection, so an add saves right here. `owned`: cards already in it. */
-  async function mountInCollection(seen: Seen, deps: Partial<ScanHubDeps>, owned = 0) {
+  async function mountInCollection(seen: Seen, deps: Partial<ScanHubDeps>, owned = 0, userId: string | null = null) {
     const { CollectionContext } = await import("@/components/collection-provider");
+    const { SocialContext } = await import("@/components/social-provider");
+    const social = { ready: true, mode: "local", user: userId ? { id: userId, username: "fixture_collector" } : null };
     const collection = {
       ready: true,
       loaded: true,
@@ -1439,7 +1441,7 @@ describe("every scan ends with a card added: the miss path", () => {
     win.document.body.appendChild(host);
     const root = createRoot(host);
     await act(async () => {
-      root.render(createElement(AppRouterContext.Provider, { value: router }, createElement(CollectionContext.Provider, { value: collection as never }, createElement(ScanHub, { deps }))));
+      root.render(createElement(AppRouterContext.Provider, { value: router }, createElement(SocialContext.Provider, { value: social as never }, createElement(CollectionContext.Provider, { value: collection as never }, createElement(ScanHub, { deps })))));
     });
     return {
       unmount() {
@@ -1450,6 +1452,25 @@ describe("every scan ends with a card added: the miss path", () => {
   }
 
   const foundRows = () => [...win.document.querySelectorAll<HTMLButtonElement>('[data-miss="results"] li button')];
+
+  it("a one-tap add saves public from the start once the collector said Show my cards, and private otherwise", async () => {
+    const key = "slabhold.card-visibility.fixture-user";
+    for (const [answer, expected] of [["public", true], ["private", false], [null, false]] as const) {
+      const seen = fresh();
+      const view = await mountInCollection(seen, missDeps(seen), 0, "fixture-user");
+      try {
+        if (answer) win.localStorage.setItem(key, answer);
+        else win.localStorage.removeItem(key);
+        await until(() => foundRows().length === 2);
+        await act(async () => foundRows()[0].click());
+        assert.equal(seen.added.length, 1);
+        assert.equal(seen.added[0].isPublic, expected, `saved choice: ${answer}`);
+      } finally {
+        view.unmount();
+        win.localStorage.removeItem(key);
+      }
+    }
+  });
 
   it("search: the read fills the chips and the search, and one tap on a result adds the card with the same moment as a scan", async () => {
     const seen = fresh();

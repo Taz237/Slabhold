@@ -18,6 +18,7 @@ import {
   type ShareStore,
 } from "@/lib/social/share-to-feed";
 import { toPublicAttachment } from "@/lib/social/card-posts";
+import { postItCaption } from "@/lib/social/post-it";
 import { POST_LIMIT } from "@/lib/social/types";
 import { isBrandAccount } from "@/lib/leaderboard/brand-accounts";
 import { isTestAccount } from "@/lib/test-accounts";
@@ -60,28 +61,24 @@ const fixtureCard = {
 };
 
 describe("Also post to my feed: caption", () => {
-  it("builds 'Just added my 2024 Donruss Downtown Tyrese Maxey'", () => {
+  it("builds 'Added Tyrese Maxey 2024 Donruss to the collection'", () => {
     assert.equal(
       justAddedCaption({ yearLabel: "2024", setBrand: "Donruss", parallel: "Downtown", playerName: "Tyrese Maxey" }),
-      "Just added my 2024 Donruss Downtown Tyrese Maxey",
+      "Added Tyrese Maxey 2024 Donruss Downtown to the collection",
     );
   });
 
-  it("leaves out Base and Parallel (not sure)", () => {
-    assert.equal(
-      justAddedCaption({ yearLabel: "2023-24", setBrand: "Panini Prizm", parallel: "Base", playerName: "Victor Wembanyama" }),
-      "Just added my 2023-24 Panini Prizm Victor Wembanyama",
-    );
-    assert.equal(
-      justAddedCaption({ yearLabel: "2024", setBrand: "Topps Chrome", parallel: "Parallel (not sure)", playerName: "Zach Neto" }),
-      "Just added my 2024 Topps Chrome Zach Neto",
-    );
+  it("is the same words as the Post it sheet", () => {
+    const card = { yearLabel: "2023-24", setBrand: "Panini Prizm", parallel: "Silver", playerName: "Victor Wembanyama" };
+    assert.equal(justAddedCaption(card), postItCaption(card));
+    assert.equal(justAddedCaption({ ...card, playerName: "  " }), "Added 2023-24 Panini Prizm Silver to the collection");
+    assert.equal(justAddedCaption({ ...card, parallel: "Base" }), "Added Victor Wembanyama 2023-24 Panini Prizm to the collection");
   });
 
   it("never carries a price, paid amount, cert or notes, and stays under 280", () => {
     const caption = justAddedCaption(fixtureCard);
     assert.doesNotMatch(caption, /\$|125|300|12345678|paid|show/);
-    const long = justAddedCaption({ yearLabel: "2024", setBrand: "S".repeat(400), parallel: "Gold", playerName: "P" });
+    const long = justAddedCaption({ yearLabel: "2024", setBrand: "S".repeat(400), playerName: "P" });
     assert.ok(long.length <= POST_LIMIT);
     assert.equal(justAddedCaption({}), "");
   });

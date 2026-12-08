@@ -14,6 +14,7 @@ import { useSocial } from "@/components/social-provider";
 import { CollectionLaneEmpty } from "@/components/collection-lane-empty";
 import { FirstCardWelcome } from "@/components/first-card-welcome";
 import { LazyCardAddedPanel } from "@/components/card-page-parts";
+import { PostItOffer } from "@/components/post-it-offer";
 import { takeFirstPickup, type FirstPickup } from "@/lib/cards/first-pickup";
 import { PortfolioHero } from "@/components/portfolio-hero";
 import { WeekStrip } from "@/components/week-strip";
@@ -304,6 +305,8 @@ export function Dashboard({
           onTogglePublic={(next) => updateCard(pickupCard.id, publicTogglePatch(pickupCard, next))}
         />
       ) : null}
+      {/* A card added from the scan lands here: offer to post it, once the first-card scene (if any) is closed. */}
+      <PostItOffer when={!pickup} />
       {/* The week's change, first: it is what the weekly recap push opens. */}
       {cards.length > 0 ? <WeekStrip cards={cards} days={seed ? (seed.recapDays ?? null) : undefined} /> : null}
       {cards.length === 0 ? (

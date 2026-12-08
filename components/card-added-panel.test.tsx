@@ -9,6 +9,8 @@ import type { CardValueResult } from "@/lib/value/types";
 import { NOT_SURE_PARALLEL, confidenceCopy, matchConfidence } from "@/lib/value/match-confidence";
 
 const { win } = installDom();
+// The tab storage a card's post is recorded in.
+Object.defineProperty(globalThis, "sessionStorage", { configurable: true, writable: true, value: win.sessionStorage });
 const fetched: string[] = [];
 Object.defineProperty(globalThis, "fetch", {
   configurable: true,
@@ -65,9 +67,22 @@ const sales = [
   { id: "d", soldPrice: 39, soldDate: "2026-10-10T00:00:00Z" },
 ];
 
+/** Posts the "Post it" sheet made, by caption. */
+const posts: string[] = [];
+
 async function render(cardInPanel: SportsCard, extra: Record<string, unknown> = {}) {
   const { CardAddedPanel } = await import("@/components/card-added-panel");
   const { CollectionContext } = await import("@/components/collection-provider");
+  const { SocialContext } = await import("@/components/social-provider");
+  const social = {
+    ready: true,
+    mode: "local",
+    user: { id: "fixture-user", username: "fixture_collector" },
+    createPost: async (draft: { body: string }) => {
+      posts.push(draft.body);
+      return { error: null, postId: `post-${posts.length}` };
+    },
+  };
   const collection = {
     ready: true,
     // An older card too: these test the usual Added scene. The first card has its own (first-pickup.test.tsx).
@@ -99,9 +114,9 @@ async function render(cardInPanel: SportsCard, extra: Record<string, unknown> = 
   await act(async () => {
     root.render(
       createElement(
-        CollectionContext.Provider,
-        { value: collection as never },
-        createElement(CardAddedPanel, props) as ReactNode,
+        SocialContext.Provider,
+        { value: social as never },
+        createElement(CollectionContext.Provider, { value: collection as never }, createElement(CardAddedPanel, props) as ReactNode),
       ),
     );
   });
@@ -112,9 +127,9 @@ async function render(cardInPanel: SportsCard, extra: Record<string, unknown> = 
       await act(async () => {
         root.render(
           createElement(
-            CollectionContext.Provider,
-            { value: collection as never },
-            createElement(CardAddedPanel, { ...props, ...next }) as ReactNode,
+            SocialContext.Provider,
+            { value: social as never },
+            createElement(CollectionContext.Provider, { value: collection as never }, createElement(CardAddedPanel, { ...props, ...next }) as ReactNode),
           ),
         );
       });
@@ -257,6 +272,115 @@ describe("reveal fits one phone screen", () => {
     } finally {
       view.unmount();
     }
+  });
+
+  describe("Post it takes Share's place for a card just added", () => {
+    const viewer = { id: "fixture-user", username: "fixture_collector" };
+    const shown = { ...card, isPublic: true } as SportsCard;
+    const actionLabels = (host: HTMLElement) =>
+      [...(host.querySelector('[data-slot="reveal-actions"]')?.querySelectorAll("a,button") ?? [])].map((el) => (el.textContent ?? "").trim());
+    const sheet = () => win.document.querySelector<HTMLElement>('[data-slot="post-it"] [role="dialog"]');
+    const sheetButton = (name: string) => [...(sheet()?.querySelectorAll("button") ?? [])].find((el) => el.textContent?.trim() === name);
+    const wait = (ms = 30) => act(async () => new Promise((resolve) => setTimeout(resolve, ms)));
+
+    async function open(cardId = shown.id) {
+      const { postOffers } = await import("@/lib/social/post-offer");
+      postOffers.reset();
+      win.sessionStorage.clear();
+      posts.length = 0;
+      postOffers.offer({ cardId, at: Date.now(), saved: Promise.resolve(), stored: () => shown });
+      const view = await render(shown, { viewer });
+      await wait();
+      return view;
+    }
+
+    it("shows Post it where Share this card was, and one tap opens the sheet over the scene", async () => {
+      const view = await open();
+      try {
+        assert.deepEqual(actionLabels(view.host), ["Post it", "Add another"]);
+        const postIt = [...view.host.querySelectorAll<HTMLElement>('[data-slot="reveal-actions"] button')][0];
+        assert.match(postIt.className, /min-h-12/);
+        assert.match(postIt.className, /bg-violet-600/, "Post it is the main button");
+        const another = view.host.querySelector<HTMLElement>('[data-slot="reveal-actions"] a')!;
+        assert.match(another.className, /min-h-12/);
+        assert.doesNotMatch(another.className, /bg-violet-600/, "one main button");
+        assert.equal(sheet(), null, "no sheet until they tap");
+        await act(async () => postIt.click());
+        await wait();
+        assert.equal(sheet()?.querySelector("textarea")?.value, "Added Fixture Player 2024 Panini Prizm to the collection");
+        assert.ok(view.host.querySelector('[data-slot="added-scene"]'), "the scene stays under it");
+      } finally {
+        view.unmount();
+      }
+    });
+
+    it("Not now closes the sheet and leaves the scene and its Post it button", async () => {
+      const view = await open();
+      try {
+        await act(async () => view.host.querySelector<HTMLElement>('[data-slot="reveal-actions"] button')!.click());
+        await wait();
+        await act(async () => sheetButton("Not now")!.click());
+        await wait();
+        assert.equal(sheet(), null);
+        assert.equal(posts.length, 0);
+        assert.deepEqual(actionLabels(view.host), ["Post it", "Add another"]);
+      } finally {
+        view.unmount();
+      }
+    });
+
+    it("posts once, then the button goes back to Share this card", async () => {
+      const view = await open();
+      try {
+        await act(async () => view.host.querySelector<HTMLElement>('[data-slot="reveal-actions"] button')!.click());
+        await wait();
+        const post = sheetButton("Post it")!;
+        await act(async () => {
+          post.click();
+          post.click();
+        });
+        await wait(60);
+        assert.deepEqual(posts, ["Added Fixture Player 2024 Panini Prizm to the collection"]);
+        await wait(1300);
+        assert.equal(sheet(), null, "closes on its own after posting");
+        assert.deepEqual(actionLabels(view.host), ["Add another", "Share this card"]);
+      } finally {
+        view.unmount();
+      }
+    });
+
+    it("takes the card's offer, so no second sheet shows for it later", async () => {
+      const view = await open();
+      try {
+        const { postOffers } = await import("@/lib/social/post-offer");
+        assert.equal(postOffers.take(Date.now()), null);
+      } finally {
+        view.unmount();
+      }
+    });
+
+    it("keeps Share this card when the card already has its post, or was not just added", async () => {
+      const { recordCardPost, shareSessionStore } = await import("@/lib/social/share-to-feed");
+      const { postOffers } = await import("@/lib/social/post-offer");
+      postOffers.reset();
+      win.sessionStorage.clear();
+      const plain = await render(shown, { viewer });
+      try {
+        await wait();
+        assert.deepEqual(actionLabels(plain.host), ["Add another", "Share this card"]);
+      } finally {
+        plain.unmount();
+      }
+      postOffers.offer({ cardId: shown.id, at: Date.now(), saved: Promise.resolve(), stored: () => shown });
+      recordCardPost(shareSessionStore()!, shown.id, "post-already");
+      const posted = await render(shown, { viewer });
+      try {
+        await wait();
+        assert.deepEqual(actionLabels(posted.host), ["Add another", "Share this card"]);
+      } finally {
+        posted.unmount();
+      }
+    });
   });
 
   it("keeps the heading and price above the buttons", async () => {

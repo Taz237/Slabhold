@@ -193,7 +193,7 @@ describe("Add card v2", () => {
       await rememberPublic("user-1");
       await waitFor(() => checkboxByLabel("Also post to my feed").checked);
       const caption = win.document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Post caption"]')!;
-      assert.equal(caption.value, "Just added my 2023-24 Panini Prizm Victor Wembanyama");
+      assert.equal(caption.value, "Added Victor Wembanyama 2023-24 Panini Prizm to the collection");
       await act(async () => setNativeValue(caption, "New Wemby!"));
       await clickButton(buttonWithText("Add to collection")!);
       await waitFor(() => social.posts.length === 1);
