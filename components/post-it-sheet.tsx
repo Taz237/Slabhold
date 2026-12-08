@@ -104,9 +104,17 @@ export function PostItSheet({
   const [caption, setCaption] = useState(() => postItCaption(card));
   const [status, setStatus] = useState<"idle" | "posting" | "posted" | "failed">("idle");
   const sending = useRef(false);
-  const onCloseRef = useRef(onClose);
+  // The card as it is now, for a post that starts later than this render.
+  const cardRef = useRef(card);
+  // While a post is sending nothing closes the sheet, so a failure is always seen.
+  const inFlight = useRef(false);
+  const close = useCallback(() => {
+    if (!inFlight.current) onClose();
+  }, [onClose]);
+  const closeRef = useRef(close);
   useEffect(() => {
-    onCloseRef.current = onClose;
+    cardRef.current = card;
+    closeRef.current = close;
   });
 
   useFocusTrap(dialogRef);
@@ -117,7 +125,7 @@ export function PostItSheet({
     function onKey(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
       event.stopPropagation();
-      onCloseRef.current();
+      closeRef.current();
     }
     document.addEventListener("keydown", onKey, true);
     return () => {
@@ -133,7 +141,7 @@ export function PostItSheet({
 
   useEffect(() => {
     if (status !== "posted") return;
-    const timer = window.setTimeout(() => onCloseRef.current(), POSTED_CLOSE_MS);
+    const timer = window.setTimeout(() => closeRef.current(), POSTED_CLOSE_MS);
     return () => window.clearTimeout(timer);
   }, [status]);
 
@@ -150,25 +158,42 @@ export function PostItSheet({
     // One tap, one post: a second tap while it sends, or after it went up, does nothing.
     if (sending.current) return;
     sending.current = true;
+    inFlight.current = true;
     setStatus("posting");
     void queueCardPost(card.id, async () => {
       // The add's save first, so the post carries the stored photo and a card that exists.
       await offer.saved;
-      let stored = offer.stored();
-      if (!stored.isPublic) {
-        // Private cards stay off the feed: posting is what shows this one.
-        const shown = updateCard(card.id, publicTogglePatch(stored, true));
-        await shown.saved;
-        stored = shown.stored?.() ?? { ...stored, isPublic: true };
+      // The card as it is now (they may have switched Public / Private since the add), with the stored photo.
+      const before: SportsCard = { ...cardRef.current, photoDataUrl: offer.stored().photoDataUrl };
+      let shown = before;
+      let hide: (() => Promise<void>) | null = null;
+      if (!before.isPublic) {
+        // Private cards stay off the feed: posting is what shows this one. A post that fails puts it back.
+        const patch = publicTogglePatch(before, true);
+        const undo = Object.fromEntries(Object.keys(patch).map((key) => [key, before[key as keyof SportsCard]])) as Partial<SportsCard>;
+        const change = updateCard(card.id, patch);
+        hide = () => Promise.resolve(updateCard(card.id, undo).saved).then(() => undefined, () => undefined);
+        await change.saved;
+        shown = { ...before, ...patch, photoDataUrl: change.stored?.().photoDataUrl ?? before.photoDataUrl };
       }
-      const draft = sharePostFromCard({ isPublic: true, share: true, caption, card: toPublicAttachment(stored) });
-      if (!draft) return { postId: null };
-      const posted = await createPost(draft);
-      if (posted.error) return { postId: null };
+      let postId: string | null = null;
+      try {
+        const draft = sharePostFromCard({ isPublic: true, share: true, caption, card: toPublicAttachment(shown) });
+        const posted = draft ? await createPost(draft) : null;
+        if (posted && !posted.error) postId = posted.postId ?? "posted";
+      } catch {
+        postId = null;
+      }
+      if (!postId) {
+        // No post went up: the card goes back to how it was.
+        await hide?.();
+        return { postId: null };
+      }
       const store = shareSessionStore();
-      if (posted.postId && store) recordCardPost(store, card.id, posted.postId);
-      return { postId: posted.postId ?? "posted" };
+      if (postId !== "posted" && store) recordCardPost(store, card.id, postId);
+      return { postId };
     }).then((outcome) => {
+      inFlight.current = false;
       if (outcome.postId) {
         haptic("add");
         setStatus("posted");
@@ -188,7 +213,7 @@ export function PostItSheet({
         type="button"
         aria-label={POST_IT_COPY.notNow}
         tabIndex={-1}
-        onClick={onClose}
+        onClick={close}
         className="absolute inset-0 bg-black/60 motion-safe:animate-[backdrop-in_260ms_ease-out_both]"
       />
       <div
@@ -266,7 +291,12 @@ export function PostItSheet({
               >
                 {busy ? POST_IT_COPY.posting : POST_IT_COPY.post}
               </button>
-              <button type="button" onClick={onClose} className={quietButton}>
+              <button
+                type="button"
+                onClick={close}
+                aria-disabled={busy ? true : undefined}
+                className={`${quietButton} ${busy ? "opacity-60" : ""}`}
+              >
                 {done ? POST_IT_COPY.done : POST_IT_COPY.notNow}
               </button>
             </div>

@@ -244,7 +244,10 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
       // A new card (not the first, which has its own "Nice pickup" prompt): leave a "Post it" offer.
       // Several adds in a row keep only the last one. An upsert of a card we already had leaves none.
       if (!previous) {
-        if (next.length > 1) postOffers.offer({ cardId: card.id, at: Date.now(), saved, stored: () => stored });
+        if (next.length > 1) {
+          // A failed add that dropped its card drops the offer too.
+          postOffers.offer({ cardId: card.id, at: Date.now(), saved, stored: () => stored }, () => cardsRef.current.some((item) => item.id === card.id));
+        }
         else postOffers.drop(card.id);
       }
       return { card, saved, stored: () => stored };

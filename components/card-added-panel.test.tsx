@@ -297,10 +297,13 @@ describe("reveal fits one phone screen", () => {
     it("shows Post it where Share this card was, and one tap opens the sheet over the scene", async () => {
       const view = await open();
       try {
-        assert.deepEqual(actionLabels(view.host), ["Add another", "Post it"]);
+        assert.deepEqual(actionLabels(view.host), ["Post it", "Add another"]);
         const postIt = [...view.host.querySelectorAll<HTMLElement>('[data-slot="reveal-actions"] button')][0];
         assert.match(postIt.className, /min-h-12/);
-        assert.doesNotMatch(postIt.className, /bg-violet-600/, "one main button");
+        assert.match(postIt.className, /bg-violet-600/, "Post it is the main button");
+        const another = view.host.querySelector<HTMLElement>('[data-slot="reveal-actions"] a')!;
+        assert.match(another.className, /min-h-12/);
+        assert.doesNotMatch(another.className, /bg-violet-600/, "one main button");
         assert.equal(sheet(), null, "no sheet until they tap");
         await act(async () => postIt.click());
         await wait();
@@ -320,7 +323,7 @@ describe("reveal fits one phone screen", () => {
         await wait();
         assert.equal(sheet(), null);
         assert.equal(posts.length, 0);
-        assert.deepEqual(actionLabels(view.host), ["Add another", "Post it"]);
+        assert.deepEqual(actionLabels(view.host), ["Post it", "Add another"]);
       } finally {
         view.unmount();
       }

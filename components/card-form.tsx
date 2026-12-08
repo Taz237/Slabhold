@@ -410,6 +410,7 @@ export function CardForm({
     ? justAddedCaption({
         yearLabel: form.yearLabel,
         setBrand: form.setBrand,
+        parallel: form.parallel,
         playerName: form.playerName,
       })
     : "";

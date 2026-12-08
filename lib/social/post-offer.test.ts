@@ -52,7 +52,40 @@ describe("Post it: the offer after an add", () => {
   });
 });
 
+describe("Post it: an add that fails", () => {
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it("a failed add whose card was dropped leaves no offer", async () => {
+    const offers = createPostOffers();
+    offers.offer({ ...offerFor("a"), saved: Promise.reject(new Error("offline")) }, () => false);
+    await tick();
+    assert.equal(offers.take(1500), null);
+  });
+
+  it("a slow save that kept its card keeps its offer", async () => {
+    const offers = createPostOffers();
+    offers.offer({ ...offerFor("a"), saved: Promise.reject(new Error("timeout")) }, () => true);
+    await tick();
+    assert.equal(offers.take(1500)?.cardId, "a");
+  });
+
+  it("a failed add never drops a newer card's offer", async () => {
+    const offers = createPostOffers();
+    offers.offer({ ...offerFor("a"), saved: Promise.reject(new Error("offline")) }, () => false);
+    offers.offer(offerFor("b"));
+    await tick();
+    assert.equal(offers.take(1500)?.cardId, "b");
+  });
+});
+
 describe("Post it: the caption and the rules", () => {
+  it("names the parallel, but not Base or an unsure one", () => {
+    const card = { playerName: "Fixture Player", yearLabel: "2024", setBrand: "Donruss" };
+    assert.equal(postItCaption({ ...card, parallel: "Downtown" }), "Added Fixture Player 2024 Donruss Downtown to the collection");
+    assert.equal(postItCaption({ ...card, parallel: "Base" }), "Added Fixture Player 2024 Donruss to the collection");
+    assert.equal(postItCaption({ ...card, parallel: "Parallel (not sure)" }), "Added Fixture Player 2024 Donruss to the collection");
+  });
+
   it("fills in player, year and set, and nothing private", () => {
     assert.equal(
       postItCaption({ playerName: "Fixture Player", yearLabel: "2023", year: 2023, setBrand: "Donruss Optic" }),

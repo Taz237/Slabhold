@@ -24,10 +24,20 @@ type OfferState<Card> = { pending: PostOffer<Card> | null; offered: Set<string> 
 export function createPostOffers<Card = unknown>() {
   const state: OfferState<Card> = { pending: null, offered: new Set() };
   return {
-    /** A card was just added. Replaces an offer nobody has seen yet: the last add wins. */
-    offer(input: PostOffer<Card>): void {
+    /**
+     * A card was just added. Replaces an offer nobody has seen yet: the last add wins.
+     * `kept` says whether the card is still in the collection: when the add's
+     * save fails and the card was dropped, its offer goes with it.
+     */
+    offer(input: PostOffer<Card>, kept?: () => boolean): void {
       if (!input.cardId || state.offered.has(input.cardId)) return;
       state.pending = input;
+      if (!kept) return;
+      void input.saved.then(undefined, () => {
+        if (kept()) return;
+        state.offered.add(input.cardId);
+        if (state.pending === input) state.pending = null;
+      });
     },
     /**
      * The offer to show now, at most once per card. With `cardId`, only that

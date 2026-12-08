@@ -19,11 +19,24 @@ export const POST_IT_COPY = {
   askPrivate: "Keep them private",
 } as const;
 
-/** "Added Puka Nacua 2023 Donruss Optic to the collection". Names only: no price, grade, cert or notes. */
-export function postItCaption(card: { playerName?: string | null; yearLabel?: string | null; year?: number | null; setBrand?: string | null }): string {
+const NOT_SURE = "parallel (not sure)";
+
+/**
+ * "Added Tyrese Maxey 2024 Donruss Downtown to the collection". Names only: no
+ * price, grade, cert or notes. Base and "not sure" parallels are left out.
+ */
+export function postItCaption(card: {
+  playerName?: string | null;
+  yearLabel?: string | null;
+  year?: number | null;
+  setBrand?: string | null;
+  parallel?: string | null;
+}): string {
   const clean = (value: string | null | undefined) => (value ?? "").trim().replace(/\s+/g, " ");
   const year = clean(card.yearLabel) || (card.year && card.year > 0 ? String(card.year) : "");
-  const parts = [clean(card.playerName), year, clean(card.setBrand)].filter(Boolean);
+  const parallel = clean(card.parallel);
+  const named = parallel && parallel.toLowerCase() !== "base" && parallel.toLowerCase() !== NOT_SURE ? parallel : "";
+  const parts = [clean(card.playerName), year, clean(card.setBrand), named].filter(Boolean);
   if (parts.length === 0) return "Added a card to the collection";
   return Array.from(`Added ${parts.join(" ")} to the collection`).slice(0, POST_LIMIT).join("");
 }

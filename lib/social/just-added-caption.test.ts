@@ -63,15 +63,16 @@ const fixtureCard = {
 describe("Also post to my feed: caption", () => {
   it("builds 'Added Tyrese Maxey 2024 Donruss to the collection'", () => {
     assert.equal(
-      justAddedCaption({ yearLabel: "2024", setBrand: "Donruss", playerName: "Tyrese Maxey" }),
-      "Added Tyrese Maxey 2024 Donruss to the collection",
+      justAddedCaption({ yearLabel: "2024", setBrand: "Donruss", parallel: "Downtown", playerName: "Tyrese Maxey" }),
+      "Added Tyrese Maxey 2024 Donruss Downtown to the collection",
     );
   });
 
   it("is the same words as the Post it sheet", () => {
-    const card = { yearLabel: "2023-24", setBrand: "Panini Prizm", playerName: "Victor Wembanyama" };
+    const card = { yearLabel: "2023-24", setBrand: "Panini Prizm", parallel: "Silver", playerName: "Victor Wembanyama" };
     assert.equal(justAddedCaption(card), postItCaption(card));
-    assert.equal(justAddedCaption({ ...card, playerName: "  " }), "Added 2023-24 Panini Prizm to the collection");
+    assert.equal(justAddedCaption({ ...card, playerName: "  " }), "Added 2023-24 Panini Prizm Silver to the collection");
+    assert.equal(justAddedCaption({ ...card, parallel: "Base" }), "Added Victor Wembanyama 2023-24 Panini Prizm to the collection");
   });
 
   it("never carries a price, paid amount, cert or notes, and stays under 280", () => {

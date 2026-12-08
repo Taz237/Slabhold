@@ -107,13 +107,14 @@ export const FEED_POST_HELD_REASON =
 export const FEED_POST_FAILED_TEXT = "Saved the card, but couldn't post it to your feed.";
 
 /**
- * "Added Tyrese Maxey 2024 Donruss to the collection": the same words as the
+ * "Added Tyrese Maxey 2024 Donruss Downtown to the collection": the same words as the
  * "Post it" sheet. Names only: no price, no paid amount, no cert, no notes.
  * Empty until the card has a name, year or set.
  */
 export function justAddedCaption(input: {
   yearLabel?: string | null;
   setBrand?: string | null;
+  parallel?: string | null;
   playerName?: string | null;
 }): string {
   const filled = [input.playerName, input.yearLabel, input.setBrand].some((value) => (value ?? "").trim());

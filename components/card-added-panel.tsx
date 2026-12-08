@@ -86,7 +86,7 @@ function prefersReducedMotion(): boolean {
  * Shown once, right after Add card: a full-screen scene over the card page.
  * The card flips over with a tap of haptics and a short confetti burst, then
  * one big price (the value the card page shows, never another), Add another
- * and Post it (Share, once the card has its post). Recent sales wait behind See sales; Public / Private sits small
+ * Post it and Add another (Add another and Share, once the card has its post). Recent sales wait behind See sales; Public / Private sits small
  * at the end. Reduced motion fades it in with no flip and no confetti.
  * Reads card_values and the sold comps the card page already loaded: no fetch
  * of its own for prices.
@@ -156,7 +156,7 @@ export function CardAddedPanel({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (next) setOffer(next);
   }, [cardId]);
-  // Post it stands where Share was, until the card has its post.
+  // Post it is the main button until the card has its post; then Share comes back.
   const canPost =
     Boolean(offer && card && viewer) &&
     showsPostIt({
@@ -387,21 +387,23 @@ export function CardAddedPanel({
           </div>
         ) : (
           <div data-slot="reveal-actions" className="mt-4 flex w-full gap-2 big:flex-col">
+            {/* Just added and not posted yet: Post it is the main button. After that, Add another is. */}
+            {card && canPost ? (
+              <button ref={postRef} type="button" onClick={() => setPosting(true)} className={mainButton}>
+                {POST_IT_COPY.post}
+              </button>
+            ) : null}
             <Link
               href={addAnotherPath(card)}
               onClick={(event) => {
                 // A plain tap closes this and opens the Add card sheet again.
                 if (openSheetFromLink(event)) onDismiss();
               }}
-              className={mainButton}
+              className={canPost ? secondButton : mainButton}
             >
               {ADDED_COPY.addAnother}
             </Link>
-            {card && canPost ? (
-              <button ref={postRef} type="button" onClick={() => setPosting(true)} className={secondButton}>
-                {POST_IT_COPY.post}
-              </button>
-            ) : card ? (
+            {card && !canPost ? (
               <CardShareButton
                 card={card}
                 username={viewer?.username}

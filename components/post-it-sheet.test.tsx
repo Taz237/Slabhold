@@ -24,7 +24,8 @@ const CHOICE_KEY = "slabhold.card-visibility.user-fixture";
 
 type Posted = { body: string; card: { id: string; playerName: string } | null; shareOfNewCard?: boolean };
 let posts: Posted[] = [];
-let postResult: { error?: string; postId?: string } = { postId: "post-1" };
+type PostResult = { error?: string; postId?: string };
+let postResult: PostResult | Promise<PostResult> | "throw" = { postId: "post-1" };
 
 function social() {
   return {
@@ -34,6 +35,7 @@ function social() {
     resetPublicCards() {},
     createPost: async (input: Posted) => {
       posts.push(input);
+      if (postResult === "throw") throw new Error("offline");
       return postResult;
     },
   };
@@ -73,7 +75,11 @@ function cardInput(playerName: string, isPublic = false): CardInput {
   } as CardInput;
 }
 
-type Collection = { addCard: (input: CardInput) => { card: { id: string } }; cards: { id: string; isPublic?: boolean }[] };
+type Collection = {
+  addCard: (input: CardInput) => { card: { id: string } };
+  updateCard: (id: string, patch: { isPublic: boolean }) => unknown;
+  cards: { id: string; isPublic?: boolean }[];
+};
 let collection: Collection | null = null;
 let unmount: (() => void) | null = null;
 
@@ -116,6 +122,14 @@ async function add(...names: string[]) {
     for (const name of names) ids.push(collection!.addCard(cardInput(name)).card.id);
   });
   return ids;
+}
+
+async function addPublic(name: string) {
+  let id = "";
+  await act(async () => {
+    id = collection!.addCard(cardInput(name, true)).card.id;
+  });
+  return [id];
 }
 
 function sheet() {
@@ -234,6 +248,76 @@ describe("Post it, after a card is added", () => {
     assert.match(sheet()?.textContent ?? "", /Posted to your feed/);
   });
 
+  it("a failed post leaves a private card private, even after Keep them private", async () => {
+    const view = await start({ answered: null });
+    const [id] = await add("Fixture Player");
+    await view.rerender({ when: true });
+    await settle();
+    await click("Keep them private");
+    postResult = { error: "offline" };
+    await click("Post it");
+    await settle(60);
+    assert.match(sheet()?.textContent ?? "", /Couldn't post it\. Try again\./);
+    assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, false, "no post, so still private");
+    // The retry works, and only then is the card shown.
+    postResult = { postId: "post-2" };
+    await click("Post it");
+    await settle(60);
+    assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, true);
+  });
+
+  it("a post that throws leaves a private card private too", async () => {
+    const view = await start();
+    const [id] = await add("Fixture Player");
+    await view.rerender({ when: true });
+    await settle();
+    postResult = "throw";
+    await click("Post it");
+    await settle(60);
+    assert.match(sheet()?.textContent ?? "", /Couldn't post it\. Try again\./);
+    assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, false);
+  });
+
+  it("while a post is sending, Escape, the backdrop and Not now don't close the sheet", async () => {
+    const view = await start();
+    await add("Fixture Player");
+    await view.rerender({ when: true });
+    await settle();
+    let finish: (value: { error?: string; postId?: string }) => void = () => {};
+    postResult = new Promise((resolve) => (finish = resolve));
+    await click("Post it");
+    await act(async () => {
+      win.document.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    await act(async () => win.document.querySelector<HTMLElement>('[data-slot="post-it"] > button')!.click());
+    await click("Not now");
+    assert.ok(sheet(), "still open while it sends");
+    await act(async () => finish({ error: "offline" }));
+    await settle(60);
+    assert.match(sheet()?.textContent ?? "", /Couldn't post it\. Try again\./, "the failure is seen");
+    await click("Not now");
+    assert.equal(sheet(), null, "closes again once it has settled");
+  });
+
+  it("posts the card as it is now: one switched to Private after the add is shown only by the post", async () => {
+    const view = await start({ answered: "public" });
+    const [id] = await addPublic("Fixture Player");
+    // Added public, then switched to Private (the Added screen's switch) before the sheet.
+    await act(async () => void collection!.updateCard(id, { isPublic: false }));
+    await view.rerender({ when: true });
+    await settle(40);
+    assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, false, "Collection leaves it private");
+    assert.match(sheet()?.textContent ?? "", /Posting shows this card on your profile/);
+    postResult = { error: "offline" };
+    await click("Post it");
+    await settle(60);
+    assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, false);
+    postResult = { postId: "post-2" };
+    await click("Post it");
+    await settle(60);
+    assert.equal(collection!.cards.find((card) => card.id === id)?.isPublic, true, "a card on the feed is a public card");
+  });
+
   for (const how of ["Not now", "Escape", "backdrop"] as const) {
     it(`${how} closes it, posts nothing, and it never comes back for that card`, async () => {
       const view = await start();
@@ -310,7 +394,7 @@ describe("Post it: show new cards on your profile?", () => {
     assert.equal(posts.length, 0);
   });
 
-  it("a card added by hand as private stays private until they post it", async () => {
+  it("a card added by hand as private, shown on Collection, stays private until they post it", async () => {
     const view = await start({ answered: "public" });
     const [id] = await add("Fixture Player");
     await view.rerender({ when: true });
