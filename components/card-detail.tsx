@@ -16,6 +16,7 @@ import {
 import { useCompFlagState } from "@/components/use-comp-flags";
 import { NearCardCollectorsSaying } from "@/components/card-talk-near";
 import { LazyCardAddedPanel, LazyCompsList, preloadCompsList } from "@/components/card-page-parts";
+import { PostItOffer } from "@/components/post-it-offer";
 import { CategorySwitch } from "@/components/card-page/category-switch";
 import { CardVisibilitySwitch } from "@/components/card-visibility";
 import { CardShareButton } from "@/components/card-share";
@@ -433,6 +434,9 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
           onTogglePublic={setPublic}
         />
       ) : null}
+
+      {/* Add card lands here: once its Added scene is closed (or never opened), offer to post this card. */}
+      <PostItOffer cardId={card.id} when={!showAddedPanel({ added, owned: Boolean(card), dismissed: addedDismissed })} />
 
       <CardHero
         card={card}

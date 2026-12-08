@@ -17,6 +17,7 @@ import { pingBadgeCheck } from "@/lib/badges/client";
 import { mergeCategories } from "@/lib/card-category";
 import { loadUserCards, removeUserCard, saveUserCard } from "@/lib/social/cards";
 import { adoptStoredPhoto } from "@/lib/collection/stored-photo";
+import { postOffers } from "@/lib/social/post-offer";
 import { isSaveTimeout } from "@/lib/save/attempt";
 import { loadCollection, newId, nextAccent, saveCollection } from "@/lib/storage";
 import { loadedSupabaseBrowser } from "@/lib/supabase/browser-lazy";
@@ -240,6 +241,12 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
         }
       }
       void saved.catch(() => undefined);
+      // A new card (not the first, which has its own "Nice pickup" prompt): leave a "Post it" offer.
+      // Several adds in a row keep only the last one. An upsert of a card we already had leaves none.
+      if (!previous) {
+        if (next.length > 1) postOffers.offer({ cardId: card.id, at: Date.now(), saved, stored: () => stored });
+        else postOffers.drop(card.id);
+      }
       return { card, saved, stored: () => stored };
     },
     [enqueue, mode, remote, report, takeStoredPhoto, userId],
