@@ -2,14 +2,14 @@
 
 ## Node.js 22
 
-Use Node.js 22. `.nvmrc` is `22`, and `package.json` sets `"engines": { "node": ">=22 <23" }`.
+Use Node.js 22. `.nvmrc` is `22`, and `package.json` sets `"engines": { "node": ">=22 <27" }`.
 
 ```bash
 nvm use
 npm ci
 ```
 
-Vercel reads `engines.node` and deploys the newest major that satisfies the range. `>=22 <23` selects Node 22.x. An open-ended range such as `>=22` selects Node 24.x on Vercel.
+Vercel reads `engines.node` and deploys the newest major it supports that satisfies the range. `>=22 <27` allows Node 22 through 26, so Vercel can deploy on a newer major than 22. Local work stays on Node 22 through `.nvmrc`.
 
 ## Tests, lint, and build
 
