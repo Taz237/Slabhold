@@ -5,12 +5,13 @@ import { REPORT_VOUCH_GONE, reportedAccount, type AuthorLookup, type ReportTarge
  * post carries, doesn't load any of it.
  */
 
-export const REPORT_TARGET_TYPES: readonly ReportTargetType[] = ["post", "reply", "user", "vouch", "vouch_reply"];
+export const REPORT_TARGET_TYPES: readonly ReportTargetType[] = ["post", "reply", "user", "vouch", "vouch_reply", "card_comment"];
 
 /** The report sheet's title for each kind of target. */
 export function reportTitle(targetType: ReportTargetType): string {
   if (targetType === "user") return "Report user";
   if (targetType === "vouch") return "Report vouch";
+  if (targetType === "card_comment") return "Report comment";
   if (targetType === "reply" || targetType === "vouch_reply") return "Report reply";
   return "Report post";
 }

@@ -28,6 +28,7 @@ export function ReportActions({
   reported,
   canModeratePost,
   canDelete,
+  deleteLabel,
   canHideVouch = false,
   canRemoveVouchReply = false,
 }: {
@@ -35,6 +36,8 @@ export function ReportActions({
   reported: string;
   canModeratePost: boolean;
   canDelete: boolean;
+  /** What Delete removes, when it isn't a post or a reply: "Delete comment". */
+  deleteLabel?: string;
   canHideVouch?: boolean;
   canRemoveVouchReply?: boolean;
 }) {
@@ -85,7 +88,7 @@ export function ReportActions({
           onClick={() => void run(deleteReportTarget)}
           className="inline-flex min-h-11 items-center rounded-full bg-rose-600 px-4 text-sm font-semibold text-white disabled:opacity-50"
         >
-          {canModeratePost ? "Delete post" : "Delete reply"}
+          {deleteLabel ?? (canModeratePost ? "Delete post" : "Delete reply")}
         </button>
       ) : null}
       {canHideVouch ? (

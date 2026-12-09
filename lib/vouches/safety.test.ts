@@ -29,7 +29,7 @@ const noAuthors: AuthorLookup = async () => ({ userId: null });
 
 describe("reporting a vouch or a reply to one", () => {
   it("accepts the two new target types, and still refuses anything else", () => {
-    assert.deepEqual([...REPORT_TARGET_TYPES], ["post", "reply", "user", "vouch", "vouch_reply"]);
+    assert.deepEqual([...REPORT_TARGET_TYPES], ["post", "reply", "user", "vouch", "vouch_reply", "card_comment"]);
     for (const targetType of REPORT_TARGET_TYPES) assert.equal(validateReport({ reason: "spam", targetType }), null, targetType);
     assert.equal(validateReport({ reason: "spam", targetType: "message" }), "That report target isn't supported.");
     assert.equal(validateReport({ reason: "spam", targetType: "card" }), "That report target isn't supported.");
