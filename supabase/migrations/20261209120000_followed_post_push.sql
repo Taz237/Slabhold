@@ -43,8 +43,6 @@
 --   drop table if exists public.followed_post_push_log;
 --   alter table public.notification_prefs drop column if exists push_followed_post;
 
-begin;
-
 set local lock_timeout = '5s';
 
 alter table public.notification_prefs
@@ -62,6 +60,7 @@ create table if not exists public.followed_post_push_log (
   day_slot smallint not null,
   sent_at timestamptz not null default now(),
   constraint followed_post_push_log_day_slot check (day_slot between 1 and 3),
+  constraint followed_post_push_log_not_self check (recipient_id <> author_id),
   constraint followed_post_push_log_once_per_post unique (recipient_id, post_id),
   constraint followed_post_push_log_day_cap unique (recipient_id, sent_on, day_slot)
 );
@@ -85,5 +84,3 @@ grant select, insert, delete on table public.followed_post_push_log to service_r
 
 comment on table public.followed_post_push_log is
   'One row per followed-post push. Written by the push flush before it sends.';
-
-commit;
