@@ -30,8 +30,8 @@ export function MessagesView() {
 
   useEffect(() => {
     // Opening the inbox: its newest page and unread rows, not the whole snapshot.
-    if ((ready || inboxReady) && user) void refreshInbox().catch(() => {});
-  }, [inboxReady, ready, refreshInbox, user]);
+    if (ready && user) void refreshInbox().catch(() => {});
+  }, [ready, refreshInbox, user]);
 
   const conversations = useMemo(
     () => (user ? inboxConversations(messages, profiles, user.id) : []),

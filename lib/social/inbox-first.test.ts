@@ -265,6 +265,15 @@ describe("inbox first, wired in", () => {
     assert.doesNotMatch(list, /if \(!ready\) \{/);
   });
 
+  it("still marks notifications read only once the whole app is ready", () => {
+    // The snapshot that follows the inbox read was asked for before any mark.
+    // Marking earlier would let it bring the bell badge back.
+    const list = read("components/notifications-view.tsx");
+    assert.match(list, /if \(!ready \|\| !userId\) return;/);
+    assert.match(list, /\}, \[inboxAttempt, markNotificationsRead, ready, refreshInbox, userId\]\);/);
+    assert.match(read("components/messages-view.tsx"), /if \(ready && user\) void refreshInbox\(\)\.catch\(\(\) => \{\}\);/);
+  });
+
   it("draws Messages early only when there are conversations to draw", () => {
     const inbox = read("components/messages-view.tsx");
     // An empty inbox suggests people to message, and those come with the snapshot.

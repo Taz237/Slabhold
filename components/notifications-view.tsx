@@ -47,6 +47,8 @@ export function NotificationsView() {
   const { deals, refresh: refreshDeals } = useMyDeals();
   const userId = user?.id ?? null;
   // Opened cold, the list draws on its own rows, before the rest of the app is ready.
+  // Marking them read still waits for `ready` (below): the snapshot that follows
+  // was read before the mark, and would bring the badge back.
   const shown = ready || inboxReady;
   const unreadOnVisit = useRef<{ userId: string; ids: ReadonlySet<string> } | null>(null);
   const [savedUnreadIds, setSavedUnreadIds] = useState<ReadonlySet<string> | null>(null);
@@ -55,7 +57,7 @@ export function NotificationsView() {
   const [inboxAttempt, setInboxAttempt] = useState(0);
 
   useEffect(() => {
-    if (!shown || !userId) return;
+    if (!ready || !userId) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -75,7 +77,7 @@ export function NotificationsView() {
     return () => {
       cancelled = true;
     };
-  }, [inboxAttempt, markNotificationsRead, refreshInbox, shown, userId]);
+  }, [inboxAttempt, markNotificationsRead, ready, refreshInbox, userId]);
 
   if (!shown) {
     return (
