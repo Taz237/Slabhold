@@ -1,11 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { badgeImagePath, badgeSharePath, badgeShareText } from "./badge-links";
 import {
   INVITE_SHARE_TEXT,
   inviteShareMessage,
-  badgeImagePath,
-  badgeSharePath,
-  badgeShareText,
   cardImagePath,
   cardShareState,
   collectionSharePath,

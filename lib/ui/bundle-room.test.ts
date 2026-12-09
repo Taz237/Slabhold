@@ -49,4 +49,25 @@ describe("first-load room on post, composer and add-card screens", () => {
       /if \(!existing && scanMissHeld\(\)\) \{\s*void import\("@\/lib\/scan\/typed-confirm"\)\s*\.then\(\(mod\) => mod\.confirmTypedCard\(card\)\)\s*\.catch\(\(\) => \{\}\);\s*\}/,
     );
   });
+
+  it("post links do not carry the badge names table", () => {
+    assert.deepEqual(imports(read("lib/share/links.ts")).sort(), ["@/lib/invites/code", "@/lib/social/user-href"]);
+    const badgeLinks = read("lib/share/badge-links.ts");
+    for (const name of ["badgeSharePath", "badgeImagePath", "badgeShareText"]) {
+      assert.match(badgeLinks, new RegExp(`export function ${name}\\(`));
+    }
+    for (const file of ["achievements-view", "badge-reveal", "badge-share-view"]) {
+      const source = read(`components/badges/${file}.tsx`);
+      assert.match(source, /from "@\/lib\/share\/badge-links";/);
+      assert.doesNotMatch(source, /badge\w+ \}? ?from "@\/lib\/share\/links"/);
+    }
+  });
+
+  it("the video uploader loads when a clip is picked, not with the screen", () => {
+    const hook = read("components/use-video-draft.ts");
+    assert.ok(!imports(hook).includes("@/lib/social/video-upload"));
+    assert.match(hook, /const loadVideoUpload = \(\) => import\("@\/lib\/social\/video-upload"\);/);
+    // A chunk that will not load reads as a failed upload, in the app's own words.
+    assert.match(hook, /await loadVideoUpload\(\)\.catch\(\(\) => \{\s*throw new Error\(VIDEO_UPLOAD_ERROR\);\s*\}\)/);
+  });
 });

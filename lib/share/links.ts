@@ -1,4 +1,3 @@
-import { badgeName, type BadgeCategory, type BadgeTier } from "@/lib/badges/config";
 import { INVITE_CODE_PARAM, inviteCode } from "@/lib/invites/code";
 import { userHref } from "@/lib/social/user-href";
 
@@ -17,21 +16,9 @@ export function xIntentUrl(input: { text: string; url: string }): string {
   return `https://x.com/intent/post?text=${encodeURIComponent(input.text)}&url=${encodeURIComponent(input.url)}`;
 }
 
-function handle(username: string): string {
+/** A username as it goes in a link: no @, lower case. */
+export function handle(username: string): string {
   return username.replace(/^@/, "").trim().toLowerCase();
-}
-
-export function badgeSharePath(username: string, category: BadgeCategory, tier: BadgeTier): string {
-  return `${userHref(handle(username))}/badges/${category}/${tier}`;
-}
-
-/** 1080×1350 portrait for Instagram. */
-export function badgeImagePath(username: string, category: BadgeCategory, tier: BadgeTier): string {
-  return `/api/share-image/badge/${encodeURIComponent(handle(username))}/${category}/${tier}`;
-}
-
-export function badgeShareText(category: BadgeCategory, tier: BadgeTier): string {
-  return `Just unlocked ${badgeName(category, tier)} on Slabhold`;
 }
 
 /** 1080×1350 portrait for Instagram. */

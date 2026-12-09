@@ -15,7 +15,7 @@ import {
 } from "@/lib/badges/config";
 import type { BadgeReveal } from "@/lib/badges/reveal";
 import { markBadgesSeen } from "@/lib/badges/save";
-import { badgeImagePath, badgeSharePath, badgeShareText } from "@/lib/share/links";
+import { badgeImagePath, badgeSharePath, badgeShareText } from "@/lib/share/badge-links";
 
 const CHECKED_KEY = "badge-check:";
 

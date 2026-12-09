@@ -19,7 +19,7 @@ import {
 } from "@/lib/badges/config";
 import { formatPin, profilePins } from "@/lib/badges/pins";
 import type { CategoryStatus, EarnedBadge } from "@/lib/badges/progress";
-import { badgeImagePath, badgeSharePath, badgeShareText } from "@/lib/share/links";
+import { badgeImagePath, badgeSharePath, badgeShareText } from "@/lib/share/badge-links";
 
 export type AchievementsState = {
   /** The owner's handle, for share links. */
