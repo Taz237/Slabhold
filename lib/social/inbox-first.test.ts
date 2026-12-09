@@ -240,6 +240,7 @@ describe("inbox first, wired in", () => {
 
   it("reads the inbox before the site snapshot on those two screens, and the snapshot straight away everywhere else", () => {
     assert.match(provider, /isInboxFirstPath\(pathname\) && !fullSnapshotRef\.current/);
+    assert.match(provider, /loadInboxFirstLib\(\)\.then\(async \(lib\) => \(\{ lib, loaded: await lib\.loadInboxFirst\(client\) \}\)\)/);
     // The snapshot starts only once the inbox read has settled, pass or fail.
     assert.match(provider, /void inboxFirst\s*\.then\(\(\) => \(alive\(\) \? loadOnce\(inflightRef\.current, "snapshot", \(\) => refreshRemote\(client\)\) : undefined\)\)/);
   });
@@ -247,6 +248,11 @@ describe("inbox first, wired in", () => {
   it("stays off the first load: the hosted reads are asked for, never imported at the top", () => {
     assert.doesNotMatch(read("lib/social/inbox-first.ts"), /^import [^;]* from "(@\/lib\/social|\.)\/remote";/m);
     assert.match(read("lib/social/inbox-first.ts"), /const remote = import\("\.\/remote"\);/);
+    // The read itself is fetched only on these two screens. Every other first load gets the path test alone.
+    assert.match(provider, /const loadInboxFirstLib = \(\) => import\("@\/lib\/social\/inbox-first"\);/);
+    assert.doesNotMatch(provider, /^import [^;]* from "@\/lib\/social\/inbox-first";/m);
+    assert.match(provider, /^import \{ isInboxFirstPath \} from "@\/lib\/social\/inbox-first-path";/m);
+    assert.doesNotMatch(read("lib/social/inbox-first-path.ts"), /^import /m);
   });
 
   it("never lets a late inbox read replace the full snapshot", () => {

@@ -85,7 +85,7 @@ import {
   mergeNewestPage,
   type InboxCursors,
 } from "@/lib/social/inbox-pages";
-import { applyInboxFirst, isInboxFirstPath, loadInboxFirst } from "@/lib/social/inbox-first";
+import { isInboxFirstPath } from "@/lib/social/inbox-first-path";
 import { loadHiddenAuthorIds } from "@/lib/safety/filters";
 import { droppedProfileKeys, keepLoadedProfiles, profileKeys } from "@/lib/social/profile-cache";
 import { engagementKeys, mergeEngagement, postIdsFromKeys } from "@/lib/social/engagement";
@@ -133,6 +133,8 @@ import { waitForClient } from "@/lib/supabase/wait-for-client";
 const loadDmActions = () => import("@/lib/social/dm-actions");
 // The hosted reads and writes come with the Supabase client, off the first load.
 const loadRemote = () => import("@/lib/social/remote");
+/** Fetched only when Notifications or Messages opens cold, so it stays off every other first load. */
+const loadInboxFirstLib = () => import("@/lib/social/inbox-first");
 
 export type SocialContextValue = {
   ready: boolean;
@@ -2319,10 +2321,12 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       // so the feed never holds the list up. Every other screen: the snapshot at once.
       const inboxFirst =
         isInboxFirstPath(pathname) && !fullSnapshotRef.current
-          ? loadOnce(inflightRef.current, "inbox-first", () => loadInboxFirst(client))
-              .then((loaded) => {
+          ? loadOnce(inflightRef.current, "inbox-first", () =>
+              loadInboxFirstLib().then(async (lib) => ({ lib, loaded: await lib.loadInboxFirst(client) })),
+            )
+              .then(({ lib, loaded }) => {
                 if (!loaded || !alive() || fullSnapshotRef.current) return;
-                setRemote((existing) => applyInboxFirst(existing, loaded));
+                setRemote((existing) => lib.applyInboxFirst(existing, loaded));
                 setInboxCursors((current) => cursorsAfterRefresh(current, loaded.inbox, loaded.user.id));
                 setInboxReady(true);
               })

@@ -23,11 +23,7 @@ export type InboxFirst = {
   inbox: NonNullable<SocialSnapshot["inbox"]>;
 };
 
-/** The two list screens. A message thread reads its own page and still waits for the snapshot. */
-export function isInboxFirstPath(pathname: string): boolean {
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  return path === "/notifications" || path === "/messages";
-}
+export { isInboxFirstPath } from "./inbox-first-path";
 
 /**
  * The signed-in viewer, their newest notification and message pages with
