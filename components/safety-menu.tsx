@@ -303,6 +303,7 @@ export function SafetyMenu({
       ) : null}
 
       {undoFailed ? (
+        <OnPage>
         <div
           role="alert"
           className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 rounded-full bg-zinc-900 py-0.5 pr-1 pl-4 text-sm text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-950"
@@ -327,24 +328,28 @@ export function SafetyMenu({
             <X aria-hidden className="h-4 w-4" />
           </button>
         </div>
+        </OnPage>
       ) : null}
 
       {toast ? (
+        <OnPage>
         <p
           role="status"
           className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-50 -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-950"
         >
           {toast}
         </p>
+        </OnPage>
       ) : null}
     </div>
   );
 }
 
 /**
- * Draws its dialog on the page itself, as MenuSheet does. Left where the menu
- * sits, a parent that blurs what is behind it (the DM thread's header) pins a
- * fixed child to itself, and the dialog opens under the messages.
+ * Draws a dialog or toast on the page itself, as MenuSheet does. Left where the
+ * menu sits, a parent that blurs what is behind it (the DM thread's header)
+ * pins a fixed child to itself: the dialog opens under the messages and the
+ * toast lands behind the top bar.
  */
 function OnPage({ children }: { children: ReactNode }) {
   return typeof document === "undefined" ? null : createPortal(children, document.body);

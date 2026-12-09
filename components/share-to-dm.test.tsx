@@ -10,6 +10,7 @@ import { imageConfigDefault } from "next/dist/shared/lib/image-config";
 import nextConfig from "@/next.config";
 import { CollectionContext } from "@/components/collection-provider";
 import { DealSheet } from "@/components/deal-sheet";
+import { SafetyMenu } from "@/components/safety-menu";
 import { MessageAttachments } from "@/components/message-attachments";
 import { MessageThread } from "@/components/message-thread";
 import { SendPostSheetView } from "@/components/send-post-sheet-view";
@@ -438,6 +439,31 @@ describe("Report, block and mute opened from a thread", () => {
       assert.equal(dialog.parentElement?.parentElement, document.body);
     });
   }
+
+  it("draws the toast on the page too, so it sits above the tab bar and not behind the top bar", async () => {
+    mount(
+      createElement(
+        "div",
+        { "data-header": "" },
+        createElement(SafetyMenu, {
+          targetType: "user",
+          targetId: maya.id,
+          reportedUserId: maya.id,
+          username: "maya",
+          actions: { muteAccount: async () => ({ ok: true }) as never },
+        }),
+      ),
+    );
+    click(document.querySelector("[data-header] button[aria-label='More']"));
+    click([...document.querySelectorAll<HTMLElement>("[role='menuitem']")].find((node) => /^Mute @maya/.test(node.textContent ?? "")) ?? null);
+    click([...document.querySelectorAll<HTMLElement>("[role='dialog'] button")].find((node) => node.textContent === "Mute") ?? null);
+    await flush();
+    const toast = document.querySelector<HTMLElement>("[role='status']");
+    assert.ok(toast, "the toast");
+    assert.match(toast.textContent ?? "", /You won't see posts from @maya/);
+    assert.equal(toast.closest("[data-header]"), null);
+    assert.equal(toast.parentElement, document.body);
+  });
 
   it("still closes the report sheet on Cancel", () => {
     const dialog = open(/^Report user/);
