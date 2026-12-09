@@ -6,7 +6,7 @@ function Face({ name, image, accent }: { name: string; image: string | null; acc
   if (image) {
     return (
       // eslint-disable-next-line @next/next/no-img-element -- collector avatars are already hosted urls
-      <img src={image} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+      <img src={image} alt="" loading="lazy" decoding="async" className="h-9 w-9 shrink-0 rounded-full object-cover" />
     );
   }
   const label = initials(name) || name.slice(0, 1).toUpperCase();
