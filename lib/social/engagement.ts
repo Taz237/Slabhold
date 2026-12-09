@@ -32,3 +32,28 @@ export function mergeEngagement<S extends { comments: PostComment[]; reposts: Po
   const reposts = [...existing.reposts.filter((item) => !covered.has(item.postId)), ...fresh.reposts];
   return { ...existing, comments, reposts };
 }
+
+/**
+ * A full reload reads replies and reposts for its own posts only. Rows already
+ * read for other posts (a profile's, a card's, someone's replies) stay, for the
+ * same viewer, so a screen that read them before the reload landed keeps its
+ * counts. The reload's own posts are the reload's to answer.
+ */
+export function keepLoadedEngagement<
+  S extends {
+    user: { id: string } | null;
+    posts: { id: string }[];
+    homePosts?: { id: string }[];
+    comments: PostComment[];
+    reposts: PostRepost[];
+  },
+>(existing: Pick<S, "user" | "comments" | "reposts">, next: S): S {
+  if ((existing.user?.id ?? null) !== (next.user?.id ?? null)) return next;
+  const covered = new Set([...next.posts, ...(next.homePosts ?? [])].map((post) => post.id));
+  for (const item of next.comments) covered.add(item.postId);
+  for (const item of next.reposts) covered.add(item.postId);
+  const comments = existing.comments.filter((item) => !covered.has(item.postId));
+  const reposts = existing.reposts.filter((item) => !covered.has(item.postId));
+  if (comments.length === 0 && reposts.length === 0) return next;
+  return { ...next, comments: [...next.comments, ...comments], reposts: [...next.reposts, ...reposts] };
+}

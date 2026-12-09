@@ -95,7 +95,7 @@ function stoppable<T>(value: T, signal: AbortSignal): T {
  * The loaders shared with the snapshot take no signal of their own, and a
  * request left stuck holds the snapshot's identical one behind it.
  */
-function cancellable(client: SupabaseClient, signal: AbortSignal): SupabaseClient {
+export function cancellable(client: SupabaseClient, signal: AbortSignal): SupabaseClient {
   const bound = (target: object, key: string | symbol) => {
     const value = Reflect.get(target, key) as unknown;
     return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;

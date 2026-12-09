@@ -86,9 +86,10 @@ import {
   type InboxCursors,
 } from "@/lib/social/inbox-pages";
 import { INBOX_FIRST_CAP_MS, capped, isInboxFirstPath } from "@/lib/social/inbox-first-path";
+import { isScreenFirstPath } from "@/lib/social/screen-first-path";
 import { loadHiddenAuthorIds } from "@/lib/safety/filters";
 import { droppedProfileKeys, keepLoadedProfiles, profileKeys } from "@/lib/social/profile-cache";
-import { engagementKeys, mergeEngagement, postIdsFromKeys } from "@/lib/social/engagement";
+import { engagementKeys, keepLoadedEngagement, mergeEngagement, postIdsFromKeys } from "@/lib/social/engagement";
 import {
   cardsForKeys,
   createKeyBatcher,
@@ -135,6 +136,8 @@ const loadDmActions = () => import("@/lib/social/dm-actions");
 const loadRemote = () => import("@/lib/social/remote");
 /** Fetched only when Notifications or Messages opens cold, so it stays off every other first load. */
 const loadInboxFirstLib = () => import("@/lib/social/inbox-first");
+/** Fetched only when a message thread or a profile opens cold. */
+const loadScreenFirstLib = () => import("@/lib/social/screen-first");
 
 export type SocialContextValue = {
   ready: boolean;
@@ -143,6 +146,15 @@ export type SocialContextValue = {
    * lists are in memory, which is before `ready`. Those two screens draw on it.
    */
   inboxReady: boolean;
+  /**
+   * A message thread or a profile opened cold: true once that screen's own
+   * first read (the viewer, the person, the thread's newest messages or the
+   * viewer's follow of them) is in memory, which is before `ready`. True for
+   * the screen it was read for only.
+   */
+  screenReady: boolean;
+  /** That first read is still on its way: the screen does not ask for the same person itself. */
+  screenPending: boolean;
   /** True after the site snapshot is in memory. A cold post page leaves this false. */
   hasFullSnapshot: boolean;
   /** Set while a post screen is fetching a post that is not in memory yet. */
@@ -410,6 +422,8 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
   const [ready, setReady] = useState(false);
   const [inboxReady, setInboxReady] = useState(false);
+  /** The screen whose own first read settled, and whether it brought anything to draw. */
+  const [screenFirstRead, setScreenFirstRead] = useState<{ path: string; ok: boolean } | null>(null);
   const [loadingPostId, setLoadingPostId] = useState<string | null>(null);
   const [resolvedPostId, setResolvedPostId] = useState<string | null>(null);
   /** The post screen whose read failed (not a post that is gone). Try again clears it. */
@@ -475,6 +489,14 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     if (ready) startupWatchRef.current?.ready();
   }, [ready]);
 
+  const screenReady = screenFirstRead?.path === pathname && screenFirstRead.ok;
+  const screenPending =
+    getSupabaseConfig().configured &&
+    !hasFullSnapshot &&
+    !snapshotError &&
+    screenFirstRead?.path !== pathname &&
+    isScreenFirstPath(pathname);
+
   const routePostId = postIdFromPath(pathname);
   const routePostKnown =
     routePostId !== null && remote.posts.some((post) => post.id === routePostId);
@@ -523,8 +545,9 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
           setSnapshotError(false);
           setHasFullSnapshot(true);
           // Older notification and message pages the viewer loaded stay.
-          // People a screen already read stay too, for the same viewer.
-          setRemote((existing) => keepLoadedProfiles(existing, keepLoadedInbox(existing, merged)));
+          // People a screen already read stay too, for the same viewer, and so do
+          // replies and reposts read for posts this reload did not bring.
+          setRemote((existing) => keepLoadedEngagement(existing, keepLoadedProfiles(existing, keepLoadedInbox(existing, merged))));
           // Anyone the reload dropped is read again, never "ready" with nobody.
           forgetPeopleRef.current(dropped);
           setInboxCursors((current) => cursorsAfterRefresh(current, snapshot.inbox, snapshot.user?.id ?? null));
@@ -2340,7 +2363,30 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
               // A failed read is not an error here: the snapshot answers as before.
               .catch(() => {})
           : Promise.resolve();
-      void inboxFirst
+      // A message thread or a profile opened cold does the same with its own
+      // first screen (screenReady): the viewer, the person, and the thread's
+      // newest messages or the viewer's follow of them. Same cap, same cancel.
+      const stopScreenFirst = new AbortController();
+      const settleScreenFirst = (ok: boolean) => {
+        if (alive() && !fullSnapshotRef.current) setScreenFirstRead({ path: pathname, ok });
+      };
+      const firstRead =
+        isScreenFirstPath(pathname) && !fullSnapshotRef.current
+          ? capped(
+              loadScreenFirstLib().then((lib) => lib.readScreenFirst(client, pathname, stopScreenFirst.signal)),
+              INBOX_FIRST_CAP_MS,
+            )
+              .then((first) => {
+                if (!first) stopScreenFirst.abort();
+                if (!first?.ok || !alive() || fullSnapshotRef.current) return settleScreenFirst(false);
+                setRemote(first.apply);
+                setInboxCursors(first.cursors);
+                settleScreenFirst(true);
+              })
+              // A failed read is not an error here: the snapshot answers as before.
+              .catch(() => settleScreenFirst(false))
+          : inboxFirst;
+      void firstRead
         .then(() => (alive() ? loadOnce(inflightRef.current, "snapshot", () => refreshRemote(client)) : undefined))
         .then(() => {
           if (alive()) setStatus(null);
@@ -2924,6 +2970,8 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ready,
       inboxReady,
+      screenReady,
+      screenPending,
       hasFullSnapshot,
       loadingPostId,
       mode,
@@ -3052,6 +3100,8 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       postCardValuesMessage,
       ready,
       inboxReady,
+      screenReady,
+      screenPending,
       refresh,
       refreshSuggestions,
       
