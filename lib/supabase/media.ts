@@ -1,6 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
+ * How long a browser may keep an uploaded photo: a year. Every upload gets a
+ * new random path and never overwrites one, so a stored photo never changes.
+ * A changed avatar or card photo is a new url. Without this the store says
+ * one hour, and a returning visitor asks about every photo again.
+ */
+export const UPLOAD_CACHE_SECONDS = 60 * 60 * 24 * 365;
+
+/**
  * Store a picked image in a public Storage bucket and return its URL.
  * Values that are already http(s) URLs are left alone. Null clears the image.
  * `createdPath` is set only when this call created a new object.
@@ -26,6 +34,7 @@ export async function uploadMedia(
   const path = `${userId}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from(bucket).upload(path, bytes, {
     contentType: mime,
+    cacheControl: String(UPLOAD_CACHE_SECONDS),
     upsert: false,
   });
   if (error) return { url: null, error: error.message };

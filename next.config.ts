@@ -16,6 +16,15 @@ function landingClips(): string {
   }
 }
 
+/**
+ * Badges, icons, the logo and landing art are the same on every screen and
+ * rarely change. Their file names carry no version, so not "immutable": a
+ * browser keeps one for a day, then shows its copy once more while it checks
+ * for a new one. Without this every visit asks the server about each file.
+ */
+const STATIC_ART_CACHE = "public, max-age=86400, stale-while-revalidate=604800";
+const STATIC_ART = ["/badges/:path*", "/icons/:path*", "/landing/:path*", "/quick-comp/:path*", "/logo.svg", "/apple-touch-icon.png"];
+
 const nextConfig: NextConfig = {
   // Signed-out Home checks which real pictures exist, and reads their size,
   // when it renders (lib/landing/media.ts), so the stills travel with the two
@@ -61,6 +70,7 @@ const nextConfig: NextConfig = {
   // every installed app on its next open.
   async headers() {
     return [
+      ...STATIC_ART.map((source) => ({ source, headers: [{ key: "Cache-Control", value: STATIC_ART_CACHE }] })),
       {
         source: "/sw.js",
         headers: [
