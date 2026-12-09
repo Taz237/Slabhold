@@ -22,7 +22,7 @@ import { TeamBadge } from "@/components/team-badge";
 
 export function MessagesView() {
   const pathname = usePathname() || "/";
-  const { ready, user, profiles, messages, refresh, refreshInbox, suggestions, inboxMore, loadOlderMessages } = useSocial();
+  const { ready, inboxReady, user, profiles, messages, refresh, refreshInbox, suggestions, inboxMore, loadOlderMessages } = useSocial();
   const older = useLoadMore(loadOlderMessages);
   const [query, setQuery] = useState("");
   const [composing, setComposing] = useState(false);
@@ -30,16 +30,19 @@ export function MessagesView() {
 
   useEffect(() => {
     // Opening the inbox: its newest page and unread rows, not the whole snapshot.
-    if (ready && user) void refreshInbox().catch(() => {});
-  }, [ready, refreshInbox, user]);
+    if ((ready || inboxReady) && user) void refreshInbox().catch(() => {});
+  }, [inboxReady, ready, refreshInbox, user]);
 
   const conversations = useMemo(
     () => (user ? inboxConversations(messages, profiles, user.id) : []),
     [messages, profiles, user],
   );
-  const shown = filterConversations(conversations, query);
+  const matching = filterConversations(conversations, query);
+  // Opened cold, the inbox draws on its own rows. An empty inbox suggests
+  // people to message, and those come with the snapshot, so it waits for that.
+  const shown = ready || (inboxReady && conversations.length > 0);
 
-  if (!ready) {
+  if (!shown) {
     return (
       <PullToRefresh onRefresh={refresh} className="-mx-4 -mt-5">
         <InboxSkeleton />
@@ -94,11 +97,11 @@ export function MessagesView() {
               className="min-w-0 flex-1 bg-transparent text-15 outline-none placeholder:text-zinc-500"
             />
           </label>
-          {shown.length === 0 ? (
+          {matching.length === 0 ? (
             <p className="px-6 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">No conversations match that.</p>
           ) : (
             <ul className="mt-1">
-              {shown.map((conversation) => (
+              {matching.map((conversation) => (
                 <li key={conversation.person.id}>
                   <ConversationRow conversation={conversation} viewerId={user.id} />
                 </li>

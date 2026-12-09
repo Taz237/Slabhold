@@ -85,6 +85,7 @@ import {
   mergeNewestPage,
   type InboxCursors,
 } from "@/lib/social/inbox-pages";
+import { applyInboxFirst, isInboxFirstPath, loadInboxFirst } from "@/lib/social/inbox-first";
 import { loadHiddenAuthorIds } from "@/lib/safety/filters";
 import { droppedProfileKeys, keepLoadedProfiles, profileKeys } from "@/lib/social/profile-cache";
 import { engagementKeys, mergeEngagement, postIdsFromKeys } from "@/lib/social/engagement";
@@ -135,6 +136,11 @@ const loadRemote = () => import("@/lib/social/remote");
 
 export type SocialContextValue = {
   ready: boolean;
+  /**
+   * Notifications or Messages opened cold: true once the viewer and their two
+   * lists are in memory, which is before `ready`. Those two screens draw on it.
+   */
+  inboxReady: boolean;
   /** True after the site snapshot is in memory. A cold post page leaves this false. */
   hasFullSnapshot: boolean;
   /** Set while a post screen is fetching a post that is not in memory yet. */
@@ -401,6 +407,7 @@ const AUTH_CLIENT_WAIT_MS = 10_000;
 export function SocialProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
   const [ready, setReady] = useState(false);
+  const [inboxReady, setInboxReady] = useState(false);
   const [loadingPostId, setLoadingPostId] = useState<string | null>(null);
   const [resolvedPostId, setResolvedPostId] = useState<string | null>(null);
   /** The post screen whose read failed (not a post that is gone). Try again clears it. */
@@ -2307,7 +2314,23 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       // so the status message and Try again can show.
       setReady(false);
       let snapshotFailed = false;
-      void loadOnce(inflightRef.current, "snapshot", () => refreshRemote(client))
+      // Notifications and Messages opened cold read their own lists first and
+      // draw on them (inboxReady). The snapshot starts once that read settles,
+      // so the feed never holds the list up. Every other screen: the snapshot at once.
+      const inboxFirst =
+        isInboxFirstPath(pathname) && !fullSnapshotRef.current
+          ? loadOnce(inflightRef.current, "inbox-first", () => loadInboxFirst(client))
+              .then((loaded) => {
+                if (!loaded || !alive() || fullSnapshotRef.current) return;
+                setRemote((existing) => applyInboxFirst(existing, loaded));
+                setInboxCursors((current) => cursorsAfterRefresh(current, loaded.inbox, loaded.user.id));
+                setInboxReady(true);
+              })
+              // A failed read is not an error here: the snapshot answers as before.
+              .catch(() => {})
+          : Promise.resolve();
+      void inboxFirst
+        .then(() => (alive() ? loadOnce(inflightRef.current, "snapshot", () => refreshRemote(client)) : undefined))
         .then(() => {
           if (alive()) setStatus(null);
         })
@@ -2889,6 +2912,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<SocialContextValue>(
     () => ({
       ready,
+      inboxReady,
       hasFullSnapshot,
       loadingPostId,
       mode,
@@ -3016,6 +3040,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       postCardValuesLoading,
       postCardValuesMessage,
       ready,
+      inboxReady,
       refresh,
       refreshSuggestions,
       
