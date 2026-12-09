@@ -23,7 +23,6 @@ import { useCollection, useDefaultAccent } from "@/components/collection-provide
 import { NativeSelect, SearchSelect, SET_PARALLEL_HINT } from "@/components/search-select";
 import { useSocial } from "@/components/social-provider";
 import { toPublicAttachment } from "@/lib/social/card-posts";
-import { confirmTypedCard } from "@/lib/scan/typed-confirm";
 import { queueCardPost } from "@/lib/social/card-post-queue";
 import {
   FEED_POST_LABEL,
@@ -43,7 +42,7 @@ import { isOfficialUpdatesAccount } from "@/lib/social/official-updates";
 import { isTestAccount } from "@/lib/test-accounts";
 import { POST_LIMIT } from "@/lib/social/types";
 import { CharacterRing } from "@/components/character-ring";
-import { clearScanMatch, takeScan } from "@/lib/capture";
+import { clearScanMatch, scanMissHeld, takeScan } from "@/lib/capture";
 import { insertNameForSave, scanCardStart, type ScanHandoff } from "@/lib/scan/handoff";
 import { catalogLabel, type CatalogCard } from "@/lib/card-catalog";
 import {
@@ -1008,7 +1007,12 @@ export function CardForm({
       // The stored card: its photo is the uploaded URL, so the feed post never uploads it again.
       const card = result.stored?.() ?? result.card;
       // Typed in after a scan found no card: remembered for the next scan that reads the same.
-      if (!existing) confirmTypedCard(card);
+      // Its code loads only when a miss is waiting, so a plain save downloads none of it.
+      if (!existing && scanMissHeld()) {
+        void import("@/lib/scan/typed-confirm")
+          .then((mod) => mod.confirmTypedCard(card))
+          .catch(() => {});
+      }
       // Set once this add's post is on the feed: the haptic says "post", not "save".
       let postedNow = false;
       // The regular form's post failed: the card still saved, so the haptic says "save".

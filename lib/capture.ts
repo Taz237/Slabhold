@@ -1,7 +1,9 @@
 import { parseScanHandoff, type ScanHandoff } from "@/lib/scan/handoff";
 
+// The composer's photo handoff lives on its own, so the composer and feed never load scan code.
+export { saveCompose, takeCompose } from "@/lib/compose-handoff";
+
 const SCAN_KEY = "cardflip.scan";
-const COMPOSE_KEY = "cardflip.compose";
 const SCAN_MATCH_KEY = "cardflip.scan-match";
 const SCAN_MISS_KEY = "cardflip.scan-miss";
 const SCAN_MISS_FINISH_KEY = "cardflip.scan-miss-finish";
@@ -38,26 +40,6 @@ export function takeScan() {
     if (!store) return null;
     const value = store.getItem(SCAN_KEY);
     if (value) store.removeItem(SCAN_KEY);
-    return value;
-  } catch {
-    return null;
-  }
-}
-
-export function saveCompose(dataUrl: string) {
-  try {
-    storage()?.setItem(COMPOSE_KEY, dataUrl);
-  } catch {
-    // A blocked store must not crash the compose handoff.
-  }
-}
-
-export function takeCompose() {
-  try {
-    const store = storage();
-    if (!store) return null;
-    const value = store.getItem(COMPOSE_KEY);
-    if (value) store.removeItem(COMPOSE_KEY);
     return value;
   } catch {
     return null;
@@ -151,5 +133,18 @@ export function takeScanMiss(): string | null {
     return value;
   } catch {
     return null;
+  }
+}
+
+/**
+ * Whether a miss is waiting on a typed card, without taking it. The add-card form asks this
+ * before it loads lib/scan/typed-confirm.ts, so a save with no miss never downloads it.
+ */
+export function scanMissHeld(): boolean {
+  try {
+    const store = storage();
+    return Boolean(store && (store.getItem(SCAN_MISS_KEY) || store.getItem(SCAN_MISS_FINISH_KEY)));
+  } catch {
+    return false;
   }
 }

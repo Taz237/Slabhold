@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import { Play, Volume2, VolumeX, X } from "lucide-react";
 import { useImageLightbox } from "@/components/image-lightbox";
 import { useReducedMotion } from "@/components/timeline-ui";
-import { UnplayableTile } from "@/components/viewer-video";
+import { UnplayableTile } from "@/components/unplayable-tile";
 import { videoDraftPercent, type VideoDraft } from "@/lib/social/video-draft";
 import {
   autoplayAllowed,

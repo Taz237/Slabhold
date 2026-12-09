@@ -55,7 +55,7 @@ describe("timeline video", () => {
   });
 
   it("swaps a clip this device can't play for a clean tile", () => {
-    const tile = read("components/viewer-video.tsx");
+    const tile = read("components/unplayable-tile.tsx");
     assert.match(tile, /Can't play this video|VIDEO_UNPLAYABLE/);
     const player = read("components/post-video.tsx");
     assert.match(player, /onError=\{\(\) => setFailed\(true\)\}/);
