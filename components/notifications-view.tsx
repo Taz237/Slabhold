@@ -32,6 +32,7 @@ export function NotificationsView() {
   const pathname = usePathname() || "/";
   const {
     ready,
+    inboxReady,
     user,
     profiles,
     notifications,
@@ -45,6 +46,10 @@ export function NotificationsView() {
   const older = useLoadMore(loadOlderNotifications);
   const { deals, refresh: refreshDeals } = useMyDeals();
   const userId = user?.id ?? null;
+  // Opened cold, the list draws on its own rows, before the rest of the app is ready.
+  // Marking them read still waits for `ready` (below): the snapshot that follows
+  // was read before the mark, and would bring the badge back.
+  const shown = ready || inboxReady;
   const unreadOnVisit = useRef<{ userId: string; ids: ReadonlySet<string> } | null>(null);
   const [savedUnreadIds, setSavedUnreadIds] = useState<ReadonlySet<string> | null>(null);
   /** The newest page didn't load. With nothing on screen, that is Try again, not "No notifications yet". */
@@ -74,7 +79,7 @@ export function NotificationsView() {
     };
   }, [inboxAttempt, markNotificationsRead, ready, refreshInbox, userId]);
 
-  if (!ready) {
+  if (!shown) {
     return (
       <PullToRefresh onRefresh={refresh} className="-mx-4 -mt-5">
         <LoadingRows />

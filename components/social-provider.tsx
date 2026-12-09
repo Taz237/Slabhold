@@ -85,6 +85,7 @@ import {
   mergeNewestPage,
   type InboxCursors,
 } from "@/lib/social/inbox-pages";
+import { INBOX_FIRST_CAP_MS, capped, isInboxFirstPath } from "@/lib/social/inbox-first-path";
 import { loadHiddenAuthorIds } from "@/lib/safety/filters";
 import { droppedProfileKeys, keepLoadedProfiles, profileKeys } from "@/lib/social/profile-cache";
 import { engagementKeys, mergeEngagement, postIdsFromKeys } from "@/lib/social/engagement";
@@ -132,9 +133,16 @@ import { waitForClient } from "@/lib/supabase/wait-for-client";
 const loadDmActions = () => import("@/lib/social/dm-actions");
 // The hosted reads and writes come with the Supabase client, off the first load.
 const loadRemote = () => import("@/lib/social/remote");
+/** Fetched only when Notifications or Messages opens cold, so it stays off every other first load. */
+const loadInboxFirstLib = () => import("@/lib/social/inbox-first");
 
 export type SocialContextValue = {
   ready: boolean;
+  /**
+   * Notifications or Messages opened cold: true once the viewer and their two
+   * lists are in memory, which is before `ready`. Those two screens draw on it.
+   */
+  inboxReady: boolean;
   /** True after the site snapshot is in memory. A cold post page leaves this false. */
   hasFullSnapshot: boolean;
   /** Set while a post screen is fetching a post that is not in memory yet. */
@@ -401,6 +409,7 @@ const AUTH_CLIENT_WAIT_MS = 10_000;
 export function SocialProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
   const [ready, setReady] = useState(false);
+  const [inboxReady, setInboxReady] = useState(false);
   const [loadingPostId, setLoadingPostId] = useState<string | null>(null);
   const [resolvedPostId, setResolvedPostId] = useState<string | null>(null);
   /** The post screen whose read failed (not a post that is gone). Try again clears it. */
@@ -2307,7 +2316,32 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       // so the status message and Try again can show.
       setReady(false);
       let snapshotFailed = false;
-      void loadOnce(inflightRef.current, "snapshot", () => refreshRemote(client))
+      // Notifications and Messages opened cold read their own lists first and
+      // draw on them (inboxReady). The snapshot starts once that read settles,
+      // so the feed never holds the list up. Every other screen: the snapshot at once.
+      // A read that hangs is dropped at the cap, and the snapshot starts anyway.
+      // Its requests are cancelled then: left open, the browser would hold the
+      // snapshot's identical reads behind them.
+      const stopInboxFirst = new AbortController();
+      const inboxFirst =
+        isInboxFirstPath(pathname) && !fullSnapshotRef.current
+          ? capped(
+              loadInboxFirstLib().then(async (lib) => ({ lib, loaded: await lib.loadInboxFirst(client, stopInboxFirst.signal) })),
+              INBOX_FIRST_CAP_MS,
+            )
+              .then((first) => {
+                if (!first) stopInboxFirst.abort();
+                if (!first?.loaded || !alive() || fullSnapshotRef.current) return;
+                const { lib, loaded } = first;
+                setRemote((existing) => lib.applyInboxFirst(existing, loaded));
+                setInboxCursors((current) => cursorsAfterRefresh(current, loaded.inbox, loaded.user.id));
+                setInboxReady(true);
+              })
+              // A failed read is not an error here: the snapshot answers as before.
+              .catch(() => {})
+          : Promise.resolve();
+      void inboxFirst
+        .then(() => (alive() ? loadOnce(inflightRef.current, "snapshot", () => refreshRemote(client)) : undefined))
         .then(() => {
           if (alive()) setStatus(null);
         })
@@ -2889,6 +2923,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<SocialContextValue>(
     () => ({
       ready,
+      inboxReady,
       hasFullSnapshot,
       loadingPostId,
       mode,
@@ -3016,6 +3051,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       postCardValuesLoading,
       postCardValuesMessage,
       ready,
+      inboxReady,
       refresh,
       refreshSuggestions,
       

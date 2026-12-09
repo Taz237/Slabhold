@@ -7,7 +7,6 @@ import { ArrowLeft, MessageCircle } from "lucide-react";
 import { goBack } from "@/components/nav-motion";
 import { Avatar } from "@/components/avatar";
 import { outlineButton, solidButton } from "@/components/button-styles";
-import { ProfileEditSheet } from "@/components/profile-edit-sheet";
 import { ProfileShareButton } from "@/components/profile/profile-share-button";
 import { ProfileSpotlight } from "@/components/profile/spotlight-carousel";
 import { useProfileCards } from "@/components/profile/use-profile-cards";
@@ -28,6 +27,9 @@ import { userHref } from "@/lib/social/user-href";
 import { useFollowCounts } from "@/lib/social/use-follow-counts";
 import { useProfiles } from "@/lib/social/use-profiles";
 import { ReadRetry } from "@/components/read-retry";
+import { SheetLoadFailed } from "@/components/part-load-failed";
+import { afterFirstIdle } from "@/lib/ui/idle";
+import { lazyPart } from "@/lib/ui/lazy-part";
 import { ShareIconButton } from "@/components/share-button";
 import { ReplyPhotos } from "@/components/reply-photos";
 import { Tweet } from "@/components/tweet";
@@ -62,6 +64,17 @@ import { TeamBadge } from "@/components/team-badge";
  * read error in visibleReplyParentIds. Keyed to the current replies, so the
  * Replies tab leaves its loading state.
  */
+/*
+ * Only the owner opens this, and only on a tap, so it is its own chunk and the
+ * profile's first load doesn't carry it. On your own profile it is fetched at
+ * the first idle moment and again on the press, so it is in hand before the tap lands.
+ */
+const ProfileEditSheet = lazyPart(
+  () => import("@/components/profile-edit-sheet").then((mod) => mod.ProfileEditSheet),
+  null,
+  { name: "profile-edit-sheet", failed: SheetLoadFailed },
+);
+
 export function failedReplyParents(key: string): { key: string; ids: ReadonlySet<string> } {
   return { key, ids: new Set() };
 }
@@ -131,6 +144,9 @@ export function ProfileView({
   useEffect(() => {
     if (cardsRedirect) router.replace(cardsRedirect);
   }, [cardsRedirect, router]);
+  useEffect(() => {
+    if (isOwn) return afterFirstIdle(ProfileEditSheet.warm);
+  }, [isOwn]);
   const editFromLink = searchParams.get("edit") === "1" && isOwn;
   if (editFromLink && !openedEdit) {
     setOpenedEdit(true);
@@ -387,7 +403,7 @@ export function ProfileView({
             {isOwn ? (
               <>
                 <InviteButton username={profile.username} className={outlineButton} />
-                <button type="button" onClick={() => setEditing(true)} className={outlineButton}>
+                <button type="button" onPointerDown={ProfileEditSheet.warm} onClick={() => setEditing(true)} className={outlineButton}>
                   Edit profile
                 </button>
               </>
