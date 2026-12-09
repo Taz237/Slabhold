@@ -141,6 +141,11 @@ export function NotificationsView() {
               <li key={group.key} className={highlighted ? "bg-violet-500/10 dark:bg-violet-400/15" : undefined}>
                 <Link
                   href={href}
+                  // A notice that arrived while this list was open is still unread: opening it reads it.
+                  onClick={() => {
+                    const unread = unreadNotificationIds(group.notes);
+                    if (unread.length > 0) markNotificationsRead(unread);
+                  }}
                   className="tap-row relative flex w-full min-w-0 items-start gap-3 px-4 py-3"
                 >
                   {highlighted ? (
@@ -257,8 +262,8 @@ function groupIcon(kind: NotificationKind, notes: NotificationGroup["notes"] = [
   // A vouch shows its rating: thumbs up, a dash, or thumbs down. A reply to your vouch, a reply arrow.
   if (kind === "vouch") return VOUCH_ICONS[vouchNoticeIcon(notes)];
   if (kind === "vouch_reply") return Reply;
-  if (kind === "like") return Heart;
-  if (kind === "comment") return MessageCircle;
+  if (kind === "like" || kind === "card_like") return Heart;
+  if (kind === "comment" || kind === "card_comment") return MessageCircle;
   if (kind === "repost") return Repeat2;
   if (kind === "quote") return Quote;
   if (kind === "mention") return AtSign;

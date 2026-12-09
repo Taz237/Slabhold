@@ -1,3 +1,4 @@
+import { catalogCardHref } from "@/lib/catalog-feed/card-link";
 import { dealNotificationHref } from "@/lib/deals/state";
 import type { NotificationGroup } from "./group-notifications";
 import type { NotificationKind, Profile } from "./types";
@@ -15,6 +16,10 @@ export type NotificationTarget = {
   viewerUsername?: string | null;
   /** metadata.vouch_id on a vouch notice: the page opens at that vouch. */
   vouchId?: string | null;
+  /** metadata.card_id on a card notice: the Catalog opens at that card. */
+  cardId?: string | null;
+  /** metadata.comment_id on a card comment notice: the comments open at that comment. */
+  commentId?: string | null;
 };
 
 /** "/u/<handle>/vouches" as the database writes it. Anything else in the column is not followed. */
@@ -37,7 +42,8 @@ function vouchNoticeHref(target: NotificationTarget): string {
  * Where a notice opens. The in-app list and push notifications both use this,
  * so a tap lands on the same screen either way: follows open the profile,
  * DMs and DM reactions the chat, quotes the quoting post, vouch notices a vouches page,
- * and the rest the post itself.
+ * card notices the Catalog at that card (and that comment), and the rest the post itself.
+ * A card notice's link is built from its ids, never read from the stored column.
  */
 export function notificationHref(target: NotificationTarget): string {
   const { kind, postId, actorUsername, storedHref } = target;
@@ -50,6 +56,8 @@ export function notificationHref(target: NotificationTarget): string {
   if (kind === "dm" || kind === "dm_reaction") return actorUsername ? userHref(actorUsername, "messages") : "/messages";
   if (kind === "follow") return actorUsername ? userHref(actorUsername) : "/profile";
   if (kind === "vouch" || kind === "vouch_reply") return vouchNoticeHref(target);
+  if (kind === "card_like") return catalogCardHref(target.cardId);
+  if (kind === "card_comment") return catalogCardHref(target.cardId, target.commentId);
   return postId ? `/posts/${encodeURIComponent(postId)}` : "/";
 }
 
@@ -66,5 +74,7 @@ export function groupHref(group: NotificationGroup, authors: Map<string, Profile
     storedHref: note.href ?? null,
     viewerUsername: viewerUsername ?? null,
     vouchId: typeof note.metadata?.vouch_id === "string" ? note.metadata.vouch_id : null,
+    cardId: typeof note.metadata?.card_id === "string" ? note.metadata.card_id : null,
+    commentId: typeof note.metadata?.comment_id === "string" ? note.metadata.comment_id : null,
   });
 }

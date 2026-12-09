@@ -22,6 +22,7 @@ import { cardIdentityKey } from "@/lib/social/card-identity";
 import { userHref } from "@/lib/social/user-href";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import { cardSocialClient } from "@/lib/catalog-feed/card-client";
+import type { CardFocus } from "@/lib/catalog-feed/card-link";
 import { wantLabel } from "@/lib/wants/label";
 import { CATALOG_PATH, CATALOG_SPORTS } from "@/lib/public-catalog/query";
 import {
@@ -96,6 +97,9 @@ const CARD_BOX = "aspect-[5/7] w-[min(100cqw,calc(100cqh*5/7))]";
 
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-violet-500";
 
+/** A notification pointed at a card that is private now, or deleted. */
+const CARD_GONE = "That card isn't in the Catalog anymore";
+
 type Heart = { liked: boolean; count: number };
 type Burst = { key: number; x: number; y: number };
 
@@ -132,9 +136,15 @@ async function readPage(filters: FeedFilters, offset: number, signal?: AbortSign
 export function CatalogFeed({
   initial,
   initialFilters,
+  focus,
 }: {
   initial: FeedPage;
   initialFilters: FeedFilters;
+  /**
+   * A link asked for one card (a card notification). When it was found it is
+   * `initial.cards[0]`, and with a comment id its comments open at that comment.
+   */
+  focus?: CardFocus & { found: boolean };
 }) {
   const router = useRouter();
   const reducedMotion = useReducedMotion();
@@ -151,6 +161,8 @@ export function CatalogFeed({
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [followed, setFollowed] = useState<Record<string, boolean>>({});
   const [commentsFor, setCommentsFor] = useState<FeedCard | null>(null);
+  /** The comment a notification pointed at. Cleared when its sheet closes. */
+  const [focusComment, setFocusComment] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const scroller = useRef<HTMLDivElement>(null);
@@ -202,9 +214,18 @@ export function CatalogFeed({
     seen.current = loadSeen(store);
     tasteList.current = loadTaste(deviceStore());
     tasteRef.current = tasteFrom({ owned: ownedTaste, liked: tasteList.current, following: followingIds, viewerId });
-    const spot = loadSpot(store, initialFilters);
+    // A link to one card wins over the saved spot: that card is first.
+    const spot = focus ? null : loadSpot(store, initialFilters);
+    // Back from here returns to the saved spot, not to the linked card again.
+    if (focus) writeUrl(initialFilters);
     // Applied on the next frame: the server's first card paints, then the saved spot takes over.
     requestAnimationFrame(() => {
+      const linked = focus?.found ? initial.cards[0] : null;
+      if (focus && !linked) showToast(CARD_GONE);
+      if (linked && focus?.commentId) {
+        setFocusComment(focus.commentId);
+        setCommentsFor(linked);
+      }
       if (spot) {
         setCards(spot.cards);
         setNextOffset(spot.nextOffset);
@@ -579,7 +600,10 @@ export function CatalogFeed({
     [],
   );
 
-  const closeComments = useCallback(() => setCommentsFor(null), []);
+  const closeComments = useCallback(() => {
+    setCommentsFor(null);
+    setFocusComment(null);
+  }, []);
   const closeSignIn = useCallback(() => setSignIn(null), []);
   const countChange = useCallback((cardId: string, delta: number) => {
     setCards((list) =>
@@ -647,7 +671,7 @@ export function CatalogFeed({
         {status === "idle" && nextOffset != null && cards.length > 0 ? <SkeletonSlide /> : null}
       </div>
       {commentsFor ? (
-        <CommentsSheet card={commentsFor} onClose={closeComments} onCountChange={countChange} />
+        <CommentsSheet card={commentsFor} focusCommentId={focusComment} onClose={closeComments} onCountChange={countChange} />
       ) : null}
       {signIn ? <SignInPrompt key={signIn} reason={signIn} onClose={closeSignIn} /> : null}
       {toast ? (

@@ -136,13 +136,17 @@ let pendingId = 0;
  * the feed. Reads run under the viewer's own access, so blocks apply.
  * Writes and deletes go through the server actions, which check limits.
  * A new comment shows at once; if the server says no, it stays with Retry.
+ * Opened from a notification, the comment it was about is scrolled to and tinted.
  */
 export function CommentsSheet({
   card,
+  focusCommentId = null,
   onClose,
   onCountChange,
 }: {
   card: FeedCard;
+  /** The comment a notification pointed at. Not in the list (deleted, or older than this page): nothing is tinted. */
+  focusCommentId?: string | null;
   onClose: () => void;
   onCountChange: (cardId: string, delta: number) => void;
 }) {
@@ -156,6 +160,17 @@ export function CommentsSheet({
   const [deleting, setDeleting] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
+  const list = useRef<HTMLUListElement>(null);
+
+  // Once, when the list first holds the comment the notification was about.
+  const focusShown = useRef(false);
+  const hasFocus = Boolean(focusCommentId && comments?.some((item) => item.id === focusCommentId));
+  useEffect(() => {
+    if (!hasFocus || focusShown.current) return;
+    focusShown.current = true;
+    // No smooth scroll: the sheet is still sliding up, and it reads as a jump either way.
+    list.current?.querySelector<HTMLElement>("[data-comment-focus]")?.scrollIntoView?.({ block: "center" });
+  }, [hasFocus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -326,12 +341,16 @@ export function CommentsSheet({
                 <p className="mx-auto mt-1 max-w-64 text-sm text-zinc-600 dark:text-zinc-400">Say what you think of this card.</p>
               </div>
             ) : (
-              <ul data-comments="" className="space-y-4 py-3">
+              <ul ref={list} data-comments="" className="space-y-4 py-3">
                 {comments.map((comment) => (
                   <li
                     key={comment.id}
                     data-comment-state={comment.state}
-                    className={`flex gap-3 transition-opacity duration-150 ${comment.state === "sending" ? "opacity-60" : ""}`}
+                    data-comment-focus={comment.id === focusCommentId ? "" : undefined}
+                    className={`flex gap-3 transition-opacity duration-150 ${comment.state === "sending" ? "opacity-60" : ""} ${
+                      // The same tint an unread row has in the notifications list.
+                      comment.id === focusCommentId ? "-mx-2 rounded-xl bg-violet-500/10 px-2 py-2 dark:bg-violet-400/15" : ""
+                    }`}
                   >
                     <Face author={comment.author} />
                     <div className="min-w-0 flex-1">
