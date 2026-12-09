@@ -5,6 +5,5 @@
  * can ask this on the first load and fetch the rest only on these screens.
  */
 export function isInboxFirstPath(pathname: string): boolean {
-  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  return path === "/notifications" || path === "/messages";
+  return /^\/(notifications|messages)\/*$/.test(pathname);
 }
