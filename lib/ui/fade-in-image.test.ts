@@ -56,7 +56,7 @@ describe("photos fade in over their placeholder", () => {
 
 describe("long lists", () => {
   it("profile posts skip layout and paint off screen, like Home's rows", () => {
-    assert.match(read("components/profile-view.tsx"), /<FeedItem key=\{item\.key\} itemKey=\{`profile:\$\{item\.key\}`\} delay=\{null\}>/);
+    assert.match(read("components/profile/profile-panel.tsx"), /<FeedItem key=\{item\.key\} itemKey=\{`profile:\$\{item\.key\}`\} delay=\{null\}>/);
   });
 });
 

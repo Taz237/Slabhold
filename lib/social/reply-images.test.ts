@@ -201,7 +201,8 @@ describe("reply photo render", () => {
     assert.doesNotMatch(post, /14rem/);
     assert.doesNotMatch(post, /from "next\/image"/);
 
-    const profile = read("components/profile-view.tsx");
+    // The profile's tab rows are their own chunk.
+    const profile = read("components/profile/profile-panel.tsx");
     assert.match(profile, /tab === "replies"/);
     assert.match(profile, /<ReplyPhotos /);
     assert.match(read("lib/social/profile-tabs.ts"), /comment\.images/);

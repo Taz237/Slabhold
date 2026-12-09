@@ -1,7 +1,7 @@
 /**
  * The two list screens that read their own rows before the site snapshot
- * (lib/social/inbox-first.ts). A message thread reads its own page and still
- * waits for the snapshot. Kept apart from the read itself, so the provider
+ * (lib/social/inbox-first.ts). A message thread and a profile have their own
+ * first read (lib/social/screen-first.ts). Kept apart from the read itself, so the provider
  * can ask this on the first load and fetch the rest only on these screens.
  */
 export function isInboxFirstPath(pathname: string): boolean {
