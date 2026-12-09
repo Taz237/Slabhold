@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { useSocial } from "@/components/social-provider";
 import { loginPath, signupPath } from "@/lib/auth/safe-next";
+import { useSmallAvatar } from "@/components/use-small-avatar";
 import { initials } from "@/lib/format";
 import { userHref } from "@/lib/social/user-href";
 import { CATALOG_PATH } from "@/lib/public-catalog/query";
@@ -489,10 +490,10 @@ export function SignInPrompt({ reason, onClose }: { reason: SignInReason; onClos
 }
 
 function Face({ author }: { author: SheetComment["author"] }) {
-  const [broken, setBroken] = useState(false);
-  if (author?.avatarUrl && !broken) {
+  const face = useSmallAvatar(author?.avatarUrl, 36);
+  if (face.src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={author.avatarUrl} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-9 w-9 shrink-0 rounded-full object-cover" />;
+    return <img src={face.src} alt="" loading="lazy" decoding="async" onError={face.onError} className="h-9 w-9 shrink-0 rounded-full object-cover" />;
   }
   return (
     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-violet-600/15 text-xs font-semibold text-violet-700 dark:text-[#A78BFA]">

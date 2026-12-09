@@ -4,7 +4,7 @@
  * Not part of `npm test`: it needs a running build and the pre-installed Playwright.
  *
  *   npx next build && npx next start -p 3100 &
- *   node scripts/image-weight.lab.mjs http://localhost:3100 [upload-max-age-seconds]
+ *   node scripts/image-weight.lab.mjs http://localhost:3100 [upload-max-age-seconds] [paired|plain]
  *
  * Runs on local accounts (no Supabase) and made-up people. Every avatar, cover,
  * post photo and card photo is a noise picture drawn here and served by a small
@@ -12,6 +12,8 @@
  * 960px photos). The stand-in answers the way a store does: `max-age` from the
  * upload (second argument, default 3600), an ETag, and 304 when nothing changed.
  * It marks each answer two hours old, so the return visit is "two hours later".
+ * "paired" (the default) gives every avatar a small copy, the way a newly saved
+ * one has; "plain" names them the old way, with the full photo only.
  *
  * Two visits, each on the feed then a profile, scrolled to the bottom:
  *   first visit   an empty browser cache
@@ -30,6 +32,7 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = process.argv[2] || "http://localhost:3100";
 const UPLOAD_MAX_AGE = Number(process.argv[3] || 3600);
+const PAIRED = process.argv[4] !== "plain";
 const PEOPLE = 12;
 const POSTS = 30;
 const ME = "flipcity";
@@ -43,7 +46,7 @@ async function drawPictures(browser, wanted) {
   const pictures = new Map();
   for (const path of wanted) {
     const [bucket] = path.split("/");
-    const [width, height] = SIZES[bucket];
+    const [width, height] = path.endsWith("-144.jpg") ? [144, 144] : SIZES[bucket];
     const base64 = await page.evaluate(
       ({ width, height, seed }) => {
         const canvas = document.createElement("canvas");
@@ -97,13 +100,20 @@ function fixtures(origin) {
   const paths = [];
   const at = (path) => (paths.push(path), url(path));
   const hoursAgo = (hours) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
+  // Shaped like a real upload: a random id, then the size when the avatar has a small copy.
+  const avatar = (n) => {
+    const id = `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    if (!PAIRED) return at(`avatars/lab-user-${n}/${id}.jpg`);
+    paths.push(`avatars/lab-user-${n}/${id}-144.jpg`);
+    return at(`avatars/lab-user-${n}/${id}-480.jpg`);
+  };
   const users = Array.from({ length: PEOPLE }, (_, i) => ({
     id: `lab-user-${i + 1}`,
     email: `collector${i + 1}@example.com`,
     username: `collector${i + 1}`,
     displayName: `Collector ${i + 1}`,
     bio: "Made-up collector for the image lab.",
-    avatarDataUrl: at(`avatars/lab-user-${i + 1}.jpg`),
+    avatarDataUrl: avatar(i + 1),
     coverDataUrl: at(`covers/lab-user-${i + 1}.jpg`),
     accent: "#7c5cff",
     createdAt: hoursAgo(24 * 30),
@@ -250,5 +260,5 @@ for (const visit of ["first visit", "return visit"]) {
 store.close();
 rmSync(profileDir, { recursive: true, force: true });
 
-console.log(`Lab numbers. Upload max-age ${UPLOAD_MAX_AGE}s. ${PEOPLE} made-up people, ${POSTS} posts.`);
+console.log(`Lab numbers. Upload max-age ${UPLOAD_MAX_AGE}s. Avatars ${PAIRED ? "with a small copy" : "full size only"}. ${PEOPLE} made-up people, ${POSTS} posts.`);
 console.table(rows);

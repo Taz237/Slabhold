@@ -3,6 +3,7 @@
 import { useCallback, useState } from "react";
 import { useImageLightbox } from "@/components/image-lightbox";
 import { initials } from "@/lib/format";
+import { avatarBoxPx, avatarSrcFor } from "@/lib/social/avatar-sizes";
 import { thumbnailsIn } from "@/lib/ui/thumbnail-origins";
 
 export function Avatar({
@@ -21,7 +22,15 @@ export function Avatar({
   const open = useImageLightbox();
   // A photo URL that won't load shows the initials, never a broken-image icon.
   const [broken, setBroken] = useState<string | null>(null);
-  const failed = useCallback(() => setBroken(image ?? null), [image]);
+  // A list-size avatar draws its small copy when it has one. If that copy
+  // won't load, the full photo gets its turn before the initials do.
+  const [smallBroken, setSmallBroken] = useState<string | null>(null);
+  const small = image && smallBroken !== image ? avatarSrcFor(image, avatarBoxPx(className)) : image;
+  const usingSmall = Boolean(image) && small !== image;
+  const failed = useCallback(() => {
+    if (usingSmall) setSmallBroken(image ?? null);
+    else setBroken(image ?? null);
+  }, [image, usingSmall]);
   // An image that already failed before React hydrated never fires onError.
   const watch = useCallback(
     (node: HTMLImageElement | null) => {
@@ -30,6 +39,7 @@ export function Avatar({
     [failed],
   );
   const shown = image && broken !== image ? image : null;
+  const drawn = shown ? (small ?? shown) : null;
 
   if (shown && expandable) {
     return (
@@ -47,7 +57,7 @@ export function Avatar({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           ref={watch}
-          src={shown}
+          src={drawn ?? undefined}
           alt=""
           data-photo-index={0}
           data-photo-radius="full"
@@ -65,7 +75,7 @@ export function Avatar({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         ref={watch}
-        src={shown}
+        src={drawn ?? undefined}
         alt=""
         loading="lazy"
         decoding="async"

@@ -11,6 +11,7 @@ import { useCollection } from "@/components/collection-provider";
 import { useSocial } from "@/components/social-provider";
 import { useReducedMotion } from "@/components/timeline-ui";
 import { absoluteUrl, copyText } from "@/components/share-button";
+import { useSmallAvatar } from "@/components/use-small-avatar";
 import { initials } from "@/lib/format";
 import { haptic } from "@/lib/ios/haptics";
 import { isNativeApp } from "@/lib/ios/platform";
@@ -1056,10 +1057,11 @@ function Rail({
 }
 
 function OwnerFace({ owner, accent }: { owner: FeedCard["owner"]; accent: string }) {
-  const [broken, setBroken] = useState(false);
-  if (owner.avatarUrl && !broken) {
+  // The box is the 48px circle in the rail.
+  const face = useSmallAvatar(owner.avatarUrl, 48);
+  if (face.src) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={owner.avatarUrl} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover" />;
+    return <img src={face.src} alt="" loading="lazy" decoding="async" onError={face.onError} className="h-full w-full object-cover" />;
   }
   return (
     <span
