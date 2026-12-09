@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Ban, Ellipsis, Flag, Tag, VolumeX, X } from "lucide-react";
 import { MenuSheet, MenuSheetIcon, menuSheetItem } from "@/components/menu-sheet";
 import { useSocial } from "@/components/social-provider";
@@ -208,6 +209,7 @@ export function SafetyMenu({
       ) : null}
 
       {dialog === "report" ? (
+        <OnPage>
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-black/50 px-4"
           // A tap in the dialog must not open the post row it sits in.
@@ -269,9 +271,11 @@ export function SafetyMenu({
             </div>
           </form>
         </div>
+        </OnPage>
       ) : null}
 
       {dialog === "block" ? (
+        <OnPage>
         <ConfirmDialog
           title={`Block @${username}?`}
           body="You won't see each other's posts, replies, or notifications. Follows between you are removed. You can unblock later, but follows won't come back."
@@ -281,9 +285,11 @@ export function SafetyMenu({
           onCancel={() => setDialog(null)}
           onConfirm={() => void onBlock()}
         />
+        </OnPage>
       ) : null}
 
       {dialog === "mute" ? (
+        <OnPage>
         <ConfirmDialog
           title={`Mute @${username}?`}
           body={`You won't see posts from @${username}. They won't know you muted them.`}
@@ -293,9 +299,11 @@ export function SafetyMenu({
           onCancel={() => setDialog(null)}
           onConfirm={() => void onMute()}
         />
+        </OnPage>
       ) : null}
 
       {undoFailed ? (
+        <OnPage>
         <div
           role="alert"
           className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-1 rounded-full bg-zinc-900 py-0.5 pr-1 pl-4 text-sm text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-950"
@@ -320,18 +328,31 @@ export function SafetyMenu({
             <X aria-hidden className="h-4 w-4" />
           </button>
         </div>
+        </OnPage>
       ) : null}
 
       {toast ? (
+        <OnPage>
         <p
           role="status"
           className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-50 -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-950"
         >
           {toast}
         </p>
+        </OnPage>
       ) : null}
     </div>
   );
+}
+
+/**
+ * Draws a dialog or toast on the page itself, as MenuSheet does. Left where the
+ * menu sits, a parent that blurs what is behind it (the DM thread's header)
+ * pins a fixed child to itself: the dialog opens under the messages and the
+ * toast lands behind the top bar.
+ */
+function OnPage({ children }: { children: ReactNode }) {
+  return typeof document === "undefined" ? null : createPortal(children, document.body);
 }
 
 export function ConfirmDialog({

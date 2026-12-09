@@ -10,6 +10,7 @@ import { imageConfigDefault } from "next/dist/shared/lib/image-config";
 import nextConfig from "@/next.config";
 import { CollectionContext } from "@/components/collection-provider";
 import { DealSheet } from "@/components/deal-sheet";
+import { SafetyMenu } from "@/components/safety-menu";
 import { MessageAttachments } from "@/components/message-attachments";
 import { MessageThread } from "@/components/message-thread";
 import { SendPostSheetView } from "@/components/send-post-sheet-view";
@@ -411,6 +412,63 @@ describe("Deal sheet start card", () => {
     assert.ok(document.querySelector("textarea[aria-label='Message Maya']"), "the thread drew");
     assert.equal([...document.querySelectorAll("button")].find((button) => button.textContent === MARK_SOLD_LABEL), undefined);
     assert.doesNotMatch(document.body.textContent ?? "", /sold\/traded/);
+  });
+});
+
+describe("Report, block and mute opened from a thread", () => {
+  // The thread's header blurs what is behind it, which pins a fixed child to the
+  // header and under the messages. The dialogs draw on the page itself instead.
+  function open(item: RegExp) {
+    mount(createElement(MessageThread, { username: "maya" }), { path: "/messages/maya" });
+    click(document.querySelector("[data-dm-thread] button[aria-label='More']"));
+    click([...document.querySelectorAll<HTMLElement>("[role='menuitem']")].find((node) => item.test(node.textContent ?? "")) ?? null);
+    const dialog = document.querySelector<HTMLElement>("[role='dialog']");
+    assert.ok(dialog, "the dialog opened");
+    return dialog;
+  }
+
+  for (const [name, item, title] of [
+    ["the report sheet", /^Report user/, /Report user/],
+    ["the block question", /^Block @maya/, /Block @maya\?/],
+    ["the mute question", /^Mute @maya/, /Mute @maya\?/],
+  ] as const) {
+    it(`draws ${name} on the page, not inside the thread`, () => {
+      const dialog = open(item);
+      assert.match(dialog.textContent ?? "", title);
+      assert.equal(dialog.closest("[data-dm-thread]"), null);
+      assert.equal(dialog.parentElement?.parentElement, document.body);
+    });
+  }
+
+  it("draws the toast on the page too, so it sits above the tab bar and not behind the top bar", async () => {
+    mount(
+      createElement(
+        "div",
+        { "data-header": "" },
+        createElement(SafetyMenu, {
+          targetType: "user",
+          targetId: maya.id,
+          reportedUserId: maya.id,
+          username: "maya",
+          actions: { muteAccount: async () => ({ ok: true }) as never },
+        }),
+      ),
+    );
+    click(document.querySelector("[data-header] button[aria-label='More']"));
+    click([...document.querySelectorAll<HTMLElement>("[role='menuitem']")].find((node) => /^Mute @maya/.test(node.textContent ?? "")) ?? null);
+    click([...document.querySelectorAll<HTMLElement>("[role='dialog'] button")].find((node) => node.textContent === "Mute") ?? null);
+    await flush();
+    const toast = document.querySelector<HTMLElement>("[role='status']");
+    assert.ok(toast, "the toast");
+    assert.match(toast.textContent ?? "", /You won't see posts from @maya/);
+    assert.equal(toast.closest("[data-header]"), null);
+    assert.equal(toast.parentElement, document.body);
+  });
+
+  it("still closes the report sheet on Cancel", () => {
+    const dialog = open(/^Report user/);
+    click([...dialog.querySelectorAll("button")].find((button) => button.textContent === "Cancel") ?? null);
+    assert.equal(document.querySelector("[role='dialog']"), null);
   });
 });
 

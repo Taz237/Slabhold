@@ -426,7 +426,8 @@ describe("Unblock and unmute", () => {
     );
     await click(button(/^More$/));
     await click(button(/Unblock @them/));
-    const alert = host.querySelector('[role="alert"]');
+    // The alert draws on the page, not inside the menu's own box.
+    const alert = document.querySelector('[role="alert"]');
     assert.ok(alert);
     assert.match(alert.textContent ?? "", /Couldn't unblock @them/);
     await click(button(/Try again/));
@@ -444,7 +445,7 @@ describe("Unblock and unmute", () => {
     );
     await click(button(/^More$/));
     await click(button(/Unmute @them/));
-    assert.match(host.querySelector('[role="alert"]')?.textContent ?? "", /Couldn't unmute @them/);
+    assert.match(document.querySelector('[role="alert"]')?.textContent ?? "", /Couldn't unmute @them/);
   });
 });
 
