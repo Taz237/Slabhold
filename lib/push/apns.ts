@@ -81,8 +81,13 @@ function badgeCount(badge: number): number {
 }
 
 function bodyJson(title: string, body: string, payload: PushPayload): string {
-  // A Settings test, a reminder or a push about your cards has no unread count of its own: no badge key leaves the icon as it is.
-  const unbadged = payload.kind === "test" || payload.kind === "reminder" || payload.kind === "recap" || payload.kind === "moved";
+  // A Settings test, a reminder, a push about your cards or a followed post has no unread count of its own: no badge key leaves the icon as it is.
+  const unbadged =
+    payload.kind === "test" ||
+    payload.kind === "reminder" ||
+    payload.kind === "recap" ||
+    payload.kind === "moved" ||
+    payload.kind === "post";
   const badge = unbadged ? {} : { badge: badgeCount(payload.badge) };
   return JSON.stringify({
     aps: { alert: { title, body }, sound: "default", "thread-id": payload.tag, ...badge },

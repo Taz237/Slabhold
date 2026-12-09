@@ -19,10 +19,12 @@ import {
 } from "@/lib/push/client";
 import {
   DEFAULT_PREFS,
+  FOLLOWED_POST_TOGGLE,
   PUSH_TOGGLES,
   VALUE_TOGGLES,
   isMissingPrefsColumn,
   prefsFromRow,
+  prefsRowWithoutFollowedPost,
   prefsRowWithoutValueColumns,
   prefsToRow,
   type NotificationPrefs,
@@ -283,12 +285,16 @@ export function NotificationSettings({ deviceSection }: { deviceSection?: ReactN
         const row = prefsToRow(userId, next);
         let { error } = await client.from("notification_prefs").upsert(row, { onConflict: "user_id" });
         if (error && isMissingPrefsColumn(error)) {
-          // The "Your cards" columns are not in the database yet: every other
-          // setting still saves, and those two switches say they couldn't.
-          if (VALUE_TOGGLES.some((toggle) => toggle.kind in patch)) throw new Error(error.message);
-          ({ error } = await client
-            .from("notification_prefs")
-            .upsert(prefsRowWithoutValueColumns(row), { onConflict: "user_id" }));
+          // A column from a migration that has not run yet (followed posts, or
+          // the two "Your cards" ones): every other setting still saves, and
+          // a switch whose own column is missing says it couldn't.
+          if (FOLLOWED_POST_TOGGLE.kind in patch) throw new Error(error.message);
+          const withoutFollowed = prefsRowWithoutFollowedPost(row);
+          // An untouched switch keeps what the database has, so it can be left out.
+          const retry = VALUE_TOGGLES.some((toggle) => toggle.kind in patch)
+            ? withoutFollowed
+            : prefsRowWithoutValueColumns(withoutFollowed);
+          ({ error } = await client.from("notification_prefs").upsert(retry, { onConflict: "user_id" }));
         }
         if (error) throw new Error(error.message);
       } catch {
@@ -448,19 +454,28 @@ export function NotificationSettings({ deviceSection }: { deviceSection?: ReactN
         </h2>
         <div className={`${card} divide-y divide-zinc-100 overflow-hidden dark:divide-white/[0.06]`}>
           {prefsReady ? (
-            PUSH_TOGGLES.map((toggle) => (
+            <>
+              {PUSH_TOGGLES.map((toggle) => (
+                <Switch
+                  key={toggle.kind}
+                  checked={prefs[toggle.kind]}
+                  disabled={!pushUsable}
+                  label={toggle.label}
+                  onChange={(next) => void save({ [toggle.kind]: next })}
+                />
+              ))}
               <Switch
-                key={toggle.kind}
-                checked={prefs[toggle.kind]}
+                checked={prefs[FOLLOWED_POST_TOGGLE.kind]}
                 disabled={!pushUsable}
-                label={toggle.label}
-                onChange={(next) => void save({ [toggle.kind]: next })}
+                label={FOLLOWED_POST_TOGGLE.label}
+                description={FOLLOWED_POST_TOGGLE.description}
+                onChange={(next) => void save({ [FOLLOWED_POST_TOGGLE.kind]: next })}
               />
-            ))
+            </>
           ) : prefsFailed ? (
             <PrefsLoadFailed retry={retryLoad} />
           ) : (
-            <SkeletonRows rows={PUSH_TOGGLES.length} />
+            <SkeletonRows rows={PUSH_TOGGLES.length + 1} />
           )}
         </div>
       </section>
