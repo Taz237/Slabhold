@@ -133,16 +133,6 @@ describe("direction never rides on color alone", () => {
       assert.doesNotMatch(up + down, GREEN_RED);
     }
   });
-
-  it("the sales chart chip is purple up, grey down", async () => {
-    const { DeltaChip } = await import("@/components/sales-chart");
-    const up = renderToStaticMarkup(createElement(DeltaChip, { pct: 4.2 }));
-    const down = renderToStaticMarkup(createElement(DeltaChip, { pct: -3.1 }));
-    assert.match(up, /▲/);
-    assert.match(down, /▼/);
-    assert.doesNotMatch(up + down, GREEN_RED);
-  });
-
   it("the value board shows ▲ or ▼ next to the percent", async () => {
     const { ValueBoardView } = await import("@/components/value-board");
     const row = (userId: string, percent: number, percentLabel: string, rank: number) => ({
@@ -183,14 +173,10 @@ describe("no hand-written green or red direction colors are left", () => {
     for (const path of [
       "lib/chart/theme.ts",
       "components/card-tile.tsx",
-      "components/sales-chart.tsx",
       "components/og-frame.tsx",
     ]) {
       assert.doesNotMatch(read(path), GREEN_RED, path);
     }
-    const moving = read("components/moving-today.tsx");
-    // The green "Live" freshness dot is a status, not a direction, and stays for now.
-    assert.doesNotMatch(moving, /rose-|emerald-50\b|emerald-950|emerald-700/);
     const board = read("components/value-board.tsx");
     assert.doesNotMatch(board, /rose-|emerald-400/);
     const card = read("components/card-detail.tsx");

@@ -8,7 +8,6 @@ import { PhotoPlaceholder, SlabFrame, type ArtCard } from "@/components/card-sla
 import { LandingPage } from "@/components/landing-page";
 import { EMPTY_MEDIA } from "@/lib/landing/media";
 import { withLandingContexts } from "@/lib/test/landing-fixtures";
-import { SAMPLE_SLABS } from "@/components/landing/sample-cards";
 
 const GRADERS = /\b(PSA|BGS|SGC|CGC|Beckett)\b/i;
 const GRADER_LOOKS = /#C8102E|#E4E7EB|#B9BEC6|#111113|#1F5FBF|repeating-linear-gradient\(90deg/i;
@@ -22,12 +21,20 @@ function slab(card: ArtCard, label?: "grader" | "sample") {
   );
 }
 
-describe("generic sample slabs", () => {
-  it("sample slab data names no grader", () => {
-    for (const card of SAMPLE_SLABS) assert.equal(card.grader ?? "", "");
-    assert.doesNotMatch(read("components/landing/sample-cards.ts"), GRADERS);
-  });
+/** A made-up slab: no real player, no grader. */
+const SAMPLE_SLAB: ArtCard = {
+  playerName: "Your grail",
+  year: 2024,
+  yearLabel: "",
+  setBrand: "Sample",
+  grade: "10",
+  gradeQualifier: "",
+  certNumber: "",
+  accent: "#7C3AED",
+  conditionType: "graded",
+};
 
+describe("generic sample slabs", () => {
   it("draws no sample slab on the landing page at all: no teal, no grader look", () => {
     const html = renderToStaticMarkup(withLandingContexts(createElement(LandingPage, { media: EMPTY_MEDIA })));
     assert.match(html, /data-hero-card="none"/);
@@ -36,14 +43,14 @@ describe("generic sample slabs", () => {
     assert.doesNotMatch(html, GRADERS);
     assert.doesNotMatch(html, GRADER_LOOKS);
     assert.doesNotMatch(html, /teal/i);
-    // The made-up slabs are onboarding's now; the landing page never imports them.
+    // The made-up slabs are gone; the landing page never imports them.
     for (const file of ["components/landing-page.tsx", "components/landing/landing-timeline.tsx", "components/landing/sections.tsx"]) {
       assert.doesNotMatch(read(file), /sample-cards|SAMPLE_SLABS/, file);
     }
   });
 
   it("keeps the sample label generic and purple wherever a made-up slab is still drawn", () => {
-    const html = slab(SAMPLE_SLABS[0], "sample");
+    const html = slab(SAMPLE_SLAB, "sample");
     assert.match(html, /data-label="sample"/);
     assert.match(html, />Grade</);
     assert.doesNotMatch(html, GRADERS);
@@ -55,7 +62,7 @@ describe("generic sample slabs", () => {
   });
 
   it("keeps real cards on the grader label", () => {
-    const real: ArtCard = { ...SAMPLE_SLABS[0], playerName: "Fixture Player", grader: "PSA" };
+    const real: ArtCard = { ...SAMPLE_SLAB, playerName: "Fixture Player", grader: "PSA" };
     const html = slab(real);
     assert.match(html, /data-tone="psa"/);
     assert.match(html, />PSA</);

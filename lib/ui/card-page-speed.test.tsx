@@ -15,7 +15,6 @@ import { SocialContext, type SocialContextValue } from "@/components/social-prov
 import { CARD_CATALOG } from "@/lib/card-catalog";
 import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 import { calendarDateInTimeZone } from "@/lib/moving-today/rank";
-import { countUpText as countUpTextFromRail } from "@/lib/moving-today/rail";
 import { countUpText } from "@/lib/ui/count-up-text";
 import directory from "@/lib/players/directory.json";
 import {
@@ -238,7 +237,6 @@ describe("card page first load", () => {
   it("keeps the movers row's code off every card tile", () => {
     const countUp = staticImports(read("components/count-up.tsx"));
     assert.ok(!countUp.some((path) => path.startsWith("@/lib/moving-today/")), countUp.join(", "));
-    assert.equal(countUpTextFromRail, countUpText);
     assert.equal(countUpText("+115%", 0.5), "+58%");
   });
 

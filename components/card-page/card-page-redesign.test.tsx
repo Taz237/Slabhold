@@ -390,18 +390,10 @@ describe("left over from the old card page", () => {
     const basis = read("components/comp-basis.tsx");
     assert.doesNotMatch(basis, /export function (CompBasis|CompRowsSkeleton|compEyebrow)\b/);
     assert.doesNotMatch(read("components/price-readout.tsx"), /SimilarCardsLine/);
-    const chart = read("components/sales-chart.tsx");
-    for (const prop of ["points", "loading", "unavailable", "noSalesLabel", "hideStatusLabel", "headlineLabel", "headlineIsEstimate"]) {
-      assert.doesNotMatch(chart, new RegExp(`^  ${prop}\\??:`, "m"), prop);
-    }
-    // What Quick Comp, onboarding and the landing demo use is still there.
+    // What Quick Comp still uses is there.
     assert.match(basis, /export function CompEmpty/);
     assert.match(basis, /export function CompCardSkeleton/);
     assert.match(basis, /export function GhostPlot/);
-    assert.match(chart, /export function RangeBar/);
-    assert.match(chart, /export function TrawlAttribution/);
-    assert.match(chart, /stableLayout\?: boolean/);
-    assert.match(chart, /lowConfidence\?: boolean/);
   });
 });
 

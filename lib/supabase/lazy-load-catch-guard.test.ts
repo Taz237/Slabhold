@@ -9,7 +9,6 @@ const FILES = [
   "components/profile-view.tsx",
   "components/feed-view.tsx",
   "components/compose-view.tsx",
-  "components/card-people.tsx",
   "components/post-view.tsx",
   "components/collect-settings.tsx",
   "components/onboarding/first-run-setup.tsx",

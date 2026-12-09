@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { EASE, canAnimate } from "@/components/landing/showcase/motion";
+import { canAnimate } from "@/components/landing/showcase/motion";
 
 /**
  * The intro's ambient layer and small payoffs. Every loop here pauses while
@@ -73,66 +73,4 @@ export function Dust() {
       })}
     </div>
   );
-}
-
-const SPARKS = 10;
-
-/** A small burst of sparks from the center of `host`. The sparks remove themselves. */
-export function sparks(host: HTMLElement | null, colors: readonly string[] = ["#A78BFA", "#F4F4F5", "#7C3AED"]) {
-  if (!canAnimate(host)) return;
-  for (let index = 0; index < SPARKS; index += 1) {
-    const spark = document.createElement("i");
-    spark.setAttribute("aria-hidden", "true");
-    spark.style.cssText = `position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:9999px;pointer-events:none;background:${colors[index % colors.length]}`;
-    host.appendChild(spark);
-    const angle = (Math.PI * 2 * index) / SPARKS;
-    const distance = 36 + seeded(index, 6) * 20;
-    const animation = spark.animate(
-      [
-        { transform: "translate(0, 0) scale(1)", opacity: 1 },
-        { transform: `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance}px) scale(0.4)`, opacity: 0 },
-      ],
-      { duration: 420, easing: EASE, fill: "forwards" },
-    );
-    animation.onfinish = () => spark.remove();
-  }
-}
-
-/** A quick bump, the visual's answer to something landing in it. */
-export function bump(node: Element | null | undefined) {
-  if (!canAnimate(node)) return;
-  node.animate([{ transform: "scale(1)" }, { transform: "scale(1.035)", offset: 0.4 }, { transform: "scale(1)" }], {
-    duration: 320,
-    easing: EASE,
-  });
-}
-
-/**
- * A slow, continuous 3D tilt and a light glint passing over, so a slab reads
- * as glass. Returns the running animations.
- */
-export function tiltAndGlint(tilt: HTMLElement | null, glint: HTMLElement | null): Animation[] {
-  const running: Animation[] = [];
-  if (canAnimate(tilt)) {
-    running.push(
-      tilt.animate(
-        [
-          { transform: "rotateX(4deg) rotateY(-8deg)" },
-          { transform: "rotateX(-3deg) rotateY(8deg)" },
-        ],
-        { duration: 6000, iterations: Infinity, direction: "alternate", easing: EASE },
-      ),
-    );
-  }
-  if (canAnimate(glint)) {
-    running.push(
-      glint.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(100%)" }], {
-        duration: 1600,
-        endDelay: 2800,
-        iterations: Infinity,
-        easing: EASE,
-      }),
-    );
-  }
-  return running;
 }

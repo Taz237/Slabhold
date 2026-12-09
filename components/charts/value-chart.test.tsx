@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 import { after, describe, it } from "node:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { JSDOM } from "jsdom";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ValueChart, type ChartPoint } from "@/components/charts/value-chart";
 import { ValueSpark } from "@/components/charts/value-spark";
-import { SalesChart, moreSalesText, saleLine, saleSourceShort } from "@/components/sales-chart";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", {
   url: "http://localhost/",
@@ -151,89 +148,5 @@ describe("ValueSpark", () => {
     );
     assert.doesNotMatch(one, /<path/);
     assert.match(one, /aria-label="One day"/);
-  });
-});
-
-const card = { id: "c1", estimatedSellPrice: 35, purchasePrice: 20 };
-const sales = [
-  { id: "s1", price: 34, date: "2026-10-01", grade: "PSA 10", source: "eBay" },
-  { id: "s2", price: 36, date: "2026-10-05", grade: "PSA 10", source: "eBay" },
-  { id: "s3", price: 33, date: "2026-10-09", grade: "PSA 10", source: "eBay" },
-  { id: "s4", price: 35, date: "2026-10-13", grade: "PSA 10", source: "eBay" },
-  { id: "s5", price: 140, date: "2026-10-17", grade: "PSA 10", source: "eBay" },
-  { id: "s6", price: 37, date: "2026-10-21", grade: "PSA 10", source: "eBay" },
-];
-
-describe("SalesChart", () => {
-  it("labels the median line, notes hidden outliers, and draws outliers hollow", async () => {
-    const { host, root } = await mount(
-      createElement(SalesChart, {
-        card,
-        sales,
-        source: "trawl",
-        sample: false,
-        lockedToComps: true,
-        median: 35,
-        p25: 34,
-        p75: 36,
-        count: 6,
-        heading: "Recent sales",
-      }),
-    );
-    const text = host.textContent ?? "";
-    assert.match(text, /Median \$35\.00/);
-    assert.match(text, /1 outlier hidden/);
-    assert.match(text, /Based on 6 sales/);
-    assert.ok(host.querySelectorAll("circle[fill='var(--chart-surface)']").length >= 1);
-    await act(async () => root.unmount());
-  });
-
-  it("shows the tapped sale with price, grade, date and source", async () => {
-    let picked: string | null = null;
-    const { host, root } = await mount(
-      createElement(SalesChart, {
-        card,
-        sales,
-        source: "trawl",
-        sample: false,
-        lockedToComps: true,
-        median: 35,
-        count: 6,
-        selectedSaleId: "s2",
-        onSelectSale: (id: string | null) => {
-          picked = id;
-        },
-      }),
-    );
-    assert.match(host.textContent ?? "", /\$36\.00 · PSA 10 · Oct 5(, 2026)?· eBay/);
-    const svg = host.querySelector("svg");
-    assert.ok(svg);
-    // Oct 21 is the last dot, at the right edge.
-    pointer(svg, "pointerdown", 250);
-    await frame();
-    assert.equal(picked, "s6");
-    await act(async () => root.unmount());
-  });
-
-  it("asks for more sales instead of drawing a broken trend with one or two", () => {
-    assert.equal(moreSalesText(1), "Needs 2 more sales to show a trend");
-    assert.equal(moreSalesText(2), "Needs 1 more sale to show a trend");
-    assert.equal(saleLine({ id: "x", price: 36, date: "2026-10-09" }, "2026-10-30"), "$36.00 · Oct 9");
-    assert.equal(saleLine({ id: "x", price: 36, date: "2025-12-29" }, "2026-10-30"), "$36.00 · Dec 29, 2025");
-  });
-
-  it("keeps a tapped sale on one line, with a short source, beside the outlier note", () => {
-    const sale = { id: "x", price: 37, date: "2026-10-10", grade: "PSA 10" };
-    assert.equal(saleLine({ ...sale, source: "ebay" }, "2026-10-30"), "$37.00 · PSA 10 · Oct 10 · eBay");
-    assert.equal(saleLine({ ...sale, source: "Recent sold" }, "2026-10-30"), "$37.00 · PSA 10 · Oct 10 · Sold");
-    assert.equal(saleSourceShort("eBay"), "eBay");
-    assert.equal(saleSourceShort("  Trawl "), "Sold");
-    const source = readFileSync(join(process.cwd(), "components/sales-chart.tsx"), "utf8");
-    // The row has a fixed height and never wraps, so tapping a sale can't move the chart.
-    assert.match(source, /data-sale-row=""[^>]*className="flex h-6 [^"]*whitespace-nowrap/);
-    assert.doesNotMatch(source, /line-clamp-2/);
-    // The source never truncates: only the price, grade and date part can.
-    assert.match(source, /className="min-w-0 truncate[^"]*">\{saleLineMain\(selected, today\)\}/);
-    assert.match(source, /className="shrink-0[^"]*">· \{saleSourceShort\(selected\.source\)\}/);
   });
 });

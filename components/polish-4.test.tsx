@@ -102,7 +102,6 @@ describe("Slabhold team badge on every list of people", () => {
     for (const path of [
       "components/leaderboard-view.tsx",
       "components/player-hub.tsx",
-      "components/card-people-view.tsx",
       "components/public-card-view.tsx",
       "components/value-board.tsx",
     ]) {
@@ -193,11 +192,8 @@ describe("post replies come in pages", () => {
 });
 
 describe("skeletons, not spinners", () => {
-  it("card search and the photo field draw skeletons", () => {
-    for (const path of ["components/card-search.tsx", "components/card-photo-field.tsx"]) {
-      assert.doesNotMatch(read(path), /animate-spin|Loader2/, path);
-    }
-    assert.match(read("components/card-search.tsx"), /data-search-skeleton/);
+  it("the photo field draws a skeleton", () => {
+    assert.doesNotMatch(read("components/card-photo-field.tsx"), /animate-spin|Loader2/);
     assert.match(read("components/card-photo-field.tsx"), /data-photo-skeleton/);
   });
 

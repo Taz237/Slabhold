@@ -8,14 +8,11 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { installDom } from "@/lib/test/dom";
-import { PRICE_BASIS_LINE, SalesChart, TRAWL_ATTRIBUTION } from "@/components/sales-chart";
-import { CompEmpty, compCaption } from "@/components/comp-basis";
+import { PRICE_BASIS_LINE, TRAWL_ATTRIBUTION } from "@/lib/comps/price-basis";
+import { CompEmpty } from "@/components/comp-basis";
 import { COLLECTION_LOAD_ERROR } from "@/components/collection-provider";
 import { AppStoreBadge } from "@/components/landing/app-store-badge";
 import { APP_STORE_URL } from "@/lib/landing/app-store";
-import { addDays } from "@/lib/chart/range";
-import type { ChartSale } from "@/lib/chart/sales";
-import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 
 installDom();
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -36,64 +33,15 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const today = snapshotDateInNewYork();
-const card = { id: "fixture-card", estimatedSellPrice: 0, purchasePrice: 0 };
-const sales: ChartSale[] = [40, 32, 24, 16, 8, 2].map((ago, index) => ({
-  id: `s${index}`,
-  price: 30 + index,
-  date: addDays(today, -ago),
-  grade: "PSA 10",
-  source: "eBay",
-}));
-
-function chart(props: Record<string, unknown> = {}) {
-  return renderToStaticMarkup(
-    createElement(SalesChart, {
-      card,
-      sales,
-      source: "trawl",
-      sample: false,
-      lockedToComps: true,
-      median: 35,
-      p25: 33,
-      p75: 37,
-      count: 6,
-      fetchedAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
-      ...props,
-    } as Parameters<typeof SalesChart>[0]),
-  );
-}
-
 describe("launch copy: USD price basis", () => {
-  it("is one line in lib/comps/price-basis.ts, used by the comp chart and the public comps", () => {
+  it("is one line in lib/comps/price-basis.ts, used by the public comps", () => {
     assert.equal(PRICE_BASIS_LINE, "Prices in USD from recent US sold listings");
     for (const path of [...sourceFiles("components"), ...sourceFiles("app"), ...sourceFiles("lib")]) {
       if (path === join("lib", "comps", "price-basis.ts")) continue;
       assert.equal(read(path).includes(PRICE_BASIS_LINE), false, `${path} repeats the USD line`);
     }
-    assert.match(read("components/sales-chart.tsx"), /export \{ PRICE_BASIS_LINE \}/);
     assert.match(read("components/public-card-comps.tsx"), /\{PRICE_BASIS_LINE\}/);
-    assert.doesNotMatch(read("components/public-card-comps.tsx"), /from "@\/components\/sales-chart"/);
   });
-
-  it("shows once under a real median, after the caption row, in the caption style", () => {
-    const html = chart();
-    assert.equal(count(html, PRICE_BASIS_LINE), 1);
-    assert.ok(html.indexOf(PRICE_BASIS_LINE) > html.indexOf("Based on 6 sales"));
-    assert.match(html, new RegExp(`<p class="[^"]*${compCaption.replace(/[[\]]/g, "\\$&")}[^"]*">${PRICE_BASIS_LINE}</p>`));
-  });
-
-  it("stays while a sale is tapped", () => {
-    assert.equal(count(chart({ selectedSaleId: "s2" }), PRICE_BASIS_LINE), 1);
-  });
-
-  it("stays off sample and no-sales states", () => {
-    assert.equal(count(chart({ source: "sample", sample: true, lockedToComps: false }), PRICE_BASIS_LINE), 0);
-    // Quick Comp locks the chart to its comps, sample payloads included.
-    assert.equal(count(chart({ source: "sample", sample: true }), PRICE_BASIS_LINE), 0);
-    assert.equal(count(chart({ sales: [], count: 0, median: null, p25: null, p75: null }), PRICE_BASIS_LINE), 0);
-  });
-
   it("reaches the card page and the public card page behind ⓘ", () => {
     // Both card pages draw the value section, whose ⓘ always carries the USD basis with live prices.
     assert.match(read("components/card-detail.tsx"), /<CardValueView\b/);
@@ -104,18 +52,10 @@ describe("launch copy: USD price basis", () => {
 });
 
 describe("launch copy: marketplace wording", () => {
-  it("says Recent sold for freshness, never eBay sold", () => {
-    const html = chart();
-    assert.match(html, /Recent sold · 2h ago/);
-    assert.doesNotMatch(html, /eBay sold/);
-  });
-
-  it("waits for a recent sale, not an eBay sale, on both empty reads", () => {
+  it("waits for a recent sale, not an eBay sale, on the empty read", () => {
     const empty = renderToStaticMarkup(createElement(CompEmpty, {}));
     assert.match(empty, /We&#x27;ll show a value once this card has a recent sale\./);
-    const none = chart({ sales: [], count: 0, median: null, p25: null, p75: null });
-    assert.match(none, /We&#x27;ll show a value once this card has a recent sale\./);
-    for (const html of [empty, none]) assert.doesNotMatch(html, /sells on eBay/);
+    assert.doesNotMatch(empty, /sells on eBay/);
   });
 
   it("keeps the Trawl attribution as it is", () => {

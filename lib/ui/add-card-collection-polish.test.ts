@@ -7,7 +7,6 @@ import { join } from "node:path";
 import { CollectionLaneEmpty } from "@/components/collection-lane-empty";
 import { SETS, sortSetNames } from "@/lib/card-options";
 import { todayDateInput } from "@/lib/cards/form-defaults";
-import { cardFormPreview, EMPTY_CARD_PREVIEW } from "@/lib/cards/form-preview";
 import { collectionFilterEmpty } from "@/lib/collection/lane-empty";
 
 function read(path: string) {
@@ -17,34 +16,10 @@ function read(path: string) {
 describe("add card form polish", () => {
   const form = read("components/card-form.tsx");
 
-  it("names the photo control Photo and keeps a neutral empty preview", () => {
+  it("names the photo control Photo", () => {
     assert.doesNotMatch(form, /Photo & scan/);
     assert.match(form, /<CardPhotoField/);
     assert.match(read("components/card-photo-field.tsx"), />Photo</);
-    assert.equal(
-      cardFormPreview({
-        playerName: "",
-        year: 0,
-        setBrand: "",
-        parallel: "Base",
-        conditionType: "raw",
-        grade: "Raw",
-      }).text,
-      EMPTY_CARD_PREVIEW,
-    );
-    const filled = cardFormPreview({
-      playerName: "Jaxson Dart",
-      year: 2025,
-      yearLabel: "2025",
-      setBrand: "Panini Prizm",
-      cardNumber: "332",
-      parallel: "Base",
-      conditionType: "raw",
-      grade: "Raw",
-    });
-    assert.equal(filled.placeholder, false);
-    assert.match(filled.text, /Jaxson Dart/);
-    assert.doesNotMatch(filled.text, /Set Player/);
   });
 
   it("uses example hints instead of realistic price placeholders", () => {
@@ -152,18 +127,6 @@ describe("add card form polish", () => {
     assert.doesNotMatch(form, /Show what I paid/);
   });
 });
-
-describe("card search manual entry", () => {
-  it("offers manual entry under the results and prefills from the query", () => {
-    const search = read("components/card-search.tsx");
-    assert.match(search, /Not seeing your card\? Add it manually/);
-    assert.match(search, /Add this card yourself/);
-    assert.match(search, /results\.length === 0/);
-    assert.match(search, /onManual\(parseManualPrefill\(query\)\)/);
-    assert.match(search, /results\.length \+ 1/);
-  });
-});
-
 describe("collection screens", () => {
   it("gives Open to offers and Personal their own empty states", () => {
     assert.equal(collectionFilterEmpty("flipping").title, "No cards open to offers yet");

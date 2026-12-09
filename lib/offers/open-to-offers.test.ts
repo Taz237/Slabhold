@@ -5,7 +5,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, it } from "node:test";
 import { signupPath } from "@/lib/auth/safe-next";
-import { CardPeopleView } from "@/components/card-people-view";
 import {
   CardMessagePreviewBody,
   OpenToOffersBadge,
@@ -14,7 +13,6 @@ import {
   ProfileCardCaption,
   WantAlertOfferLink,
 } from "@/components/open-to-offers";
-import type { CardPerson } from "@/lib/cards/people";
 import { BLOCKED_INTERACTION } from "@/lib/safety/block";
 import { saveUserCard } from "@/lib/social/cards";
 import { type LocalDb } from "@/lib/social/local-db";
@@ -47,17 +45,6 @@ import {
 const CARD = "card-1";
 const OWNER = "owner-1";
 const VIEWER = "viewer-1";
-
-function person(partial: Partial<CardPerson> = {}): CardPerson {
-  return {
-    handle: "ada",
-    displayName: "Ada",
-    avatarUrl: null,
-    isFollowedByViewer: false,
-    openToOffers: false,
-    ...partial,
-  };
-}
 
 function card(partial: Partial<SportsCard> = {}): SportsCard {
   return {
@@ -236,7 +223,7 @@ describe("open to offers toggle", () => {
 });
 
 describe("open to offers badge and profile filter", () => {
-  it("renders the badge on a profile tile and in Owners and Hunters", () => {
+  it("renders the badge on a profile tile", () => {
     assert.equal(showOpenToOffersBadge(null), false);
     assert.equal(showOpenToOffersBadge(false), false);
     assert.equal(showOpenToOffersBadge(true), true);
@@ -271,23 +258,6 @@ describe("open to offers badge and profile filter", () => {
 
     const badge = renderToStaticMarkup(createElement(OpenToOffersBadge, {}));
     assert.match(badge, /Open to offers/);
-
-    const html = renderToStaticMarkup(
-      createElement(CardPeopleView, {
-        data: {
-          owners: {
-            count: 1,
-            people: [person({ openToOffers: true })],
-          },
-          hunters: { count: 1, people: [person({ handle: "ben", displayName: "Ben" })] },
-        },
-        signedIn: true,
-        signupHref: "/signup",
-      }),
-    );
-    assert.equal((html.match(/Open to offers/g) ?? []).length, 1);
-    assert.match(html, /Owners \(1\)/);
-    assert.match(html, /Hunters \(1\)/);
   });
 
   it("filters a profile collection and hides the control when the column is missing", () => {
@@ -901,22 +871,6 @@ describe("open to offers polish", () => {
     assert.match(cardPage, /const backHref = profileCardsPath\(username\);/);
     assert.doesNotMatch(cardPage, /tab=collection|tab=cards/);
     assert.match(cardPage, /const backPages = \[backHref, userHref\(owner\.username\), "\/profile"\];/);
-
-    const people = readFileSync(join(process.cwd(), "components/card-people-view.tsx"), "utf8");
-    assert.match(people, /href=\{userHref\(person\.handle\)\}/);
-
-    const html = renderToStaticMarkup(
-      createElement(CardPeopleView, {
-        data: {
-          owners: { count: 1, people: [person({ handle: "a/b?c" })] },
-          hunters: { count: 0, people: [] },
-        },
-        signedIn: true,
-        signupHref: "/signup",
-      }),
-    );
-    assert.match(html, /href="\/u\/a%2Fb%3Fc"/);
-    assert.doesNotMatch(html, /href="\/u\/a\/b/);
   });
 
   it("lowercases a uuid before the shape check", () => {

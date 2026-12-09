@@ -8,7 +8,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { installDom } from "@/lib/test/dom";
 import { Badge } from "./badge";
 import { BadgeRevealView } from "./badge-reveal";
-import { ProfileBadgeStrip } from "./profile-badge-strip";
 import type { BadgeReveal } from "@/lib/badges/reveal";
 
 const { state } = installDom();
@@ -84,7 +83,6 @@ describe("Badge", () => {
       "components/badges/badge.tsx",
       "components/badges/badge-reveal.tsx",
       "components/badges/achievements-view.tsx",
-      "components/badges/profile-badge-strip.tsx",
       "app/(app)/u/[username]/badges/page.tsx",
     ];
     for (const file of files) {
@@ -172,48 +170,5 @@ describe("earn reveal share", () => {
     const save = [...sheet.querySelectorAll("a")].find((link) => link.textContent?.includes("Save image"));
     assert.equal(save?.getAttribute("href"), "/api/share-image/badge/democollector/collector/legendary");
     assert.ok([...sheet.querySelectorAll("button")].some((button) => button.textContent === "Copy link"));
-  });
-});
-
-describe("profile strip", () => {
-  it("renders nothing when badges are hidden", () => {
-    const html = renderToStaticMarkup(
-      createElement(ProfileBadgeStrip, { view: { kind: "hidden" }, badgesHref: "/u/maya/badges" }),
-    );
-    assert.equal(html, "");
-  });
-
-  it("shows pins with captions and a +N chip to the badges page", () => {
-    const html = renderToStaticMarkup(
-      createElement(ProfileBadgeStrip, {
-        view: {
-          kind: "strip",
-          pins: [
-            { category: "collector", tier: "legendary" },
-            { category: "streak", tier: "diamond" },
-            { category: "slab-king", tier: "gold" },
-          ],
-          more: 5,
-        },
-        badgesHref: "/u/maya/badges",
-      }),
-    );
-    assert.equal((html.match(/data-badge=/g) ?? []).length, 3);
-    assert.match(html, />Collector</);
-    assert.match(html, />Legendary</);
-    assert.match(html, /\+5/);
-    assert.match(html, /href="\/u\/maya\/badges"/);
-    assert.match(html, /badge-aura/);
-  });
-
-  it("shows the slim first-badge line with a mini ring", () => {
-    const html = renderToStaticMarkup(
-      createElement(ProfileBadgeStrip, {
-        view: { kind: "first", line: "Earn your first badge: add 10 cards", progress: 0.3 },
-        badgesHref: "/u/maya/badges",
-      }),
-    );
-    assert.match(html, /Earn your first badge: add 10 cards/);
-    assert.match(html, /data-ring/);
   });
 });

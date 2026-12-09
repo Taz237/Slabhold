@@ -1,12 +1,8 @@
 import "@/lib/test/server-only-stub";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { lastSoldLine, SalesChart, saleMeta } from "@/components/sales-chart";
-import { saleDate } from "@/components/comp-basis";
 import { addDays } from "@/lib/chart/range";
-import { headlineRange, latestSale, type ChartSale } from "@/lib/chart/sales";
+import { latestSale, type ChartSale } from "@/lib/chart/sales";
 import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 import { valueFromShownSales } from "@/lib/comps/shared-value";
 import type { CompListing } from "@/lib/types";
@@ -46,31 +42,6 @@ const comps = sales.map((sale) => ({
   url: "https://example.com",
 })) as unknown as CompListing[];
 
-const card = { id: "fixture-mj-41", estimatedSellPrice: 0, purchasePrice: 0 };
-
-function chart(props: Record<string, unknown> = {}) {
-  const value = valueFromShownSales(comps);
-  return renderToStaticMarkup(
-    createElement(SalesChart, {
-      card,
-      sales,
-      source: "trawl",
-      sample: false,
-      lockedToComps: true,
-      median: value.median,
-      p25: value.low,
-      p75: value.high,
-      count: value.nSales,
-      heading: "Estimated value",
-      ...props,
-    } as Parameters<typeof SalesChart>[0]),
-  );
-}
-
-function hero(html: string): string {
-  return html.match(/data-comp-value=""[^>]*>([^<]+)</)?.[1] ?? "";
-}
-
 describe("Estimated value: the headline sits inside its Low/High bar", () => {
   it("prices the 46 sales at median $16.38, Low $14.99, High $19.99", () => {
     const value = valueFromShownSales(comps);
@@ -79,49 +50,8 @@ describe("Estimated value: the headline sits inside its Low/High bar", () => {
     assert.equal(value.low, 14.99);
     assert.equal(value.high, 19.99);
   });
-
-  it("headlines the median, not the $24.50 last sale, and the bar holds it", () => {
-    const html = chart();
-    assert.equal(hero(html), "$16.38");
-    assert.match(html, /Low \$14\.99/);
-    assert.match(html, /High \$19\.99/);
-    const low = Number(html.match(/Low \$([\d.]+)/)?.[1]);
-    const high = Number(html.match(/High \$([\d.]+)/)?.[1]);
-    assert.ok(low <= 16.38 && 16.38 <= high, `${low} to ${high} leaves out $16.38`);
-  });
-
-  it("keeps the last sale as its own small line", () => {
-    const line = lastSoldLine(latestSale(sales)!, today);
-    assert.equal(line, `Last sold $24.50 · ${saleDate(lastDate, today)}`);
-    const html = chart();
-    assert.equal(html.split(line).length - 1, 1);
-    assert.match(html, /data-last-sold=""/);
-  });
-
-  it("keeps the median headline while a sale is tapped; the small line shows that sale", () => {
-    const html = chart({ selectedSaleId: "mj-45" });
-    assert.equal(hero(html), "$16.38");
-    assert.match(html, /Low \$14\.99/);
-    assert.ok(html.includes(`Sold $24.50 · ${saleMeta(sales[45], today)}`));
-  });
-
-  it("widens the bar when a passed-in median falls outside it", () => {
-    assert.deepEqual(headlineRange(24.5, 14.99, 19.99), { value: 24.5, low: 14.99, high: 24.5 });
-    assert.deepEqual(headlineRange(12, 14.99, 19.99), { value: 12, low: 12, high: 19.99 });
-    assert.deepEqual(headlineRange(16.38, 14.99, 19.99), { value: 16.38, low: 14.99, high: 19.99 });
-    assert.equal(headlineRange(null, 14.99, 19.99), null);
-    const html = chart({ median: 24.5 });
-    assert.equal(hero(html), "$24.50");
-    assert.match(html, /High \$24\.50/);
-  });
-
   it("finds the newest sale by date", () => {
     assert.equal(latestSale(sales)?.price, 24.5);
     assert.equal(latestSale([]), null);
-  });
-
-  it("adds no last-sold line when there is no estimate to sit under", () => {
-    const html = chart({ sales: [], count: 0, median: null, p25: null, p75: null });
-    assert.doesNotMatch(html, /data-last-sold=""/);
   });
 });

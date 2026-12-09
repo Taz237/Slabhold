@@ -1,13 +1,9 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { before, describe, it } from "node:test";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { signupPath } from "@/lib/auth/safe-next";
-import { CardPeopleView } from "@/components/card-people-view";
 import {
   CARD_PERSON_KEYS,
   completeCardFollow,
@@ -443,47 +439,6 @@ describe("getOwnersAndHunters", () => {
     );
     assertPeople(result.hunters?.people ?? []);
   });
-
-  it("shows a signed-out hunter count and at most five avatars", async () => {
-    const sample = card("owner", "card-owner");
-    const key = identityKeyFromRow(sample);
-    const wantList = Array.from({ length: 7 }, (_, index) => ({
-      user_id: `hunter${index}`,
-      card_key: key,
-      created_at: `2026-03-0${index + 1}T00:00:00.000Z`,
-      target_price: 42,
-    }));
-    const result = await getOwnersAndHunters(
-      key,
-      null,
-      fakeClient({
-        tables: {
-          public_cards: [],
-          want_list: wantList,
-          profiles: wantList.map((row) =>
-            profile(String(row.user_id), String(row.user_id), { show_as_hunter: true }),
-          ),
-        },
-      }),
-    );
-
-    assert.equal(result.hunters?.count, 7);
-    assert.equal(result.hunters?.people.length, 5);
-    assertPeople(result.hunters?.people ?? []);
-
-    const html = renderToStaticMarkup(
-      createElement(CardPeopleView, {
-        data: result,
-        signedIn: false,
-        signupHref: signupPath("/cards/sample"),
-        renderFollow: () => createElement("button", { type: "button" }, "Follow"),
-      }),
-    );
-    assert.match(html, /Hunters \(7\)/);
-    assert.equal((html.match(/href="\/u\//g) ?? []).length, 5);
-    assert.equal(html.includes(">Follow<"), false);
-  });
-
   it("leaves existing wants opted out until one account turns the setting on", async () => {
     const sample = card("owner", "card-owner");
     const key = identityKeyFromRow(sample);
@@ -695,94 +650,6 @@ describe("getOwnersAndHunters", () => {
     resetOffersColumnProbe();
   });
 });
-
-describe("card people view", () => {
-  const cardPath = "/u/ada/cards/ba95893e-89fe-4735-be3f-1509b6b6f3b9";
-
-  it("shows signed-out counts, five avatars, no follow buttons, and the signup link", () => {
-    const people = Array.from({ length: 6 }, (_, index) => ({
-      handle: `user${index}`,
-      displayName: `User ${index}`,
-      avatarUrl: null,
-      isFollowedByViewer: false,
-      openToOffers: false,
-    }));
-    const html = renderToStaticMarkup(
-      createElement(CardPeopleView, {
-        data: { owners: { count: 6, people }, hunters: { count: 4, people: people.slice(0, 4) } },
-        signedIn: false,
-        signupHref: signupPath(cardPath),
-        renderFollow: () => createElement("button", { type: "button" }, "Follow"),
-      }),
-    );
-    assert.match(html, /Owners \(6\)/);
-    assert.match(html, /Hunters \(4\)/);
-    assert.equal((html.match(/href="\/u\//g) ?? []).length, 9);
-    assert.equal(html.includes(">Follow<"), false);
-    assert.ok(html.includes("Join to follow collectors"));
-    assert.ok(html.includes(signupPath(cardPath)));
-  });
-
-  it("hides follow for people the viewer already follows and shows empty copy", () => {
-    const html = renderToStaticMarkup(
-      createElement(CardPeopleView, {
-        data: {
-          owners: {
-            count: 2,
-            people: [
-              {
-                handle: "ada",
-                displayName: "Ada",
-                avatarUrl: null,
-                isFollowedByViewer: true,
-                openToOffers: false,
-              },
-              {
-                handle: "ben",
-                displayName: "Ben",
-                avatarUrl: null,
-                isFollowedByViewer: false,
-                openToOffers: false,
-              },
-            ],
-          },
-          hunters: { count: 0, people: [] },
-        },
-        signedIn: true,
-        signupHref: "/signup",
-        renderFollow: (person) =>
-          person.isFollowedByViewer
-            ? null
-            : createElement("button", { type: "button" }, "Follow"),
-      }),
-    );
-    assert.equal((html.match(/>Follow</g) ?? []).length, 1);
-    assert.ok(html.includes("hunting this yet"));
-    assert.equal(html.includes("Join to follow collectors"), false);
-
-    const empty = renderToStaticMarkup(
-      createElement(CardPeopleView, {
-        data: { owners: { count: 0, people: [] }, hunters: null },
-        signedIn: true,
-        signupHref: "/signup",
-      }),
-    );
-    assert.match(empty, /No public owners yet/);
-    assert.equal(empty.includes("Hunters"), false);
-
-    const onlyYou = renderToStaticMarkup(
-      createElement(CardPeopleView, {
-        data: { owners: { count: 1, people: [] }, hunters: { count: 0, people: [] } },
-        signedIn: true,
-        signupHref: "/signup",
-      }),
-    );
-    assert.match(onlyYou, /Only you so far/);
-    assert.equal(onlyYou.includes("Owners (1)"), false);
-    assert.equal(onlyYou.includes("No public owners yet"), false);
-  });
-});
-
 describe("card follow", () => {
   it("hides on an optimistic follow and restores the button when the follow fails", () => {
     const before = { showingFollow: true };

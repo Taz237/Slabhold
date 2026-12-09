@@ -24,7 +24,7 @@ One thing per step. If a step shows red errors, stop and send a screenshot.
 13. In the middle, under **Targets**, click **App**.
 14. Click the **Signing & Capabilities** tab.
 15. Make sure **Automatically manage signing** is checked.
-16. Set **Team** to **DONALD NICHOLAS TAZIOLE**. (If it isn't listed: Xcode → Settings → Accounts → + → sign in with your Apple ID, then come back.)
+16. Set **Team** to the owner's Apple developer team. (If it isn't listed: Xcode → Settings → Accounts → + → sign in with your Apple ID, then come back.)
 17. Check **Bundle Identifier** says `app.slabhold`. No red errors should show here.
 
 ## Your iPhone (one time)

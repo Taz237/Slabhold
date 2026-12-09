@@ -505,7 +505,6 @@ describe("fallback is not drawn as the estimate", () => {
   it("ties the big dollar and the eBay link to an estimate or a real empty search", () => {
     const detail = source("components/card-detail.tsx");
     const publicView = source("components/public-card-view.tsx");
-    const chart = source("components/sales-chart.tsx");
     const chip = source("lib/social/use-attachment-label.ts");
     const head = source("components/card-page/value-head.tsx");
     // Only an estimate read gets the big dollar: the value section takes the read itself.
@@ -516,9 +515,6 @@ describe("fallback is not drawn as the estimate", () => {
     assert.match(detail, /asEstimate=\{priceRead\?\.kind === "estimate" \|\| priceRead == null\}/);
     assert.match(publicView, /read=\{priceRead\}/);
     assert.match(publicView, /amount=\{priceRead\?\.kind === "estimate" \? storedAmount : null\}/);
-    // Quick Comp's chart only ever draws a median, so it takes no fallback headline at all.
-    assert.doesNotMatch(chart, /headlineIsEstimate|headlineLabel/);
-    assert.match(chart, /text-lg font-semibold tracking-tight/);
     assert.match(chip, /soldHref: chip\.showEbaySold \? ebayHref : null/);
     assert.match(source("components/tweet.tsx"), /useAttachedChip/);
     assert.match(source("components/quoted-post-embed.tsx"), /useAttachedChip/);
