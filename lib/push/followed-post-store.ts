@@ -96,6 +96,15 @@ export function followedPostStore(admin: SupabaseClient): FollowedPostStore {
         }
       }
 
+      // Who wrote each quoted post: they already get the quote push.
+      const quotedIds = [...new Set(rows.map((row) => row.quoted_post_id).filter((id): id is string => Boolean(id)))];
+      const quotedAuthors = new Map<string, string>();
+      if (quotedIds.length > 0) {
+        const quoted = await admin.from("posts").select("id, user_id").in("id", quotedIds);
+        check(quoted.error, "posts");
+        for (const row of (quoted.data ?? []) as { id: string; user_id: string }[]) quotedAuthors.set(row.id, row.user_id);
+      }
+
       return rows.map((row): FollowedPost => {
         const ids = attached.get(row.id) ?? [];
         return {
@@ -103,7 +112,7 @@ export function followedPostStore(admin: SupabaseClient): FollowedPostStore {
           authorId: row.user_id,
           createdAt: row.created_at,
           hidden: row.hidden_at !== null,
-          quote: row.quoted_post_id !== null,
+          quotedAuthorId: row.quoted_post_id ? (quotedAuthors.get(row.quoted_post_id) ?? null) : null,
           threadPosition: row.thread_position,
           // The same rule as Trending: one private card keeps the whole post out.
           privateContent: trendingPostPrivacy(ids, cards).privateContent,

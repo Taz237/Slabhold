@@ -81,7 +81,8 @@ self.addEventListener("push", (event) => {
       const href = sameOriginUrl(data.url);
       const path = pathOf(href);
       const tag = typeof data.tag === "string" && data.tag ? data.tag : "slabhold";
-      await setBadge(data.badge);
+      // A followed-post push carries no unread count: leave the app badge as it is.
+      if (data.kind !== "post") await setBadge(data.badge);
 
       // Already looking at it (the open chat, say): refresh in place, no banner.
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });

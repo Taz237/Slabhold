@@ -8,10 +8,10 @@ import { inQuietHours } from "./quiet-hours";
  *   "@cardboardking posted a new pickup"   the post has a card attached
  *   "@cardboardking shared a new post"     it has none
  *
- * It opens the post. Only a new top-level post counts: replies and reposts
- * live in their own tables and never get here, and a quote is left out too
- * (the person quoted already hears about it). A thread alerts once, for its
- * first post.
+ * It opens the post. Only a new post counts: replies and reposts live in
+ * their own tables and never get here. A quote post counts too, except for
+ * the person quoted, who already gets the quote push. A thread alerts once,
+ * for its first post.
  *
  * Limits, per follower:
  *   - one alert about the same person every 6 hours, and
@@ -45,8 +45,8 @@ export type FollowedPost = {
   createdAt: string;
   /** Hidden by a report or a safety check. */
   hidden: boolean;
-  /** It quotes another post. */
-  quote: boolean;
+  /** A quote post: who wrote the post it quotes. Null on any other post. */
+  quotedAuthorId: string | null;
   /** Null on a normal post. 0 is the first post of a thread. */
   threadPosition: number | null;
   /** A card attached to it is private. */
@@ -102,7 +102,7 @@ export function alertablePost(posts: readonly FollowedPost[], now: number, autho
   if (!newest) return null;
   const created = Date.parse(newest.createdAt);
   if (!Number.isFinite(created) || now - created > POST_FRESH_MS) return null;
-  if (newest.hidden || newest.quote || newest.privateContent) return null;
+  if (newest.hidden || newest.privateContent) return null;
   return newest;
 }
 
@@ -160,7 +160,7 @@ export type FollowedPostCounts = {
   sent: number;
   /** Held back by a limit, or another flush got there first. */
   limited: number;
-  /** Blocked, muted, switched off or in quiet hours. */
+  /** Blocked, muted, switched off, in quiet hours, or the person a quote post quotes. */
   skipped: number;
   failed: number;
 };
@@ -216,8 +216,11 @@ export async function runFollowedPostAlerts(input: {
 
   const payload = followedPostPayload({ post, author, ts: Date.parse(post.createdAt) });
   const postId = post.id;
+  const quotedAuthorId = post.quotedAuthorId;
 
   async function one(recipientId: string): Promise<Outcome> {
+    // The person quoted already gets the quote push: one push, not two.
+    if (recipientId === quotedAuthorId) return "skipped";
     if (blocked.has(recipientId) || muted.has(recipientId)) return "skipped";
     const own = prefs.get(recipientId);
     if (!own || !own.followedPost || inQuietHours(own, new Date(now))) return "skipped";

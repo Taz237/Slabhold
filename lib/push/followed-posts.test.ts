@@ -35,7 +35,7 @@ function post(partial: Partial<FollowedPost> = {}): FollowedPost {
     authorId: AUTHOR,
     createdAt: iso(NOW - MIN),
     hidden: false,
-    quote: false,
+    quotedAuthorId: null,
     threadPosition: null,
     privateContent: false,
     hasCard: true,
@@ -175,9 +175,9 @@ describe("followed post alert: which post counts", () => {
     assert.equal(picked?.id, "new");
   });
 
-  it("skips hidden posts, quotes, later thread posts, private cards and old posts", () => {
+  it("skips hidden posts, later thread posts, private cards and old posts, and keeps quote posts", () => {
     assert.equal(alertablePost([post({ hidden: true })], NOW), null);
-    assert.equal(alertablePost([post({ quote: true })], NOW), null);
+    assert.equal(alertablePost([post({ quotedAuthorId: "quoted" })], NOW)?.id, "p1");
     assert.equal(alertablePost([post({ threadPosition: 1 })], NOW), null);
     assert.equal(alertablePost([post({ privateContent: true })], NOW), null);
     assert.equal(alertablePost([post({ createdAt: iso(NOW - 11 * MIN) })], NOW), null);
@@ -325,8 +325,38 @@ describe("followed post alert: who and what never alerts", () => {
     assert.deepEqual(sends.map((send) => send.userId), ["f1"]);
   });
 
-  it("sends nothing when the newest post is a quote, hidden or holds a private card", async () => {
-    for (const partial of [{ quote: true }, { hidden: true }, { privateContent: true }]) {
+  it("alerts followers about a quote post", async () => {
+    const { sends, counts } = await run({ posts: [post({ quotedAuthorId: "quoted" })], followers: ["f1", "f2"] });
+    assert.deepEqual(sends.map((send) => send.userId).sort(), ["f1", "f2"]);
+    assert.equal(sends[0]!.payload.url, "/posts/p1");
+    assert.equal(counts.sent, 2);
+  });
+
+  it("skips the person quoted when they follow the poster: they already get the quote push", async () => {
+    const { sends, counts, fake } = await run({ posts: [post({ quotedAuthorId: "f1" })], followers: ["f1", "f2"] });
+    assert.deepEqual(sends.map((send) => send.userId), ["f2"]);
+    assert.equal(counts.skipped, 1);
+    // Nothing recorded for them, so it doesn't use up one of their 3 a day.
+    assert.deepEqual(fake.log.map((row) => row.recipientId), ["f2"]);
+  });
+
+  it("holds quote posts to the same 6-hour and 3-a-day limits", async () => {
+    const world: World = { posts: [post()], followers: ["f1"] };
+    const fake = fakeStore(world);
+    assert.equal((await run(world, NOW, fake)).sends.length, 1);
+    world.posts = [post({ id: "q1", quotedAuthorId: "quoted", createdAt: iso(NOW + HOUR - MIN) })];
+    const again = await run(world, NOW + HOUR, fake);
+    assert.equal(again.sends.length, 0);
+    assert.equal(again.counts.limited, 1);
+
+    const log = [sent("f1", "a1", 20 * HOUR, 1), sent("f1", "a2", 9 * HOUR, 1), sent("f1", "a3", 8 * HOUR, 2)];
+    const capped = await run({ posts: [post({ quotedAuthorId: "quoted" })], followers: ["f1"], log });
+    assert.equal(capped.sends.length, 0);
+    assert.equal(capped.counts.limited, 1);
+  });
+
+  it("sends nothing when the newest post is hidden or holds a private card", async () => {
+    for (const partial of [{ hidden: true }, { privateContent: true }]) {
       const { sends, fake } = await run({ posts: [post(partial)], followers: ["f1"] });
       assert.equal(sends.length, 0);
       assert.equal(fake.calls.followers, 0);
