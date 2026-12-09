@@ -365,7 +365,8 @@ describe("inbox first, wired in", () => {
     assert.match(provider, /isInboxFirstPath\(pathname\) && !fullSnapshotRef\.current/);
     assert.match(provider, /loadInboxFirstLib\(\)\.then\(async \(lib\) => \(\{ lib, loaded: await lib\.loadInboxFirst\(client, stopInboxFirst\.signal\) \}\)\),\s*INBOX_FIRST_CAP_MS,/);
     // The snapshot starts only once the inbox read has settled, pass or fail.
-    assert.match(provider, /void inboxFirst\s*\.then\(\(\) => \(alive\(\) \? loadOnce\(inflightRef\.current, "snapshot", \(\) => refreshRemote\(client\)\) : undefined\)\)/);
+    // (A thread or a profile has its own first read instead: lib/social/screen-first.ts.)
+    assert.match(provider, /: inboxFirst;\s*void firstRead\s*\.then\(\(\) => \(alive\(\) \? loadOnce\(inflightRef\.current, "snapshot", \(\) => refreshRemote\(client\)\) : undefined\)\)/);
   });
 
   it("stays off the first load: the hosted reads are asked for, never imported at the top", () => {

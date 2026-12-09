@@ -6,7 +6,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ArrowLeft, SendHorizontal, X } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Avatar } from "@/components/avatar";
-import { DealSheet } from "@/components/deal-sheet";
 import { VouchThreadBar } from "@/components/vouches/vouch-thread-bar";
 import { DealThreadPanel } from "@/components/deal-response";
 import { MentionText } from "@/components/mention-text";
@@ -19,6 +18,8 @@ import { useCollection } from "@/components/collection-provider";
 import { usePublicCards } from "@/lib/social/use-public-cards";
 import { useProfiles } from "@/lib/social/use-profiles";
 import { ReadRetry } from "@/components/read-retry";
+import { SheetLoadFailed } from "@/components/part-load-failed";
+import { lazyPart } from "@/lib/ui/lazy-part";
 import { SafetyMenu } from "@/components/safety-menu";
 import { signupPath } from "@/lib/auth/safe-next";
 import { exactTime } from "@/lib/format";
@@ -50,6 +51,12 @@ import {
 import { useMessageReactions } from "@/lib/social/use-message-reactions";
 import { followsNewMessage, threadAtBottom, threadHeight } from "@/lib/ui/thread-height";
 
+/* Nothing opens this while selling is on hold, so it is its own chunk and the thread's first load doesn't carry it. */
+const DealSheet = lazyPart(() => import("@/components/deal-sheet").then((mod) => mod.DealSheet), null, {
+  name: "deal-sheet",
+  failed: SheetLoadFailed,
+});
+
 /**
  * Keys that showed up after the list first had content. The first batch is
  * remembered without animating, so opening a thread doesn't replay it.
@@ -73,6 +80,8 @@ export function MessageThread({ username }: { username: string }) {
   const pathname = usePathname() || "/";
   const {
     ready,
+    screenReady,
+    screenPending,
     user,
     messages,
     profileByUsername,
@@ -95,7 +104,12 @@ export function MessageThread({ username }: { username: string }) {
   usePublicCards({ ids: [cardParam] });
   const partner = profileByUsername(username);
   // A new conversation can name someone the snapshot didn't bring: read them by handle.
-  const partnerRead = useProfiles(partner ? null : { usernames: [username] });
+  // Opened cold, the thread's own first read is already bringing them.
+  const partnerRead = useProfiles(partner || screenPending ? null : { usernames: [username] });
+  // Opened cold, the thread draws on its own first read, before the whole app is
+  // ready. With a card or a post attached it waits: who is blocked or muted
+  // decides whether that can be sent, and that comes with the full load.
+  const shown = ready || (screenReady && Boolean(partner && user) && !cardParam && !postParam);
   const mutedPartner = Boolean(partner && mutedIds.includes(partner.id));
   const offerCard = useMemo(
     () =>
@@ -183,7 +197,7 @@ export function MessageThread({ username }: { username: string }) {
 
   const fresh = useFreshKeys(
     shownThread.map((message) => message.id),
-    ready && Boolean(partner),
+    shown && Boolean(partner),
   );
 
   // Reactions: double-tap for a heart, long-press for the bar. Live for both people.
@@ -234,7 +248,7 @@ export function MessageThread({ username }: { username: string }) {
   // Stay pinned while the reader is at the bottom: a shared post or card that
   // fills in, a photo that loads or the deal panel changing height never
   // leaves the newest message under the composer.
-  const threadShown = Boolean(partner) && ready;
+  const threadShown = Boolean(partner) && shown;
   useEffect(() => {
     const node = scroller.current;
     if (!node || !threadShown) return;
@@ -269,7 +283,7 @@ export function MessageThread({ username }: { username: string }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (pending || !partner) return;
+    if (pending || !partner || !ready) return;
     if (!user) {
       router.push(signupPath(pathname));
       return;
@@ -316,7 +330,7 @@ export function MessageThread({ username }: { username: string }) {
     return <ReadRetry title="Couldn't load this conversation" onRetry={partnerRead.retry} />;
   }
 
-  if (!ready || (!partner && !partnerRead.ready)) {
+  if (!shown || (!partner && !partnerRead.ready)) {
     return (
       <div className="-mx-4 -mt-5">
         <LoadingRows count={2} />
@@ -367,7 +381,8 @@ export function MessageThread({ username }: { username: string }) {
   const seenId = seenMessageId(thread, user.id);
   const quiet = (message: DirectMessage) =>
     message.senderId === user.id && !message.id.startsWith("sending-") && settled.includes(message.content.trim());
-  const canSend = !pending && Boolean(draft.trim() || offerAttachment);
+  // Sending waits for the whole app: a message sent ahead of the full load could be dropped by it.
+  const canSend = ready && !pending && Boolean(draft.trim() || offerAttachment);
 
   return (
     <div data-dm-thread="" data-keyboard-inset={keyboardInset} data-keyboard={keyboardOpen ? "open" : "closed"} className="-mx-4 -mt-5 -mb-28 flex flex-col" style={{ height: threadHeight(keyboardInset, keyboardOpen) }}>
@@ -399,12 +414,15 @@ export function MessageThread({ username }: { username: string }) {
           </span>
         </Link>
         {/* No button opens the sold/traded sheet while selling is on hold. The sheet below stays wired for when it returns. */}
-        <SafetyMenu
-          targetType="user"
-          targetId={partner.id}
-          reportedUserId={partner.id}
-          username={partner.username}
-        />
+        {/* Block and mute read as they are only once the full load is in. */}
+        <span className="contents" inert={ready ? undefined : true}>
+          <SafetyMenu
+            targetType="user"
+            targetId={partner.id}
+            reportedUserId={partner.id}
+            username={partner.username}
+          />
+        </span>
       </div>
       {dealOpen ? (
         <DealSheet

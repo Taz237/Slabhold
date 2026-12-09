@@ -99,13 +99,13 @@ describe("people, read for what a screen shows", () => {
     assert.match(read("components/search-view.tsx"), /usePeopleSearch\(mode === "supabase" \? typed : ""\)/);
     assert.match(read("components/new-message-sheet.tsx"), /usePeopleSearch\(mode === "supabase" \? query : ""\)/);
     const profile = read("components/profile-view.tsx");
-    assert.match(profile, /useProfiles\(username && !profile \? \{ usernames: \[username\] \} : null\)/);
+    assert.match(profile, /useProfiles\(username && !profile && !screenPending \? \{ usernames: \[username\] \} : null\)/);
     assert.match(profile, /useFollowCounts\(profile\?\.id \?\? null\)/);
     assert.match(profile, /if \(!profile && !profileRead\.ready\) return <ProfileSkeleton \/>;/);
     const list = read("components/follow-list.tsx");
     assert.match(list, /useFollowPage\(!own && profile \? profile\.id : null, kind\)/);
     assert.match(list, /<LoadMore hasMore=\{paged\.hasMore\}/);
-    assert.match(read("components/message-thread.tsx"), /useProfiles\(partner \? null : \{ usernames: \[username\] \}\)/);
+    assert.match(read("components/message-thread.tsx"), /useProfiles\(partner \|\| screenPending \? null : \{ usernames: \[username\] \}\)/);
     assert.match(read("components/public-card-view.tsx"), /\(!profile && !ownerRead\.ready\)/);
     // Anyone named by rows that arrive later (older pages, realtime) is read too.
     assert.match(read("components/social-provider.tsx"), /requestProfiles\(missingPeopleKey\.split/);

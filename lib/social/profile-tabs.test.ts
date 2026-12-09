@@ -498,7 +498,8 @@ describe("profile pin menu and tabs", () => {
     assert.doesNotMatch(profile, /ProfileBadgeStrip|ShareCollectionCard|badgeView/);
     assert.match(profile, /const cardsRedirect = profileCardsRedirect\(searchParams\.get\("tab"\), username \?\? user\?\.username\);/);
     assert.match(profile, /if \(cardsRedirect\) router\.replace\(cardsRedirect\);/);
-    assert.match(profile, /if \(!ready \|\| cardsRedirect\) return <ProfileSkeleton \/>;/);
+    // `shown` is `ready`, or the profile's own first read (lib/social/screen-first.ts).
+    assert.match(profile, /if \(!shown \|\| cardsRedirect\) return <ProfileSkeleton \/>;/);
     // The Cards count in the header is a link to the grid.
     assert.match(profile, /<Link\s+href=\{profileCardsPath\(profile\.username\)\}[\s\S]{0,700}\{cardCount === 1 \? "Card" : "Cards"\}/);
     // The profile routes no longer read badges on the server.
@@ -507,7 +508,10 @@ describe("profile pin menu and tabs", () => {
       assert.doesNotMatch(source, /loadProfileBadges|badges=/, page);
       assert.match(source, /loadProfileCardCount/, page);
     }
-    assert.match(profile, /pinned=\{item\.key\.startsWith\("pinned:"\)\}/);
+    // The tab's rows are their own chunk.
+    const panel = readFileSync(join(process.cwd(), "components/profile/profile-panel.tsx"), "utf8");
+    assert.match(panel, /pinned=\{item\.key\.startsWith\("pinned:"\)\}/);
+    assert.doesNotMatch(panel, /from\("cards"\)|overflow-x-auto|w-max/);
     assert.match(profile, /known\.hiddenAt/);
     assert.match(tweet, />\s*Pinned\s*</);
     assert.doesNotMatch(profile, /from\("cards"\)/);

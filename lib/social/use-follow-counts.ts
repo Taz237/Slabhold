@@ -14,7 +14,10 @@ type Read = { userId: string; followers: number; following: number; followedAtRe
  * Null while the read is on the way.
  */
 export function useFollowCounts(userId: string | null): { followers: number | null; following: number | null } {
-  const { user, mode, followerCount, followingCount, isFollowing } = useSocial();
+  const { ready, screenReady, user, mode, followerCount, followingCount, isFollowing } = useSocial();
+  // Whether the viewer follows this person is known: from the full load, or
+  // the profile's own first read. Before that a count would tick once it is.
+  const known = ready || screenReady;
   const own = mode !== "supabase" || !userId || userId === user?.id;
   const followsNow = userId && !own ? isFollowing(userId) : false;
   const followsRef = useRef(followsNow);
@@ -23,7 +26,7 @@ export function useFollowCounts(userId: string | null): { followers: number | nu
   }, [followsNow]);
   const [read, setRead] = useState<Read | null>(null);
   useEffect(() => {
-    if (own || !userId) return;
+    if (own || !userId || !known) return;
     let cancelled = false;
     const followedAtRead = followsRef.current;
     void (async () => {
@@ -38,9 +41,10 @@ export function useFollowCounts(userId: string | null): { followers: number | nu
     return () => {
       cancelled = true;
     };
-  }, [own, userId]);
+  }, [known, own, userId]);
+  // The viewer's own counts are their follow edges, which come with the full load.
   if (own) {
-    return userId ? { followers: followerCount(userId), following: followingCount(userId) } : { followers: null, following: null };
+    return userId && ready ? { followers: followerCount(userId), following: followingCount(userId) } : { followers: null, following: null };
   }
   if (!read || read.userId !== userId) return { followers: null, following: null };
   return {

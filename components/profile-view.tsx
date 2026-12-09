@@ -3,19 +3,16 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, MessageCircle } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { goBack } from "@/components/nav-motion";
 import { Avatar } from "@/components/avatar";
 import { outlineButton, solidButton } from "@/components/button-styles";
 import { ProfileShareButton } from "@/components/profile/profile-share-button";
 import { ProfileSpotlight } from "@/components/profile/spotlight-carousel";
 import { useProfileCards } from "@/components/profile/use-profile-cards";
-import { LoadMore } from "@/components/load-more";
-import { MentionText } from "@/components/mention-text";
 import { PullToRefresh } from "@/components/pull-to-refresh";
-import { FeedItem } from "@/components/timeline-ui";
 import { usePagedTimeline } from "@/components/use-paged-timeline";
-import { EmptyState, LoadingRows, ProfileSkeleton } from "@/components/status";
+import { EmptyState, ProfileSkeleton } from "@/components/status";
 import { FollowButton } from "@/components/follow-button";
 import { SafetyMenu } from "@/components/safety-menu";
 import { unblockAccount } from "@/lib/safety/actions";
@@ -27,12 +24,11 @@ import { userHref } from "@/lib/social/user-href";
 import { useFollowCounts } from "@/lib/social/use-follow-counts";
 import { useProfiles } from "@/lib/social/use-profiles";
 import { ReadRetry } from "@/components/read-retry";
-import { SheetLoadFailed } from "@/components/part-load-failed";
+import { PartLoadFailed, SheetLoadFailed } from "@/components/part-load-failed";
+import { ProfilePanelLoading } from "@/components/profile/profile-panel-loading";
 import { afterFirstIdle } from "@/lib/ui/idle";
 import { lazyPart } from "@/lib/ui/lazy-part";
 import { ShareIconButton } from "@/components/share-button";
-import { ReplyPhotos } from "@/components/reply-photos";
-import { Tweet } from "@/components/tweet";
 import { normalizeUsername } from "@/lib/social/usernames";
 import { ilikeExact } from "@/lib/social/username-taken";
 import { addUnblockedProfiles, presentPagedItems } from "@/lib/social/paged-items";
@@ -75,6 +71,17 @@ const ProfileEditSheet = lazyPart(
   { name: "profile-edit-sheet", failed: SheetLoadFailed },
 );
 
+/*
+ * The tab's rows (the post row is most of a profile's code): their own chunk,
+ * fetched as the profile opens, so the header and the cards never wait on it.
+ * Until it is in, the tab shows the same loading rows it shows while posts load.
+ */
+const ProfilePanel = lazyPart(
+  () => import("@/components/profile/profile-panel").then((mod) => mod.ProfilePanel),
+  ProfilePanelLoading,
+  { name: "profile-panel", failed: PartLoadFailed },
+);
+
 export function failedReplyParents(key: string): { key: string; ids: ReadonlySet<string> } {
   return { key, ids: new Set() };
 }
@@ -96,6 +103,8 @@ export function ProfileView({
   const { cards, reload, ready: cardsReady } = useCollection();
   const {
     ready,
+    screenReady,
+    screenPending,
     mode,
     user,
     posts,
@@ -113,7 +122,10 @@ export function ProfileView({
 
   const profile = username ? social.profileByUsername(username) : user;
   // Someone the snapshot didn't bring is read by handle before "not found".
-  const profileRead = useProfiles(username && !profile ? { usernames: [username] } : null);
+  // Opened cold, the profile's own first read is already bringing them.
+  const profileRead = useProfiles(username && !profile && !screenPending ? { usernames: [username] } : null);
+  // Opened cold, the header and the cards draw on the profile's own first read, before the whole app is ready.
+  const shown = ready || (screenReady && Boolean(profile) && (Boolean(username) || Boolean(user)));
   const counts = useFollowCounts(profile?.id ?? null);
   const isOwn = Boolean(profile && user && profile.id === user.id);
   const searchParams = useSearchParams();
@@ -147,6 +159,7 @@ export function ProfileView({
   useEffect(() => {
     if (isOwn) return afterFirstIdle(ProfileEditSheet.warm);
   }, [isOwn]);
+  useEffect(() => ProfilePanel.warm(), []);
   const editFromLink = searchParams.get("edit") === "1" && isOwn;
   if (editFromLink && !openedEdit) {
     setOpenedEdit(true);
@@ -240,7 +253,7 @@ export function ProfileView({
   }, [mode, pinInMemory, pinTarget, profile?.id, rememberPosts, user?.id]);
 
   // On its way to the grid: no flash of the Posts tab first.
-  if (!ready || cardsRedirect) return <ProfileSkeleton />;
+  if (!shown || cardsRedirect) return <ProfileSkeleton />;
 
   if (!username && !user) {
     return (
@@ -340,7 +353,7 @@ export function ProfileView({
   return (
     <>
     <PullToRefresh
-      disabled={editing}
+      disabled={editing || !ready}
       onRefresh={async () => {
         reload();
         reloadCards();
@@ -384,7 +397,8 @@ export function ProfileView({
             accent={profile.accent}
             className="-mt-14 h-24 w-24 shrink-0 text-xl ring-4 ring-[var(--background)]"
           />
-          <div className="mb-1 flex max-w-[17rem] flex-wrap items-center justify-end gap-2 big:max-w-full big:justify-start">
+          {/* The buttons answer once the full load is in: follows, blocks and mutes come with it. */}
+          <div inert={ready ? undefined : true} className="mb-1 flex max-w-[17rem] flex-wrap items-center justify-end gap-2 big:max-w-full big:justify-start">
             {isOwn ? (
               // Your own profile: Share profile and the "Share my collection" actions, in one sheet.
               <ProfileShareButton
@@ -512,111 +526,23 @@ export function ProfileView({
 
       {/* Keeps its height while a tab swaps in, so the page never jumps. */}
       <div data-profile-panel="" className="min-h-[40dvh]">
-      {tab === "replies" ? (
-        !replyParentsReady ? (
-          <LoadingRows />
-        ) : replies.length === 0 && repliesFailed === replyAuthorId ? (
-          <ReadRetry title="Couldn't load replies" compact onRetry={() => setRepliesAttempt((attempt) => attempt + 1)} />
-        ) : replies.length === 0 ? (
-          <EmptyState
-            icon={<MessageCircle className="h-5 w-5" />}
-            title="No replies yet"
-            detail={
-              isOwn ? "Replies you post will show up here." : "This collector hasn't replied yet."
-            }
-          />
-        ) : (
-          <div className="min-w-0">
-            {replies.map((reply) => (
-              <article
-                key={reply.id}
-                className="min-w-0 border-b border-zinc-200 px-4 py-3 dark:border-white/10"
-              >
-                <p className="text-13 font-medium text-zinc-500">Reply</p>
-                {reply.body.trim() ? (
-                  <p className="mt-1 text-15 leading-5 break-words whitespace-pre-wrap">
-                    <MentionText text={reply.body} />
-                  </p>
-                ) : null}
-                <ReplyPhotos images={reply.images} />
-                <Link
-                  href={`/posts/${reply.postId}`}
-                  className="mt-1 inline-block text-13 font-medium text-violet-700 decoration-violet-700/70 dark:text-violet-300 dark:decoration-violet-300/80 hover:underline"
-                >
-                  View post
-                </Link>
-              </article>
-            ))}
-          </div>
-        )
-      ) : postsLoading ? (
-        <LoadingRows count={3} />
-      ) : pagedPosts.error && shownActivity.length === 0 ? (
-        <p className="px-4 py-8 text-center text-sm text-rose-600 dark:text-rose-400">
-          {pagedPosts.error}
-        </p>
-      ) : shownActivity.length === 0 ? (
-        <>
-          <EmptyState
-            icon={<MessageCircle className="h-5 w-5" />}
-            title={tab === "media" ? "No photos yet" : "No posts yet"}
-            detail={
-              tab === "media"
-                ? isOwn
-                  ? "Posts with photos will show up here."
-                  : "This collector hasn't posted a photo yet."
-                : isOwn
-                  ? "Share a pickup, a comp, or what you're holding."
-                  : "This collector hasn't posted yet."
-            }
-          >
-            {isOwn && tab === "posts" ? (
-              <Link href="/compose" className={solidButton}>
-                Post something
-              </Link>
-            ) : null}
-          </EmptyState>
-          {mode === "supabase" && tab === "media" ? (
-            <LoadMore
-              hasMore={pagedPosts.hasMore}
-              loading={pagedPosts.loadingMore}
-              failed={Boolean(pagedPosts.error)}
-              onLoadMore={pagedPosts.loadMore}
-            />
-          ) : null}
-        </>
+      {/* Posts and replies wait for the full load: who is blocked or muted decides what shows. */}
+      {ready ? (
+        <ProfilePanel
+          tab={tab}
+          isOwn={isOwn}
+          remote={remote}
+          replies={replies}
+          repliesReady={replyParentsReady}
+          repliesFailed={repliesFailed === replyAuthorId}
+          onRetryReplies={() => setRepliesAttempt((attempt) => attempt + 1)}
+          postsLoading={postsLoading}
+          items={shownActivity}
+          authors={authors}
+          paged={pagedPosts}
+        />
       ) : (
-        <>
-          {shownActivity.map((item) => {
-            const author = authors.get(item.post.authorId);
-            if (!author) return null;
-            return (
-              <FeedItem key={item.key} itemKey={`profile:${item.key}`} delay={null}>
-                <Tweet
-                  post={item.post}
-                  author={author}
-                  pinned={item.key.startsWith("pinned:")}
-                  repostedBy={item.repostedBy}
-                  extraPosts={pagedPosts.relatedPosts}
-                  extraProfiles={pagedPosts.profiles}
-                />
-              </FeedItem>
-            );
-          })}
-          {mode === "supabase" ? (
-            <LoadMore
-              hasMore={pagedPosts.hasMore}
-              loading={pagedPosts.loadingMore}
-              failed={Boolean(pagedPosts.error)}
-              onLoadMore={pagedPosts.loadMore}
-            />
-          ) : null}
-          {pagedPosts.error ? (
-            <p className="px-4 py-3 text-center text-sm text-rose-600 dark:text-rose-400">
-              {pagedPosts.error}
-            </p>
-          ) : null}
-        </>
+        <ProfilePanelLoading tab={tab} />
       )}
       </div>
     </div>
