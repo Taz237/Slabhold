@@ -8,7 +8,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { installDom } from "@/lib/test/dom";
 import { Badge, badgeLabel } from "./badge";
 import { BadgeRevealView, nextStepLabel } from "./badge-reveal";
-import { ProfileBadgeStrip } from "./profile-badge-strip";
 import type { BadgeReveal } from "@/lib/badges/reveal";
 import { INVITES_TAB } from "@/lib/leaderboard/rules";
 import { boardHtml, pageModel, render, row, snap } from "@/lib/test/leaderboard-view";
@@ -100,18 +99,6 @@ describe("the new badges' names", () => {
     assert.match(markup, /\/badges\/icons\/icon-recruiter\.svg/);
     assert.match(markup, /width="64" height="64"/);
   });
-
-  it("says Early member under a pinned Founding collector, in purple", () => {
-    const markup = renderToStaticMarkup(
-      createElement(ProfileBadgeStrip, {
-        view: { kind: "strip", pins: [{ category: "founding-collector", tier: "legendary" }], more: 0 },
-        badgesHref: "/u/ada/badges",
-      }),
-    );
-    assert.match(markup, /Founding collector/);
-    assert.match(markup, /text-violet-700[^>]*>Early member</);
-    assert.doesNotMatch(markup, />Legendary</);
-  });
 });
 
 describe("Founding collector's name in the badge rows", () => {
@@ -122,17 +109,6 @@ describe("Founding collector's name in the badge rows", () => {
     const row = source.slice(at, source.indexOf("</ul>", at));
     assert.match(row, /line-clamp-2 w-full text-13 leading-\[1\.2\] font-semibold text-balance break-words/);
     assert.doesNotMatch(row, /truncate text-13/);
-  });
-
-  it("wraps in the pinned strip too", () => {
-    const markup = renderToStaticMarkup(
-      createElement(ProfileBadgeStrip, {
-        view: { kind: "strip", pins: [{ category: "founding-collector", tier: "legendary" }], more: 0 },
-        badgesHref: "/u/ada/badges",
-      }),
-    );
-    assert.match(markup, /line-clamp-2[^"]*"[^>]*>Founding collector</);
-    assert.match(markup, /min-h-\[5\.5rem\]/);
   });
 });
 

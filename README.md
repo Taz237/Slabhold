@@ -1,48 +1,82 @@
-# Ladderlite
+# Slabhold
 
-A mobile-first sports card portfolio and flipping tracker. Log what you paid, mark estimated or actual sale prices, and see profit in green and red.
+A social app for sports card collectors, live at [slabhold.app](https://slabhold.app).
 
-Accounts, profiles, posts, follows, and the collection are stored in Supabase when the environment variables below are set. Until then, data stays in this browser.
+- **Collection:** add cards (type them in or scan them), see recent sold prices, an estimated value and how the collection's value moves over time.
+- **Social:** a timeline of posts and pickups, replies, follows, profiles, direct messages, notifications and leaderboards.
+- **Scanner:** point the camera at a card or a slab, tap to take the photo, confirm the match and save.
 
-## Run
+Sports cards only. The package name is `cardflip`.
+
+## Stack
+
+- Next.js 16 (App Router), React 19, Tailwind CSS v4, TypeScript.
+- Supabase: Postgres, Auth, Storage and RPCs. Migrations are in `supabase/migrations/`.
+- Hosted on Vercel. Scheduled jobs are listed in `vercel.json`.
+- The iPhone app is a Capacitor shell in `ios-app/`. It loads the same web app.
+- Recent sold prices come from Trawl (`lib/comps/`, `lib/value/`). Calls are rate-limited and cost money.
+
+This Next.js version has breaking changes. Read `AGENTS.md` before using an API you aren't sure of.
+
+## Run it locally
+
+Use Node 22 (`.nvmrc`).
 
 ```bash
-npm install
+nvm use
+npm ci
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
 
-## Pages
+The app starts with no environment variables: without Supabase values it keeps data in the browser only. To use a Supabase project, copy `.env.example` to `.env.local` and fill it in. `.env.example` explains every value. Never commit `.env.local` or any key.
 
-- `/` — portfolio dashboard, search, filters
-- `/cards/new` — add a card, camera/upload, mock comps
-- `/cards/[id]` — paid vs sold, profit, cleaned sold comps (Trawl)
-- `/cards/[id]/edit` — edit or delete
+Sold prices stay on sample data unless `COMPS_SOURCE=trawl` and a Trawl key are set. Leave that off for local work.
 
-## Supabase
+For a new, empty database: run `supabase/schema.sql` once, then the files in `supabase/migrations/` in order. Never run either against production, and never re-run `schema.sql` on a database that already has data.
 
-The app reads these variables from `.env.local`:
+## Where things are
 
-- `NEXT_PUBLIC_SUPABASE_URL` — project URL (`https://<project-ref>.supabase.co`)
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — the project's publishable anon key
-- `TRAWL_API_KEY` — Trawl API key for live sold listings ([console](https://trawl.dev/console/keys)); server-only
-- `GIPHY_API_KEY` — GIPHY API key for the GIF picker ([dashboard](https://developers.giphy.com/dashboard)); server-only
-- `COMPS_SOURCE` — `trawl` | `sample` | `off` (defaults to `sample` when unset)
-- `SUPABASE_SERVICE_ROLE_KEY` — required for `sold_comps_cache` writes under RLS
+| Path | What's in it |
+| --- | --- |
+| `app/` | Routes: pages, layouts and API routes (`app/api/`) |
+| `components/` | React components |
+| `lib/` | Logic with no UI: comps, scanner, social, auth and more |
+| `supabase/` | `schema.sql` and migrations |
+| `scripts/` | Checks CI runs, data import tools and browser walk-throughs (`*.e2e.mjs`) |
+| `public/` | Static files: icons, badge art, landing photos |
+| `ios-app/` | The Capacitor iPhone shell |
+| `docs/` | Screenshots and notes from past PRs, scanner plans, reviews |
+| `proxy.ts` | Request proxy: serves the signed-out home at `/` and answers missing pages early |
 
-1. Copy `.env.example` to `.env.local` and paste the values in full.
-2. Run `supabase/schema.sql` once on a new empty database, then apply `supabase/migrations` in order. Never re-run `supabase/schema.sql` on an existing database.
-3. Restart `npm run dev`.
+## Tests and checks
 
-Sign up and log in then use Supabase Auth. Profile photos and cover photos upload to Storage, and the profile row stores those URLs. Posts are written to `posts`. Reposts are written to `reposts`. The Timeline **Following** tab shows posts and reposts from you and people you follow.
+```bash
+npm test               # every *.test.ts and *.test.tsx file (node:test through tsx)
+npx tsc --noEmit       # typecheck
+npm run lint:ci        # ESLint against eslint-baseline.json; the count must not go up
+npm run build          # needs no environment variables
+npm run bundle:check   # first-load JS per route against bundle-baseline.json (run after build)
+```
 
-### Sold comps (Trawl)
+- Add a test by adding a `*.test.ts` file next to the code. Nothing needs registering.
+- A few tests need Postgres 17. `lib/deals/deals-rls.test.ts` and `lib/social/likes.pg.test.ts` read `DEAL_TEST_DATABASE_URL` and `LIKES_TEST_DATABASE_URL`; the `*.postgres.test.ts` files start a throwaway local Postgres themselves. Without Postgres installed those fail or skip locally. CI runs all of them.
+- The scanner bake-off is part of `npm test` (`lib/scan/bakeoff.test.ts`). It replays saved scans and scores each one right, open or wrong. A scanner change must leave 0 wrong.
+- `scripts/*.e2e.mjs` are browser walk-throughs with Playwright. They are not part of `npm test`; each file's header says how to run it.
 
-Card analytics (`/cards/[id]`) loads cleaned sold listings from Trawl (`details=1`), matched on grader/grade, with median and middle-50% range. Results are cached per card in `sold_comps_cache` (6h TTL). Set `COMPS_SOURCE=sample` or `off` (or omit it) to show the sample-data banner without calling Trawl.
+## CI
 
-### Daily value refresh
+`.github/workflows/ci.yml` runs on every pull request and on pushes to `main`, with a Postgres 17 service:
 
-`/api/cron/refresh-card-values` is scheduled in `vercel.json`. Daily at 09:00 UTC; up to N cards per run, oldest-checked first; every card is re-checked at least every ceil(total/N) days. N is `TRAWL_CRON_BUDGET` (default 25, hard max 100).
+1. `npm ci`
+2. `npm test`
+3. `npm run lint:ci`
+4. `npm run build`
+5. `npm run bundle:check`
 
-`card_values.matched_at` is the last check, not only a successful price change. It moves when the price is kept, when there are no matches, and when a Trawl error leaves the old value in place. The cron uses that global budget only. Interactive comps and card refresh still use the per-user limit of 5 Trawl lookups an hour.
+The bundle check fails when a guarded route's first-load JS grows more than 10% over its baseline.
+
+## Working rules
+
+`CLAUDE.md` has the standing rules (brand, copy, what is on hold) and `CONTRIBUTING.md` has the detail on Node, lint baselines and the build. The short version: one small PR per task against `main`, tests first, SQL only as an unapplied migration file for review, and no keys in code, tests, PRs or logs.

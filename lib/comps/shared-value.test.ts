@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import { money } from "@/lib/format";
 import { formatCardValueLabel, NOT_ENOUGH_SALES_LABEL } from "@/lib/value/format";
 import { attachmentValueLabel } from "@/lib/social/post-card-value";
-import { previewValueLabelFromSources } from "@/lib/comps/preview-value";
 import type { CompListing } from "@/lib/types";
 import type { CardValueResult } from "@/lib/value/types";
 import {
@@ -886,7 +885,7 @@ describe("one price for Jaxson Dart", () => {
     queryKey,
   };
 
-  it("persists 112.50 and formats it the same on the page, grid, and preview", () => {
+  it("persists 112.50 and formats it the same on the page and grid", () => {
     const decision = refreshCardValueResult(null, halfDollar);
     assert.equal(decision.keptPreviousMedian, false);
     assert.equal(decision.value.median, 112.5);
@@ -900,11 +899,9 @@ describe("one price for Jaxson Dart", () => {
     };
     const page = formatCardValueLabel(stored);
     const grid = formatCardValueLabel(stored);
-    const preview = previewValueLabelFromSources({ stored });
     const attachment = attachmentValueLabel(stored);
     assert.equal(page, "$112.50");
     assert.equal(grid, page);
-    assert.equal(preview, page);
     assert.equal(attachment, page);
     assert.equal(money(decision.value.median!), page);
   });

@@ -1,8 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { DeltaChip } from "@/components/sales-chart";
 import { LB_CARD_TOP, LB_RANK_TEXT, LB_YOU, LB_YOU_TINT, LB_YOU_TINT_ALPHA } from "@/lib/leaderboard/theme";
 import { boardHtml, pageModel, render, rows, snap } from "@/lib/test/leaderboard-view";
 
@@ -74,15 +71,5 @@ describe("Rising collectors board in Slabhold purple", () => {
     );
     assert.match(boardHtml(html, "top-card-post"), /--lb-accent:#7c5cff/);
     assert.match(boardHtml(html, "most-cards-added"), /--lb-accent:#A78BFA/);
-  });
-
-  it("keeps up chips purple and down chips gray, never green or red", () => {
-    const up = renderToStaticMarkup(createElement(DeltaChip, { pct: 12 }));
-    const down = renderToStaticMarkup(createElement(DeltaChip, { pct: -8 }));
-    assert.match(up, /data-delta-chip="up"/);
-    assert.match(up, /text-violet-700/);
-    assert.match(down, /data-delta-chip="down"/);
-    assert.match(down, /text-zinc-600/);
-    assert.doesNotMatch(up + down, /emerald|rose/);
   });
 });

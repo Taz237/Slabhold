@@ -93,16 +93,6 @@ describe("landing chapters", () => {
     assert.equal(existsSync(join(ROOT, "components/landing/quick-comp-section.tsx")), false);
   });
 
-  it("keeps the real card photo for onboarding's kitchen-table pickup only, as a plain lazy image", () => {
-    assert.ok(existsSync(join(ROOT, "public/landing/kitchen-table-card.webp")));
-    const photo = readFileSync(join(ROOT, "public/landing/kitchen-table-card.webp"));
-    assert.equal(photo.subarray(8, 12).toString(), "WEBP");
-    const source = read("components/onboarding/intro/screens.tsx");
-    assert.match(source, /src="\/landing\/kitchen-table-card\.webp"/);
-    assert.doesNotMatch(source, /kitchen-table-card[^"]*\.(avif|png|jpe?g)|next\/image/);
-    assert.match(source, /kitchen-table-card\.webp"[^>]*className="aspect-\[5\/7\] w-11/);
-    for (const file of sources("components/landing")) assert.doesNotMatch(read(file), /kitchen-table-card/, file);
-  });
 });
 
 describe("landing assets", () => {

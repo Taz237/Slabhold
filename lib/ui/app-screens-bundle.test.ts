@@ -19,7 +19,6 @@ function staticImports(source: string): string[] {
  */
 const LAZY_FILES = [
   "components/auth-form.tsx",
-  "components/card-people.tsx",
   "components/card-posts-list.tsx",
   "components/collect-editor.tsx",
   "components/collect-settings.tsx",

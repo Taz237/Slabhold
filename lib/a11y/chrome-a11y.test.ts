@@ -18,7 +18,6 @@ export const CHROME_FILES = [
   "components/card-tile.tsx",
   "components/messages-view.tsx",
   "components/message-thread.tsx",
-  "components/moving-today.tsx",
   "components/scan/comp-sheet.tsx",
   "components/scan/confirm-sheet.tsx",
   "components/scan/listing-photo.tsx",

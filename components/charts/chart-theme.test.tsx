@@ -7,10 +7,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ValueChart, type ChartPoint } from "@/components/charts/value-chart";
 import { ValueSpark } from "@/components/charts/value-spark";
 import { chartHaptic, pressAt, release, scrubTo, type ScrubState } from "@/components/charts/value-chart-scrub";
-import { DeltaChip, SalesChart, compRanges } from "@/components/sales-chart";
-import { addDays } from "@/lib/chart/range";
-import type { ChartSale } from "@/lib/chart/sales";
-import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 
 const dom = new JSDOM("<!doctype html><html><body></body></html>", { url: "http://localhost/", pretendToBeVisual: true });
 const win = dom.window;
@@ -115,99 +111,6 @@ const points: ChartPoint[] = [
   { date: "2026-10-20", value: 200 },
   { date: "2026-10-30", value: 285 },
 ];
-
-const today = snapshotDateInNewYork();
-const card = { id: "fixture-card", estimatedSellPrice: 0, purchasePrice: 0 };
-/** Six sales over 40 days, climbing: the 30-day chip is up. */
-const rising: ChartSale[] = [40, 32, 24, 16, 8, 2].map((ago, index) => ({
-  id: `s${index}`,
-  price: 30 + index,
-  date: addDays(today, -ago),
-  grade: "PSA 10",
-  source: "eBay",
-}));
-const falling: ChartSale[] = rising.map((sale, index) => ({ ...sale, price: 40 - index }));
-/** Six sales inside 20 days. */
-const recent: ChartSale[] = rising.map((sale, index) => ({ ...sale, date: addDays(today, -(20 - index * 3)) }));
-
-function comp(props: Record<string, unknown> = {}) {
-  return createElement(SalesChart, {
-    card,
-    sales: rising,
-    source: "trawl",
-    sample: false,
-    lockedToComps: true,
-    median: 35,
-    p25: 33,
-    p75: 37,
-    count: 6,
-    ...props,
-  } as Parameters<typeof SalesChart>[0]);
-}
-
-function toneOf(className: string): string | null {
-  return className.match(/text-(emerald|rose|violet|zinc)-(?:500|600)/)?.[1] ?? null;
-}
-
-describe("comp chart: the color is the outcome", () => {
-  it("draws rising sales purple, falling sales gray, and the chip always matches the line", async () => {
-    for (const [sales, median, line, chip] of [
-      [rising, 35, "violet", "up"],
-      [falling, 36, "zinc", "down"],
-    ] as const) {
-      const { host } = await mount(comp({ sales, median }));
-      const svg = host.querySelector("svg[role='img']");
-      assert.ok(svg);
-      assert.equal(toneOf(svg.getAttribute("class") ?? ""), line);
-      const pill = host.querySelector("[data-delta-chip]");
-      assert.equal(pill?.getAttribute("data-delta-chip"), chip);
-      assert.match(pill?.className ?? "", new RegExp(line));
-      assert.match(pill?.className ?? "", /rounded-full/);
-    }
-  });
-
-  it("draws 1-2 sales and sample data in purple, with no line and no band", async () => {
-    const { host } = await mount(comp({ sales: rising.slice(4), count: 2, median: 34.5 }));
-    const svg = host.querySelector("svg[role='img']");
-    assert.equal(toneOf(svg?.getAttribute("class") ?? ""), "violet");
-    assert.equal(host.querySelector("[data-chart-line]")?.getAttribute("d"), "");
-    assert.equal(host.querySelector("[data-chart-band]"), null);
-    assert.equal(host.querySelectorAll("circle").length >= 2, true);
-    assert.ok(host.querySelector(".chart-dots-in"), "the dots fade in once");
-    assert.match(host.textContent ?? "", /Median \$34\.50/);
-    assert.match(host.textContent ?? "", /Needs 1 more sale to show a trend/);
-
-    const sample = await mount(comp({ source: "sample", sample: true, lockedToComps: false, card: { id: "c", estimatedSellPrice: 40, purchasePrice: 20 } }));
-    assert.equal(toneOf(sample.host.querySelector("svg[role='img']")?.getAttribute("class") ?? ""), "violet");
-  });
-
-  it("never shows color alone: every chip carries an arrow, and no change is gray", () => {
-    assert.match(renderToStaticMarkup(createElement(DeltaChip, { pct: 4.2 })), /▲ 4\.2%/);
-    assert.match(renderToStaticMarkup(createElement(DeltaChip, { pct: -3.1 })), /▼ 3\.1%/);
-    const flat = renderToStaticMarkup(createElement(DeltaChip, { pct: 0 }));
-    assert.match(flat, /– 0%/);
-    assert.match(flat, /zinc/);
-  });
-});
-
-describe("comp chart: the median is a labeled band", () => {
-  it("draws one band and exactly one solid median label with p25 and p75", async () => {
-    const { host } = await mount(comp({}));
-    assert.equal(host.querySelectorAll("[data-chart-band]").length, 1);
-    assert.equal((host.textContent ?? "").split("Median $35.00").length - 1, 1);
-    const median = host.querySelector("[data-chart-median]");
-    assert.ok(median);
-    assert.equal(median.getAttribute("stroke-dasharray"), null);
-    assert.equal(host.querySelector("[stroke-dasharray]:not([data-chart-baseline])"), null);
-  });
-
-  it("draws no band without p25 and p75, and still one median label", async () => {
-    const { host } = await mount(comp({ p25: null, p75: null }));
-    assert.equal(host.querySelector("[data-chart-band]"), null);
-    assert.equal((host.textContent ?? "").split("Median $35.00").length - 1, 1);
-  });
-});
-
 describe("chart axes", () => {
   function labels(host: HTMLElement) {
     return [...host.querySelectorAll("text")].map((node) => node.textContent ?? "");
@@ -314,26 +217,6 @@ describe("chart draw-in and pulse", () => {
 });
 
 describe("chart tooltip", () => {
-  it("shows a picked sale's price and date in a pill kept inside the plot at 320 wide", async () => {
-    boxWidth = 320;
-    const plotRight = 320 - 44;
-    const { host } = await mount(comp({ selectedSaleId: "s5", onSelectSale: () => {} }));
-    await wait(60);
-    const tip = host.querySelector<HTMLElement>("[data-chart-tip]");
-    assert.ok(tip, "the tooltip shows once the scrub chunk is in");
-    assert.equal(tip.getAttribute("aria-hidden"), "true");
-    const sale = rising[5];
-    assert.match(tip.textContent ?? "", new RegExp(`^\\$35\\.00 · [A-Z][a-z]{2} \\d+$`));
-    assert.ok(sale.date);
-    const [, left] = tip.style.transform.match(/translate\((-?[\d.]+)px/) ?? [];
-    const width = parseFloat(tip.style.width);
-    assert.ok(Number(left) >= 0, tip.style.transform);
-    assert.ok(Number(left) + width <= plotRight, `${left} + ${width} > ${plotRight}`);
-    const live = host.querySelector("[data-sale-row]");
-    assert.match(live?.textContent ?? "", /\$35\.00/);
-    assert.equal(live?.getAttribute("aria-live"), "polite");
-  });
-
   it("shows only the date (and what was added) on the collection, since the headline shows the value", async () => {
     const { host } = await mount(
       createElement(ValueChart, { points, tone: "up", ariaLabel: "x", onScrub: () => {}, tooltip: "date" }),
@@ -396,44 +279,6 @@ describe("chart haptic", () => {
     assert.doesNotThrow(() => chartHaptic());
   });
 });
-
-describe("comp range chips", () => {
-  it("hides the chips when the sales span 30 days or less", async () => {
-    assert.deepEqual(compRanges(recent, today), []);
-    const { host } = await mount(comp({ sales: recent }));
-    assert.equal(host.querySelector("[data-comp-ranges]"), null);
-  });
-
-  it("shows 30D and All when they differ, with All selected and today's read", async () => {
-    assert.deepEqual(compRanges(rising, today), ["30d", "all"]);
-    const { host } = await mount(comp({}));
-    const group = host.querySelector("[data-comp-ranges]");
-    assert.ok(group);
-    await wait(600); // the comp headline's own count-up
-    assert.equal(group.getAttribute("role"), "group");
-    const pressed = group.querySelector("[aria-pressed='true']");
-    assert.equal(pressed?.textContent, "All");
-    assert.match(pressed?.className ?? "", /hit-44 h-9 rounded-full text-xs font-semibold/);
-    assert.equal(host.querySelector("[data-comp-value]")?.textContent, "$35.00");
-    assert.match(host.textContent ?? "", /Based on 6 sales · vs 30 days ago/);
-    assert.equal(host.querySelector("[data-delta-chip]")?.getAttribute("data-delta-chip"), "up");
-  });
-
-  it("re-reads the median from the sales in the window on 30D", async () => {
-    const { host } = await mount(comp({}));
-    const thirty = [...host.querySelectorAll("[data-comp-ranges] button")].find((node) => node.textContent === "30D");
-    assert.ok(thirty);
-    await act(async () => {
-      thirty.dispatchEvent(new win.MouseEvent("click", { bubbles: true }));
-    });
-    await wait(600);
-    // Sales 2, 8, 16 and 24 days ago: $32, $33, $34, $35.
-    assert.equal(host.querySelector("[data-comp-value]")?.textContent, "$33.50");
-    assert.match(host.textContent ?? "", /Based on 4 sales · past 30 days/);
-    assert.equal(host.querySelectorAll("svg circle:not(.chart-pulse)").length, 4);
-  });
-});
-
 describe("ValueSpark end dot", () => {
   it("ends 2+ points with a dot, and draws nothing for one", () => {
     const two = renderToStaticMarkup(createElement(ValueSpark, { id: "a", points, tone: "up", ariaLabel: "Up" }));

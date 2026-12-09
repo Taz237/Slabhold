@@ -344,7 +344,7 @@ textarea {
   }
 }
 
-/* Quick Comp (components/sales-chart.tsx, components/comps-list.tsx). One-shot only, never looping. */
+/* Quick Comp (components/comps-list.tsx). One-shot only, never looping. */
 @keyframes comp-reveal {
   from {
     opacity: 0;

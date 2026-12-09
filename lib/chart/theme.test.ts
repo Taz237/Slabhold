@@ -25,15 +25,15 @@ const DARK_400: Record<string, string> = {
 };
 
 describe("chart theme: one place for chart colors", () => {
-  it("never uses teal or cyan in the charts, the chart lib, the comp chart or the share chart", () => {
-    const files = [...sources("components/charts"), ...sources("lib/chart"), "components/sales-chart.tsx"];
+  it("never uses teal or cyan in the charts, the chart lib or the share chart", () => {
+    const files = [...sources("components/charts"), ...sources("lib/chart")];
     for (const file of files) assert.doesNotMatch(read(file), /teal|cyan/i, file);
     const frame = read("components/og-frame.tsx");
     const og = frame.slice(frame.indexOf("export function renderCollectionValueOg"), frame.indexOf("return new ImageResponse", frame.indexOf("export function renderCollectionValueOg")));
     assert.ok(og.length > 0);
     assert.doesNotMatch(og, /teal|cyan/i);
     const css = read("app/globals.css");
-    const block = css.slice(css.indexOf(" * Charts (components/charts"), css.indexOf("/* Quick Comp (components/sales-chart.tsx"));
+    const block = css.slice(css.indexOf(" * Charts (components/charts"), css.indexOf("/* Quick Comp (components/comps-list.tsx"));
     assert.ok(block.length > 0);
     assert.doesNotMatch(block, /teal|cyan|#14b8a6|#06b6d4/i);
   });

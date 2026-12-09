@@ -16,12 +16,11 @@ describe("chip count-up", () => {
   });
 
   it("is drawn by React, never by writing DOM text", () => {
-    for (const path of ["components/count-up.tsx", "components/moving-today.tsx", "components/card-tile.tsx"]) {
+    for (const path of ["components/count-up.tsx", "components/card-tile.tsx"]) {
       assert.doesNotMatch(read(path), /nodeValue|useChipCountUp/, path);
     }
     const countUp = read("components/count-up.tsx");
     assert.match(countUp, /prefers-reduced-motion: reduce/);
     assert.match(countUp, /getBoundingClientRect/);
-    assert.match(read("components/moving-today.tsx"), /countUp=\{rail && animate && index < STAGGER_TILES\}/);
   });
 });
