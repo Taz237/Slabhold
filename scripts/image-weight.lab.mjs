@@ -4,7 +4,7 @@
  * Not part of `npm test`: it needs a running build and the pre-installed Playwright.
  *
  *   npx next build && npx next start -p 3100 &
- *   node scripts/image-weight.lab.mjs http://localhost:3100 [upload-max-age-seconds]
+ *   node scripts/image-weight.lab.mjs http://localhost:3100 [upload-max-age-seconds] [new|old]
  *
  * Runs on local accounts (no Supabase) and made-up people. Every avatar, cover,
  * post photo and card photo is a noise picture drawn here and served by a small
@@ -12,6 +12,10 @@
  * 960px photos). The stand-in answers the way a store does: `max-age` from the
  * upload (second argument, default 3600), an ETag, and 304 when nothing changed.
  * It marks each answer two hours old, so the return visit is "two hours later".
+ *
+ * The third argument is how the avatars were stored. "new" (default): each has
+ * a 128px small copy beside it, the way the app uploads avatars now. "old":
+ * none has a small copy, like avatars uploaded before small copies existed.
  *
  * Two visits, each on the feed then a profile, scrolled to the bottom:
  *   first visit   an empty browser cache
@@ -30,10 +34,15 @@ const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = process.argv[2] || "http://localhost:3100";
 const UPLOAD_MAX_AGE = Number(process.argv[3] || 3600);
+const AVATARS = process.argv[4] === "old" ? "old" : "new";
 const PEOPLE = 12;
 const POSTS = 30;
 const ME = "flipcity";
 const PROFILE = "collector1";
+
+/** Shortest side of an avatar's small copy. Matches SMALL_AVATAR_PX in lib/social/avatar-small.ts. */
+const SMALL_AVATAR = 128;
+const isSmallCopy = (path) => path.endsWith("-small.jpg");
 
 const SIZES = { avatars: [480, 480], covers: [960, 320], "post-images": [960, 1280], "card-photos": [960, 1344] };
 
@@ -45,7 +54,7 @@ async function drawPictures(browser, wanted) {
     const [bucket] = path.split("/");
     const [width, height] = SIZES[bucket];
     const base64 = await page.evaluate(
-      ({ width, height, seed }) => {
+      ({ width, height, seed, shrinkTo }) => {
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
@@ -62,9 +71,21 @@ async function drawPictures(browser, wanted) {
           ctx.fillStyle = `hsl(${Math.floor(next() * 360)} 45% ${20 + Math.floor(next() * 50)}% / 0.35)`;
           ctx.fillRect(next() * width, next() * height, 8 + next() * 60, 8 + next() * 60);
         }
-        return canvas.toDataURL("image/jpeg", 0.82).split(",")[1];
+        if (!shrinkTo) return canvas.toDataURL("image/jpeg", 0.82).split(",")[1];
+        // A small copy is the same picture drawn down, the way the app makes one.
+        const small = document.createElement("canvas");
+        small.width = shrinkTo;
+        small.height = shrinkTo;
+        small.getContext("2d").drawImage(canvas, 0, 0, shrinkTo, shrinkTo);
+        return small.toDataURL("image/jpeg", 0.82).split(",")[1];
       },
-      { width, height, seed: parseInt(createHash("md5").update(path).digest("hex").slice(0, 6), 16) },
+      {
+        width,
+        height,
+        // A small copy shares its full picture's seed, so it is that picture.
+        seed: parseInt(createHash("md5").update(path.replace("-small.jpg", "-full.jpg")).digest("hex").slice(0, 6), 16),
+        shrinkTo: isSmallCopy(path) ? SMALL_AVATAR : 0,
+      },
     );
     pictures.set(path, Buffer.from(base64, "base64"));
   }
@@ -97,13 +118,18 @@ function fixtures(origin) {
   const paths = [];
   const at = (path) => (paths.push(path), url(path));
   const hoursAgo = (hours) => new Date(Date.now() - hours * 3600 * 1000).toISOString();
+  const avatar = (n) => {
+    if (AVATARS === "old") return at(`avatars/lab-user-${n}.jpg`);
+    paths.push(`avatars/lab-user-${n}/pic-small.jpg`);
+    return at(`avatars/lab-user-${n}/pic-full.jpg`);
+  };
   const users = Array.from({ length: PEOPLE }, (_, i) => ({
     id: `lab-user-${i + 1}`,
     email: `collector${i + 1}@example.com`,
     username: `collector${i + 1}`,
     displayName: `Collector ${i + 1}`,
     bio: "Made-up collector for the image lab.",
-    avatarDataUrl: at(`avatars/lab-user-${i + 1}.jpg`),
+    avatarDataUrl: avatar(i + 1),
     coverDataUrl: at(`covers/lab-user-${i + 1}.jpg`),
     accent: "#7c5cff",
     createdAt: hoursAgo(24 * 30),
@@ -250,5 +276,10 @@ for (const visit of ["first visit", "return visit"]) {
 store.close();
 rmSync(profileDir, { recursive: true, force: true });
 
+const avatarBytes = (pick) => {
+  const sizes = [...pictures].filter(([path]) => path.startsWith("avatars/") && pick(path)).map(([, body]) => body.length);
+  return sizes.length ? `${Math.round(sizes.reduce((a, b) => a + b, 0) / sizes.length / 102.4) / 10} KB` : "none";
+};
 console.log(`Lab numbers. Upload max-age ${UPLOAD_MAX_AGE}s. ${PEOPLE} made-up people, ${POSTS} posts.`);
+console.log(`Avatars stored the ${AVATARS} way. Average full avatar ${avatarBytes((path) => !isSmallCopy(path))}, small copy ${avatarBytes(isSmallCopy)}.`);
 console.table(rows);

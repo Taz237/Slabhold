@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { SmallAvatarImg } from "@/components/small-avatar-img";
 import { useSocial } from "@/components/social-provider";
 import { loginPath, signupPath } from "@/lib/auth/safe-next";
 import { initials } from "@/lib/format";
@@ -491,8 +492,7 @@ export function SignInPrompt({ reason, onClose }: { reason: SignInReason; onClos
 function Face({ author }: { author: SheetComment["author"] }) {
   const [broken, setBroken] = useState(false);
   if (author?.avatarUrl && !broken) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={author.avatarUrl} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-9 w-9 shrink-0 rounded-full object-cover" />;
+    return <SmallAvatarImg image={author.avatarUrl} onBroken={() => setBroken(true)} className="h-9 w-9 shrink-0 rounded-full object-cover" />;
   }
   return (
     <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-violet-600/15 text-xs font-semibold text-violet-700 dark:text-[#A78BFA]">

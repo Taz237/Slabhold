@@ -2,7 +2,9 @@
 
 import { useCallback, useState } from "react";
 import { useImageLightbox } from "@/components/image-lightbox";
+import { useSmallAvatar } from "@/components/use-small-avatar";
 import { initials } from "@/lib/format";
+import { fitsSmallAvatar } from "@/lib/social/avatar-small";
 import { thumbnailsIn } from "@/lib/ui/thumbnail-origins";
 
 export function Avatar({
@@ -22,14 +24,9 @@ export function Avatar({
   // A photo URL that won't load shows the initials, never a broken-image icon.
   const [broken, setBroken] = useState<string | null>(null);
   const failed = useCallback(() => setBroken(image ?? null), [image]);
-  // An image that already failed before React hydrated never fires onError.
-  const watch = useCallback(
-    (node: HTMLImageElement | null) => {
-      if (node?.complete && node.naturalWidth === 0 && node.getAttribute("src")) failed();
-    },
-    [failed],
-  );
   const shown = image && broken !== image ? image : null;
+  // List-size avatars load the small copy. A tap still opens the full picture.
+  const { src, watch, onError } = useSmallAvatar(shown, fitsSmallAvatar(className), failed);
 
   if (shown && expandable) {
     return (
@@ -47,13 +44,13 @@ export function Avatar({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           ref={watch}
-          src={shown}
+          src={src ?? shown}
           alt=""
           data-photo-index={0}
           data-photo-radius="full"
           loading="lazy"
           decoding="async"
-          onError={failed}
+          onError={onError}
           className="h-full w-full rounded-full bg-zinc-200 object-cover dark:bg-white/10"
         />
       </button>
@@ -65,11 +62,11 @@ export function Avatar({
       // eslint-disable-next-line @next/next/no-img-element
       <img
         ref={watch}
-        src={shown}
+        src={src ?? shown}
         alt=""
         loading="lazy"
         decoding="async"
-        onError={failed}
+        onError={onError}
         className={`tap rounded-full bg-zinc-200 object-cover dark:bg-white/10 ${className}`}
       />
     );

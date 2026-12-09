@@ -8,6 +8,7 @@ import type { SignInReason } from "@/components/catalog-feed-comments";
 import { ArrowLeft, Bookmark, Heart, MessageCircle, Plus, Send } from "lucide-react";
 import { backLinkClick } from "@/components/nav-motion";
 import { useCollection } from "@/components/collection-provider";
+import { SmallAvatarImg } from "@/components/small-avatar-img";
 import { useSocial } from "@/components/social-provider";
 import { useReducedMotion } from "@/components/timeline-ui";
 import { absoluteUrl, copyText } from "@/components/share-button";
@@ -1058,8 +1059,7 @@ function Rail({
 function OwnerFace({ owner, accent }: { owner: FeedCard["owner"]; accent: string }) {
   const [broken, setBroken] = useState(false);
   if (owner.avatarUrl && !broken) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={owner.avatarUrl} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover" />;
+    return <SmallAvatarImg image={owner.avatarUrl} onBroken={() => setBroken(true)} className="h-full w-full object-cover" />;
   }
   return (
     <span
