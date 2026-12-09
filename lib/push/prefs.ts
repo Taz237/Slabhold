@@ -9,6 +9,8 @@ export type NotificationPrefs = Record<PushKind, boolean> & {
   recap: boolean;
   /** The push when one card moves 15% or more in a week. */
   moved: boolean;
+  /** The push when someone you follow posts (lib/push/followed-posts.ts). */
+  followedPost: boolean;
   showPreviews: boolean;
   quietEnabled: boolean;
   /** "HH:MM", the recipient's local time. */
@@ -29,6 +31,7 @@ export const DEFAULT_PREFS: NotificationPrefs = {
   dm: true,
   recap: true,
   moved: true,
+  followedPost: true,
   showPreviews: true,
   quietEnabled: false,
   quietStart: "22:00",
@@ -55,6 +58,17 @@ export const VALUE_TOGGLES: readonly { kind: ValueToggle; label: string; descrip
   { kind: "moved", label: "Card moves", description: "When one of your cards is up or down 15% or more in a week." },
 ];
 
+/**
+ * The push when someone you follow posts. Settings → Notifications → Push me
+ * about, under the social switches. The limits in the description are
+ * PER_PERSON_HOURS and DAILY_CAP in lib/push/followed-posts.ts.
+ */
+export const FOLLOWED_POST_TOGGLE = {
+  kind: "followedPost",
+  label: "Posts from people you follow",
+  description: "Up to 3 a day, and one per person every 6 hours.",
+} as const;
+
 export type PrefsRow = {
   push_follow?: boolean | null;
   push_like?: boolean | null;
@@ -65,6 +79,7 @@ export type PrefsRow = {
   push_dm?: boolean | null;
   push_weekly_recap?: boolean | null;
   push_card_moved?: boolean | null;
+  push_followed_post?: boolean | null;
   show_previews?: boolean | null;
   quiet_enabled?: boolean | null;
   quiet_start?: string | null;
@@ -110,6 +125,7 @@ export function prefsFromRow(row: PrefsRow | null | undefined): NotificationPref
     dm: flag(row.push_dm, DEFAULT_PREFS.dm),
     recap: flag(row.push_weekly_recap, DEFAULT_PREFS.recap),
     moved: flag(row.push_card_moved, DEFAULT_PREFS.moved),
+    followedPost: flag(row.push_followed_post, DEFAULT_PREFS.followedPost),
     showPreviews: flag(row.show_previews, DEFAULT_PREFS.showPreviews),
     quietEnabled: flag(row.quiet_enabled, DEFAULT_PREFS.quietEnabled),
     quietStart: clockText(row.quiet_start) ?? DEFAULT_PREFS.quietStart,
@@ -130,6 +146,7 @@ export function prefsToRow(userId: string, prefs: NotificationPrefs) {
     push_dm: prefs.dm,
     push_weekly_recap: prefs.recap,
     push_card_moved: prefs.moved,
+    push_followed_post: prefs.followedPost,
     show_previews: prefs.showPreviews,
     quiet_enabled: prefs.quietEnabled,
     quiet_start: prefs.quietStart,
@@ -149,6 +166,18 @@ export function prefsRowWithoutValueColumns<T extends { push_weekly_recap?: unkn
   const { push_weekly_recap: _recap, push_card_moved: _moved, ...rest } = row;
   void _recap;
   void _moved;
+  return rest;
+}
+
+/**
+ * The row without the followed-posts column, for a database where its
+ * migration has not run yet: every other setting still saves.
+ */
+export function prefsRowWithoutFollowedPost<T extends { push_followed_post?: unknown }>(
+  row: T,
+): Omit<T, "push_followed_post"> {
+  const { push_followed_post: _followed, ...rest } = row;
+  void _followed;
   return rest;
 }
 

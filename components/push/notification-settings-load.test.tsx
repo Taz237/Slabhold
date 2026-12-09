@@ -272,6 +272,54 @@ describe("Settings > Notifications > Your cards", () => {
     await click(byLabel(view, "Card moves"));
     await waitFor(() => /Couldn't save/.test(view.host.textContent ?? ""));
     assert.equal(byLabel(view, "Card moves")?.getAttribute("aria-checked"), "true");
+    // The full row, then once more without the followed-posts column.
+    assert.equal(upserts.length, 2);
+    assert.equal("push_followed_post" in upserts[1], false);
+    view.unmount();
+  });
+
+  // Only the followed-posts column is missing: its migration is the newest.
+  const missingFollowed = (row: Record<string, unknown>) =>
+    "push_followed_post" in row
+      ? json({ code: "PGRST204", message: "Could not find the 'push_followed_post' column of 'notification_prefs' in the schema cache" }, 400)
+      : null;
+
+  it("has a switch for posts from people you follow that saves", async () => {
+    reset(noRow);
+    const view = await mount();
+    await waitFor(() => view.switches().length > 0);
+    const label = "Posts from people you follow";
+    assert.equal(byLabel(view, label)?.getAttribute("aria-checked"), "true");
+    assert.match(view.host.textContent ?? "", /Up to 3 a day, and one per person every 6 hours\./);
+    await click(byLabel(view, label));
+    await waitFor(() => upserts.length === 1);
+    assert.equal(upserts[0].push_followed_post, false);
+    assert.equal(byLabel(view, label)?.getAttribute("aria-checked"), "false");
+    view.unmount();
+  });
+
+  it("before its migration runs, the other switches still save, Your cards included", async () => {
+    reset(noRow);
+    nextWrite = missingFollowed;
+    const view = await mount();
+    await waitFor(() => view.switches().length > 0);
+    await click(byLabel(view, "Card moves"));
+    await waitFor(() => upserts.length === 2);
+    assert.equal("push_followed_post" in upserts[1], false);
+    assert.equal(upserts[1].push_card_moved, false);
+    assert.doesNotMatch(view.host.textContent ?? "", /Couldn't save/);
+    view.unmount();
+  });
+
+  it("before its migration runs, the followed posts switch moves back and says it couldn't save", async () => {
+    reset(noRow);
+    nextWrite = missingFollowed;
+    const view = await mount();
+    await waitFor(() => view.switches().length > 0);
+    const label = "Posts from people you follow";
+    await click(byLabel(view, label));
+    await waitFor(() => /Couldn't save/.test(view.host.textContent ?? ""));
+    assert.equal(byLabel(view, label)?.getAttribute("aria-checked"), "true");
     assert.equal(upserts.length, 1);
     view.unmount();
   });

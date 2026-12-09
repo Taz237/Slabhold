@@ -2,16 +2,19 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   DEFAULT_PREFS,
+  FOLLOWED_POST_TOGGLE,
   PUSH_TOGGLES,
   VALUE_TOGGLES,
   clockText,
   isMissingPrefsColumn,
   kindEnabled,
   prefsFromRow,
+  prefsRowWithoutFollowedPost,
   prefsRowWithoutValueColumns,
   prefsToRow,
   pushKindOf,
 } from "./prefs";
+import { DAILY_CAP, PER_PERSON_HOURS } from "./followed-posts";
 
 describe("notification prefs", () => {
   it("uses every default when there is no row", () => {
@@ -98,5 +101,27 @@ describe("notification prefs", () => {
     assert.equal(isMissingPrefsColumn({ code: "42703", message: "" }), true);
     assert.equal(isMissingPrefsColumn({ code: "42501", message: "permission denied" }), false);
     assert.equal(isMissingPrefsColumn(null), false);
+  });
+
+  it("has a switch for posts from people you follow, on by default, that states the limits", () => {
+    assert.equal(prefsFromRow(null).followedPost, true);
+    // A row saved before the column existed: still on.
+    assert.equal(prefsFromRow({ push_like: false }).followedPost, true);
+    assert.equal(prefsFromRow({ push_followed_post: false }).followedPost, false);
+    const row = prefsToRow("u1", { ...DEFAULT_PREFS, followedPost: false });
+    assert.equal(row.push_followed_post, false);
+    assert.deepEqual(prefsFromRow(row), { ...DEFAULT_PREFS, followedPost: false });
+    assert.equal(FOLLOWED_POST_TOGGLE.label, "Posts from people you follow");
+    assert.equal(
+      FOLLOWED_POST_TOGGLE.description,
+      `Up to ${DAILY_CAP} a day, and one per person every ${PER_PERSON_HOURS} hours.`,
+    );
+  });
+
+  it("can save without the followed-posts column while its migration has not run", () => {
+    const legacy = prefsRowWithoutFollowedPost(prefsToRow("u1", { ...DEFAULT_PREFS, like: false }));
+    assert.equal("push_followed_post" in legacy, false);
+    assert.equal(legacy.push_like, false);
+    assert.equal(legacy.push_weekly_recap, true);
   });
 });
