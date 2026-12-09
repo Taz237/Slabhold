@@ -414,6 +414,38 @@ describe("Deal sheet start card", () => {
   });
 });
 
+describe("Report, block and mute opened from a thread", () => {
+  // The thread's header blurs what is behind it, which pins a fixed child to the
+  // header and under the messages. The dialogs draw on the page itself instead.
+  function open(item: RegExp) {
+    mount(createElement(MessageThread, { username: "maya" }), { path: "/messages/maya" });
+    click(document.querySelector("[data-dm-thread] button[aria-label='More']"));
+    click([...document.querySelectorAll<HTMLElement>("[role='menuitem']")].find((node) => item.test(node.textContent ?? "")) ?? null);
+    const dialog = document.querySelector<HTMLElement>("[role='dialog']");
+    assert.ok(dialog, "the dialog opened");
+    return dialog;
+  }
+
+  for (const [name, item, title] of [
+    ["the report sheet", /^Report user/, /Report user/],
+    ["the block question", /^Block @maya/, /Block @maya\?/],
+    ["the mute question", /^Mute @maya/, /Mute @maya\?/],
+  ] as const) {
+    it(`draws ${name} on the page, not inside the thread`, () => {
+      const dialog = open(item);
+      assert.match(dialog.textContent ?? "", title);
+      assert.equal(dialog.closest("[data-dm-thread]"), null);
+      assert.equal(dialog.parentElement?.parentElement, document.body);
+    });
+  }
+
+  it("still closes the report sheet on Cancel", () => {
+    const dialog = open(/^Report user/);
+    click([...dialog.querySelectorAll("button")].find((button) => button.textContent === "Cancel") ?? null);
+    assert.equal(document.querySelector("[role='dialog']"), null);
+  });
+});
+
 describe("Post unavailable", () => {
   const text = `Look\nhttps://slabhold.app/posts/${POST_ID}`;
 
