@@ -26,7 +26,7 @@ import { signupPath } from "@/lib/auth/safe-next";
 import { exactTime, timeAgo } from "@/lib/format";
 import { imagesFromPost, photosBesideCard } from "@/lib/social/post-photos";
 import { quoteCount } from "@/lib/social/quotes";
-import { askPriceHref, canAskPrice, canSendPost } from "@/lib/social/post-dm";
+import { canSendPost } from "@/lib/social/post-dm";
 import type { Post, PostComment, Profile, PublicCard } from "@/lib/social/types";
 import { userHref } from "@/lib/social/user-href";
 import { MailDayCard } from "@/components/mail-day-card";
@@ -436,7 +436,7 @@ function PostMenu({ post }: { post: Post }) {
         targetId={post.id}
         reportedUserId={author.id}
         username={author.username}
-        askPriceHref={canAskPrice(post, user.id) ? askPriceHref(author.username, post.id) : undefined}
+        // No askPriceHref while selling is on hold. The menu row and lib/social/post-dm.ts stay.
         extraItem={(done) => <ShareToStoryItem post={post} username={author.username} onDone={done} />}
       />
     );

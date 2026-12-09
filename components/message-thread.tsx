@@ -12,7 +12,6 @@ import { DealThreadPanel } from "@/components/deal-response";
 import { MentionText } from "@/components/mention-text";
 import { MessageAttachments } from "@/components/message-attachments";
 import { CardMessagePreviewCard } from "@/components/open-to-offers";
-import { MARK_SOLD_LABEL } from "@/lib/deals/state";
 import { EmptyState, LoadingRows } from "@/components/status";
 import { useLoadMore } from "@/components/load-more";
 import { useSocial } from "@/components/social-provider";
@@ -399,9 +398,7 @@ export function MessageThread({ username }: { username: string }) {
             <span className="block truncate text-xs text-zinc-500 dark:text-zinc-400">@{partner.username}</span>
           </span>
         </Link>
-        <button type="button" onClick={() => setDealOpen(true)} className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-xs font-semibold text-violet-700 dark:text-violet-300">
-          {MARK_SOLD_LABEL}
-        </button>
+        {/* No button opens the sold/traded sheet while selling is on hold. The sheet below stays wired for when it returns. */}
         <SafetyMenu
           targetType="user"
           targetId={partner.id}

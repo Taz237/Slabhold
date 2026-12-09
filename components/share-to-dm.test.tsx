@@ -226,13 +226,12 @@ describe("Send button on posts", () => {
     assert.equal(document.querySelector("button[aria-label='Send in a DM']"), null);
   });
 
-  it("puts Ask price in the menu on someone else's card post", () => {
+  it("has no Ask price in the menu while selling is on hold, even on someone else's card post", () => {
     mount(createElement(Tweet, { post: post({ card: publicCard() }), author: maya }));
     click(document.querySelector("button[aria-label='More']"));
-    const ask = document.querySelector<HTMLAnchorElement>("[data-ask-price]");
-    assert.ok(ask, "ask price item");
-    assert.equal(ask.getAttribute("href"), `/messages/maya?post=${POST_ID}`);
-    assert.equal(ask.textContent, "Ask price");
+    assert.ok(document.querySelector("[role='menuitem']"), "the menu opened");
+    assert.equal(document.querySelector("[data-ask-price]"), null);
+    assert.doesNotMatch(document.body.textContent ?? "", /Ask price/);
   });
 
   it("has no Ask price without a card", () => {
@@ -399,7 +398,7 @@ describe("Deal sheet start card", () => {
     assert.match(document.body.textContent ?? "", /With @maya|With @them/);
   });
 
-  it("is passed from the thread's newest linked post with your card", async () => {
+  it("has no door in the thread while selling is on hold", async () => {
     const linked = post({ card: publicCard("held") });
     mount(createElement(MessageThread, { username: "maya" }), {
       social: socialValue({
@@ -409,8 +408,9 @@ describe("Deal sheet start card", () => {
       cards,
       path: "/messages/maya",
     });
-    click([...document.querySelectorAll("button")].find((button) => button.textContent === MARK_SOLD_LABEL) ?? null);
-    assert.equal(picked(), "held");
+    assert.ok(document.querySelector("textarea[aria-label='Message Maya']"), "the thread drew");
+    assert.equal([...document.querySelectorAll("button")].find((button) => button.textContent === MARK_SOLD_LABEL), undefined);
+    assert.doesNotMatch(document.body.textContent ?? "", /sold\/traded/);
   });
 });
 
