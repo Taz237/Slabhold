@@ -289,6 +289,37 @@ ${expect(`${notices("card_comment", `metadata ->> 'comment_id' = '${id(61)}'`)} 
     );
   });
 
+  it("keeps control, bidi and zero-width characters out of a comment's preview", async () => {
+    const db = await startPostgres("card-notices-preview-");
+    stops.push(db.stop);
+    // The characters below need a UTF8 database, like production. The test cluster's default may not be.
+    db.run(`create database notices_utf8 encoding 'UTF8' template template0;`, "utf8 database");
+    const utf8 = (sql: string) => `\\connect notices_utf8\n${sql}`;
+    db.run(utf8(baseSql + cardSocialSql), "setup");
+    db.run(utf8(inOneTransaction(MIGRATION)), "migration");
+
+    const previewOf = (commentId: string) => `(select preview from public.notifications where metadata ->> 'comment_id' = '${commentId}')`;
+    const insert = (commentId: string, body: string) =>
+      `${as(FAN)}\ninsert into public.card_comments (id, card_id, user_id, body) values ('${commentId}', '${CARD}', '${FAN}', ${body});`;
+    db.run(
+      utf8(`${insert(id(60), `E'  Nice\\u0007 \\u202Ecard\\u200B pull  '`)}
+${admin}
+${expect(`${previewOf(id(60))} = 'Nice card pull'`, "a bell, a right-to-left override and a zero-width space are gone, and the ends are trimmed")}
+${expect(`(select body from public.card_comments where id = '${id(60)}') = E'  Nice\\u0007 \\u202Ecard\\u200B pull  '`, "the comment itself is saved as written")}
+${insert(id(61), `E'\\u202E\\u200B\\u0001\\uFEFF'`)}
+${admin}
+${expect(`${previewOf(id(61))} is null`, "a comment of only hidden characters has no preview")}
+${expect(`${notices("card_comment")} = 2`, "and its notice is still written")}
+${insert(id(62), `repeat(E'x\\u200B', 120)`)}
+${admin}
+${expect(`${previewOf(id(62))} = repeat('x', 77) || '…'`, "the 80-character cut counts what is left after cleaning")}
+${insert(id(63), `'Plain words, émoji-less ünïcode stays'`)}
+${admin}
+${expect(`${previewOf(id(63))} = 'Plain words, émoji-less ünïcode stays'`, "ordinary text is untouched")}`),
+      "previews",
+    );
+  });
+
   it("never stops a heart or a comment from saving, and undoes cleanly", async () => {
     const db = await startPostgres("card-notices-undo-");
     stops.push(db.stop);

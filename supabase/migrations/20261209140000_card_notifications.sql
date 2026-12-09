@@ -216,7 +216,14 @@ begin
     return null;
   end if;
 
-  preview := nullif(pg_catalog.btrim(coalesce(new.body, ''), E' \t\r\n'), '');
+  -- Control characters, bidi overrides and zero-width characters never reach the preview.
+  preview := pg_catalog.regexp_replace(
+    coalesce(new.body, ''),
+    '[\u0001-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]',
+    '',
+    'g'
+  );
+  preview := nullif(pg_catalog.btrim(preview, E' \t\r\n'), '');
   if preview is not null and pg_catalog.char_length(preview) > 80 then
     preview := pg_catalog.left(preview, 77) || '…';
   end if;
