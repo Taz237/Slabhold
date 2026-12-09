@@ -17,7 +17,7 @@ Sports cards only. **No Pokemon or other TCG** anywhere in the product or assets
 ## Stack
 - **Framework:** Next.js 16.4 (App Router) and React 19.3, with Tailwind CSS v4. Read `AGENTS.md`: this Next.js has breaking changes. Check `node_modules/next/dist/docs/` before using an API you aren't sure of.
 - **Backend:** Supabase (Postgres, Auth, Storage, RPCs; migrations in `supabase/migrations/`), hosted on Vercel.
-- **Node:** 22 (`.nvmrc`; `engines` is `>=22 <23`).
+- **Node:** 22 (`.nvmrc`; `engines` is `>=22 <27`).
 - **Sold-price data:** comes from Trawl (`lib/comps/`, `lib/value/`). Calls are rate-limited and cost money. Don't add new calls.
 - **Commands:**
   - `npm test`: `tsx --test "**/*.test.{ts,tsx}"` (node:test; add a file to add a test).
