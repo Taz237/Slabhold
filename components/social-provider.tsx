@@ -85,7 +85,7 @@ import {
   mergeNewestPage,
   type InboxCursors,
 } from "@/lib/social/inbox-pages";
-import { isInboxFirstPath } from "@/lib/social/inbox-first-path";
+import { INBOX_FIRST_CAP_MS, capped, isInboxFirstPath } from "@/lib/social/inbox-first-path";
 import { loadHiddenAuthorIds } from "@/lib/safety/filters";
 import { droppedProfileKeys, keepLoadedProfiles, profileKeys } from "@/lib/social/profile-cache";
 import { engagementKeys, mergeEngagement, postIdsFromKeys } from "@/lib/social/engagement";
@@ -2319,13 +2319,20 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       // Notifications and Messages opened cold read their own lists first and
       // draw on them (inboxReady). The snapshot starts once that read settles,
       // so the feed never holds the list up. Every other screen: the snapshot at once.
+      // A read that hangs is dropped at the cap, and the snapshot starts anyway.
+      // Its requests are cancelled then: left open, the browser would hold the
+      // snapshot's identical reads behind them.
+      const stopInboxFirst = new AbortController();
       const inboxFirst =
         isInboxFirstPath(pathname) && !fullSnapshotRef.current
-          ? loadOnce(inflightRef.current, "inbox-first", () =>
-              loadInboxFirstLib().then(async (lib) => ({ lib, loaded: await lib.loadInboxFirst(client) })),
+          ? capped(
+              loadInboxFirstLib().then(async (lib) => ({ lib, loaded: await lib.loadInboxFirst(client, stopInboxFirst.signal) })),
+              INBOX_FIRST_CAP_MS,
             )
-              .then(({ lib, loaded }) => {
-                if (!loaded || !alive() || fullSnapshotRef.current) return;
+              .then((first) => {
+                if (!first) stopInboxFirst.abort();
+                if (!first?.loaded || !alive() || fullSnapshotRef.current) return;
+                const { lib, loaded } = first;
                 setRemote((existing) => lib.applyInboxFirst(existing, loaded));
                 setInboxCursors((current) => cursorsAfterRefresh(current, loaded.inbox, loaded.user.id));
                 setInboxReady(true);

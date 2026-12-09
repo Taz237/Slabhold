@@ -31,7 +31,8 @@ export { isInboxFirstPath } from "./inbox-first-path";
  * and merge the snapshot uses for its inbox. Null for a visitor, or when the
  * viewer's own profile did not come back; the snapshot then answers as before.
  */
-export async function loadInboxFirst(supabase: SupabaseClient): Promise<InboxFirst | null> {
+export async function loadInboxFirst(client: SupabaseClient, signal?: AbortSignal): Promise<InboxFirst | null> {
+  const supabase = signal ? cancellable(client, signal) : client;
   const { data } = await supabase.auth.getSession();
   const viewer = data.session?.user;
   if (!viewer) return null;
@@ -78,6 +79,44 @@ export async function loadInboxFirst(supabase: SupabaseClient): Promise<InboxFir
       unreadMessages,
     },
   };
+}
+
+type Stoppable = { abortSignal?: (signal: AbortSignal) => unknown };
+
+/** `value`, with `signal` set on it when it is a request that takes one. */
+function stoppable<T>(value: T, signal: AbortSignal): T {
+  const request = value as Stoppable | null;
+  if (request && typeof request.abortSignal === "function") request.abortSignal(signal);
+  return value;
+}
+
+/**
+ * The same client, with `signal` on every table and rpc read made through it.
+ * The loaders shared with the snapshot take no signal of their own, and a
+ * request left stuck holds the snapshot's identical one behind it.
+ */
+function cancellable(client: SupabaseClient, signal: AbortSignal): SupabaseClient {
+  const bound = (target: object, key: string | symbol) => {
+    const value = Reflect.get(target, key) as unknown;
+    return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(target) : value;
+  };
+  return new Proxy(client, {
+    get(target, key) {
+      if (key === "rpc") {
+        return (...args: Parameters<SupabaseClient["rpc"]>) => stoppable(target.rpc(...args), signal);
+      }
+      if (key !== "from") return bound(target, key);
+      return (table: string) => {
+        const query = target.from(table);
+        return new Proxy(query, {
+          get(inner, innerKey) {
+            if (innerKey !== "select") return bound(inner, innerKey);
+            return (...args: Parameters<typeof query.select>) => stoppable(inner.select(...args), signal);
+          },
+        });
+      };
+    },
+  });
 }
 
 /**

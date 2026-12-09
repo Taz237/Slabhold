@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { applyInboxFirst, isInboxFirstPath, loadInboxFirst } from "./inbox-first";
+import { INBOX_FIRST_CAP_MS, capped } from "./inbox-first-path";
 import type { Post, Profile, SocialSnapshot } from "./types";
 
 const VIEWER = "11111111-1111-4111-8111-111111111111";
@@ -20,6 +21,8 @@ type Call = { table: string; ops: string[] };
 function fakeClient(options: { session: boolean; rows?: (call: Call) => unknown[] }) {
   const calls: Call[] = [];
   const rpcs: string[] = [];
+  /** How many rpc reads were handed a cancel signal. */
+  const rpcSignals: AbortSignal[] = [];
   const rows = options.rows ?? (() => []);
   const supabase = {
     auth: {
@@ -27,9 +30,16 @@ function fakeClient(options: { session: boolean; rows?: (call: Call) => unknown[
         data: { session: options.session ? { user: { id: VIEWER, email: "viewer@example.com" } } : null },
       }),
     },
-    rpc: async (name: string) => {
+    rpc: (name: string) => {
       rpcs.push(name);
-      return { data: [], error: null };
+      const answer = {
+        abortSignal(signal: AbortSignal) {
+          rpcSignals.push(signal);
+          return answer;
+        },
+        then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(resolve),
+      };
+      return answer;
     },
     from(table: string) {
       const call: Call = { table, ops: [] };
@@ -52,7 +62,7 @@ function fakeClient(options: { session: boolean; rows?: (call: Call) => unknown[
       return builder;
     },
   } as unknown as SupabaseClient;
-  return { supabase, calls, rpcs };
+  return { supabase, calls, rpcs, rpcSignals };
 }
 
 const profileRow = (id: string, username: string) => ({
@@ -235,12 +245,125 @@ describe("showing the inbox-first read", () => {
   });
 });
 
+describe("a time cap on the inbox-first read", () => {
+  /** A clock the test runs by hand. */
+  function fakeTimers() {
+    const timers = new Map<number, () => void>();
+    let next = 0;
+    return {
+      schedule: (fn: () => void) => {
+        timers.set(++next, fn);
+        return next;
+      },
+      cancel: (id: number) => void timers.delete(id),
+      fire: () => {
+        for (const fn of [...timers.values()]) fn();
+        timers.clear();
+      },
+      pending: () => timers.size,
+    };
+  }
+
+  it("is short", () => {
+    assert.ok(INBOX_FIRST_CAP_MS >= 1000 && INBOX_FIRST_CAP_MS <= 4000, String(INBOX_FIRST_CAP_MS));
+  });
+
+  it("hands back the read when it lands in time, and stops the clock", async () => {
+    const clock = fakeTimers();
+    const result = await capped(Promise.resolve("rows"), 3000, clock.schedule, clock.cancel);
+    assert.equal(result, "rows");
+    assert.equal(clock.pending(), 0);
+  });
+
+  it("gives up on a read that hangs, so the full load can start", async () => {
+    const clock = fakeTimers();
+    let asked = 0;
+    const waiting = capped(
+      new Promise<string>(() => {}),
+      3000,
+      (fn, ms) => {
+        asked = ms;
+        return clock.schedule(fn);
+      },
+      clock.cancel,
+    );
+    let settled: string | null | undefined;
+    void waiting.then((value) => {
+      settled = value;
+    });
+    await Promise.resolve();
+    assert.equal(settled, undefined, "still waiting before the cap");
+    assert.equal(asked, 3000);
+    clock.fire();
+    assert.equal(await waiting, null);
+  });
+
+  it("drops a read that lands after the cap, so the screen behaves as it does without this read", async () => {
+    const clock = fakeTimers();
+    let land: (value: string) => void = () => {};
+    const waiting = capped(
+      new Promise<string>((resolve) => {
+        land = resolve;
+      }),
+      3000,
+      clock.schedule,
+      clock.cancel,
+    );
+    clock.fire();
+    land("late rows");
+    assert.equal(await waiting, null);
+  });
+
+  it("passes a failed read on, for the caller to ignore", async () => {
+    const clock = fakeTimers();
+    await assert.rejects(capped(Promise.reject(new Error("offline")), 3000, clock.schedule, clock.cancel), /offline/);
+    assert.equal(clock.pending(), 0);
+  });
+
+  it("hands a cancel signal to every request it makes, so a stuck one can be let go", async () => {
+    const { supabase, calls, rpcs, rpcSignals } = fakeClient({ session: true, rows: signedInRows });
+    const stop = new AbortController();
+    assert.ok(await loadInboxFirst(supabase, stop.signal));
+    assert.ok(calls.length >= 5, String(calls.length));
+    for (const call of calls) {
+      assert.ok(call.ops.some((op) => op.startsWith("abortSignal:")), `${call.table} was not cancellable: ${call.ops.join(" ")}`);
+    }
+    assert.equal(rpcSignals.length, rpcs.length);
+    assert.ok(rpcSignals.every((signal) => signal === stop.signal));
+  });
+
+  it("makes the same requests with no signal as with one", async () => {
+    const plain = fakeClient({ session: true, rows: signedInRows });
+    await loadInboxFirst(plain.supabase);
+    const stoppable = fakeClient({ session: true, rows: signedInRows });
+    await loadInboxFirst(stoppable.supabase, new AbortController().signal);
+    const shape = (calls: Call[]) => calls.map((call) => `${call.table} ${call.ops.filter((op) => !op.startsWith("abortSignal:")).join(" ")}`);
+    assert.deepEqual(shape(stoppable.calls), shape(plain.calls));
+    assert.ok(plain.calls.every((call) => !call.ops.some((op) => op.startsWith("abortSignal:"))));
+    assert.equal(plain.rpcSignals.length, 0);
+  });
+
+  it("cancels the stuck requests at the cap: left open, the browser holds the full load's same request behind them", () => {
+    const provider = read("components/social-provider.tsx");
+    assert.match(provider, /const stopInboxFirst = new AbortController\(\);/);
+    assert.match(provider, /lib\.loadInboxFirst\(client, stopInboxFirst\.signal\)/);
+    assert.match(provider, /if \(!first\) stopInboxFirst\.abort\(\);/);
+  });
+
+  it("covers fetching the read's own code too, not only its requests", () => {
+    const provider = read("components/social-provider.tsx");
+    assert.match(provider, /capped\(\s*loadInboxFirstLib\(\)\.then\(/);
+    // No shared in-flight entry: a read dropped at the cap must not be picked up again later.
+    assert.doesNotMatch(provider, /"inbox-first"/);
+  });
+});
+
 describe("inbox first, wired in", () => {
   const provider = read("components/social-provider.tsx");
 
   it("reads the inbox before the site snapshot on those two screens, and the snapshot straight away everywhere else", () => {
     assert.match(provider, /isInboxFirstPath\(pathname\) && !fullSnapshotRef\.current/);
-    assert.match(provider, /loadInboxFirstLib\(\)\.then\(async \(lib\) => \(\{ lib, loaded: await lib\.loadInboxFirst\(client\) \}\)\)/);
+    assert.match(provider, /loadInboxFirstLib\(\)\.then\(async \(lib\) => \(\{ lib, loaded: await lib\.loadInboxFirst\(client, stopInboxFirst\.signal\) \}\)\),\s*INBOX_FIRST_CAP_MS,/);
     // The snapshot starts only once the inbox read has settled, pass or fail.
     assert.match(provider, /void inboxFirst\s*\.then\(\(\) => \(alive\(\) \? loadOnce\(inflightRef\.current, "snapshot", \(\) => refreshRemote\(client\)\) : undefined\)\)/);
   });
@@ -251,12 +374,12 @@ describe("inbox first, wired in", () => {
     // The read itself is fetched only on these two screens. Every other first load gets the path test alone.
     assert.match(provider, /const loadInboxFirstLib = \(\) => import\("@\/lib\/social\/inbox-first"\);/);
     assert.doesNotMatch(provider, /^import [^;]* from "@\/lib\/social\/inbox-first";/m);
-    assert.match(provider, /^import \{ isInboxFirstPath \} from "@\/lib\/social\/inbox-first-path";/m);
+    assert.match(provider, /^import \{ INBOX_FIRST_CAP_MS, capped, isInboxFirstPath \} from "@\/lib\/social\/inbox-first-path";/m);
     assert.doesNotMatch(read("lib/social/inbox-first-path.ts"), /^import /m);
   });
 
   it("never lets a late inbox read replace the full snapshot", () => {
-    assert.match(provider, /if \(!loaded \|\| !alive\(\) \|\| fullSnapshotRef\.current\) return;/);
+    assert.match(provider, /if \(!first\?\.loaded \|\| !alive\(\) \|\| fullSnapshotRef\.current\) return;/);
   });
 
   it("keeps `ready` for the rest of the app, and offers `inboxReady` beside it", () => {
