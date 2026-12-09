@@ -625,6 +625,128 @@ describe("Card comments sheet", () => {
   });
 });
 
+describe("Catalog opened from a card notification", () => {
+  const comment = (n: number, body: string): ListedCardComment => ({
+    id: id(600 + n),
+    userId: id(50 + n),
+    body,
+    createdAt: new Date(Date.now() - n * 60000).toISOString(),
+    author: { username: `writer${n}`, displayName: `Writer ${n}`, avatarUrl: null },
+  });
+  const sheet = async () => {
+    for (let i = 0; i < 20 && !document.querySelector("[role='dialog'] [data-comments]"); i++) await flush(5);
+    return document.querySelector<HTMLElement>("[role='dialog']");
+  };
+
+  it("a heart notice lands on that card, first, with no comments sheet", async () => {
+    viewer = { id: id(1), username: "me", displayName: "Me", avatarDataUrl: null };
+    window.history.replaceState(null, "", `/catalog?card=${id(9)}`);
+    mount(
+      createElement(CatalogFeed, {
+        initial: { cards: [card(9), card(1), card(2)], nextOffset: null },
+        initialFilters: forYou,
+        focus: { cardId: id(9), commentId: null, found: true },
+      }),
+    );
+    await flush(30);
+    const active = host.querySelector("[data-feed-slide][data-active]")!;
+    assert.match(active.textContent ?? "", /Player 9/);
+    assert.equal(document.querySelector("[role='dialog']"), null);
+    assert.equal(host.querySelector("[role='status']"), null);
+  });
+
+  it("a comment notice opens that card's comments with that comment marked and in view", async () => {
+    viewer = { id: id(1), username: "me", displayName: "Me", avatarDataUrl: null };
+    listed = [comment(1, "Newest"), comment(2, "The one from the notice"), comment(3, "Older")];
+    const scrolled: Element[] = [];
+    win.HTMLElement.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this);
+    };
+    mount(
+      createElement(CatalogFeed, {
+        initial: { cards: [card(9, { commentCount: 3 }), card(1)], nextOffset: null },
+        initialFilters: forYou,
+        focus: { cardId: id(9), commentId: id(602), found: true },
+      }),
+    );
+    const dialog = await sheet();
+    assert.ok(dialog, "the comments sheet is open");
+    await flush(5);
+    const marked = [...dialog.querySelectorAll<HTMLElement>("[data-comment-focus]")];
+    assert.equal(marked.length, 1);
+    assert.match(marked[0].textContent ?? "", /The one from the notice/);
+    assert.match(marked[0].className, /bg-violet-500\/10/);
+    assert.deepEqual(scrolled, [marked[0]], "scrolled to it, once");
+    // Closing it and opening comments again doesn't mark anything.
+    act(() => dialog.querySelector<HTMLButtonElement>("button[aria-label='Close']")!.click());
+    await flush(SHEET_SETTLE + 60);
+    act(() => host.querySelector<HTMLButtonElement>("button[aria-label^='Comments']")!.click());
+    const again = await sheet();
+    assert.ok(again);
+    assert.equal(again.querySelector("[data-comment-focus]"), null);
+  });
+
+  it("a comment that has been deleted still opens the comments, with nothing marked", async () => {
+    viewer = { id: id(1), username: "me", displayName: "Me", avatarDataUrl: null };
+    listed = [comment(1, "Still here")];
+    mount(
+      createElement(CatalogFeed, {
+        initial: { cards: [card(9, { commentCount: 1 })], nextOffset: null },
+        initialFilters: forYou,
+        focus: { cardId: id(9), commentId: id(699), found: true },
+      }),
+    );
+    const dialog = await sheet();
+    assert.ok(dialog);
+    assert.match(dialog.textContent ?? "", /Still here/);
+    assert.equal(dialog.querySelector("[data-comment-focus]"), null);
+  });
+
+  it("a card that is private now or gone shows the Catalog and says so", async () => {
+    mount(
+      createElement(CatalogFeed, {
+        initial: feedPage(1, 3, null),
+        initialFilters: forYou,
+        focus: { cardId: id(9), commentId: id(602), found: false },
+      }),
+    );
+    await flush(30);
+    assert.equal(host.querySelector("[role='status']")?.textContent, "That card isn't in the Catalog anymore");
+    assert.equal(document.querySelector("[role='dialog']"), null);
+    assert.ok(host.querySelector("[data-feed-slide][data-active]"));
+  });
+
+  it("the linked card wins over a saved spot, and the link leaves the URL so Back returns to the spot", async () => {
+    window.sessionStorage.setItem(
+      "slabhold:catalog-feed:cards:v1",
+      JSON.stringify(Object.fromEntries([card(5), card(6), card(7)].map((c) => [c.id, c]))),
+    );
+    window.sessionStorage.setItem(
+      "slabhold:catalog-feed:v2:for-you:all",
+      JSON.stringify({ ids: [id(5), id(6), id(7)], nextOffset: null, index: 2, savedAt: Date.now() }),
+    );
+    window.history.replaceState(null, "", `/catalog?card=${id(9)}`);
+    mount(
+      createElement(CatalogFeed, {
+        initial: { cards: [card(9), card(1)], nextOffset: null },
+        initialFilters: forYou,
+        focus: { cardId: id(9), commentId: null, found: true },
+      }),
+    );
+    await flush(30);
+    assert.match(host.querySelector("[data-feed-slide][data-active]")!.textContent ?? "", /Player 9/);
+    assert.equal(window.location.pathname + window.location.search, "/catalog");
+  });
+
+  it("the page reads the linked card on the server, public cards only", () => {
+    const page = read("app/(app)/catalog/page.tsx");
+    assert.match(page, /parseCardFocus\(params\)/);
+    assert.match(page, /readFeedCard\(asked\.cardId\)/);
+    assert.match(page, /focusFirst\(mixed, focused\)/);
+    assert.match(read("lib/catalog-feed/load.ts"), /readFeedCard[\s\S]{0,400}from\("public_cards"\)/);
+  });
+});
+
 describe("Catalog feed rules", () => {
   it("uses brand purple, never teal, and none of the banned words in what readers see", () => {
     for (const file of ["components/catalog-feed.tsx", "components/catalog-feed-comments.tsx", "lib/catalog-feed/feed.ts", "lib/catalog-feed/card-social.ts"]) {
@@ -647,6 +769,11 @@ describe("Catalog feed rules", () => {
     for (const file of readdirSync(join(process.cwd(), "supabase/migrations"))) {
       // Reporting a card comment reads card_comments from the report trigger. It creates nothing.
       if (file === "20261209130000_report_card_comments.sql") continue;
+      // Card notifications add triggers on the two tables (unapplied, asked for). They create neither table.
+      if (file === "20261209140000_card_notifications.sql") {
+        assert.doesNotMatch(read(`supabase/migrations/${file}`), /create table[^;]*public\.card_(likes|comments)/i, file);
+        continue;
+      }
       assert.doesNotMatch(read(`supabase/migrations/${file}`), /card_likes|card_comments/, file);
     }
     const client = read("lib/catalog-feed/card-client.ts");

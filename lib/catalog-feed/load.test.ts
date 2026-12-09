@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { FEED_COLUMNS, FEED_POPULAR_PER_PAGE, readCardEngagement, readCardHeartRanking, readFeedPage } from "./load";
+import { FEED_COLUMNS, FEED_POPULAR_PER_PAGE, readCardEngagement, readCardHeartRanking, readFeedCard, readFeedPage } from "./load";
 import { FEED_PAGE_SIZE, type FeedFilters } from "./feed";
 
 type Row = Record<string, unknown>;
@@ -197,5 +197,26 @@ describe("For You popular lane", () => {
     assert.doesNotMatch(load, /getCardLikes|readCardLikes|public-catalog\/load/);
     assert.doesNotMatch(load, /"posts"|"post_cards"|"likes"|"comments"|like_count/);
     assert.match(load, /getCardHeartRanking\(\)/);
+  });
+});
+
+describe("readFeedCard (a link to one card)", () => {
+  it("reads one public card with its hearts and comments, from public_cards only", async () => {
+    const { admin, calls } = fakeAdmin(tables());
+    const found = await readFeedCard(uuid(3), admin);
+    assert.equal(found?.id, uuid(3));
+    assert.equal(found?.likeCount, 2);
+    assert.equal(found?.commentCount, 1);
+    assert.equal(calls.some((call) => call.table === "cards"), false);
+    assert.equal(calls.find((call) => call.table === "public_cards")?.select, FEED_COLUMNS);
+  });
+
+  it("answers null for a private or deleted card, and for a hidden owner's card", async () => {
+    const { admin } = fakeAdmin(tables());
+    // Not in public_cards: private, or gone.
+    assert.equal(await readFeedCard(uuid(999), admin), null);
+    // Card 2's owner is the test account.
+    assert.equal(await readFeedCard(uuid(2), admin), null);
+    assert.equal(await readFeedCard(uuid(3), null), null);
   });
 });

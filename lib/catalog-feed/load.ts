@@ -193,6 +193,18 @@ async function toFeedCards(admin: Admin, rows: Row[], source: (row: Row) => Feed
   return cards;
 }
 
+/**
+ * One public card by id, for a link that opens the Catalog at it (a card
+ * notification). Null when the card is private, gone, or its owner is hidden.
+ * Tests pass a fake `admin`.
+ */
+export async function readFeedCard(cardId: string, admin: Admin | null = createSupabaseAdmin()): Promise<FeedCard | null> {
+  if (!admin) return null;
+  const rows = rowsOf((await admin.from("public_cards").select(FEED_COLUMNS).eq("id", cardId).limit(1)) as Result);
+  const [card] = await toFeedCards(admin, rows, () => "fresh");
+  return card ?? null;
+}
+
 /** Who the viewer follows, newest first. */
 export async function readFollowing(admin: Admin, viewerId: string): Promise<string[]> {
   const rows = rowsOf(

@@ -22,16 +22,22 @@ const GROUPED_KINDS = new Set<NotificationKind>([
   "mention",
   "follow",
   "vouch",
+  "card_like",
 ]);
 
 /**
  * Likes, replies, reposts, quotes, and mentions group per post. Follows group together, and so
  * do vouches ("@kev and @sam vouched for you": they all sit on your own vouches page). A reply
  * to your vouch stays one row each, because each one opens a different person's page.
+ * Hearts on a card group per card. A comment on a card stays one row each: it opens that comment.
  */
 export function notificationGroupKey(note: Notification): string {
   if (!GROUPED_KINDS.has(note.kind)) return `${note.kind}:${note.id}`;
   if (note.kind === "follow" || note.kind === "vouch") return note.kind;
+  if (note.kind === "card_like") {
+    const cardId = note.metadata?.card_id;
+    return `card_like:${typeof cardId === "string" && cardId ? cardId : note.id}`;
+  }
   return `${note.kind}:${note.postId ?? note.id}`;
 }
 

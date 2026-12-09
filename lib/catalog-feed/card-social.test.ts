@@ -91,6 +91,8 @@ describe("card server actions", () => {
     for (const file of readdirSync(join(process.cwd(), "supabase/migrations"))) {
       // Reporting a card comment reads card_comments from the report trigger. It creates nothing.
       if (file === "20261209130000_report_card_comments.sql") continue;
+      // Card notifications add triggers on the two tables (unapplied, asked for). They create neither table.
+      if (file === "20261209140000_card_notifications.sql") continue;
       assert.doesNotMatch(read(`supabase/migrations/${file}`), /card_likes|card_comments/, file);
     }
   });

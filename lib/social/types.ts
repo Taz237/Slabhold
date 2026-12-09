@@ -150,7 +150,11 @@ export type NotificationKind =
   /** Someone vouched for you. Quiet: never a push. */
   | "vouch"
   /** The person you vouched for replied to your vouch. Quiet: never a push. */
-  | "vouch_reply";
+  | "vouch_reply"
+  /** Someone hearted your card in the Catalog. Quiet: never a push. */
+  | "card_like"
+  /** Someone commented on your card in the Catalog. Quiet: never a push. */
+  | "card_comment";
 
 export type Notification = {
   id: string;
@@ -159,9 +163,12 @@ export type Notification = {
   kind: NotificationKind;
   postId: string | null;
   preview: string | null;
-  /** Card, post, or listing path for want alerts. */
+  /** Card, post, or listing path for want alerts. Card notices carry their Catalog link here too. */
   href?: string | null;
-  /** Reply mentions set `{ source: "reply" }` so a post edit does not delete them. */
+  /**
+   * Reply mentions set `{ source: "reply" }` so a post edit does not delete them.
+   * Card notices set `card_id`, and `comment_id` for a comment.
+   */
   metadata?: Record<string, unknown> | null;
   createdAt: string;
   read: boolean;

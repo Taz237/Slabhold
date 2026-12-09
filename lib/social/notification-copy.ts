@@ -18,6 +18,8 @@ const ACTIONS: Partial<Record<NotificationKind, string>> = {
   poll_ended: "Your poll ended. See the final results",
   vouch: "vouched for you",
   vouch_reply: "replied to your vouch",
+  card_like: "liked your card",
+  card_comment: "commented on your card",
 };
 
 export function notificationAction(kind: NotificationKind, metadata?: Record<string, unknown> | null): string {
