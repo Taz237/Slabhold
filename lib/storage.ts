@@ -110,7 +110,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
  * Returns null when the browser cannot decode the file (common for HEIC outside Safari).
  * Avoids holding a base64 copy of a large library photo in memory during decode.
  */
-function compressObjectUrl(file: File, maxSize: number): Promise<string | null> {
+function compressObjectUrl(file: File, maxSize: number, side: "longest" | "shortest"): Promise<string | null> {
   return new Promise((resolve) => {
     if (
       typeof document === "undefined" ||
@@ -135,7 +135,8 @@ function compressObjectUrl(file: File, maxSize: number): Promise<string | null> 
           finish(null);
           return;
         }
-        const scale = Math.min(1, maxSize / longest);
+        const measured = side === "shortest" ? Math.min(sourceWidth, sourceHeight) || longest : longest;
+        const scale = Math.min(1, maxSize / measured);
         const width = Math.max(1, Math.round(sourceWidth * scale));
         const height = Math.max(1, Math.round(sourceHeight * scale));
         const canvas = document.createElement("canvas");
@@ -165,9 +166,10 @@ function compressObjectUrl(file: File, maxSize: number): Promise<string | null> 
 export function fileToDataUrl(
   file: File,
   maxSize = 720,
-  options?: { strict?: boolean },
+  /** `side`: which side `maxSize` caps. "shortest" keeps a thumbnail sharp when it's shown cropped to a square. */
+  options?: { strict?: boolean; side?: "longest" | "shortest" },
 ): Promise<string> {
-  return compressObjectUrl(file, maxSize).then((jpeg) => {
+  return compressObjectUrl(file, maxSize, options?.side ?? "longest").then((jpeg) => {
     if (jpeg) return jpeg;
     if (options?.strict) return Promise.reject(new Error("Could not read image"));
     return readFileAsDataUrl(file);

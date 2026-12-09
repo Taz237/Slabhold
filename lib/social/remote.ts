@@ -3,7 +3,7 @@ import { escapeIlike } from "@/lib/db/escape-ilike";
 import { captchaRetryMessage } from "@/lib/auth/captcha";
 import { emailConfirmRedirect } from "@/lib/auth/safe-next";
 import { EMAIL_NOT_CONFIRMED, isEmailNotConfirmed } from "@/lib/auth/signup-fields";
-import { removeUploadedMedia, uploadMedia } from "@/lib/supabase/media";
+import { removeUploadedMedia, uploadAvatar, uploadMedia } from "@/lib/supabase/media";
 import { sanitizeAttachedCard } from "./card-posts";
 import { applyViewerLikes, likesMigratedFlag, loadViewerLikes, readLikeCount } from "./likes";
 import { loadMailDayViews } from "./mail-day";
@@ -704,7 +704,7 @@ export async function remoteUpdateProfile(
   if (nameError) return { error: nameError };
   if (!patch.displayName.trim()) return { error: "Add a display name." };
   const [avatar, cover] = await Promise.all([
-    uploadMedia(supabase, "avatars", userId, patch.avatarDataUrl),
+    uploadAvatar(supabase, userId, patch.avatarDataUrl),
     uploadMedia(supabase, "covers", userId, patch.coverDataUrl),
   ]);
   if (avatar.error) return { error: avatar.error };
