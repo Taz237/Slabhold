@@ -49,6 +49,7 @@ export default async function AdminReportsPage() {
               {report.details ? (
                 <p className="mt-2 text-sm leading-5 whitespace-pre-wrap">{report.details}</p>
               ) : null}
+              {report.context ? <p className="mt-2 text-sm text-zinc-500">{report.context}</p> : null}
               {report.preview ? (
                 <p className="mt-2 line-clamp-3 text-sm text-zinc-600 dark:text-zinc-300">
                   {report.preview}
@@ -66,6 +67,7 @@ export default async function AdminReportsPage() {
                 reported={report.reported}
                 canModeratePost={report.canModeratePost}
                 canDelete={report.canDelete}
+                deleteLabel={report.targetType === "card_comment" ? "Delete comment" : undefined}
                 canHideVouch={report.canHideVouch}
                 canRemoveVouchReply={report.canRemoveVouchReply}
               />

@@ -27,6 +27,7 @@ export function SafetyMenu({
   username,
   askPriceHref,
   extraItem,
+  reportOnly = false,
   actions,
 }: {
   targetType: ReportTargetType;
@@ -37,6 +38,8 @@ export function SafetyMenu({
   askPriceHref?: string;
   /** A row drawn after Ask price, e.g. Share to Story on a post. Gets the menu's close. */
   extraItem?: (close: () => void) => ReactNode;
+  /** A comment on a card: the menu offers Report and nothing else. */
+  reportOnly?: boolean;
   /** Tests stand in for the server actions here. */
   actions?: Partial<typeof SAFETY_ACTIONS>;
 }) {
@@ -65,7 +68,7 @@ export function SafetyMenu({
 
   // The same wording as reportTitle in lib/safety/vouch-report.ts (a test keeps the two in step).
   const reportLabel =
-    targetType === "user" ? "Report user" : targetType === "vouch" ? "Report vouch" : targetType === "post" ? "Report post" : "Report reply";
+    targetType === "user" ? "Report user" : targetType === "vouch" ? "Report vouch" : targetType === "post" ? "Report post" : targetType === "card_comment" ? "Report comment" : "Report reply";
 
   async function afterChange(type: "block" | "unblock" | "mute" | "unmute") {
     applySafetyChange({ type, userId: reportedUserId });
@@ -177,6 +180,8 @@ export function SafetyMenu({
             <MenuSheetIcon icon={Flag} />
             {reportLabel}
           </button>
+          {reportOnly ? null : (
+          <>
           <button
             type="button"
             role="menuitem"
@@ -205,13 +210,16 @@ export function SafetyMenu({
             <MenuSheetIcon icon={Ban} />
             {blocked ? `Unblock @${username}` : `Block @${username}`}
           </button>
+          </>
+          )}
         </MenuSheet>
       ) : null}
 
       {dialog === "report" ? (
         <OnPage>
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/50 px-4"
+          // Over a sheet it was opened from (card comments sit at z-60).
+          className="fixed inset-0 z-[70] grid place-items-center bg-black/50 px-4"
           // A tap in the dialog must not open the post row it sits in.
           onClick={(event) => event.stopPropagation()}
         >
@@ -335,7 +343,7 @@ export function SafetyMenu({
         <OnPage>
         <p
           role="status"
-          className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-50 -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-950"
+          className="fixed bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 z-[70] -translate-x-1/2 rounded-full bg-zinc-900 px-4 py-2 text-sm font-semibold text-white shadow-lg dark:bg-zinc-100 dark:text-zinc-950"
         >
           {toast}
         </p>

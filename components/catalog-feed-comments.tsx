@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { SafetyMenu } from "@/components/safety-menu";
 import { SmallAvatarImg } from "@/components/small-avatar-img";
 import { useSocial } from "@/components/social-provider";
 import { loginPath, signupPath } from "@/lib/auth/safe-next";
@@ -378,6 +379,18 @@ export function CommentsSheet({
                       >
                         Delete
                       </button>
+                    ) : null}
+                    {!comment.state && viewerId && comment.userId !== viewerId ? (
+                      // On the name's line. Beside Delete (the card's owner sees both), on Delete's line.
+                      <div className={viewerId === card.owner.id ? "mt-2.5 shrink-0" : "shrink-0"}>
+                        <SafetyMenu
+                          targetType="card_comment"
+                          targetId={comment.id}
+                          reportedUserId={comment.userId}
+                          username={comment.author?.username ?? "collector"}
+                          reportOnly
+                        />
+                      </div>
                     ) : null}
                   </li>
                 ))}

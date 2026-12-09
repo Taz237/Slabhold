@@ -17,11 +17,14 @@ export const REPORT_REASONS = [
 export const REPORT_REASON_CHOICES = REPORT_REASONS.filter((reason) => reason.id !== "misleading_listing");
 
 export type ReportReason = (typeof REPORT_REASONS)[number]["id"];
-export type ReportTargetType = "post" | "reply" | "user" | "vouch" | "vouch_reply";
+export type ReportTargetType = "post" | "reply" | "user" | "vouch" | "vouch_reply" | "card_comment";
 
 const REASON_IDS = new Set<string>(REPORT_REASONS.map((reason) => reason.id));
 
 export const REPORT_VOUCH_GONE = "That vouch is gone.";
+export const REPORT_COMMENT_GONE = "That comment is gone.";
+/** The database doesn't take card comment reports until its unapplied migration is run. */
+export const REPORT_COMMENTS_NOT_READY = "Comment reports aren't switched on yet. Try again later.";
 
 export type ReportInput = {
   reporterId: string;
@@ -51,7 +54,7 @@ export function validateReport(input: {
 }): string | null {
   if (!REASON_IDS.has(input.reason)) return "Pick a reason.";
   if (input.details && input.details.length > 500) return "Keep details to 500 characters.";
-  if (input.targetType && !["post", "reply", "user", "vouch", "vouch_reply"].includes(input.targetType)) {
+  if (input.targetType && !["post", "reply", "user", "vouch", "vouch_reply", "card_comment"].includes(input.targetType)) {
     return "That report target isn't supported.";
   }
   if (input.targetId !== undefined && !input.targetId.trim()) return "Missing report target.";
@@ -92,6 +95,12 @@ export async function saveReport(
   if (result.code === "P0002" && (row.target_type === "vouch" || row.target_type === "vouch_reply")) {
     return { ok: false, error: REPORT_VOUCH_GONE };
   }
+  if (row.target_type === "card_comment") {
+    // The comment was deleted between the read and the save.
+    if (result.code === "P0002") return { ok: false, error: REPORT_COMMENT_GONE };
+    // 22023 and 23514: this database doesn't know the target type yet.
+    if (result.code === "22023" || result.code === "23514") return { ok: false, error: REPORT_COMMENTS_NOT_READY };
+  }
   return { ok: false, error: result.error };
 }
 
@@ -102,15 +111,15 @@ export const SAFETY_ACTION_FAILED = "Something went wrong. Try again.";
 export const REPORT_LIMIT_MESSAGE = "You've sent a lot of reports today. Try again tomorrow";
 export const REPORT_TARGET_GONE = "That post or reply is gone.";
 
-/** Who wrote a post or reply, read on the server. Null when it's gone or hidden from the reader. */
+/** Who wrote a post, reply or card comment, read on the server. Null when it's gone or hidden from the reader. */
 export type AuthorLookup = (
-  table: "posts" | "comments",
+  table: "posts" | "comments" | "card_comments",
   id: string,
 ) => Promise<{ userId: string | null; error?: string }>;
 
 /**
- * The account a report is about. Post and reply reports use the real author,
- * never the id the client sent. A user report is about its target.
+ * The account a report is about. Post, reply and card comment reports use the
+ * real author, never the id the client sent. A user report is about its target.
  * Vouch reports go through reportedAccountFor in ./vouch-report.
  */
 export async function reportedAccount(
@@ -120,12 +129,13 @@ export async function reportedAccount(
 ): Promise<{ userId: string } | { error: string }> {
   const id = targetId.trim();
   if (targetType === "user") return id ? { userId: id } : { error: "Missing report target." };
-  if (targetType !== "post" && targetType !== "reply") {
+  if (targetType !== "post" && targetType !== "reply" && targetType !== "card_comment") {
     return { error: "That report target isn't supported." };
   }
-  const found = await lookup(targetType === "post" ? "posts" : "comments", id);
+  const onCard = targetType === "card_comment";
+  const found = await lookup(targetType === "post" ? "posts" : onCard ? "card_comments" : "comments", id);
   if (found.error) return { error: found.error };
-  return found.userId ? { userId: found.userId } : { error: REPORT_TARGET_GONE };
+  return found.userId ? { userId: found.userId } : { error: onCard ? REPORT_COMMENT_GONE : REPORT_TARGET_GONE };
 }
 
 /** Counts the reporter's own reports since a time. A failed count reads as null. */

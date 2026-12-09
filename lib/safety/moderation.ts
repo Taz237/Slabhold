@@ -2,6 +2,7 @@ import "server-only";
 
 import { notFound } from "next/navigation";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { publicCardHref } from "@/lib/moving-today/rank";
 import { userHref } from "@/lib/social/user-href";
 import { vouchHref } from "@/lib/vouches/links";
 
@@ -9,7 +10,7 @@ export { vouchHref };
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { getAuthUserId } from "@/lib/supabase/server";
 import { adminAccess, parseAdminIds } from "./admin";
-import { REPORT_REASONS, REPORT_TARGET_GONE, REPORT_VOUCH_GONE } from "./report";
+import { REPORT_COMMENT_GONE, REPORT_REASONS, REPORT_TARGET_GONE, REPORT_VOUCH_GONE } from "./report";
 import { reportedAccountFor } from "./vouch-report";
 
 export type OpenReportRow = {
@@ -24,6 +25,8 @@ export type OpenReportRow = {
   reporter: string;
   reported: string;
   preview: string | null;
+  /** Where the reported thing sits, when the preview alone doesn't say: "On @sam's card". */
+  context: string | null;
   href: string | null;
   canModeratePost: boolean;
   canDelete: boolean;
@@ -148,12 +151,49 @@ export async function loadOpenReports(now = Date.now(), deps: ModeratorDeps = {}
     }
   }
 
+  // Card comments: the comment as the preview, whose card it is on, and a link to that card.
+  const cardCommentIds = [...new Set(rows.filter((row) => row.target_type === "card_comment").map((row) => row.target_id))];
+  const cardComments = new Map<string, { body: string; cardId: string; ownerId: string | null }>();
+  if (cardCommentIds.length > 0) {
+    const found = await admin.from("card_comments").select("id, body, card_id").in("id", cardCommentIds);
+    // No card_comments table in this database: those reports show as "Target unavailable".
+    if (!found.error) {
+      const cardIds = [...new Set((found.data ?? []).map((comment) => comment.card_id as string))];
+      const owners = new Map<string, string>();
+      if (cardIds.length > 0) {
+        const cards = await admin.from("cards").select("id, user_id").in("id", cardIds);
+        if (cards.error) throw new Error(cards.error.message);
+        for (const card of cards.data ?? []) owners.set(card.id as string, card.user_id as string);
+      }
+      for (const comment of found.data ?? []) {
+        cardComments.set(comment.id as string, {
+          body: (comment.body as string | null) ?? "",
+          cardId: comment.card_id as string,
+          ownerId: owners.get(comment.card_id as string) ?? null,
+        });
+      }
+      const ownerIds = [...new Set(owners.values())].filter((id) => !names.has(id));
+      if (ownerIds.length > 0) {
+        const profiles = await admin.from("profiles").select("id, username").in("id", ownerIds);
+        if (profiles.error) throw new Error(profiles.error.message);
+        for (const profile of profiles.data ?? []) names.set(profile.id as string, `@${profile.username as string}`);
+      }
+    }
+  }
+
   return rows.map((row) => {
     const age = reportAge(row.created_at, now);
+    const cardComment = row.target_type === "card_comment" ? cardComments.get(row.target_id) : undefined;
     const vouch = row.target_type === "vouch" || row.target_type === "vouch_reply" ? vouchRows.get(row.target_id) : undefined;
     let preview: string | null = null;
     let href: string | null = null;
-    if (row.target_type === "post") {
+    let context: string | null = null;
+    if (row.target_type === "card_comment") {
+      const owner = cardComment?.ownerId ? names.get(cardComment.ownerId) : undefined;
+      preview = cardComment?.body ?? null;
+      context = owner ? `On ${owner}'s card` : null;
+      href = cardComment && owner ? publicCardHref(owner.slice(1), cardComment.cardId) : null;
+    } else if (row.target_type === "post") {
       preview = postPreview.get(row.target_id) ?? null;
       href = `/posts/${row.target_id}`;
     } else if (row.target_type === "reply") {
@@ -180,9 +220,10 @@ export async function loadOpenReports(now = Date.now(), deps: ModeratorDeps = {}
       reporter: names.get(row.reporter_id) ?? "Unknown",
       reported: names.get(row.reported_user_id) ?? "Unknown",
       preview,
+      context,
       href,
       canModeratePost: row.target_type === "post",
-      canDelete: row.target_type === "post" || row.target_type === "reply",
+      canDelete: row.target_type === "post" || row.target_type === "reply" || Boolean(cardComment),
       canHideVouch: row.target_type === "vouch" && Boolean(vouch) && !vouch?.hidden,
       canRemoveVouchReply: row.target_type === "vouch_reply" && Boolean(vouch?.reply) && !vouch?.replyHidden,
     };
@@ -233,8 +274,8 @@ export async function hideReportedPost(reportId: string): Promise<{ error?: stri
   return failed ? { error: failed } : {};
 }
 
-export async function deleteReportedTarget(reportId: string): Promise<{ error?: string }> {
-  const { userId, admin } = await requireModerator();
+export async function deleteReportedTarget(reportId: string, deps: ModeratorDeps = {}): Promise<{ error?: string }> {
+  const { userId, admin } = await requireModerator(deps);
   if (!admin) return { error: "Moderation is unavailable right now." };
   const { data, error } = await admin
     .from("reports")
@@ -249,10 +290,13 @@ export async function deleteReportedTarget(reportId: string): Promise<{ error?: 
   } else if (data.target_type === "reply") {
     const removed = await admin.from("comments").delete().eq("id", data.target_id as string);
     if (removed.error) return { error: removed.error.message };
+  } else if (data.target_type === "card_comment") {
+    const removed = await admin.from("card_comments").delete().eq("id", data.target_id as string);
+    if (removed.error) return { error: removed.error.message };
   } else {
-    return { error: "This report isn't about a post or reply." };
+    return { error: "This report isn't about a post, reply or comment." };
   }
-  const failed = await stamp(reportId, userId, "actioned");
+  const failed = await stamp(reportId, userId, "actioned", admin);
   return failed ? { error: failed } : {};
 }
 
@@ -312,6 +356,7 @@ export async function removeReportedVouchReply(reportId: string, deps: Moderator
 }
 
 export const SUSPEND_TARGET_GONE = "This post is gone. Suspend from a report on the account";
+export const SUSPEND_COMMENT_GONE = "This comment is gone. Suspend from a report on the account";
 export const SUSPEND_VOUCH_GONE = "This vouch is gone. Suspend from a report on the account";
 export const SUSPEND_AUTHOR_MISMATCH = "This report names a different account than the author";
 
@@ -356,6 +401,7 @@ export async function suspendReportedUser(
   );
   if ("error" in author) {
     if (author.error === REPORT_VOUCH_GONE) return { error: SUSPEND_VOUCH_GONE };
+    if (author.error === REPORT_COMMENT_GONE) return { error: SUSPEND_COMMENT_GONE };
     return { error: author.error === REPORT_TARGET_GONE ? SUSPEND_TARGET_GONE : author.error };
   }
   const reportedId = author.userId;
