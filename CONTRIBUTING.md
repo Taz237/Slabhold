@@ -2,7 +2,7 @@
 
 ## Node.js 22
 
-Use Node.js 22. `.nvmrc` is `22`, and `package.json` sets `"engines": { "node": ">=22 <23" }`.
+Use Node.js 22. `.nvmrc` is `22`, and `package.json` sets `"engines": { "node": ">=22 <27" }`.
 
 ```bash
 nvm use
