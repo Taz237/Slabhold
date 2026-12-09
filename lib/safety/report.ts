@@ -9,6 +9,13 @@ export const REPORT_REASONS = [
   { id: "other", label: "Other" },
 ] as const;
 
+/**
+ * The reasons a report sheet offers. The listing reason is left out while
+ * selling between collectors is on hold. It stays in REPORT_REASONS, so a
+ * report filed with it still reads, and putting it back is this one line.
+ */
+export const REPORT_REASON_CHOICES = REPORT_REASONS.filter((reason) => reason.id !== "misleading_listing");
+
 export type ReportReason = (typeof REPORT_REASONS)[number]["id"];
 export type ReportTargetType = "post" | "reply" | "user" | "vouch" | "vouch_reply";
 

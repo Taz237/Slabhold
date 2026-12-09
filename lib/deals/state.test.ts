@@ -258,7 +258,9 @@ describe("deal actions", () => {
     assert.equal(MARK_SOLD_LABEL, "Mark as sold/traded");
     assert.match(cardPage, /MARK_SOLD_LABEL/);
     assert.match(cardPage, /min-h-11[\s\S]*Mark as sold/);
-    assert.match(thread, /min-h-11[\s\S]*MARK_SOLD_LABEL/);
+    // Selling is on hold: the thread has no button for it. The sheet and its wiring stay.
+    assert.doesNotMatch(thread, /MARK_SOLD_LABEL/);
+    assert.match(thread, /<DealSheet/);
     assert.match(thread, /DealThreadPanel/);
     for (const text of [source, sheet, cardPage, thread]) {
       assert.equal(/marketplace/i.test(text), false);

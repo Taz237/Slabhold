@@ -12,7 +12,7 @@ import {
   unblockAccount,
   unmuteAccount,
 } from "@/lib/safety/actions";
-import { REPORT_REASONS, SAFETY_ACTION_FAILED, type ReportTargetType } from "@/lib/safety/report";
+import { REPORT_REASON_CHOICES, SAFETY_ACTION_FAILED, type ReportTargetType } from "@/lib/safety/report";
 
 const SAFETY_ACTIONS = { blockAccount, muteAccount, submitReport, unblockAccount, unmuteAccount };
 
@@ -225,7 +225,7 @@ export function SafetyMenu({
             </h2>
             <fieldset className="mt-3 space-y-2">
               <legend className="text-sm font-medium">Reason</legend>
-              {REPORT_REASONS.map((item) => (
+              {REPORT_REASON_CHOICES.map((item) => (
                 <label key={item.id} className="flex items-center gap-2 text-sm">
                   <input
                     type="radio"
