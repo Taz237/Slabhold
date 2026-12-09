@@ -40,7 +40,7 @@ import { loadTrendingPublic } from "@/lib/social/trending";
 import { shouldShowFirstCardWelcome } from "@/lib/collection/welcome";
 import { Tweet } from "@/components/tweet";
 import { loginPath, signupPath } from "@/lib/auth/safe-next";
-import { takeCompose } from "@/lib/capture";
+import { takeCompose } from "@/lib/compose-handoff";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import { ComposePhotoDrafts } from "@/components/compose-photo-drafts";
 import { GifPicker } from "@/components/gif-picker";

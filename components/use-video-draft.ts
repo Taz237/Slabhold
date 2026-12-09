@@ -10,7 +10,6 @@ import {
   videoDraftReducer,
   type VideoDraft,
 } from "@/lib/social/video-draft";
-import { isUploadAborted, uploadPostVideo } from "@/lib/social/video-upload";
 import {
   VIDEO_BUCKET,
   VIDEO_READ_ERROR,
@@ -21,6 +20,12 @@ import {
   videoMime,
   type PostVideo,
 } from "@/lib/social/videos";
+
+/** The uploader, fetched when a clip is picked: screens with a composer open without it. */
+const loadVideoUpload = () => import("@/lib/social/video-upload");
+
+/** The same test as isUploadAborted in lib/social/video-upload.ts, here so a cancel needs no download. */
+const isUploadAbortedError = (error: unknown) => error instanceof Error && error.name === "AbortError";
 
 /**
  * The video on the post being written. A pick is checked (type, size, length),
@@ -100,6 +105,9 @@ export function useVideoDraft(userId: string | null | undefined) {
         const session = supabase ? (await supabase.auth.getSession()).data.session : null;
         const { url, anonKey } = getSupabaseConfig();
         if (!supabase || !session?.access_token || !url) throw new Error(VIDEO_UPLOAD_ERROR);
+        const { uploadPostVideo } = await loadVideoUpload().catch(() => {
+          throw new Error(VIDEO_UPLOAD_ERROR);
+        });
         const video = await uploadPostVideo({
           origin: new URL(url).origin,
           anonKey,
@@ -126,7 +134,7 @@ export function useVideoDraft(userId: string | null | undefined) {
         abort.current = null;
         dispatch({ type: "uploaded", id, video });
       } catch (error) {
-        if (isUploadAborted(error) || controller.signal.aborted) return;
+        if (isUploadAbortedError(error) || controller.signal.aborted) return;
         dispatch({ type: "failed", id, message: error instanceof Error ? error.message : VIDEO_UPLOAD_ERROR });
         revoke();
       }

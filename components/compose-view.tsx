@@ -28,7 +28,7 @@ import { MentionTextarea } from "@/components/mention-textarea";
 import { CharacterRing } from "@/components/character-ring";
 import { signupPath } from "@/lib/auth/safe-next";
 import { useSocial } from "@/components/social-provider";
-import { takeCompose } from "@/lib/capture";
+import { takeCompose } from "@/lib/compose-handoff";
 import {
   clearComposeDraft,
   composeDraftKey,

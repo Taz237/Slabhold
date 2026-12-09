@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/badges/badge";
 import { loginPath, signupPath } from "@/lib/auth/safe-next";
 import { earnedOnLabel, type BadgeShareView as BadgeShareModel } from "@/lib/badges/share";
-import { badgeSharePath } from "@/lib/share/links";
+import { badgeSharePath } from "@/lib/share/badge-links";
 import { userHref } from "@/lib/social/user-href";
 
 /** The public badge page: the badge big, its name, the collector, and a join button for visitors. */
