@@ -37,6 +37,7 @@ final class CardScannerViewController: UIViewController {
         case flip = "Now flip it over"
         case steady = "Hold steady"
         case glare = "Tilt to cut glare"
+        case labelGlare = "Glare on the label. Tilt the slab, then tap again."
         case noText = "We couldn't read that one. Try again with the card flat and in good light."
     }
 
@@ -84,6 +85,10 @@ final class CardScannerViewController: UIViewController {
     private var currentHint: Hint?
     /// A notice ("We couldn't read that one") stays up this long.
     private var noticeUntil = Date.distantPast
+    /// The label glare hint was shown this scan: the next shot goes on as it is. Main thread only.
+    private var glareAsked = false
+    /// The photo being read came from the library, not the shutter. Main thread only.
+    private var fromLibrary = false
     static let noticeSeconds: TimeInterval = 2.5
 
     /// True while iOS has the camera paused (a call, another app, the background). Main thread only.
@@ -474,9 +479,9 @@ final class CardScannerViewController: UIViewController {
     }
 
     /// Front, then back, on every raw card: the back prints the card #, the set and the year.
-    /// A slab's label carries them, so a slab never asks.
+    /// A slab's label carries them, so a slab never asks: by its shape, or by its label.
     static func needsBack(_ read: CardRead) -> Bool {
-        read.kind != "slab"
+        read.kind != "slab" && !read.label
     }
 
     /// The front is in; wait for the collector to flip it and tap again.
@@ -525,6 +530,7 @@ final class CardScannerViewController: UIViewController {
             return
         }
         capturing = true
+        fromLibrary = false
         voteFrames = sharpestFrames()
         captureHaptic.impactOccurred()
         guides.taken()
@@ -566,6 +572,12 @@ final class CardScannerViewController: UIViewController {
             end(.captured(front))
             return
         }
+        // Glare washed out a slab's label: one more try before it goes on. Once a scan.
+        if read.labelGlare, !glareAsked, !fromLibrary {
+            glareAsked = true
+            askAgainForGlare()
+            return
+        }
         if Self.needsBack(read) {
             askForBack(read)
             return
@@ -584,6 +596,21 @@ final class CardScannerViewController: UIViewController {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.noticeSeconds) { [weak self] in
             guard let self, !self.capturing, !self.finished, Date() >= self.noticeUntil else { return }
             self.show(self.front == nil ? .frame : .flip)
+        }
+    }
+
+    /// Back to the live camera with the label glare hint. The collector taps again; the
+    /// picture is never taken for them.
+    private func askAgainForGlare() {
+        resumeFrames()
+        clearReveal()
+        capturing = false
+        doneHaptic.notificationOccurred(.warning)
+        noticeUntil = Date().addingTimeInterval(Self.noticeSeconds)
+        show(.labelGlare)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.noticeSeconds) { [weak self] in
+            guard let self, !self.capturing, !self.finished, Date() >= self.noticeUntil else { return }
+            self.show(.frame)
         }
     }
 
@@ -711,6 +738,7 @@ extension CardScannerViewController: PHPickerViewControllerDelegate {
         guard let provider = results.first?.itemProvider, provider.canLoadObject(ofClass: UIImage.self) else { return }
         // A library photo has no live frames to vote with.
         voteFrames = []
+        fromLibrary = true
         capturing = true
         frameQueue.async { [watch] in watch.reading = true }
         show(.reading)
