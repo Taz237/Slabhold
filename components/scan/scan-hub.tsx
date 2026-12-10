@@ -20,6 +20,7 @@ import { saveScan, saveScanMatch, saveScanMiss, saveScanMissFinish } from "@/lib
 import { isNativeApp, loadNative } from "@/lib/ios/platform";
 import { CAMERA_DENIED, type ScanOutcome } from "@/lib/ios/scanner";
 import { PHOTO_READ_ERROR, readPhotoFile } from "@/lib/photos";
+import { aiCheckRequestFor, versionFromResponse, type AiCheckRequest } from "@/lib/scan/ai-check";
 import { needsBackStep, withBack, type ScanSource } from "@/lib/scan/back-step";
 import { checklistChoices, closestCards, closestMatch, onlyPlayerRead, readKeyOf, withPickedCard, type ClosestCard } from "@/lib/scan/closest";
 import { compQueryString, type ScanCompResult } from "@/lib/scan/comp";
@@ -30,6 +31,7 @@ import { firstPickupFromScan, saveFirstPickup } from "@/lib/cards/first-pickup";
 import { readBrowserVisibilityChoice } from "@/lib/cards/visibility-choice";
 import type { LiveSoldsResult } from "@/lib/scan/live-solds";
 import type { ChecklistProduct } from "@/lib/cards/checklists";
+import type { ProductParallel } from "@/lib/cards/product-data";
 import type { ChecklistCacheReader } from "@/lib/cards/checklist-load";
 import type { ScanMatch, ScanMatchResult, ScanRead, SoldTitle } from "@/lib/scan/match";
 import { readyToSave } from "@/lib/scan/confirm";
@@ -65,6 +67,13 @@ export type ScanHubDeps = {
    */
   solds: (capture: ScanCapture, matches: ScanMatch[], signal: AbortSignal) => Promise<LiveSoldsResult | null>;
   compLookup: CompLookup;
+  /**
+   * The photo check (lib/scan/ai-check.ts), only when the sold search says it is switched on and
+   * the version is still open on a raw card the scan knows: the front photo and the versions
+   * "Which version?" shows go to the server, which answers with one of them or nothing. Null (not
+   * sure, an error, a timeout, the month's cap): the collector picks, as before.
+   */
+  photoCheck: (ask: AiCheckRequest, signal: AbortSignal) => Promise<ProductParallel | null>;
   /**
    * Only the player was read: their real cards to pick from (our checklists, and what other
    * collectors picked for the same read). Null when no player was read or we know no card of theirs.
@@ -283,6 +292,13 @@ async function defaultSolds(capture: ScanCapture, matches: ScanMatch[], signal: 
   return body;
 }
 
+/** POST /api/scan/version. Only ever called once the server has said the photo check is on. */
+async function defaultPhotoCheck(ask: AiCheckRequest, signal: AbortSignal): Promise<ProductParallel | null> {
+  const response = await fetch("/api/scan/version", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", signal, body: JSON.stringify(ask) });
+  if (!response.ok) return null;
+  return versionFromResponse(ask.choices, await response.json());
+}
+
 async function defaultCompLookup(...[identity, options]: Parameters<CompLookup>): Promise<ScanCompResult> {
   const response = await fetch(`/api/scan/comp?${compQueryString(identity, options?.serialRun, options?.query)}`, {
     cache: "no-store",
@@ -311,6 +327,7 @@ const defaultDeps: ScanHubDeps = {
   identify: defaultIdentify,
   solds: defaultSolds,
   compLookup: defaultCompLookup,
+  photoCheck: defaultPhotoCheck,
   closest: defaultClosest,
   logMiss: defaultLogMiss,
   readChips: defaultReadChips,
@@ -385,6 +402,8 @@ export function ScanHub({
   const username = useContext(SocialContext)?.user?.username ?? null;
   const scannedRead = useRef<ScanCapture | null>(null);
   const [copyRead, setCopyRead] = useState<"idle" | "ready" | "copied" | "failed">("idle");
+  // The version the photo check picked for the card on the sheet, so its re-read keeps saying where the pick came from.
+  const photoPick = useRef<string | null>(null);
   const opened = useRef(false);
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
@@ -457,6 +476,15 @@ export function ScanHub({
             ? { status: "done", comp: solds.comp, query: solds.query, ...(solds.queries?.length ? { queries: solds.queries } : {}), ...(solds.similar ? { similar: solds.similar } : {}) }
             : { status: "done", comp: { status: "unavailable" }, query: null },
       });
+      // The photo check: only when the server says it is switched on, and only for a raw card the
+      // scan knows whose version is still open. A confident pick from the picker's own list is
+      // picked for the collector, exactly as a tap on its row. Anything else changes nothing.
+      const ask = solds?.photoCheck === true && !dropped ? aiCheckRequestFor(capture, matches[0]) : null;
+      if (!ask) return;
+      const version = await deps.photoCheck(ask, controller.signal).catch(() => null);
+      if (controller.signal.aborted || !version) return;
+      photoPick.current = version.name;
+      setSheet((now) => (now?.kind === "ready" && now.matches === matches ? { ...now, photoVersion: version } : now));
     },
     [deps],
   );
@@ -473,6 +501,7 @@ export function ScanHub({
       run.current = controller;
       waitingBack.current = null;
       closest.current = null;
+      photoPick.current = null;
       saveScanMiss(null);
       deps.holdFinish(null);
       if (!scanned.pickedLines?.length) {
@@ -593,14 +622,16 @@ export function ScanHub({
       run.current = controller;
       const next = withVersionLine(capture, version);
       lastCapture.current = next;
-      setSheet({ kind: "ready", matches: rows, solds: { status: "looking" } });
+      // The photo check's pick, read again like any pick: the sheet still says it came from the photo.
+      const fromPhoto = photoPick.current === version && rows[0] ? { photoVersion: { name: version, serialRun: rows[0].serialRun } } : {};
+      setSheet({ kind: "ready", matches: rows, solds: { status: "looking" }, ...fromPhoto });
       if (!deps.online()) {
-        setSheet(versionRereadSheet(rows, null));
+        setSheet({ ...versionRereadSheet(rows, null), ...fromPhoto });
         return;
       }
       const solds = await deps.solds(next, rows, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
-      setSheet(versionRereadSheet(rows, solds));
+      setSheet({ ...versionRereadSheet(rows, solds), ...fromPhoto });
     },
     [deps],
   );

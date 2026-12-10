@@ -56,7 +56,13 @@ export function anonRateLimitCutoff(now = Date.now()): string {
   return new Date(now - ANON_RATE_LIMIT_MAX_AGE_MS).toISOString();
 }
 
-/** Drop anon_rate_limits rows whose window started more than a day ago. */
+/**
+ * The scanner photo check's monthly spend rows live in anon_rate_limits too (lib/scan/ai-spend.ts
+ * AI_LEDGER_SUBJECT). They are a month's running total, not an IP hash: the prune leaves them.
+ */
+export const ANON_PRUNE_KEEP_SUBJECT = "global:scan_ai";
+
+/** Drop anon_rate_limits rows whose window started more than a day ago. The scan spend ledger stays. */
 export async function pruneAnonRateLimits(now = Date.now()): Promise<boolean> {
   const client = createSupabaseAdmin();
   if (!client) {
@@ -68,7 +74,8 @@ export async function pruneAnonRateLimits(now = Date.now()): Promise<boolean> {
   const { error } = await client
     .from("anon_rate_limits")
     .delete()
-    .lt("window_start", cutoff);
+    .lt("window_start", cutoff)
+    .neq("subject", ANON_PRUNE_KEEP_SUBJECT);
 
   if (error) {
     console.warn("[anon_rate_limits] prune failed:", error.message);
