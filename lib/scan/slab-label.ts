@@ -50,6 +50,8 @@ export type SlabLabelRead = {
    * card # whose "#" didn't read. Never used as the card # unless a checklist has the player there.
    */
   bareNumber?: string;
+  /** The bare number is shaped like a grade (1 to 10): only the checklist's base set can confirm it, never an insert. */
+  bareNumberBaseOnly?: true;
   /** A line the variety came from starts in from the label's left edge (SlabLabelOptions.indented): a word before it may be hidden. */
   varietyIndented?: true;
   /** Every line the variety came from starts at the label's left edge, as the phone placed them: no word before it is hidden. */
@@ -283,7 +285,16 @@ type GradeLine = {
   words: string;
   qualifier: string;
   authentic: boolean;
+  /** The line's place in the caller's list. Missing for a grade read off the end of a card line. */
+  at?: number;
+  /** Read on the grader's own line ("PSA 10", or the grade the collector picked): a grade, never a card #. */
+  withGrader?: true;
 };
+
+/** A grade-shaped number with no grade word, qualifier or AUTHENTIC beside it. */
+function isBareNumber(line: GradeLine): boolean {
+  return Boolean(line.number) && !line.descriptor && !line.qualifier && !line.authentic && !line.withGrader;
+}
 
 /** A line made only of grade words, a grade number and a qualifier. Null otherwise. */
 function readGradeLine(line: string): GradeLine | null {
@@ -403,7 +414,7 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
   const anchors: number[] = [];
   let logoGrader = "";
 
-  const classify = (line: string, at: number) => {
+  const classify = (line: string, at: number, withGrader = false) => {
     if (SUBGRADE_LINE.test(line)) {
       read.hasSubgrades = true;
       anchors.push(at);
@@ -419,7 +430,7 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
     if (graderLine) {
       if (!logoGrader) logoGrader = graderLine.grader;
       anchors.push(at);
-      if (graderLine.rest) classify(graderLine.rest, at);
+      if (graderLine.rest) classify(graderLine.rest, at, true);
       return;
     }
     const cert = certFromLine(line);
@@ -439,7 +450,7 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
     }
     const grade = readGradeLine(line);
     if (grade) {
-      gradeLines.push(grade);
+      gradeLines.push({ ...grade, at, ...(withGrader ? { withGrader: true as const } : {}) });
       // A number alone ("10") is also a jersey number on the card inside: only grade words mark the label.
       if (grade.descriptor || grade.authentic) anchors.push(at);
       return;
@@ -475,13 +486,23 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
 
   read.authentic = gradeLines.some((line) => line.authentic);
   read.gradeQualifier = gradeLines.find((line) => line.qualifier)?.qualifier ?? "";
-  let numbered = gradeLines.find((line) => line.number);
   const described = gradeLines.find((line) => line.descriptor);
+  const expected = !described
+    ? []
+    : described.descriptor === "GEM MINT"
+      ? ["10", "9.5"]
+      : [impliedNumber(described.descriptor, read.grader)].filter(Boolean);
+  // A number alone on a line ("7") is shaped like a grade and like a card # whose "#" didn't read.
+  // A grade printed with its words always wins. Next to bare grade words ("GEM"), the grade's own
+  // number is the one those words stand for. A half point ("9.5") is never a card #.
+  const bare = gradeLines.filter(isBareNumber);
+  const halves = bare.filter((line) => line.number.includes("."));
+  let numbered: GradeLine | undefined =
+    gradeLines.find((line) => line.number && !isBareNumber(line)) ??
+    (described ? bare.find((line) => expected.includes(line.number)) : undefined);
   // Rows read across: the grade's number can end a card line ("SILVER PRIZM 10"). It only counts
   // when it is the number the grade words stand for, so a set's "SERIES 2" is never a grade.
   if (!numbered && described) {
-    const expected =
-      described.descriptor === "GEM MINT" ? ["10", "9.5"] : [impliedNumber(described.descriptor, read.grader)].filter(Boolean);
     for (let i = 0; i < cardLines.length && !numbered; i += 1) {
       const match = TRAILING_NUMBER.exec(cardLines[i]);
       if (!match || !expected.includes(match[2]) || /\bSERIES$/i.test(match[1])) continue;
@@ -489,12 +510,42 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
       cardLines[i] = match[1].trim();
     }
   }
-  read.gradeNumber = numbered?.number ?? impliedNumber(described?.descriptor ?? "", read.grader);
+  if (!numbered && halves.length === 1) numbered = halves[0];
+
+  readCardLines(read, cardLines, options, cardAt, anchors);
+
+  /** Whole bare numbers that aren't the grade: each could be the card #. */
+  let spare = bare.filter((line) => line !== numbered && !line.number.includes("."));
+  const implied = impliedNumber(described?.descriptor ?? "", read.grader);
+  // The card # was read elsewhere, so a bare number can only be the grade.
+  if (!numbered && read.cardNumber && spare.length > 0) {
+    numbered = spare[0];
+    spare = [];
+  }
+  // No grade printed anywhere else: the bare number could be the grade or the card #. Left open.
+  const gradeElsewhere = Boolean(numbered || implied || read.authentic);
+  read.gradeNumber = numbered?.number ?? implied;
   if (read.authentic && !numbered) read.gradeNumber = "";
   if (described) read.gradeWords = described.words;
   if (numbered) read.gradeNumberRead = true;
 
-  readCardLines(read, cardLines, options, cardAt, anchors);
+  if (!read.cardNumber && spare.length === 1) {
+    const [lone] = spare;
+    const first = anchors.length > 0 ? Math.min(...anchors) : -1;
+    const last = anchors.length > 0 ? Math.max(...anchors) : -1;
+    const onLabel = options.labelOnly || (lone.at != null && lone.at > first && lone.at < last);
+    if (read.bareNumber || !gradeElsewhere) {
+      // A longer number alone on its line ("238") is already kept aside: it stays, and this one is
+      // dropped. With no grade anywhere, this one could be the grade: it is never the card #.
+    } else if (onLabel && lone.number !== read.gradeNumber) {
+      read.cardNumber = lone.number;
+    } else {
+      // The same as the grade, or outside the label's own lines (a jersey number on the card
+      // inside): only the checklist's base set, with the player at that number, makes it the card #.
+      read.bareNumber = lone.number;
+      read.bareNumberBaseOnly = true;
+    }
+  }
   if (options.labelOnly) read.labelOnly = true;
   if (version) {
     read.varietyText = version;

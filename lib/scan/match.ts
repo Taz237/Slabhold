@@ -304,6 +304,8 @@ type Evidence = {
   labelDoubt?: boolean;
   /** Slab: a number alone on a label line, with no card # read. The card # only once a checklist has the player there. */
   labelBareNumber?: string;
+  /** The bare number is shaped like a grade: only the base set's checklist confirms it. */
+  labelBareNumberBaseOnly?: true;
   /** Slab: the label's variety line named the insert this card # is in, and nothing more. */
   insertOnLabel?: boolean;
   /** Slab: the phone placed the variety's lines at the label's left edge, so no word before them is hidden. */
@@ -437,6 +439,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
       ...(!label.versionPicked && labelInDoubt(label) ? { labelDoubt: true } : {}),
       ...(label.varietyAtMargin ? { varietyAtMargin: true } : {}),
       ...(label.bareNumber && !label.cardNumber ? { labelBareNumber: label.bareNumber } : {}),
+      ...(label.bareNumber && !label.cardNumber && label.bareNumberBaseOnly ? { labelBareNumberBaseOnly: true as const } : {}),
       isRookie: label.isRookie,
       isAuto: Boolean(label.autoGrade) || variety.some((word) => word.startsWith("auto")),
       ...(variety.some((word) => RELIC_LABEL_WORD.test(word)) ? { isRelic: true } : {}),
@@ -790,7 +793,9 @@ function withLabelNumber(evidence: Evidence, checklists: readonly ChecklistProdu
   const setBrand = evidence.setNames[0] ?? "";
   if (!name || !setBrand || !evidence.yearLabel) return evidence;
   const hits = playersAt(checklists, { yearLabel: evidence.yearLabel, setBrand, cardNumber: evidence.labelBareNumber, sport: evidence.sport || undefined });
-  return hits.some((hit) => namesAgree(hit.player, name)) ? { ...evidence, cardNumber: evidence.labelBareNumber } : evidence;
+  // A number from 1 to 10 is shaped like a grade or a jersey number: an insert or autograph section never confirms it.
+  const confirms = evidence.labelBareNumberBaseOnly ? hits.filter((hit) => isBaseSection(hit.section)) : hits;
+  return confirms.some((hit) => namesAgree(hit.player, name)) ? { ...evidence, cardNumber: evidence.labelBareNumber } : evidence;
 }
 
 /**
