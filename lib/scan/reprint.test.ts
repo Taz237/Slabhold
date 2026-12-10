@@ -129,3 +129,46 @@ test("only the whole words count", () => {
   for (const line of ["REPRINT", "Reprints", "reprinted in 1996", "FACSIMILE", "1952 TOPPS REPRINT", "*REPRINT*"]) assert.equal(linesSayReprint([line]), true, line);
   for (const line of ["RP", "PRINT RUN", "REPRINTING", "PRINTED IN USA", "REP", "SP", ""]) assert.equal(linesSayReprint([line]), false, line);
 });
+
+test("a slab whose label says FACSIMILE AUTOGRAPH is a real card with a printed signature: unchanged", async () => {
+  const { result } = await scan({ kind: "slab", lines: ["PSA", "2010 TOPPS", "DEREK JETER", "FACSIMILE AUTOGRAPH", "#2", "GEM MT 10", "12345678"] });
+  const top = result.matches[0];
+  assert.ok(top);
+  assert.deepEqual([top.playerName, top.yearLabel, top.setBrand, top.cardNumber, top.grade?.number], ["Derek Jeter", "2010", "Topps", "2", "10"]);
+  assert.deepEqual([top.sureness.player, top.sureness.year, top.sureness.set, top.sureness.number], ["sure", "sure", "sure", "sure"]);
+  assert.equal(result.unpinned, undefined);
+});
+
+test("a raw back that says FACSIMILE AUTOGRAPH is a real card: unchanged", async () => {
+  const { result, chips } = await scan({ kind: "card", lines: [], backLines: ["2010 TOPPS", "DEREK JETER", "No. 2", "FACSIMILE AUTOGRAPH"] });
+  const top = result.matches[0];
+  assert.ok(top);
+  const plain = await scan({ kind: "card", lines: [], backLines: ["2010 TOPPS", "DEREK JETER", "No. 2"] });
+  // The same card the back gives without the line.
+  const base = plain.result.matches[0];
+  assert.ok(base);
+  assert.deepEqual([top.playerName, top.yearLabel, top.setBrand, top.cardNumber], [base.playerName, base.yearLabel, base.setBrand, base.cardNumber]);
+  assert.deepEqual([top.sureness.player, top.sureness.year, top.sureness.set, top.sureness.number], [base.sureness.player, base.sureness.year, base.sureness.set, base.sureness.number]);
+  assert.deepEqual([top.playerName, top.cardNumber], ["Derek Jeter", "2"]);
+  assert.equal(result.unpinned, undefined);
+  assert.equal(chips.number, "2");
+});
+
+test("FACSIMILE with a signature word after it is not a reprint, on the same line or the next", () => {
+  for (const lines of [["FACSIMILE AUTOGRAPH"], ["Facsimile Signature"], ["FACSIMILE AUTO"], ["FACSIMILE", "SIGNATURE"], ["WITH FACSIMILE", "AUTOGRAPHS"]]) {
+    assert.equal(linesSayReprint(lines), false, lines.join(" / "));
+  }
+});
+
+test("a bare FACSIMILE stays a reprint, and REPRINT anywhere still wins", () => {
+  for (const lines of [["FACSIMILE"], ["FACSIMILE", "311"], ["FACSIMILE EDITION"], ["AUTOGRAPH FACSIMILE"], ["FACSIMILE AUTOGRAPH", "FACSIMILE"], ["FACSIMILE AUTOGRAPH", "REPRINT"], ["REPRINT", "FACSIMILE SIGNATURE"], ["FACSIMILE AUTOMATIC"]]) {
+    assert.equal(linesSayReprint(lines), true, lines.join(" / "));
+  }
+});
+
+test("a reprint with a facsimile signature is still a reprint", async () => {
+  const { result, searches } = await scan({ kind: "card", lines: ["TOPPS", "MICKEY MANTLE"], backLines: ["1952 TOPPS", "REPRINT", "FACSIMILE AUTOGRAPH", "311"] });
+  assert.deepEqual(result.matches, []);
+  assert.equal(result.unpinned, true);
+  assert.equal(searches, 0);
+});
