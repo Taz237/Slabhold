@@ -7,7 +7,7 @@ import type { CleanedSale, TrawlSoldResult } from "@/lib/comps/types";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { toMatchCard, type QuickCompIdentity } from "@/lib/quick-comp/identity";
 import type { QuickCompLimitReason } from "@/lib/quick-comp/limits";
-import { compIdentityFromMatch, gradeOpen, scanCompGrade, type ScanCompResult } from "./comp";
+import { compIdentityFromMatch, gradeOpen, isAuthenticGrade, scanCompGrade, type ScanCompResult } from "./comp";
 import { type QuickCompCachedSale } from "./comp-lookup";
 import { cleanCompFor, cleanGroups, priceScanGroup } from "./clean-sales";
 import { keepPinned, matchFromPin, pinOf, samePinnedCard, type ScanPin } from "./pin";
@@ -129,6 +129,11 @@ export function awaitsVersion(match: ScanMatch | undefined): boolean {
 /** A slab whose grader (or grade) wasn't read ("Which grader?"): never priced as a raw card, never as a guessed grade. */
 export function awaitsGrade(match: ScanMatch | undefined): boolean {
   return Boolean(match) && gradeOpen(match!);
+}
+
+/** An Authentic slab (no grade number): sold listings can't be matched to it, so nothing is searched or priced. Never raw prices. */
+export function authenticSlab(match: ScanMatch | undefined): boolean {
+  return Boolean(match) && isAuthenticGrade(scanCompGrade(match!));
 }
 
 /** The card # is open among several of the player's cards on the checklist: a pick list, never a price. */
@@ -307,6 +312,10 @@ async function lookupSolds(
   // A slab whose label named no parallel, in a set with versions that look like Base: the sheet
   // asks "Which version?" first. No cache read, no search, no price until the collector picks.
   if (awaitsVersion(top)) return { matches: first, comp: { status: "version" }, query: null };
+
+  // An Authentic slab: no cache read, no search, no price. Its sales can't be told from raw or
+  // numbered-grade sales by their titles, so it shows none instead of someone else's.
+  if (authenticSlab(top)) return { matches: first, comp: { status: "none" }, query: null };
 
   // 1. Cache first, only for a card the scan pinned down.
   if (confident(top)) {

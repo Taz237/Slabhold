@@ -20,6 +20,12 @@ const box = (y: number, x = 0.05, width = 0.4) => [x, y, width, 0.03];
 const psa = (variety: string) => ["PSA", "2023 DONRUSS OPTIC", "#238", "PUKA NACUA", variety, "GEM MT 10", "87654321"];
 /** Where those seven label lines sit: three rows in the top strip. */
 const PSA_BOXES = [box(0.93, 0.05, 0.1), box(0.93, 0.2), box(0.93, 0.7, 0.2), box(0.88), box(0.84), box(0.88, 0.7), box(0.84, 0.7)];
+/**
+ * The same label as a real PSA label lays it out, with no logo read: the year and set beside the
+ * card #, the player beside "GEM MT", the variety beside "10", then the cert. Never "GEM MT 10" on one line.
+ */
+const PSA_ROWS = ["2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "GEM MT", "STARS", "10", "87654321"];
+const PSA_ROW_BOXES = [box(0.93), box(0.93, 0.75, 0.1), box(0.89), box(0.89, 0.75, 0.15), box(0.85), box(0.85, 0.8, 0.05), box(0.81, 0.7, 0.2)];
 /** The card inside the case, as its front prints. */
 const CARD_FRONT = ["RATED ROOKIE", "PUKA NACUA", "RAMS", "WR", "OPTIC"];
 const CARD_BOXES = [box(0.62), box(0.12), box(0.08), box(0.05, 0.6, 0.1), box(0.7, 0.6, 0.2)];
@@ -80,6 +86,56 @@ export const SLAB_LABEL_BAKEOFF_CASES: BakeoffCase[] = [
     barcodeCert: "87654321",
     asks: ["grade", "parallel"],
     truth: { ...NACUA, parallel: "Stars" },
+  },
+  {
+    // A real PSA label prints the grade on two rows: "GEM MT", and "10" under it.
+    name: "Slab label: Nacua Stars, the real two-row PSA grade (GEM MT / 10), no logo, no barcode, the shape said card, each line's place sent",
+    kind: "card",
+    front: [...PSA_ROWS, ...CARD_FRONT],
+    back: null,
+    boxes: [...PSA_ROW_BOXES, ...CARD_BOXES],
+    confidences: Array(12).fill(1),
+    sources: Array(12).fill("card"),
+    asks: ["grade"],
+    truth: { ...NACUA, parallel: "Stars", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Stars, the real two-row PSA grade, no logo, no barcode, the shape said card, an older build (lines only)",
+    kind: "card",
+    front: [...PSA_ROWS, ...CARD_FRONT],
+    back: null,
+    asks: ["grade", "parallel"],
+    truth: { ...NACUA, parallel: "Stars", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Stars, the PSA rows read across (PUKA NACUA GEM MT / STARS 10), no logo, the shape said card",
+    kind: "card",
+    front: ["2023 DONRUSS OPTIC #238", "PUKA NACUA GEM MT", "STARS 10", "87654321", ...CARD_FRONT],
+    back: null,
+    asks: ["grade", "parallel"],
+    truth: { ...NACUA, parallel: "Stars", cert: "87654321" },
+  },
+  {
+    name: "Slab label: Nacua Stars, the two-row PSA grade with the cert lost to glare, no logo, the shape said card",
+    kind: "card",
+    front: PSA_ROWS.slice(0, 6),
+    back: null,
+    boxes: PSA_ROW_BOXES.slice(0, 6),
+    confidences: Array(6).fill(1),
+    sources: Array(6).fill("label"),
+    asks: ["grade"],
+    truth: { ...NACUA, parallel: "Stars" },
+  },
+  {
+    // Graded as real, with no number: it is PSA Authentic, never a raw card.
+    name: "Slab label: Nacua Stars PSA Authentic with an autograph grade, each line's place sent",
+    kind: "slab",
+    front: ["PSA", "2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "AUTHENTIC", "STARS", "AUTO 10", "87654321"],
+    back: null,
+    boxes: [box(0.8, 0.4, 0.1), ...PSA_ROW_BOXES.slice(0, 5), box(0.85, 0.7, 0.15), PSA_ROW_BOXES[6]],
+    confidences: Array(8).fill(1),
+    sources: Array(8).fill("label"),
+    truth: { ...NACUA, parallel: "Stars", grade: "PSA Authentic", cert: "87654321" },
   },
   {
     name: "Slab label: Nacua Stars, the label's right half covered (no card #, no grade, no cert)",

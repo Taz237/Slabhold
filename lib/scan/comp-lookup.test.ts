@@ -285,3 +285,20 @@ describe("respondScanComp", () => {
     assert.equal(seen[0]?.grade, "Raw");
   });
 });
+
+describe("an Authentic slab's lookup", () => {
+  it("reads nothing and prices nothing: no grade number to match sold listings by", async () => {
+    let reads = 0;
+    const counted = async () => {
+      reads += 1;
+      return null;
+    };
+    const result = await lookupScanComp(
+      { playerName: "Puka Nacua", year: 2023, yearLabel: "2023", setBrand: "Donruss Optic", cardNumber: "238", parallel: "Stars", grade: "PSA Authentic" },
+      "fixture-user",
+      { quickCompCache: counted, soldTitles: async () => { reads += 1; return []; } } as unknown as Parameters<typeof lookupScanComp>[2],
+    );
+    assert.deepEqual(result, { status: "none" });
+    assert.equal(reads, 0);
+  });
+});

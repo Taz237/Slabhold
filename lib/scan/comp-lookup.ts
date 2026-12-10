@@ -5,7 +5,7 @@ import { sharedCompValue } from "@/lib/comps/shared-value";
 import type { TrawlSoldResult } from "@/lib/comps/types";
 import { toMatchCard, type QuickCompIdentity } from "@/lib/quick-comp/identity";
 import type { CardValueSale } from "@/lib/value/types";
-import { summarizeSales, type ScanCompResult } from "./comp";
+import { isAuthenticGrade, summarizeSales, type ScanCompResult } from "./comp";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import type { SoldTitle } from "./match";
 import { asTrawlResults, titleParallel } from "./scan-sales";
@@ -93,6 +93,8 @@ export async function lookupScanComp(
   deps: ScanCompDeps,
   options: ScanCompOptions = {},
 ): Promise<ScanCompResult> {
+  // An Authentic slab has no grade number to match sold listings by: nothing is read or priced.
+  if (isAuthenticGrade(identity.grade)) return { status: "none" };
   let failures = 0;
   let sources = 2;
   // The only parallel at this run: the run's clear majority of sales is this card, whatever the titles call it.

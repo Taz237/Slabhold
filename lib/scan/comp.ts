@@ -165,14 +165,22 @@ export function gradeOpen(match: Pick<ScanMatch, "grade">): boolean {
 }
 
 /**
+ * A grade as "PSA Authentic": graded as real, with no number. Sold listings carry no grade to
+ * match it by, so nothing is looked up or priced for it. Never a raw card's prices for a slab.
+ */
+export function isAuthenticGrade(grade: string | null | undefined): boolean {
+  return /\bAuthentic$/i.test((grade ?? "").trim());
+}
+
+/**
  * The slab's grade, Raw for a raw card, or null for a slab whose grade is open: nothing is priced
- * until the collector says who graded it. Authentic has no number to comp, so it reads Raw.
+ * until the collector says who graded it. Authentic has no number to comp: it reads "PSA Authentic"
+ * and is not priced (isAuthenticGrade), never Raw.
  */
 export function scanCompGrade(match: Pick<ScanMatch, "grade">): string | null {
   const grade = match.grade;
   if (!grade) return RAW_GRADE;
   if (gradeOpen(match)) return null;
-  if (!grade.number) return RAW_GRADE;
   return gradeLabel({ ...grade, qualifier: "" }) ?? RAW_GRADE;
 }
 

@@ -266,3 +266,19 @@ describe("a slab whose grade read never asks", () => {
     }
   });
 });
+
+describe("an Authentic slab (graded as real, no number)", () => {
+  it("comp: the Grade chip reads PSA Authentic, picked. Raw is not picked, and no price shows", async () => {
+    const authentic = { ...fixtures.PREVIEW_SLAB_GRADER, grade: { company: "PSA", number: "", qualifier: "", certNumber: "00000000", authentic: true, autoGrade: "10" } };
+    const view = await mount("comp", { kind: "ready", matches: [authentic], solds: { status: "done", comp: { status: "none" }, query: null } });
+    try {
+      assert.equal(view.ask(), null);
+      assert.equal(view.button("PSA Authentic")?.getAttribute("aria-pressed"), "true");
+      assert.equal(view.button("Raw")?.getAttribute("aria-pressed"), "false");
+      assert.doesNotMatch(view.text(), /\$\d/);
+      assert.match(view.text(), /No recent sales for this one yet/);
+    } finally {
+      view.unmount();
+    }
+  });
+});

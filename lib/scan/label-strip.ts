@@ -1,6 +1,6 @@
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { slabLabelOf, type ScanCapture } from "./session";
-import { looksLikeSlabLabel, readSlabLabel } from "./slab-label";
+import { looksLikeSlabLabel, readSlabLabel, type SlabLabelRead } from "./slab-label";
 
 /**
  * A slab is read from its label, and only its label. The phone reads the whole slab, so the
@@ -10,7 +10,8 @@ import { looksLikeSlabLabel, readSlabLabel } from "./slab-label";
  *
  * - A read that is plainly a slab is called one, whatever the shape said (its barcode's cert, a
  *   big-four grader with a grade or a cert, or a label's year line with grade words like
- *   "GEM MT 10"). A card is never called raw on its shape alone.
+ *   "GEM MT" and the grade's number or a cert, however the rows were read). A card is never
+ *   called raw on its shape alone.
  * - With each line's place known, only the label strip's lines are kept (`labelOnly`).
  * - A line the label's variety came from that the phone doubted marks the read (`labelUnsure`),
  *   so the parallel is asked, never called sure.
@@ -32,6 +33,22 @@ const BIG_FOUR = new Set(["PSA", "BGS", "SGC", "CGC"]);
 /** A grade as a label prints it on a line of its own: the words, then the number. No card prints this. */
 const GRADE_WORDS_LINE = /^(?:GEM[\s-]*(?:MT|MINT)|PRISTINE|MINT|NM[\s-]*MT\+?|EX[\s-]*MT)\s+(?:10|[1-9](?:\.5)?)$/i;
 
+/**
+ * Grade words no card prints: with a label's year line and the grade's number or a cert, the read
+ * is a slab's. A real PSA label prints them on a row of their own ("GEM MT") with the number on
+ * the row under it ("10"), and the phone can read the rows across ("PUKA NACUA GEM MT", "STARS 10").
+ */
+const LABEL_GRADE_WORDS = new Set(["GEM MT", "GEM-MT", "GEM MINT", "PRISTINE", "NM-MT", "NM-MT+", "NM/MT", "NM/MT+", "NM MT", "EX-MT", "EX-MT+", "VG-EX", "VG-EX+"]);
+/** "MINT" is a word a card can print too (a team, a set): it needs both the number and a cert beside it. */
+const MINT_WORDS = new Set(["MINT", "MINT+"]);
+
+/** A label's year line and its grade words, wherever its number sits: on the same line, the next row, or the end of another. */
+function gradeWordsSayLabel(label: SlabLabelRead): boolean {
+  if (!label.yearLabel || !label.gradeWords) return false;
+  if (LABEL_GRADE_WORDS.has(label.gradeWords)) return Boolean(label.gradeNumberRead || label.certNumber);
+  return MINT_WORDS.has(label.gradeWords) && Boolean(label.gradeNumberRead && label.certNumber);
+}
+
 /** The read is a slab's, though the shape said card (a tilted or close-cropped slab). */
 function readsAsSlab(capture: ScanCapture): boolean {
   if (capture.cert) return true;
@@ -40,7 +57,8 @@ function readsAsSlab(capture: ScanCapture): boolean {
   if (BIG_FOUR.has(label.grader) && Boolean(label.certNumber || label.gradeNumber)) return true;
   // The grader's logo didn't read: a label's year line and its grade words still say slab. Its
   // grader is then asked ("Which grader?"), never guessed, and it is never priced as a raw card.
-  return Boolean(label.yearLabel) && capture.lines.some((line) => GRADE_WORDS_LINE.test(line.replace(/\s+/g, " ").trim()));
+  if (label.yearLabel && capture.lines.some((line) => GRADE_WORDS_LINE.test(line.replace(/\s+/g, " ").trim()))) return true;
+  return gradeWordsSayLabel(label);
 }
 
 /** The lines are a label's: a grader, a grade, a cert, or the year and set. */

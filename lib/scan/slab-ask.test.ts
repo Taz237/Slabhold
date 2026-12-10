@@ -339,3 +339,27 @@ describe("the four ways the Nacua Stars PSA 10 went wrong now end right, or ask"
     }
   });
 });
+
+describe("an Authentic slab (no grade number) is never priced as a raw card", () => {
+  const AUTHENTIC = ["PSA", "2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "AUTHENTIC", "STARS", "AUTO 10", "87654321"];
+
+  it("its grade reads PSA Authentic, not open and not Raw, and it still saves in one tap as Authentic", async () => {
+    const { top } = await scan({ lines: AUTHENTIC });
+    assert.equal(top.grade?.authentic, true);
+    assert.equal(gradeOpen(top), false);
+    assert.equal(scanCompGrade(top), "PSA Authentic");
+    // Keeping the chip the scan read keeps the slab's own grade (its cert, its autograph grade).
+    assert.equal(matchWithChosenGrade(top, "PSA Authentic"), top);
+    assert.equal(cardInputFromScan(top, { photo: null, accent: "#7C3AED", isPublic: false })?.grade, "PSA Authentic");
+  });
+
+  it("the server shows no sales for it: no cache read, no search, never the raw or PSA 10 prices", async () => {
+    const { settled } = await scan({ lines: AUTHENTIC });
+    const { deps, queries, cacheReads } = harness();
+    const result = await lookupLiveSolds(posted(settled), "fixture-user", deps);
+    assert.deepEqual(result.comp, { status: "none" });
+    assert.equal(queries.length, 0);
+    assert.equal(cacheReads(), 0);
+    assert.equal(result.matches[0]?.playerName, "Puka Nacua");
+  });
+});
