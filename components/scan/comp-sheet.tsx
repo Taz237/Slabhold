@@ -485,6 +485,8 @@ export function CardPrice({
               ? COMP_COPY.matchedFromPhoto
             : top.parallelSource === "sales" && pick?.name === top.parallel
               ? COMP_COPY.matchedFromSalesTap
+            : top.parallelSource === "era" && pick?.name === top.parallel
+              ? COMP_COPY.baseFromEra
               : // The chips offered are last year's parallels at this print run, not a read of this card.
                 !pick && solds?.status === "done" && (solds.similar?.parallels.length ?? 0) > 0
                 ? COMP_COPY.yearAgoParallels

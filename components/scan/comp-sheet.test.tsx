@@ -196,6 +196,20 @@ describe("CompSheet", () => {
     }
   });
 
+  it("a raw card settled as Base by its era: priced with no tap, never \"Pick your version\", and it says why", async () => {
+    const view = await mount({ kind: "ready", matches: [fixtures.PREVIEW_ERA] });
+    try {
+      await waitFor(() => text().includes("Based on 4 sales"));
+      assert.equal(view.calls.lookups[0]?.parallel, "Base");
+      assert.equal(view.calls.lookups[0]?.grade, "Raw");
+      assert.ok(!text().includes("Pick your version"));
+      assert.ok(text().includes("This set came in one version"));
+      assert.equal(button("Base").getAttribute("aria-pressed"), "true");
+    } finally {
+      view.unmount();
+    }
+  });
+
   it("never prices Base on its own: with the version open it asks which, and one tap prices that one", async () => {
     const view = await mount({ kind: "ready", matches: fixtures.PREVIEW_RAW });
     try {

@@ -31,6 +31,13 @@ import { newLookupBudget, type LookupBudget } from "./live-search";
 import { asTrawlResults, groupByParallel, groupFor, groupForPick, isFullerName, isUnnamedLabel, scanSalesFor, type ParallelGroup, type ScanSale, type ScanSalesResult } from "./scan-sales";
 import { scanReadFrom, type ScanCapture } from "./session";
 
+/** The match with its version open again: asked, with what it offered still on the list. */
+function reopenedVersion(match: ScanMatch): ScanMatch {
+  const open: ScanMatch = { ...match, parallel: "", sureness: { ...match.sureness, parallel: "unsure" } };
+  delete open.parallelSource;
+  return open;
+}
+
 /** One rung of the search ladder, for the dev log. Queries carry card names only, never user data. */
 export type LadderLog =
   | { rung: number; query: string; ok: true; results: number; kept: number; dropped: ScanSalesResult["dropped"] }
@@ -391,6 +398,11 @@ async function lookupSolds(
   }
 
   if (!usedQuery) return { matches, comp: { status: "unavailable" }, query: null };
+  // Base settled by the card's era alone (a raw card from before parallels): one sale that names
+  // another version (Tiffany, Gold) and it is asked again, with that version's row to pick.
+  if (matches[0]?.parallelSource === "era" && groupByParallel(found.kept).some((group) => group.label !== "Base" && !isUnnamedLabel(group.label))) {
+    matches = [reopenedVersion(matches[0]), ...matches.slice(1)];
+  }
   const best = matches[0];
   if (!best) return { matches: first, comp: { status: "none", searched: true }, query: usedQuery, queries: answered };
   // The player is still open (an unverified name no title carried): nothing is priced for nobody.

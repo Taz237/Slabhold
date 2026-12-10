@@ -17,6 +17,7 @@ import {
   PREVIEW_NUMBERED,
   PREVIEW_BACK_PHOTO,
   PREVIEW_PHOTO,
+  PREVIEW_ERA,
   PREVIEW_RAW,
   PREVIEW_SLAB,
   PREVIEW_SLAB_VERSION,
@@ -81,6 +82,7 @@ export type PreviewKind =
   | "offline"
   | "comp"
   | "comp-raw"
+  | "comp-era"
   | "comp-none"
   | "comp-looking"
   | "comp-limited"
@@ -185,6 +187,7 @@ const STATES: Record<Exclude<PreviewKind, "hub" | "hub-comp" | "door">, ConfirmS
   unpinned: { kind: "none", unpinned: true, read: { player: "Luka Doncic", year: "", set: "Topps Chrome", number: "280" } },
   comp: { kind: "ready", matches: [PREVIEW_SLAB], solds: PREVIEW_SOLDS },
   "comp-raw": { kind: "ready", matches: PREVIEW_RAW },
+  "comp-era": { kind: "ready", matches: [PREVIEW_ERA] },
   "comp-none": {
     kind: "ready",
     matches: [{ ...PREVIEW_RAW[0], playerName: "Paul Skenes", sport: "Baseball", yearLabel: "2024", setBrand: "Topps Update", cardNumber: "US50" }],
@@ -225,6 +228,7 @@ const LABELS: Record<PreviewKind, string> = {
   offline: "Offline",
   comp: "Comp a slab",
   "comp-raw": "Comp a raw card",
+  "comp-era": "Comp, Base from before parallels",
   "comp-none": "Comp, no sales",
   "comp-looking": "Comp, looking up",
   "comp-limited": "Comp, daily cap",

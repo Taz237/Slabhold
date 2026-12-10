@@ -11,6 +11,7 @@ import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, findPlayers, looksLikeCatalogSku, name
 export { looksLikeCatalogSku };
 import type { SlabLabelRead } from "./slab-label";
 import { MARKET_ALONE_MIN_VOTES, marketPlayer, nameKey, namesAgree, namesNearlyAgree, surnameAgrees, teamsAgree, withoutSuffix, type LookupCard } from "./player-lookup";
+import { EARLY_VERSION_WORDS, hadEarlyParallel } from "./early-parallels";
 import { TITLE_LOT, titleRuns } from "./title-facts";
 import { rankVersionsByLook, type PhotoLook } from "./photo-look";
 import { backMakerOf, setMakerOf, type CardMaker } from "./maker";
@@ -117,10 +118,11 @@ export type ScanMatch = {
    */
   playerSource?: "checklist" | "sales";
   /**
-   * Where a likely parallel came from: the card's print, sold titles that agree, or the print run
-   * alone (the only parallel on the checklist at that run, with no title naming it yet).
+   * Where a likely parallel came from: the card's print, sold titles that agree, the print run
+   * alone (the only parallel on the checklist at that run, with no title naming it yet), or the
+   * card's era (Base, on a raw card of a set from before parallels existed).
    */
-  parallelSource?: "card" | "sales" | "run";
+  parallelSource?: "card" | "sales" | "run" | "era";
   /** The print run read off the card matched no sold title, and 2+ titles agree on a run within 2 of it: theirs is used. */
   runUnsure?: boolean;  /**
    * The print run exactly as the card (or the slab's label) showed it. Not set when no serial was
@@ -1627,6 +1629,8 @@ type TitleFacts = {
   insert: string;
   /** The title says Sapphire. */
   sapphire?: boolean;
+  /** The title names a second version of an old card (Tiffany, Glossy, Gold): lib/scan/early-parallels.ts. */
+  early?: boolean;
 };
 
 function identityKey(card: { playerName: string; yearLabel: string; setBrand: string; cardNumber: string }): string {
@@ -1689,7 +1693,7 @@ type ParallelPick = {
   sureness: FieldSureness;
   serialRun: number | null;
   options: ProductParallel[];
-  source?: "card" | "sales" | "run";
+  source?: "card" | "sales" | "run" | "era";
 };
 
 const COLOR_WORDS = new Set(["red", "pink", "magenta", "fuchsia", "purple", "blue", "aqua", "green", "yellow", "orange", "gold", "black", "silver", "bronze", "white"]);
@@ -1951,6 +1955,8 @@ function pickParallel(
   baseOnly = false,
   /** The list is this year and set's own. False: a set family's general list, which can't show what a color pairs with. */
   ownList = true,
+  /** A raw card of a pre-1993 set that never had a second version, pinned to its card #: Base, when nothing says otherwise. */
+  baseSettles = false,
 ): ParallelPick {
   const runOf = (option: ProductParallel | undefined) => option?.serialRun ?? null;
 
@@ -2031,6 +2037,9 @@ function pickParallel(
     return { parallel: "", sureness: "unsure", serialRun: labelRun, options: options.slice(0, MAX_PARALLEL_OPTIONS) };
   }
 
+  // A raw card of a pre-1993 set we have no list for: the family's list (Donruss Press Proofs)
+  // describes modern products only, so none of it is this card's. Base alone is offered, as on a slab.
+  if (baseOnly) checklist = [];
   const run = evidence.serial ? Number(evidence.serial.run) : null;
   // A color word printed on the card wins. Otherwise a clear sold title for this print run can pin one.
   const printedColor = evidence.parallelWords.length > 0;
@@ -2052,6 +2061,15 @@ function pickParallel(
     return { parallel: name, sureness: "likely", serialRun: run, options };
   }
 
+  if (baseOnly && run == null && !printedColor && !evidence.isAuto && !evidence.subset && !evidence.isRelic) {
+    const base: ProductParallel = { name: "Base", serialRun: null };
+    // The set came in one version, and nothing on the card or in its sold titles names another:
+    // Base, likely (the collector sees it and can change it). One title that names a version
+    // (Tiffany, Gold, a print run) and it is asked instead, Base alone until the sales add theirs.
+    const titlesQuiet = titles.every((item) => item.colors.length === 0 && item.runs.length === 0 && !item.insert && !item.early && !item.sapphire);
+    if (baseSettles && titlesQuiet) return { parallel: base.name, sureness: "likely", serialRun: null, options: [base], source: "era" };
+    return { parallel: "", sureness: "unsure", serialRun: null, options: [base] };
+  }
   const fitsRun = run == null ? checklist : checklist.filter((option) => option.serialRun === run || option.runVaries);
   if (run != null && fitsRun.length === 1) {
     // The only parallel at this run. Sure once the card's print or its sold titles name it too;
@@ -2292,7 +2310,7 @@ function titleCandidates(
         const set = titleSet(item);
         return !set || sameSet(set, group.set);
       })
-      .map((item) => ({ runs: item.runs, colors: item.read.parallelWords, insert: item.read.insert, sapphire: SAPPHIRE_WORD.test(item.title) }));
+      .map((item) => ({ runs: item.runs, colors: item.read.parallelWords, insert: item.read.insert, sapphire: SAPPHIRE_WORD.test(item.title), early: EARLY_VERSION_WORDS.test(item.title) }));
     return {
       catalogId: null,
       playerName,
@@ -2475,7 +2493,7 @@ function looseTitleFacts(
     .map((title) => ({ title, read: readRawCardText([title], directory), runs: titleRuns(title) }))
     .filter((item) => cardNumberKey(item.read.cardNumber) === printedNumber && item.read.setNames.length === 0)
     .filter((item) => printedRun == null || item.runs.includes(printedRun))
-    .map((item) => ({ runs: item.runs, colors: item.read.parallelWords, insert: item.read.insert, sapphire: SAPPHIRE_WORD.test(item.title) }));
+    .map((item) => ({ runs: item.runs, colors: item.read.parallelWords, insert: item.read.insert, sapphire: SAPPHIRE_WORD.test(item.title), early: EARLY_VERSION_WORDS.test(item.title) }));
 }
 
 /** Catalog and sold-listing candidates for the same card become one, keeping the catalog row. */
@@ -2664,10 +2682,32 @@ export function rankScanMatches(
     const yearAgo = lastYear && options.products?.length ? parallelsIn(options.products, card.sport, lastYear, card.setBrand, card.cardNumber) : [];
     const tierList = tierParallels(checklistFor(options.products, card, options.checklists), printedLines, insertSectionFor(card, options.checklists));
     const ownList = Boolean(options.products?.length) && parallelsIn(options.products!, card.sport, card.yearLabel, card.setBrand, card.cardNumber).length > 0;
-    const parallel = pickParallel(evidence, tierList, titles, yearAgo, vintageWithoutList(options.products, card), ownList);
+    const vintage = vintageWithoutList(options.products, card);
+    // Before parallels existed: a raw card pinned to its card #, in a set that never had a second
+    // version (lib/scan/early-parallels.ts), with no insert or autograph section of its own.
+    const baseSettles =
+      vintage &&
+      !evidence.slab &&
+      Boolean(card.cardNumber) &&
+      Boolean(evidence.cardNumber) &&
+      cardNumberKey(evidence.cardNumber) === cardNumberKey(card.cardNumber) &&
+      !hadEarlyParallel(card.yearLabel, card.setBrand) &&
+      !evidence.insertSection &&
+      !insertSectionFor(card, options.checklists) &&
+      !signedSectionFor(card, options.checklists, printedLines);
+    let parallel = pickParallel(evidence, tierList, titles, yearAgo, vintage, ownList, baseSettles);
+    // Base from the era alone needs the card itself known: a player, year or set still unsure, or a
+    // run the titles had to correct, and it is asked.
+    if (parallel.source === "era") {
+      const known = sureness(evidence, found, parallel);
+      if (known.player === "unsure" || known.year === "unsure" || known.set === "unsure" || evidence.runUnsure || evidence.yearOpen) {
+        parallel = { parallel: "", sureness: "unsure", serialRun: null, options: parallel.options };
+      }
+    }
     // The picker's full list: the card's own section's versions, else the set's. Never read by the matching above.
     const ownVersions = sectionVersionsFor(card, options.checklists);
-    const versions = ownVersions.length > 0 ? ownVersions : tierList;
+    // A raw pre-1993 card with no list of ours: the family's modern list is never its versions.
+    const versions = ownVersions.length > 0 ? ownVersions : vintage && !evidence.slab ? [] : tierList;
     const inDirectory = evidence.players.some((item) => compactName(item.name) === compactName(card.playerName));
     // A slab label prints no run: when every sold title for this parallel names the same one, use it.
     if (parallel.serialRun == null && parallel.parallel && card.titles?.length) {

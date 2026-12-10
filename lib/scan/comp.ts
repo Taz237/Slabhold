@@ -47,6 +47,8 @@ export const COMP_COPY = {
   unavailableBody: "The lookup didn't go through. Your card is still read.",
   retry: "Try again",
   assumedBase: "Showing Base. Tap your parallel if it's different.",
+  /** Base on a raw card from before parallels existed: the set came in one version. */
+  baseFromEra: "This set came in one version",
   /** The parallel was read off the photo (its border color, at the run it printed). */
   matchedFromPhoto: "Read from your photo. Tap another if it's different.",
   grade: "Grade",
