@@ -18,7 +18,7 @@ import { scanReadFrom, sheetStateFrom, type ScanCapture } from "./session";
  * open. Typed lines, made-up certs.
  */
 
-type Lines = { kind: "raw" | "slab"; lines: string[]; backLines?: string[] | null };
+type Lines = { kind: "card" | "slab"; lines: string[]; backLines?: string[] | null };
 
 type Scanned = { result: ScanMatchResult; chips: MissRead; searches: number; cacheReads: number; solds: Awaited<ReturnType<typeof lookupLiveSolds>> };
 
@@ -59,14 +59,14 @@ async function scan(over: Lines): Promise<Scanned> {
 }
 
 const REPRINTS: Record<string, Lines> = {
-  "a raw Mantle whose back says REPRINT": { kind: "raw", lines: ["TOPPS", "MICKEY MANTLE"], backLines: ["1952 TOPPS", "REPRINT", "MICKEY MANTLE", "311"] },
-  "a raw back that says REPRINT OF 1952 TOPPS": { kind: "raw", lines: [], backLines: ["1952 TOPPS", "REPRINT OF 1952 TOPPS", "311"] },
-  "a raw front that says REPRINT": { kind: "raw", lines: ["TOPPS", "REPRINT", "MICKEY MANTLE", "1952"] },
+  "a raw Mantle whose back says REPRINT": { kind: "card", lines: ["TOPPS", "MICKEY MANTLE"], backLines: ["1952 TOPPS", "REPRINT", "MICKEY MANTLE", "311"] },
+  "a raw back that says REPRINT OF 1952 TOPPS": { kind: "card", lines: [], backLines: ["1952 TOPPS", "REPRINT OF 1952 TOPPS", "311"] },
+  "a raw front that says REPRINT": { kind: "card", lines: ["TOPPS", "REPRINT", "MICKEY MANTLE", "1952"] },
   "a slab label that says 1952 TOPPS REPRINT": { kind: "slab", lines: ["PSA", "1952 TOPPS REPRINT", "MICKEY MANTLE", "311", "GEM MT 10", "12345678"] },
-  "a raw Mays back that says 1994 REPRINT": { kind: "raw", lines: [], backLines: ["1959 TOPPS", "1994 REPRINT", "WILLIE MAYS"] },
-  "a raw back that says FACSIMILE": { kind: "raw", lines: [], backLines: ["1952 TOPPS", "FACSIMILE", "311"] },
+  "a raw Mays back that says 1994 REPRINT": { kind: "card", lines: [], backLines: ["1959 TOPPS", "1994 REPRINT", "WILLIE MAYS"] },
+  "a raw back that says FACSIMILE": { kind: "card", lines: [], backLines: ["1952 TOPPS", "FACSIMILE", "311"] },
   "a slab whose back through the case says REPRINTED": { kind: "slab", lines: ["PSA", "1952 TOPPS", "MICKEY MANTLE", "#311", "GEM MT 10", "12345678"], backLines: ["REPRINTED 1996", "311"] },
-  "a raw back that says TOPPS REPRINTS": { kind: "raw", lines: ["MICKEY MANTLE"], backLines: ["TOPPS REPRINTS", "1952 TOPPS", "311"] },
+  "a raw back that says TOPPS REPRINTS": { kind: "card", lines: ["MICKEY MANTLE"], backLines: ["TOPPS REPRINTS", "1952 TOPPS", "311"] },
 };
 
 for (const [name, lines] of Object.entries(REPRINTS)) {
@@ -90,7 +90,7 @@ for (const [name, lines] of Object.entries(REPRINTS)) {
 }
 
 test("the same Mantle back without REPRINT is unchanged: 1952 Topps #311, Base", async () => {
-  const { result, chips } = await scan({ kind: "raw", lines: ["TOPPS", "MICKEY MANTLE"], backLines: ["1952 TOPPS", "MICKEY MANTLE", "311"] });
+  const { result, chips } = await scan({ kind: "card", lines: ["TOPPS", "MICKEY MANTLE"], backLines: ["1952 TOPPS", "MICKEY MANTLE", "311"] });
   const top = result.matches[0];
   assert.ok(top);
   assert.deepEqual([top.playerName, top.yearLabel, top.setBrand, top.cardNumber, top.parallel], ["Mickey Mantle", "1952", "Topps", "311", "Base"]);
@@ -100,7 +100,7 @@ test("the same Mantle back without REPRINT is unchanged: 1952 Topps #311, Base",
 });
 
 test("the same Mays back without REPRINT is unchanged: Willie Mays, 1959", async () => {
-  const { result } = await scan({ kind: "raw", lines: [], backLines: ["1959 TOPPS", "WILLIE MAYS"] });
+  const { result } = await scan({ kind: "card", lines: [], backLines: ["1959 TOPPS", "WILLIE MAYS"] });
   const top = result.matches[0];
   assert.ok(top);
   assert.deepEqual([top.playerName, top.yearLabel, top.setBrand, top.cardNumber, top.parallel], ["Willie Mays", "1959", "", "", ""]);
@@ -118,7 +118,7 @@ test("a real vintage slab is unchanged: 1952 Topps #311 PSA 10, Base, all sure",
 test("RP as a pitcher's position is not a reprint: the card is unchanged", async () => {
   const back = ["MARIANO RIVERA", "RP", "NEW YORK YANKEES", "2010 TOPPS", "No. 100"];
   assert.equal(linesSayReprint(back), false);
-  const { result } = await scan({ kind: "raw", lines: ["TOPPS", "MARIANO RIVERA"], backLines: back });
+  const { result } = await scan({ kind: "card", lines: ["TOPPS", "MARIANO RIVERA"], backLines: back });
   const top = result.matches[0];
   assert.ok(top);
   assert.deepEqual([top.playerName, top.yearLabel, top.setBrand, top.cardNumber], ["Mariano Rivera", "2010", "Topps", "100"]);
