@@ -15,6 +15,8 @@ import { looksLikeSlabLabel, readSlabLabel, type SlabLabelRead } from "./slab-la
  * - With each line's place known, only the label strip's lines are kept (`labelOnly`).
  * - A line the label's variety came from that the phone doubted marks the read (`labelUnsure`),
  *   so the parallel is asked, never called sure.
+ * - A variety line that starts at the label's left edge, with its other lines, has no word hidden
+ *   before it (`labelMargin`): "STARS" there is not a cut-off "RED STARS".
  *
  * An older app build sends no places: its lines are left as they are, and the label reader sets
  * aside the lines outside the label's own block instead (slab-label.ts).
@@ -24,6 +26,8 @@ import { looksLikeSlabLabel, readSlabLabel, type SlabLabelRead } from "./slab-la
 export const LABEL_STRIP = 0.22;
 /** A label line may sit this far below the strip: a tall label, a crop a little off. The card's own print starts lower. */
 const STRIP_SLACK = 0.03;
+/** A line starts at the label's left edge when it is within this share of the crop's width of the leftmost line. */
+const MARGIN_SLACK = 0.04;
 /** Under this, Vision itself was unsure of the line (CardTextReader.voteBelowConfidence). */
 export const UNSURE_BELOW = 0.5;
 
@@ -121,5 +125,15 @@ export function withLabelStrip(capture: ScanCapture, directory: readonly Indexed
     ...(others ? { alternates: kept.map((index) => others[index]) } : {}),
     labelOnly: true,
   };
-  return slabLabelOf(narrowed, directory, unsure).varietyUnsure ? { ...narrowed, labelUnsure: true } : narrowed;
+  // Where the label's lines start: its left edge (the right edge on a label shot upside down). A
+  // variety line that starts in from it may have a word hidden before it.
+  const start = (index: number) => (keep === top ? where[index][0] : 1 - (where[index][0] + where[index][2]));
+  const margin = Math.min(...kept.map(start));
+  const indented = kept.map((index) => start(index) - margin > MARGIN_SLACK);
+  const label = slabLabelOf(narrowed, directory, unsure, indented);
+  return {
+    ...narrowed,
+    ...(label.varietyUnsure ? { labelUnsure: true } : {}),
+    ...(label.varietyText && !label.varietyIndented ? { labelMargin: true } : {}),
+  };
 }

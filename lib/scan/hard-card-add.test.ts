@@ -11,12 +11,12 @@ const DART = [
   "--year", "2025",
   "--product", "Topps Chrome Football",
   "--number", "#306",
-  "--parallel", "X-Fractor",
+  "--parallel", "Prism Refractor",
   "--slab",
   "--rookie",
-  "--front", "2025 TOPPS CHROME #306|JAXSON DART|X-FRACTOR|GEM MT 10|PSA|98765432",
+  "--front", "2025 TOPPS CHROME #306|JAXSON DART|PRISM REFRACTOR|GEM MT 10|PSA|98765432",
   "--why", "Showed as #306 Base.",
-  "--title", "2025 Topps Chrome Jaxson Dart X-Fractor #306 RC PSA 10",
+  "--title", "2025 Topps Chrome Jaxson Dart Prism Refractor #306 RC PSA 10",
   "--title", "2025 Topps Chrome Jaxson Dart #306 RC PSA 10 Giants",
 ];
 
@@ -36,13 +36,13 @@ describe("adding a reported miss to the hard-cards set", () => {
     assert.equal(card.id, "hc-076");
     assert.equal(card.player, "Jaxson Dart");
     assert.equal(card.card_number, "306");
-    assert.equal(card.parallel, "X-Fractor");
+    assert.equal(card.parallel, "Prism Refractor");
     assert.equal(card.print_run, null);
     assert.equal(card.kind, "slab");
     assert.equal(card.is_rookie, true);
     assert.equal(card.sport, "football");
     assert.equal(card.manufacturer, "Topps");
-    assert.deepEqual(card.typical_ocr_front, ["2025 TOPPS CHROME #306", "JAXSON DART", "X-FRACTOR", "GEM MT 10", "PSA", "98765432"]);
+    assert.deepEqual(card.typical_ocr_front, ["2025 TOPPS CHROME #306", "JAXSON DART", "PRISM REFRACTOR", "GEM MT 10", "PSA", "98765432"]);
     assert.equal(card.listing_title_examples.length, 2);
     assert.equal(card.listing_titles_modeled, true);
     // The same checks hard-cards.test.ts makes of every card in the file.
@@ -82,7 +82,7 @@ describe("adding a reported miss to the hard-cards set", () => {
     assert.equal(score.marks.player, "right");
     assert.equal(score.marks.parallel, "right");
     const report = hardCardReport(card, score);
-    assert.match(report, /The scanner shows: Jaxson Dart · 2025 · Topps Chrome · #306 · X-Fractor/);
+    assert.match(report, /The scanner shows: Jaxson Dart · 2025 · Topps Chrome · #306 · Prism Refractor/);
     assert.match(report, /0 wrong/);
 
     // A truth the scanner can't back from this read: the report calls it wrong, in capitals.

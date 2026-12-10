@@ -108,6 +108,33 @@ describe("a label line the phone doubted", () => {
   });
 });
 
+describe("where the variety line starts: a word hidden before it shows", () => {
+  it("at the label's left edge with its other lines: marked, so STARS is not a cut-off RED STARS", () => {
+    const settled = withLabelStrip(whole(), SCAN_DIRECTORY);
+    assert.equal(settled.labelMargin, true);
+    assert.equal(slabLabelOf(settled, SCAN_DIRECTORY).varietyAtMargin, true);
+  });
+
+  it("starting in from the edge: not marked", () => {
+    const boxes = [...LABEL_BOXES.slice(0, 4), box(0.84, 0.15, 0.3), ...LABEL_BOXES.slice(5), ...CARD_BOXES];
+    const settled = withLabelStrip(whole({ boxes }), SCAN_DIRECTORY);
+    assert.equal(settled.labelOnly, true);
+    assert.equal(settled.labelMargin, undefined);
+    assert.equal(slabLabelOf(settled, SCAN_DIRECTORY).varietyAtMargin, undefined);
+  });
+
+  it("an older build sends no places: never marked", () => {
+    const settled = withLabelStrip(capture({ lines: [...LABEL, ...CARD] }), SCAN_DIRECTORY);
+    assert.equal(settled.labelMargin, undefined);
+  });
+
+  it("a base label has no variety line to place", () => {
+    const lines = LABEL.filter((line) => line !== "STARS");
+    const boxes = LABEL_BOXES.filter((_, index) => index !== 4);
+    assert.equal(withLabelStrip(capture({ lines, boxes, confidences: Array(6).fill(1), sources: Array(6).fill("label") }), SCAN_DIRECTORY).labelMargin, undefined);
+  });
+});
+
 describe("a slab the shape called a card", () => {
   const card = (over: Partial<ScanCapture> & { lines: string[] }) => withLabelStrip(capture({ kind: "card", ...over }), SCAN_DIRECTORY);
 

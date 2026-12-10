@@ -12,7 +12,8 @@ import { scanReadFrom } from "./session";
  */
 
 async function slab(lines: string[], products?: readonly ProductRecord[]): Promise<ScanMatch> {
-  const read = scanReadFrom({ lines, backLines: [], kind: "slab", image: null, alternates: null, backAlternates: null, cert: null }, SCAN_DIRECTORY);
+  // As a current build sends it: the label strip alone, its variety line at the label's left edge.
+  const read = scanReadFrom({ lines, backLines: [], kind: "slab", image: null, alternates: null, backAlternates: null, cert: null, labelOnly: true, labelMargin: true }, SCAN_DIRECTORY);
   const top = rankScanMatches(read, [], { directory: SCAN_DIRECTORY, products: products ?? (await loadProductData()), soldTitles: [], checklists: [] }).matches[0];
   assert.ok(top);
   return top;
@@ -122,5 +123,18 @@ describe("a cert read with a slip is not a parallel word", () => {
     const top = await slab(["PSA", "2018 PANINI PRIZM", "LUKA DONCIC", "SILVER PRIZM", "GEM MT 10", "4567B912"]);
     assert.equal(top.parallel, "Silver");
     assert.equal(top.sureness.parallel, "sure");
+  });
+});
+
+describe("a word that may be hidden after the parallel", () => {
+  it("GOLD alone, with Gold Wave and Gold Lava on the list: asked, Gold first", async () => {
+    const top = await slab(chrome("GOLD"));
+    assert.equal(top.parallel, "");
+    assert.match(top.parallelOptions[0]?.name ?? "", /^Gold( Refractor)?$/);
+    assert.ok(top.parallelOptions.length > 1);
+  });
+
+  it("GOLD REFRACTOR: the line's closing word read, so nothing is hidden after it. Named", async () => {
+    assert.equal((await slab(chrome("GOLD REFRACTOR"))).sureness.parallel, "sure");
   });
 });

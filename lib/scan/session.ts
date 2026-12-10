@@ -53,6 +53,11 @@ export type ScanCapture = {
   labelOnly?: boolean;
   /** A label line that names the card was read unsure (Vision's own doubt, or its passes disagree on the words). */
   labelUnsure?: boolean;
+  /**
+   * The phone placed every line the label's variety came from at the label's left edge, where its
+   * year and player lines start: no word before it is hidden ("STARS" is not a cut-off "RED STARS").
+   */
+  labelMargin?: boolean;
   /** The grader or grade the collector picked ("Which grader?"), as the line it was added as. */
   gradeLine?: string | null;
 };
@@ -62,15 +67,17 @@ export type ScanCapture = {
  * know is the player line, wherever it sits. Roster-file players only: a wider-list name never
  * picks which label line is the player's. `unsure`: one flag per line the phone doubted.
  */
-export function slabLabelOf(capture: ScanCapture, directory: readonly IndexedDirectoryPlayer[], unsure?: readonly boolean[]): SlabLabelRead {
+export function slabLabelOf(capture: ScanCapture, directory: readonly IndexedDirectoryPlayer[], unsure?: readonly boolean[], indented?: readonly boolean[]): SlabLabelRead {
   const playerScore = (line: string) => findPlayers([line], directory).find((hit) => !hit.more)?.score ?? 0;
   const label = readSlabLabel(capture.lines, {
     playerScore,
     ...(capture.labelOnly ? { labelOnly: true } : {}),
     ...(capture.versionLine ? { version: capture.versionLine } : {}),
     ...(unsure ? { unsure } : {}),
+    ...(indented ? { indented } : {}),
   });
   if (label.versionPicked) return label;
+  if (capture.labelMargin && capture.labelOnly) label.varietyAtMargin = true;
   if (capture.labelUnsure) label.varietyUnsure = true;
   // The collector's own grade line ("Which grader?") says nothing of how well the label read: a
   // label that printed no grade of its own (cut off, half covered) keeps its parallel in doubt.

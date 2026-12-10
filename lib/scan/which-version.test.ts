@@ -14,7 +14,8 @@ import { scanReadFrom } from "./session";
  */
 
 async function slab(lines: string[], products?: readonly ProductRecord[]): Promise<ScanMatch> {
-  const read = scanReadFrom({ lines, backLines: [], kind: "slab", image: null, alternates: null, backAlternates: null, cert: null }, SCAN_DIRECTORY);
+  // As a current build sends it: the label strip alone, its variety line at the label's left edge.
+  const read = scanReadFrom({ lines, backLines: [], kind: "slab", image: null, alternates: null, backAlternates: null, cert: null, labelOnly: true, labelMargin: true }, SCAN_DIRECTORY);
   const key = scanChecklistKey(read, SCAN_DIRECTORY);
   const checklists = key ? await loadChecklistsFor(key) : [];
   const top = rankScanMatches(read, [], { directory: SCAN_DIRECTORY, products: products ?? (await loadProductData()), soldTitles: [], checklists }).matches[0];
@@ -107,18 +108,24 @@ describe("a slab label that names no parallel", () => {
 });
 
 describe("a set with no parallel list", () => {
-  it("before 1993: Base and Something else only (1986-87 Fleer printed no parallels)", async () => {
+  it("before 1993, the label read whole: Base, nothing asked (1986-87 Fleer printed no parallels)", async () => {
     const top = await slab(["1986 FLEER #57", "MICHAEL JORDAN", "NM-MT 8", "PSA", "10234567"]);
-    assert.equal(top.parallel, "");
-    assert.equal(top.sureness.parallel, "unsure");
+    assert.equal(top.parallel, "Base");
+    assert.equal(top.sureness.parallel, "sure");
     assert.deepEqual(names(top), ["Base"]);
   });
 
-  it("before 1993, a family list for modern products is ignored: a 1986 Donruss slab offers Base only, never Press Proofs", async () => {
+  it("before 1993, the grade row missing (half a label): still asked, Base to pick", async () => {
+    const top = await slab(["1986 FLEER #57", "MICHAEL JORDAN", "PSA"]);
+    assert.equal(top.parallel, "");
+    assert.deepEqual(names(top), ["Base"]);
+  });
+
+  it("before 1993, a family list for modern products is ignored: a 1986 Donruss slab is Base, never Press Proofs", async () => {
     const top = await slab(["1986 DONRUSS #72", "KIRBY PUCKETT", "NM-MT 8", "PSA", "10234569"]);
     assert.equal(top.setBrand.toLowerCase().includes("donruss"), true);
-    assert.equal(top.parallel, "");
-    assert.equal(top.sureness.parallel, "unsure");
+    assert.equal(top.parallel, "Base");
+    assert.equal(top.sureness.parallel, "sure");
     assert.deepEqual(names(top), ["Base"]);
   });
 

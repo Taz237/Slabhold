@@ -16,7 +16,8 @@ import { scanReadFrom, withVersionLine } from "./session";
  */
 
 const LABEL = ["2025 TOPPS CHROME #306", "JAXSON DART", "GEM MT 10", "PSA", "98765432"];
-const capture = (lines: string[], kind: "slab" | "card" = "slab") => ({ lines, backLines: [] as string[], kind });
+// As a current build sends a slab: the label strip alone, its variety line at the label's left edge.
+const capture = (lines: string[], kind: "slab" | "card" = "slab") => ({ lines, backLines: [] as string[], kind, ...(kind === "slab" ? { labelOnly: true, labelMargin: true } : {}) });
 
 function sold(id: string, title: string, price: number, grade: string | null = "10"): TrawlSoldResult {
   return {
