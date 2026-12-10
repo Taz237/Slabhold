@@ -1,4 +1,5 @@
 import type { CatalogCard } from "@/lib/card-catalog";
+import { readSaysReprint } from "./reprint";
 import type { ScanMatch, ScanRead } from "./match";
 
 /**
@@ -48,6 +49,8 @@ const clean = (value: string | null | undefined, limit: number) => (value ?? "")
 
 /** What the phone read off the card, field by field. `player`: the name the read settled on ("" for none). */
 export function missReadFromScan(read: ScanRead, player: string): MissRead {
+  // A reprint prints the original's year, set and card #: the search never starts from them.
+  if (readSaysReprint(read)) return { player: clean(player, 80), year: "", set: "", number: "" };
   if (read.kind === "slab") {
     return {
       player: clean(player, 80),

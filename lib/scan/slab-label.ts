@@ -1,4 +1,5 @@
 import { GRADE_QUALIFIERS, SETS, parseYearLabel, resolveGradingCompany } from "@/lib/card-options";
+import { linesSayReprint } from "./reprint";
 
 /**
  * Reads the text on a graded slab's label (PSA, BGS, SGC, CGC) into the
@@ -66,6 +67,8 @@ export type SlabLabelRead = {
   gradeWords?: string;
   /** The grade's number was read off the label, not only worked out from its words. */
   gradeNumberRead?: true;
+  /** A line says REPRINT, REPRINTS, REPRINTED or FACSIMILE (lib/scan/reprint.ts): never the original card. */
+  reprint?: true;
 };
 
 export type SlabLabelOptions = {
@@ -478,6 +481,7 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
     if (picked >= 0) given.splice(picked, 1);
   }
   for (const { line, at } of cleanLines(given)) classify(line, at);
+  if (linesSayReprint(given)) read.reprint = true;
 
   read.grader =
     logoGrader ||

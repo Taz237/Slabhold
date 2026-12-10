@@ -1,4 +1,5 @@
 import { listedParallelNames } from "@/lib/comps/known-run";
+import { readSaysReprint } from "./reprint";
 import type { CatalogCard } from "@/lib/card-catalog";
 import type { ChecklistProduct } from "@/lib/cards/checklists";
 import type { ProductRecord } from "@/lib/cards/product-data";
@@ -241,6 +242,9 @@ async function lookupSolds(
   results: TrawlSoldResult[],
 ): Promise<LiveSoldsResult> {
   const read = scanReadFrom({ ...input.capture, image: null }, deps.directory);
+  // A reprint is never priced from the original card's sales: no cache read, no search, no card,
+  // and no pin from the phone brings one back.
+  if (readSaysReprint(read)) return { matches: [], comp: { status: "none" }, query: null };
   const player = scanPlayerName(read, deps.directory);
   let products: readonly ProductRecord[] | null = null;
   try {

@@ -1,4 +1,5 @@
 import { parallelSwatch } from "@/lib/cards/parallel-swatch";
+import { readSaysReprint } from "./reprint";
 import type { CatalogCard } from "@/lib/card-catalog";
 import { parallelMatchKey, parallelSetFamily, parallelsForSet, sameParallelLoosely } from "@/lib/cards/parallels";
 import { baseSetHits, checklistNumberKey, checklistPhrase, isBaseSection, playersAt, sameChecklistProduct, toppsMade, type ChecklistHit, type ChecklistProduct } from "@/lib/cards/checklists";
@@ -2615,6 +2616,9 @@ export function rankScanMatches(
   rows: readonly CatalogCard[],
   options: RankOptions,
 ): ScanMatchResult {
+  // The card or the label says it is a reprint: never the original card. No card is shown, the
+  // same as a read that conflicts with every card we know ("We couldn't pin this one down").
+  if (readSaysReprint(read)) return { matches: [], unpinned: true, settled: false };
   const read0: Evidence = withVerifiedPlayer(
     withAgreedRun(
       withBackedNearPlayer(
