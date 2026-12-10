@@ -14,7 +14,7 @@ import { withoutSuffix } from "./player-lookup";
 import { toMatchCard, type QuickCompIdentity } from "@/lib/quick-comp/identity";
 import { parallelLabel, type ScanMatch } from "./match";
 import { SAPPHIRE_WORD, inSapphireFamily, isSapphireSet, withoutSapphire } from "./sapphire";
-import { COLOR_NAME_PHRASES, readRawCardText } from "./raw-text";
+import { COLOR_NAME_PHRASES, readRawCardText, withoutPlayerNameText } from "./raw-text";
 import { setMakerOf, type CardMaker } from "./maker";
 import { insertNameOf } from "@/lib/cards/insert-name";
 
@@ -172,9 +172,11 @@ export function titleParallel(
 ): string {
   const title = rawTitle.replace(COLOR_NAME_PHRASES, " ");
   const read = readRawCardText([title], directory);
-  const colors = withoutRepeats([...read.parallelWords]).sort((a, b) => title.toUpperCase().indexOf(a) - title.toUpperCase().indexOf(b));
+  // The player's own name names no version: "Jalen Green" is not the list's Green.
+  const unnamed = withoutPlayerNameText(title, [...read.players.map((hit) => hit.name), read.printedName].filter(Boolean));
+  const colors = withoutRepeats([...read.parallelWords]).sort((a, b) => unnamed.toUpperCase().indexOf(a) - unnamed.toUpperCase().indexOf(b));
   const color = parallelLabel(colors);
-  const label = color ? withVersionWords(title, color) : color;
+  const label = color ? withVersionWords(unnamed, color) : color;
   if (read.insert) return label ? `${read.insert} ${label}` : read.insert;
   if (label) {
     // In the checklist's spelling when it lists it ("X Fractor" reads "X-Fractor").
@@ -182,10 +184,10 @@ export function titleParallel(
     return same ?? (/^x[\s-]*fractor$/i.test(label) ? "X-Fractor" : label);
   }
   // A parallel on the set's checklist, in the checklist's spelling.
-  const listed = checklistNames(setBrand, checklist).find((name) => namePattern(name).test(title));
+  const listed = checklistNames(setBrand, checklist).find((name) => namePattern(name).test(unnamed));
   if (listed) return listed;
   // A finish the color reader doesn't know still isn't Base.
-  const finish = FINISH_WORDS.exec(title)?.[1];
+  const finish = FINISH_WORDS.exec(unnamed)?.[1];
   if (!finish) return "Base";
   if (/^x[\s-]*fractor$/i.test(finish)) return "X-Fractor";
   return finish.toLowerCase().replace(/\s+/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
