@@ -5,7 +5,7 @@ import {
   COMP_COPY,
   compIdentityFromMatch,
   compQueryString,
-  scanCompGrade,
+  isAuthenticGrade, scanCompGrade,
   summarizeSales,
   trendOf,
 } from "./comp";
@@ -40,7 +40,15 @@ describe("scanCompGrade", () => {
     assert.equal(scanCompGrade(match({ grade })), "PSA 10");
     assert.equal(scanCompGrade(match({ grade: { ...grade, number: "9.5", company: "BGS" } })), "BGS 9.5");
     assert.equal(scanCompGrade(match()), "Raw");
-    assert.equal(scanCompGrade(match({ grade: { ...grade, number: "", authentic: true } })), "Raw");
+  });
+
+  it("an Authentic slab reads as its grader's Authentic, never Raw, and is not priced", () => {
+    const grade = { company: "PSA", number: "", qualifier: "", certNumber: "1", authentic: true, autoGrade: "10" };
+    assert.equal(scanCompGrade(match({ grade })), "PSA Authentic");
+    assert.equal(isAuthenticGrade("PSA Authentic"), true);
+    assert.equal(isAuthenticGrade("PSA 10"), false);
+    assert.equal(isAuthenticGrade("Raw"), false);
+    assert.equal(isAuthenticGrade(null), false);
   });
 });
 

@@ -132,3 +132,41 @@ describe("a slab the shape called a card", () => {
     assert.equal(card({ lines: ["PSA", "PUKA NACUA", "RAMS"] }).kind, "card");
   });
 });
+
+describe("a real PSA label's two-row grade makes the read a slab, whatever the shape said", () => {
+  // "GEM MT" on one row, "10" on the row under it: never "GEM MT 10" on one line.
+  const ROWS = ["2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "GEM MT", "STARS", "10", "87654321"];
+  const settle = (lines: string[]) => withLabelStrip(capture({ kind: "card", lines }), SCAN_DIRECTORY);
+
+  it("no logo, no barcode, the shape said card: a slab, its grader left open", () => {
+    const settled = settle([...ROWS, ...CARD]);
+    assert.equal(settled.kind, "slab");
+    const label = slabLabelOf(settled, SCAN_DIRECTORY);
+    assert.equal(label.grader, "");
+    assert.equal(label.gradeNumber, "10");
+    assert.equal(label.varietyText, "STARS");
+  });
+
+  it("the rows read across: the grade words end the player's line and the number ends the variety's", () => {
+    assert.equal(settle(["2023 DONRUSS OPTIC #238", "PUKA NACUA GEM MT", "STARS 10", "87654321"]).kind, "slab");
+  });
+
+  it("the grade words with the cert and no number, or the number and no cert", () => {
+    assert.equal(settle(["2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "GEM MT", "STARS", "87654321"]).kind, "slab");
+    assert.equal(settle(ROWS.slice(0, 6)).kind, "slab");
+    assert.equal(settle(["2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "NM-MT", "STARS", "8", "87654321"]).kind, "slab");
+  });
+
+  it("MINT needs its number and a cert: a card can print the word", () => {
+    assert.equal(settle(["2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "MINT", "STARS", "9", "87654321"]).kind, "slab");
+    assert.equal(settle(["2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "MINT", "9"]).kind, "card");
+    assert.equal(settle(["2023 DONRUSS OPTIC", "PUKA NACUA", "MINT", "87654321"]).kind, "card");
+  });
+
+  it("a raw card stays raw: grade words with no year line, a year line with no grade words, a short grade word", () => {
+    assert.equal(settle(["PUKA NACUA", "GEM MT", "10", "RAMS"]).kind, "card");
+    assert.equal(settle(["2023 DONRUSS OPTIC", "PUKA NACUA", "10", "87654321", "RAMS"]).kind, "card");
+    assert.equal(settle(["2023 DONRUSS OPTIC", "PUKA NACUA", "GM", "10", "RAMS"]).kind, "card");
+    assert.equal(settle(["2023 DONRUSS OPTIC", "PUKA NACUA", "GEM MT", "RAMS"]).kind, "card");
+  });
+});

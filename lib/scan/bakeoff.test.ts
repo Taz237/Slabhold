@@ -491,7 +491,8 @@ describe("the scanner bake-off", () => {
       assert.ok(!match.cardNumber.includes(scan.truth.cert!), scan.name);
       if (scan.truth.grade && !scan.asks?.includes("grade")) {
         // The grader and the grade are the label's, every time.
-        assert.equal(`${match.grade?.company ?? ""} ${match.grade?.number ?? ""}`.trim(), scan.truth.grade, scan.name);
+        const read = match.grade?.authentic && !match.grade.number ? `${match.grade.company} Authentic` : `${match.grade?.company ?? ""} ${match.grade?.number ?? ""}`.trim();
+        assert.equal(read, scan.truth.grade, scan.name);
       }
     }
   });

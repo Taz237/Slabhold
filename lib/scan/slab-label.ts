@@ -51,6 +51,10 @@ export type SlabLabelRead = {
   varietyUnsure?: true;
   /** The lines were the label strip alone (SlabLabelOptions.labelOnly). */
   labelOnly?: true;
+  /** The grade words as the label printed them ("GEM MT", "NM-MT"), upper case. Missing when none were read. */
+  gradeWords?: string;
+  /** The grade's number was read off the label, not only worked out from its words. */
+  gradeNumberRead?: true;
 };
 
 export type SlabLabelOptions = {
@@ -264,6 +268,8 @@ function canonicalDescriptor(word: string): string {
 type GradeLine = {
   number: string;
   descriptor: string;
+  /** The grade words as printed, upper case ("GEM-MT"), before spelling variants share one key. */
+  words: string;
   qualifier: string;
   authentic: boolean;
 };
@@ -277,8 +283,10 @@ function readGradeLine(line: string): GradeLine | null {
     rest = rest.replace(/\sAUTHENTIC\s/, " ");
   }
   let descriptor = "";
+  let words = "";
   const descriptorMatch = DESCRIPTOR_PATTERN.exec(rest);
   if (descriptorMatch) {
+    words = descriptorMatch[1].toUpperCase();
     descriptor = canonicalDescriptor(descriptorMatch[1]);
     rest = rest.replace(descriptorMatch[0], " ");
   }
@@ -298,7 +306,7 @@ function readGradeLine(line: string): GradeLine | null {
   }
   if (left.length > 0) return null;
   if (!number && !descriptor && !qualifier && !authentic) return null;
-  return { number, descriptor, qualifier, authentic };
+  return { number, descriptor, words, qualifier, authentic };
 }
 
 function impliedNumber(descriptor: string, grader: string): string {
@@ -466,12 +474,14 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
     for (let i = 0; i < cardLines.length && !numbered; i += 1) {
       const match = TRAILING_NUMBER.exec(cardLines[i]);
       if (!match || !expected.includes(match[2]) || /\bSERIES$/i.test(match[1])) continue;
-      numbered = { number: match[2], descriptor: "", qualifier: "", authentic: false };
+      numbered = { number: match[2], descriptor: "", words: "", qualifier: "", authentic: false };
       cardLines[i] = match[1].trim();
     }
   }
   read.gradeNumber = numbered?.number ?? impliedNumber(described?.descriptor ?? "", read.grader);
   if (read.authentic && !numbered) read.gradeNumber = "";
+  if (described) read.gradeWords = described.words;
+  if (numbered) read.gradeNumberRead = true;
 
   readCardLines(read, cardLines, options, cardAt, anchors);
   if (options.labelOnly) read.labelOnly = true;
