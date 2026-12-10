@@ -81,6 +81,7 @@ export async function respondLiveSolds(request: Request, deps: LiveSoldsRouteDep
         // read them (nothing set aside), so the version it picked still lands.
         labelOnly: body?.labelOnly === true || !(body && "versionLine" in body),
         labelUnsure: body?.labelUnsure === true,
+        labelMargin: body?.labelMargin === true,
       },
       rows: rowsFromBody(body?.rows),
       // The card the phone's read pinned (an insert and its #), checked field by field.

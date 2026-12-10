@@ -57,7 +57,7 @@ describe("respondLiveSolds", () => {
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("cache-control"), "private, no-store");
     // No versionLine key: a page loaded before it was sent. Its lines are read as it read them (labelOnly).
-    assert.deepEqual(seen[0].capture, { lines: ["AIDAN MILLER"], backLines: ["BP-27"], kind: "card", border: null, look: null, versionLine: null, gradeLine: null, labelOnly: true, labelUnsure: false });
+    assert.deepEqual(seen[0].capture, { lines: ["AIDAN MILLER"], backLines: ["BP-27"], kind: "card", border: null, look: null, versionLine: null, gradeLine: null, labelOnly: true, labelUnsure: false, labelMargin: false });
   });
 
   it("passes a slab as the phone settled it: the picked version, label-strip lines, an unsure label line", async () => {

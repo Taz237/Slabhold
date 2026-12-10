@@ -45,6 +45,15 @@ export type SlabLabelRead = {
    * ("RATED ROOKIE", the team). They are never part of the variety. Missing when there are none.
    */
   strayLines?: string[];
+  /**
+   * A number alone on a line of the label (1 to 4 digits), when no card # was read: most likely the
+   * card # whose "#" didn't read. Never used as the card # unless a checklist has the player there.
+   */
+  bareNumber?: string;
+  /** A line the variety came from starts in from the label's left edge (SlabLabelOptions.indented): a word before it may be hidden. */
+  varietyIndented?: true;
+  /** Every line the variety came from starts at the label's left edge, as the phone placed them: no word before it is hidden. */
+  varietyAtMargin?: true;
   /** The variety is the version the collector picked ("Which version?"), not a read of the label. */
   versionPicked?: true;
   /** A line the variety came from was read unsure (SlabLabelOptions.unsure). */
@@ -74,6 +83,8 @@ export type SlabLabelOptions = {
   version?: string;
   /** One flag per entry of `lines`: the phone was unsure of that line. */
   unsure?: readonly boolean[];
+  /** One flag per entry of `lines`: the line starts in from the label's left edge, where its other lines start. */
+  indented?: readonly boolean[];
 };
 
 const MAX_LINES = 60;
@@ -596,6 +607,15 @@ function readCardLines(read: SlabLabelRead, lines: string[], options: SlabLabelO
   // set, card #, player, grader, grade words, cert). With the label strip alone every line is.
   // Otherwise a line outside the block is most likely off the card inside the case, and is set
   // aside: it never joins the variety, and the matcher won't call the parallel sure beside it.
+  // A number alone on a line ("238") with no card # read: kept aside for the checklist to confirm.
+  // Two such lines, and neither is known to be it.
+  if (!read.cardNumber) {
+    const lone = others.flatMap((line, i) => (/^\d{1,4}$/.test(line) ? [i] : []));
+    if (lone.length === 1) {
+      read.bareNumber = others[lone[0]];
+      others[lone[0]] = "";
+    }
+  }
   const first = anchors.length > 0 ? Math.min(...anchors) : -1;
   const last = anchors.length > 0 ? Math.max(...anchors) : -1;
   const stray: string[] = [];
@@ -614,6 +634,7 @@ function readCardLines(read: SlabLabelRead, lines: string[], options: SlabLabelO
   read.varietyText = variety.join(" ");
   if (stray.length > 0) read.strayLines = stray;
   if (options.unsure && from.some((index) => options.unsure![placeOf(index)] === true)) read.varietyUnsure = true;
+  if (options.indented && from.some((index) => options.indented![placeOf(index)] === true)) read.varietyIndented = true;
 }
 
 /** True when the lines read like a grading label rather than a raw card. */

@@ -7,7 +7,7 @@ import { SCAN_DIRECTORY } from "@/lib/players/scan-directory";
 import { settleCapture } from "./alternates";
 import { compIdentityFromMatch, gradeOpen, scanCompGrade } from "./comp";
 import { readyToSave } from "./confirm";
-import { awaitsGrade, lookupLiveSolds, type LiveSoldsDeps } from "./live-solds";
+import { awaitsGrade, awaitsVersion, lookupLiveSolds, type LiveSoldsDeps } from "./live-solds";
 import { rankScanMatches, type ScanMatch } from "./match";
 import { cardInputFromScan, matchWithChosenGrade } from "./quick-add";
 import { scanReadFrom, slabLabelOf, withGradeLine, withVersionLine, type ScanCapture } from "./session";
@@ -97,6 +97,7 @@ const posted = (settled: ScanCapture) => ({
     gradeLine: settled.gradeLine ?? null,
     labelOnly: settled.labelOnly === true,
     labelUnsure: settled.labelUnsure === true,
+    labelMargin: settled.labelMargin === true,
   },
   rows: [],
 });
@@ -144,7 +145,7 @@ describe("a label's variety is the label's own lines", () => {
 
 describe("a slab's parallel is one on its set's own list, or it is asked", () => {
   it("STARS on the 2023 Donruss Optic list, on a clean label: Stars, sure", async () => {
-    const { top } = await scan({ lines: psa("STARS") });
+    const { top } = await scan({ lines: psa("STARS"), boxes: PSA_BOXES, confidences: Array(7).fill(1), sources: Array(7).fill("label") });
     assert.equal(top.parallel, "Stars");
     assert.equal(top.sureness.parallel, "sure");
   });
@@ -236,7 +237,7 @@ describe("a slab whose grader or grade didn't read is asked, never priced or sav
   });
 
   it("PSA picked: the same scan read with the grader, and only the 3 Stars PSA 10 sales. No raw, PSA 9, base or Red Stars", async () => {
-    const { settled } = await scan({ lines: psa("STARS").slice(1) });
+    const { settled } = await scan({ lines: psa("STARS").slice(1), labelOnly: true, labelMargin: true });
     const picked = withGradeLine(settled, "PSA");
     assert.equal(picked.lines[0], "PSA");
     const again = await scan(picked);
@@ -275,6 +276,54 @@ describe("a slab whose grader or grade didn't read is asked, never priced or sav
     assert.equal(again.top.grade?.company, "Other");
     assert.equal(gradeOpen(again.top), false);
     assert.notEqual(scanCompGrade(again.top), "Raw");
+  });
+});
+
+describe("\"Which version?\" only when the label doesn't say", () => {
+  const places = { boxes: PSA_BOXES, confidences: Array(7).fill(1), sources: Array(7).fill("label") };
+
+  it("RED read sure, and Red Stars is on the list too: asked, Red first then the longer ones. Never named Red, never priced", async () => {
+    const { top } = await scan({ lines: psa("RED"), ...places });
+    assert.equal(top.parallel, "");
+    assert.equal(top.sureness.parallel, "unsure");
+    assert.deepEqual(top.parallelOptions.slice(0, 2).map((option) => option.name), ["Red", "Red Stars"]);
+    assert.equal(awaitsVersion(top), true);
+    assert.equal(readyToSave(top), false);
+  });
+
+  it("RED STARS read whole is named: nothing on the list is longer", async () => {
+    const { top } = await scan({ lines: psa("RED STARS"), ...places });
+    assert.equal(top.parallel, "Red Stars");
+    assert.equal(top.sureness.parallel, "sure");
+  });
+
+  it("STARS at the label's left edge is named; starting in from it, or with no places sent, it is asked", async () => {
+    assert.equal((await scan({ lines: psa("STARS"), ...places })).top.parallel, "Stars");
+    const indented = await scan({ lines: psa("STARS"), ...places, boxes: [...PSA_BOXES.slice(0, 4), box(0.84, 0.15, 0.3), ...PSA_BOXES.slice(5)] });
+    assert.equal(indented.top.parallel, "");
+    assert.deepEqual(indented.top.parallelOptions.map((option) => option.name), ["Stars", "Red Stars", "Purple Stars"]);
+    assert.equal((await scan({ lines: psa("STARS") })).top.parallel, "");
+  });
+
+  it("the collector's pick is final: Red picked is Red", async () => {
+    const { settled } = await scan({ lines: psa("RED"), ...places });
+    const again = await scan(withVersionLine(settled, "Red"));
+    assert.equal(again.top.parallel, "Red");
+    assert.equal(again.top.sureness.parallel, "sure");
+  });
+
+  it("STAR5 offers Stars first and never the misread", async () => {
+    const { top } = await scan({ lines: psa("STAR5"), ...places });
+    assert.equal(top.parallel, "");
+    assert.equal(top.parallelOptions[0]?.name, "Stars");
+    assert.ok(!top.parallelOptions.some((option) => /star5/i.test(option.name)));
+  });
+
+  it("a number alone on the label is kept aside, never glued onto the variety", () => {
+    const label = readSlabLabel(["PSA", "2023 DONRUSS OPTIC", "238", "PUKA NACUA", "STARS", "GEM MT 10", "87654321"], { labelOnly: true });
+    assert.equal(label.cardNumber, "");
+    assert.equal(label.bareNumber, "238");
+    assert.equal(label.varietyText, "STARS");
   });
 });
 

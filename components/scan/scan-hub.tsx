@@ -260,6 +260,7 @@ async function defaultSolds(capture: ScanCapture, matches: ScanMatch[], signal: 
       gradeLine: capture.gradeLine ?? null,
       labelOnly: capture.labelOnly === true,
       labelUnsure: capture.labelUnsure === true,
+      labelMargin: capture.labelMargin === true,
       // The card this read pinned (an insert and its #): the server's re-read never drops it.
       pin: pinOf(matches[0]),
       rows: matches.filter((match) => match.catalogId).map((match) => ({
