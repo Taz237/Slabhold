@@ -762,6 +762,62 @@ function readParallelWords(lineWords: string[][]): string[] {
   return kept.sort((a, b) => at(a) - at(b));
 }
 
+const NAME_SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
+
+/**
+ * The ways a card or a sold title prints a player's name, as words: "jalen green", "green jalen"
+ * ("GREEN, JALEN"), "j green", each with and without a Jr. or III.
+ */
+function nameForms(name: string): string[][] {
+  const full = normInterest(name).split(" ").filter(Boolean);
+  const bare = full.filter((word, index) => index === 0 || !NAME_SUFFIXES.has(word));
+  if (bare.length < 2) return [];
+  const forms = [full, bare, [...bare.slice(1), bare[0]], [bare[0][0], ...bare.slice(1)]];
+  return forms.filter((form, index) => forms.findIndex((other) => other.join(" ") === form.join(" ")) === index).sort((a, b) => b.length - a.length);
+}
+
+/**
+ * The lines with the player's own name taken out, so the Green in JALEN GREEN is never read as
+ * the Green parallel. Only the name as a name goes: its words in a row on one line, or a nameplate
+ * split over lines that hold nothing else (JALEN, then GREEN). A color printed apart from the name
+ * stays: on a line of its own, again after the name, or with its finish (GREEN PRIZM).
+ */
+function withoutPlayerNames(lineWords: string[][], names: readonly string[]): string[][] {
+  const forms = names.flatMap(nameForms);
+  if (forms.length === 0) return lineWords;
+  const out = lineWords.map((words) => [...words]);
+  for (const form of forms) {
+    for (const words of out) {
+      for (let start = 0; start + form.length <= words.length; start += 1) {
+        if (form.every((word, offset) => words[start + offset] === word)) {
+          words.splice(start, form.length);
+          start -= 1;
+        }
+      }
+    }
+    // The nameplate over two or three lines, each line only a part of the name.
+    for (let first = 0; first < out.length; first += 1) {
+      for (let span = 2; span <= Math.min(3, form.length) && first + span <= out.length; span += 1) {
+        const rows = out.slice(first, first + span);
+        if (rows.some((words) => words.length === 0) || rows.flat().join(" ") !== form.join(" ")) continue;
+        for (const words of rows) words.length = 0;
+      }
+    }
+  }
+  return out;
+}
+
+/** One line of text (a sold title) with the player's own name blanked, for a check on what else it names. */
+export function withoutPlayerNameText(text: string, names: readonly string[]): string {
+  let out = text;
+  for (const form of names.flatMap(nameForms)) {
+    if (form[0].length < 2) continue;
+    const escaped = form.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    out = out.replace(new RegExp(`(?<![a-z0-9])${escaped.join("[\\s,.'’-]+")}(?![a-z0-9])`, "gi"), " ");
+  }
+  return out;
+}
+
 /** The words to read colors from: no team names, no awards, and on a scanned card no bio sentences. */
 function colorLineWords(lines: string[], directory: readonly IndexedDirectoryPlayer[], scanned: boolean): string[][] {
   const { teams } = teamIndex(directory);
@@ -1406,7 +1462,9 @@ export function readRawCardText(
   // No set on our list was named: the back's own product line still names the product.
   if (kept.length === 0 && product && (options.side === "back" || otherProduct)) read.productText = product;
   read.printedSets = [...(bobRoss ? [BOB_ROSS_SET] : []), ...sets.printed.filter((name) => name !== BOB_ROSS_SET && kept.includes(name))];
-  read.parallelWords = readParallelWords(colorLineWords(clean, directory, Boolean(options.side)));
+  // The player's own name is never a color: Jalen Green is not the Green parallel.
+  const playerNames = [...read.players.map((hit) => hit.name), read.printedName].filter(Boolean);
+  read.parallelWords = readParallelWords(withoutPlayerNames(colorLineWords(clean, directory, Boolean(options.side)), playerNames));
   read.insert = readInsert(clean, Boolean(options.side));
   read.side = readSide(clean, lineWords, read.copyrightYear);
   return read;
