@@ -81,6 +81,7 @@ for (const grader of ["PSA", "BGS", "SGC", "CGC"]) {
     assert.equal(read.grader, grader);
     assert.equal(read.gradeNumber, "");
     assert.equal(read.cardNumber, "");
+    assert.equal(read.bareNumber, undefined);
     assert.equal(read.certNumber, "12345678");
   });
 }
@@ -147,4 +148,12 @@ test("a number on the grader's own line is the grade", () => {
   const both = readSlabLabel(["PSA 9", ...CARD, "7", "12345678"]);
   assert.equal(both.gradeNumber, "9");
   assert.equal(both.cardNumber, "7");
+});
+
+test("a longer bare number already kept aside stays, beside a bare 7", () => {
+  const read = label("PSA", "238", "7", "GEM MT 10", "12345678");
+  assert.equal(read.gradeNumber, "10");
+  assert.equal(read.cardNumber, "");
+  assert.equal(read.bareNumber, "238");
+  assert.equal(read.bareNumberBaseOnly, undefined);
 });

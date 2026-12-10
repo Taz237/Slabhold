@@ -50,6 +50,8 @@ export type SlabLabelRead = {
    * card # whose "#" didn't read. Never used as the card # unless a checklist has the player there.
    */
   bareNumber?: string;
+  /** The bare number is shaped like a grade (1 to 10): only the checklist's base set can confirm it, never an insert. */
+  bareNumberBaseOnly?: true;
   /** A line the variety came from starts in from the label's left edge (SlabLabelOptions.indented): a word before it may be hidden. */
   varietyIndented?: true;
   /** Every line the variety came from starts at the label's left edge, as the phone placed them: no word before it is hidden. */
@@ -532,14 +534,16 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
     const first = anchors.length > 0 ? Math.min(...anchors) : -1;
     const last = anchors.length > 0 ? Math.max(...anchors) : -1;
     const onLabel = options.labelOnly || (lone.at != null && lone.at > first && lone.at < last);
-    if (read.bareNumber) {
-      // Two numbers alone on their lines, and neither is known to be the card #.
-      delete read.bareNumber;
-    } else if (gradeElsewhere && onLabel && lone.number !== read.gradeNumber) {
+    if (read.bareNumber || !gradeElsewhere) {
+      // A longer number alone on its line ("238") is already kept aside: it stays, and this one is
+      // dropped. With no grade anywhere, this one could be the grade: it is never the card #.
+    } else if (onLabel && lone.number !== read.gradeNumber) {
       read.cardNumber = lone.number;
     } else {
-      // Kept aside: only a checklist that has the player there makes it the card #.
+      // The same as the grade, or outside the label's own lines (a jersey number on the card
+      // inside): only the checklist's base set, with the player at that number, makes it the card #.
       read.bareNumber = lone.number;
+      read.bareNumberBaseOnly = true;
     }
   }
   if (options.labelOnly) read.labelOnly = true;
