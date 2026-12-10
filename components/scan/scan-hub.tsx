@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Camera, CameraOff, ImagePlus, ScanLine } from "lucide-react";
+import { Camera, CameraOff, Check, Copy, ImagePlus, ScanLine } from "lucide-react";
 import { PrimaryButton, QuietButton, focusRing } from "@/components/add-card/flow-ui";
 import { PhotoFileInputs } from "@/components/photo-file-inputs";
 import type { CompLookup } from "@/components/scan/comp-sheet";
@@ -23,6 +23,8 @@ import { PHOTO_READ_ERROR, readPhotoFile } from "@/lib/photos";
 import { needsBackStep, withBack, type ScanSource } from "@/lib/scan/back-step";
 import { checklistChoices, closestCards, closestMatch, onlyPlayerRead, readKeyOf, withPickedCard, type ClosestCard } from "@/lib/scan/closest";
 import { compQueryString, type ScanCompResult } from "@/lib/scan/comp";
+import { COPY_READ_COPY } from "@/lib/scan/copy-read";
+import { hasTeamBadge } from "@/lib/social/team-badge";
 import { newScanId, scanAddPath, scanHandoffFrom } from "@/lib/scan/handoff";
 import { firstPickupFromScan, saveFirstPickup } from "@/lib/cards/first-pickup";
 import { readBrowserVisibilityChoice } from "@/lib/cards/visibility-choice";
@@ -379,6 +381,10 @@ export function ScanHub({
   const shown = useRef<{ capture: ScanCapture; result: ScanMatchResult } | null>(null);
   // This scan's own miss, as logged: an add after it says how the scan still ended on a card.
   const missed = useRef<ScanMissReport | null>(null);
+  // Team only: the last scan as the phone sent it (before settling), for "Copy this read".
+  const username = useContext(SocialContext)?.user?.username ?? null;
+  const scannedRead = useRef<ScanCapture | null>(null);
+  const [copyRead, setCopyRead] = useState<"idle" | "ready" | "copied" | "failed">("idle");
   const opened = useRef(false);
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
@@ -472,6 +478,11 @@ export function ScanHub({
       if (!scanned.pickedLines?.length) {
         pickedClosest.current = null;
         missed.current = null;
+      }
+      // The scan's own read, never one a pick was added to.
+      if (!scanned.pickedLines?.length && !scanned.versionLine && !scanned.gradeLine && !scanned.labelOnly) {
+        scannedRead.current = scanned;
+        setCopyRead("ready");
       }
       setError(null);
       setPhoto(scanned.image);
@@ -766,6 +777,15 @@ export function ScanHub({
     setSheet(null);
   };
 
+  const copyThisRead = async () => {
+    const capture = scannedRead.current;
+    if (!capture) return;
+    const [{ scanReadCopyOf }, { copyText }] = await Promise.all([import("@/lib/scan/copy-read"), import("@/components/share-button")]);
+    const top = shown.current?.result.matches[0];
+    const line = top ? [top.playerName, top.yearLabel, top.setBrand, top.cardNumber ? `#${top.cardNumber}` : "", top.parallel].filter(Boolean).join(" · ") : "";
+    setCopyRead((await copyText(scanReadCopyOf(capture, line))) ? "copied" : "failed");
+  };
+
   const quietRow = (onLibrary: () => void) => (
     <div data-scan-quiet className="flex items-center justify-center gap-2">
       <QuietButton onClick={onLibrary}>
@@ -857,6 +877,15 @@ export function ScanHub({
       <div className="mt-6 border-t border-zinc-200 pt-4 dark:border-white/10">
         <HitRevealsSetting quiet />
       </div>
+
+      {copyRead !== "idle" && hasTeamBadge(username) ? (
+        <div data-scan-copy-read className="mt-2 flex justify-center">
+          <QuietButton onClick={() => void copyThisRead()} className="text-zinc-600 hover:bg-zinc-500/10 dark:text-zinc-400">
+            {copyRead === "copied" ? <Check className="size-4" strokeWidth={1.75} aria-hidden /> : <Copy className="size-4" strokeWidth={1.75} aria-hidden />}
+            <span aria-live="polite">{copyRead === "copied" ? COPY_READ_COPY.copied : copyRead === "failed" ? COPY_READ_COPY.failed : COPY_READ_COPY.copy}</span>
+          </QuietButton>
+        </div>
+      ) : null}
 
       {added ? <AddedPop photo={photo} /> : null}
       {sheet ? (

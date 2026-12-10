@@ -208,6 +208,31 @@ describe("the miss log", () => {
     assert.deepEqual(open.searched, { catalog: ["Sam LaPorta 2023 131", "Sam LaPorta"], checklist: "2023 Panini Illusions Football", checklistFiles: 0 });
   });
 
+  it("a slab that was asked its grader, grade or version is logged as open, and says which and why", () => {
+    const sure = { player: "sure", year: "sure", set: "sure", number: "sure", parallel: "sure" } as const;
+    const grade = (company: string, number: string) => ({ company, number, qualifier: "", certNumber: "", authentic: false, autoGrade: "" });
+    const slab = (over: Partial<ScanMatch>) => match({ setBrand: "Donruss Optic", parallel: "Stars", sureness: sure, grade: grade("PSA", "10"), ...over });
+    const log = (top: ScanMatch) => scanMissOf(input({ matches: [top], settled: false }, { capture: { lines: ["PSA", "PUKA NACUA"], backLines: null, kind: "slab" } }));
+    // Read whole: not a miss.
+    assert.equal(log(slab({})), null);
+    const noGrader = log(slab({ grade: grade("", "10") }))!;
+    assert.equal(noGrader.reason, "open_fields");
+    assert.equal(noGrader.kind, "slab");
+    assert.match(noGrader.why, /^Shown with grader open\./);
+    assert.match(log(slab({ grade: grade("PSA", "") }))!.why, /^Shown with grade open\./);
+    const base = log(slab({ parallel: "", sureness: { ...sure, parallel: "unsure" }, parallelOptions: [{ name: "Base", serialRun: null }, { name: "Holo", serialRun: null }] }))!;
+    assert.match(base.why, /^Shown with version open\. The label named no version\./);
+    const words = log(slab({ parallel: "", sureness: { ...sure, parallel: "unsure" }, parallelOptions: [{ name: "Stars", serialRun: null }, { name: "Red Stars", serialRun: null }] }))!;
+    assert.match(words.why, /^Shown with version open\. The label's words didn't settle it: Stars, Red Stars\./);
+    const both = log(slab({ grade: grade("", ""), parallel: "", sureness: { ...sure, parallel: "unsure" }, parallelOptions: [] }))!;
+    assert.match(both.why, /^Shown with grader, version open\./);
+    assert.ok(both.why.length <= 200);
+    // A raw card's open parallel is not logged: that is what "Which version?" is for.
+    assert.equal(scanMissOf(input({ matches: [slab({ grade: null, parallel: "", sureness: { ...sure, parallel: "unsure" } })], settled: false })), null);
+    // And it passes the route's own check, reason and all.
+    assert.equal(scanMissFromBody(base)?.why, base.why);
+  });
+
   it("a scan that ended on its card (year, set and # read) is not a miss, unless the collector left it", () => {
     const read = match({ setBrand: "Panini Illusions", sureness: { player: "sure", year: "sure", set: "likely", number: "sure", parallel: "unsure" } });
     assert.equal(scanMissOf(input({ matches: [read], settled: false })), null);

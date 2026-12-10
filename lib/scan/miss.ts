@@ -16,7 +16,7 @@ export type ScanMissReason =
   | "player_only"
   /** Everything we found disagreed with what the back printed, so nothing was shown. */
   | "unpinned"
-  /** A card was shown with its year, set or card # still open. */
+  /** A card was shown with its year, set or card # still open, or a slab with its grader, grade or version asked. */
   | "open_fields"
   /** A card was shown, and the collector left it for a search or the step-by-step add. */
   | "none_of_these";
@@ -64,10 +64,26 @@ export type ScanMissInput = {
   leftForSearch?: boolean;
 };
 
-/** The miss to log for this scan, or null when it ended on a card with its year, set and card # read. */
+/**
+ * The miss to log for this scan, or null when it ended on a card with its year, set and card # read
+ * (and, for a slab, its grader, grade and version).
+ */
 export function scanMissOf(input: ScanMissInput): ScanMiss | null {
   const top = input.result?.matches[0];
   const open = top ? (["year", "set", "number"] as const).filter((field) => top.sureness[field] === "unsure" || !(field === "year" ? top.yearLabel : field === "set" ? top.setBrand : top.cardNumber).trim()) : [];
+  // A slab asked its grader, grade or version: the card was named, and the label still left a tap.
+  const asked: string[] = [];
+  if (top?.grade) {
+    if (!top.grade.company) asked.push("grader");
+    else if (!top.grade.number && !top.grade.authentic) asked.push("grade");
+    if (!top.parallel && top.sureness.parallel === "unsure") asked.push("version");
+  }
+  const offered = (top?.parallelOptions ?? []).map((option) => option.name);
+  const versionWhy = !asked.includes("version")
+    ? ""
+    : offered.length === 0 || offered[0] === "Base"
+      ? " The label named no version."
+      : ` The label's words didn't settle it: ${offered.slice(0, 3).join(", ")}.`;
   const checklist = input.searched.checklist;
   const checklistLine = checklist ? [checklist.years.join("/"), checklist.setBrand, checklist.sport].filter(Boolean).join(" ") : "";
   let reason: ScanMissReason;
@@ -87,9 +103,9 @@ export function scanMissOf(input: ScanMissInput): ScanMiss | null {
   } else if (input.leftForSearch) {
     reason = "none_of_these";
     why = "The collector left the card we showed.";
-  } else if (open.length > 0) {
+  } else if (open.length > 0 || asked.length > 0) {
     reason = "open_fields";
-    why = `Shown with ${open.join(", ")} open.${checklistLine && input.searched.checklistFiles === 0 ? ` No checklist for ${checklistLine}.` : ""}`;
+    why = `Shown with ${[...open, ...asked].join(", ")} open.${versionWhy}${open.length > 0 && checklistLine && input.searched.checklistFiles === 0 ? ` No checklist for ${checklistLine}.` : ""}`.slice(0, 200);
   } else {
     return null;
   }
