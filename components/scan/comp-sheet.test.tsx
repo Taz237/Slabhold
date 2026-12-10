@@ -196,6 +196,65 @@ describe("CompSheet", () => {
     }
   });
 
+  it("a raw card settled as Base by its era: priced with no tap, never \"Pick your version\", and it says why", async () => {
+    const view = await mount({ kind: "ready", matches: [fixtures.PREVIEW_ERA] });
+    try {
+      await waitFor(() => text().includes("Based on 4 sales"));
+      assert.equal(view.calls.lookups[0]?.parallel, "Base");
+      assert.equal(view.calls.lookups[0]?.grade, "Raw");
+      assert.ok(!text().includes("Pick your version"));
+      assert.ok(text().includes("This set came in one version"));
+      assert.equal(button("Base").getAttribute("aria-pressed"), "true");
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("Base from its era: \"Something else\" is one tap, takes the Base price away, and Add card asks the version", async () => {
+    const view = await mount({ kind: "ready", matches: [fixtures.PREVIEW_ERA] });
+    try {
+      await waitFor(() => text().includes("Based on 4 sales"));
+      await click(button("Something else"));
+      // Not Base any more: no Base price, Base unpicked and still one tap away.
+      assert.ok(!text().includes("Based on 4 sales"));
+      assert.ok(text().includes("Pick the version to see its sold prices"));
+      assert.equal(button("Base").getAttribute("aria-pressed"), "false");
+      assert.equal(button("Something else").getAttribute("aria-pressed"), "true");
+      assert.ok(!text().includes("This set came in one version"));
+      // Add goes on with the version open, so Add card asks for it. Never saved as Base.
+      await tapAdd();
+      assert.equal(view.calls.added.length, 1);
+      assert.equal(view.calls.added[0]?.parallel, "");
+      assert.equal(view.calls.added[0]?.sureness.parallel, "unsure");
+      assert.equal(view.calls.saves[0], false);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("Base from its era: after \"Something else\", a tap on Base brings its price back", async () => {
+    const view = await mount({ kind: "ready", matches: [fixtures.PREVIEW_ERA] });
+    try {
+      await waitFor(() => text().includes("Based on 4 sales"));
+      await click(button("Something else"));
+      await click(button("Base"));
+      await waitFor(() => text().includes("Based on 4 sales"));
+      assert.equal(button("Base").getAttribute("aria-pressed"), "true");
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("\"Something else\" shows only on a Base settled by its era", async () => {
+    const view = await mount({ kind: "ready", matches: [fixtures.PREVIEW_SLAB] });
+    try {
+      await waitFor(() => text().includes("Based on 6 sales"));
+      assert.ok(![...win.document.querySelectorAll("button")].some((node) => node.textContent?.trim() === "Something else"));
+    } finally {
+      view.unmount();
+    }
+  });
+
   it("never prices Base on its own: with the version open it asks which, and one tap prices that one", async () => {
     const view = await mount({ kind: "ready", matches: fixtures.PREVIEW_RAW });
     try {

@@ -48,6 +48,7 @@ const KINDS: readonly PreviewKind[] = [
   "offline",
   "comp",
   "comp-raw",
+  "comp-era",
   "comp-none",
   "comp-looking",
   "comp-limited",

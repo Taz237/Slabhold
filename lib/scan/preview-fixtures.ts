@@ -177,6 +177,25 @@ export const PREVIEW_NUMBERED: ScanMatch = {
   parallelOptions: [{ name: "Gold", serialRun: 10 }],
 };
 
+/** A raw card from before parallels existed: Base, settled by its era, with nothing asked. */
+export const PREVIEW_ERA: ScanMatch = {
+  ...PREVIEW_RAW[0],
+  catalogId: null,
+  playerName: "Ken Griffey Jr.",
+  sport: "Baseball",
+  yearLabel: "1989",
+  setBrand: "Upper Deck",
+  cardNumber: "1",
+  parallel: "Base",
+  serialRun: null,
+  serialNo: "",
+  isRookie: true,
+  sureness: { ...SURE, set: "likely", parallel: "likely" },
+  parallelOptions: [{ name: "Base", serialRun: null }],
+  versions: undefined,
+  parallelSource: "era",
+};
+
 /** Made-up cached sales for the scan-to-comp preview, by card, parallel and grade. */
 export async function previewCompLookup(identity: QuickCompIdentity): Promise<ScanCompResult> {
   await new Promise((resolve) => setTimeout(resolve, 250));
@@ -186,6 +205,7 @@ export async function previewCompLookup(identity: QuickCompIdentity): Promise<Sc
     "Luka Doncic|Silver|PSA 10": [880, 910, 940, 1010, 1060, 1100],
     "Luka Doncic|Silver|Raw": [190, 205, 210, 220],
     "Victor Wembanyama|Base|Raw": [18, 21],
+    "Ken Griffey Jr.|Base|Raw": [52, 55, 61, 58],
     "Victor Wembanyama|Silver|Raw": [140, 150, 152, 149, 165],
     "Victor Wembanyama|Base|PSA 10": [95, 102, 99, 110],
   };

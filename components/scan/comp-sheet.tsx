@@ -262,6 +262,11 @@ export function CardPrice({
   // Never a silent Base: with the version neither read off the card nor picked, nothing is priced.
   // "Which version?" asks, with the card's real parallels (or Base alone, to say so in one tap).
   const versionOpen = !pick;
+  // A raw card settled as Base by its era alone: "Something else" is the one tap that says it
+  // isn't Base. Its Base price goes, Base stays a tap away, and Add card asks for the version.
+  const eraBase = top?.parallelSource === "era";
+  const [elsewhere, setElsewhere] = useState(false);
+  const deferred = eraBase && elsewhere && !pick;
   const assumedBase = false;
   // Set when Add was tapped before the version: the button says so instead of guessing.
   const [addError, setAddError] = useState<string | null>(null);
@@ -337,6 +342,7 @@ export function CardPrice({
     setPick(initialChoice(next[0]));
     setGrade(scanCompGrade(next[0]));
     setPicked(false);
+    setElsewhere(false);
   }
 
   function retry() {
@@ -365,13 +371,13 @@ export function CardPrice({
       setAddError(graderKnown ? QUICK_ADD_COPY.pickGradeFirst : QUICK_ADD_COPY.pickGraderFirst);
       return;
     }
-    if (!pick) {
+    if (!pick && !deferred) {
       setAddError(QUICK_ADD_COPY.pickFirst);
       return;
     }
     const result = confirmMatch(top, pick, top.serialNo);
     // A numbered card whose own number didn't read still adds: the number can be filled in later.
-    const read = "match" in result ? result.match : { ...top, parallel: pick.name, serialRun: pick.serialRun, serialNo: "", sureness: { ...top.sureness, parallel: "sure" as const } };
+    const read = "match" in result ? result.match : pick ? { ...top, parallel: pick.name, serialRun: pick.serialRun, serialNo: "", sureness: { ...top.sureness, parallel: "sure" as const } } : top;
     // The grade the Grade chip shows is the grade saved: a slab set to Raw saves raw, and the reverse.
     const match = matchWithChosenGrade(read, grade);
     const save = readyToSave(match);
@@ -400,8 +406,10 @@ export function CardPrice({
   // "Pick your version": the whole list, one row each, while the version is open. The sales that
   // name a version sit on its row, so no box of sold groups stands in front of the list.
   const versionList = versionOpen && target ? versionRows(versionChoices, top, solds) : null;
-  const pickFromList = versionList != null && versionList.rows.length > 0;
+  // "Something else" keeps the chips up (Base beside it), never a list of Base alone.
+  const pickFromList = versionList != null && versionList.rows.length > 0 && !deferred;
   const choose = (next: ParallelPick) => {
+    setElsewhere(next === null);
     setPicked(next !== null);
     if (next) setTaps((count) => count + 1);
     setPick(next);
@@ -473,7 +481,8 @@ export function CardPrice({
         <ParallelStrip
         options={pickedInView(withSoldGroups(versionChoices, solds, top.serialRun, assumedBase), pick)}
         pick={pick}
-        somethingElse={false}
+        somethingElse={eraBase}
+        deferred={deferred}
         insertName={top.insertName}
         hint={
           versionOpen
@@ -485,6 +494,8 @@ export function CardPrice({
               ? COMP_COPY.matchedFromPhoto
             : top.parallelSource === "sales" && pick?.name === top.parallel
               ? COMP_COPY.matchedFromSalesTap
+            : top.parallelSource === "era" && pick?.name === top.parallel
+              ? COMP_COPY.baseFromEra
               : // The chips offered are last year's parallels at this print run, not a read of this card.
                 !pick && solds?.status === "done" && (solds.similar?.parallels.length ?? 0) > 0
                 ? COMP_COPY.yearAgoParallels

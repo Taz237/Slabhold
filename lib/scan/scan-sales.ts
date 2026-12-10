@@ -63,10 +63,10 @@ const SCAN_GRADED = /\b(?:psa|bgs|sgc|cgc|csg|hga|tag|beckett|graded|slab(?:bed)
 
 /**
  * Finishes a title can name that the color reader may miss. Any of them keeps a sale out of Base:
- * "Silver", "Refractor", "Mojo", "Cracked Ice".
+ * "Silver", "Refractor", "Mojo", "Cracked Ice", and an old card's "Tiffany", "Glossy" or "Desert Shield".
  */
 const FINISH_WORDS =
-  /\b(silver|refractor|x[\s-]*fractor|holo|mojo|shimmer|wave|disco|hyper|pulsar|scope|velocity|sparkle|cracked\s+ice|blue\s+ice|ice|camo|tie[\s-]?dye|laser|lazer|neon|choice|zebra|tiger(?:\s+stripes?)?|snakeskin|nebula|no\s+huddle|kaboom|vinyl|fast\s+break|prizm\s+(?:red|blue|green|gold|orange|purple|pink|black|white))\b/i;
+  /\b(silver|refractor|x[\s-]*fractor|holo|mojo|shimmer|wave|disco|hyper|pulsar|scope|velocity|sparkle|cracked\s+ice|blue\s+ice|ice|camo|tie[\s-]?dye|laser|lazer|neon|choice|zebra|tiger(?:\s+stripes?)?|snakeskin|nebula|no\s+huddle|kaboom|vinyl|fast\s+break|tiffany|glossy|desert\s+shield|prizm\s+(?:red|blue|green|gold|orange|purple|pink|black|white))\b/i;
 
 /** A checklist parallel's name as a pattern: hyphens and spaces alike ("X-Fractor", "X Fractor", "Xfractor"). */
 function namePattern(name: string): RegExp {
