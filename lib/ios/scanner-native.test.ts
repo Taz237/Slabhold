@@ -174,6 +174,7 @@ describe("native scanner: the camera screen", () => {
       "Now flip it over",
       "Hold steady",
       "Tilt to cut glare",
+      "Glare on the label. Tilt the slab, then tap again.",
       "We couldn't read that one. Try again with the card flat and in good light.",
     ]);
     for (const source of [plugin, camera, reader]) assert.doesNotMatch(source, /\bfree\b/i);
@@ -181,8 +182,8 @@ describe("native scanner: the camera screen", () => {
 });
 
 describe("native scanner: front, then back", () => {
-  it("front, then back: asks for the back on every raw card, never on a slab", () => {
-    assert.match(camera, /static func needsBack\(_ read: CardRead\) -> Bool \{\s*read\.kind != "slab"\s*\}/);
+  it("front, then back: asks for the back on every raw card, never on a slab, by its shape or by its label", () => {
+    assert.match(camera, /static func needsBack\(_ read: CardRead\) -> Bool \{\s*read\.kind != "slab" && !read\.label\s*\}/);
   });
 
   it("puts the back's lines with the front, and Skip sends the front alone", () => {
@@ -213,7 +214,7 @@ describe("native scanner: front, then back", () => {
 describe("native scanner: the photo we keep", () => {
   it("is tight on the card: the card inside a toploader, a thin trim, a slab keeps its label", () => {
     assert.match(reader, /let photo = edge == nil \? cropped : tighten\(cropped, slab: kind == "slab"\)/);
-    assert.match(reader, /return CardRead\(lines: lines, backLines: nil, image: UIImage\(cgImage: photo\), kind: kind, border: border, details: details, backDetails: nil, cert: cert\)/);
+    assert.match(reader, /var out = CardRead\(lines: lines, backLines: nil, image: UIImage\(cgImage: photo\), kind: kind, border: border, details: details, backDetails: nil, cert: cert\)/);
     // Text is still read from the first crop, and `lines` is the best string of each line.
     assert.match(reader, /var details = recognizeText\(in: cropped\)/);
     assert.match(reader, /let lines = details\.map \{ \$0\.text \}/);
@@ -291,7 +292,7 @@ describe("native scanner: a horizontal card turned to fit the guide is saved wid
     assert.match(body, /return up > down/);
   });
 
-  it("never turns a slab, and keeps tap to take: no auto-capture, the camera screen untouched", () => {
+  it("never turns a slab for the card inside it, and keeps tap to take: no auto-capture, the camera screen untouched", () => {
     assert.match(reader, /if kind == "card", cropped\.height > cropped\.width, !looksLikeLabel\(details\)/);
     assert.doesNotMatch(camera, /sidewaysTurn|slabAround|maxCardCandidates/);
     assert.match(camera, /static let guideAspect: CGFloat = 3\.5 \/ 2\.5/);
@@ -513,5 +514,46 @@ describe("native scanner: capture quality, still tap-to-take", () => {
     assert.match(plist, /<key>NSCameraUsageDescription<\/key>\s*<string>Slabhold uses the camera to photograph and identify the cards you scan\. Cards are read on your phone\.<\/string>/);
     // Live frames carry no sound: no microphone permission is asked for.
     assert.doesNotMatch(plist, /NSMicrophoneUsageDescription/);
+  });
+});
+
+describe("native scanner: slabs the shape or the light got wrong", () => {
+  const body = reader.slice(reader.indexOf("static func read(image: UIImage"), reader.indexOf("private final class FrameReads"));
+
+  it("skips the flip when the top strip names a grader, or reads a cert with its barcode: a long number alone still asks", () => {
+    assert.match(reader, /var label = false/);
+    assert.match(body, /out\.label = kind == "slab" \|\| namesGrader\(details\) \|\| \(label && cert != nil\)/);
+    const names = reader.slice(reader.indexOf("static func namesGrader("), reader.indexOf("/// A cert-length number in the top strip"));
+    assert.match(names, /line\.box\.midY >= 1 - labelStrip/);
+    assert.match(names, /\\b\(PSA\|BGS\|SGC\|CGC\|BECKETT\)\\b"#/);
+    assert.doesNotMatch(names, /\\d\{7,12\}/);
+    // The web is not told: it settles card or slab from the label's own words.
+    const js = reader.slice(reader.indexOf("var jsObject"), reader.indexOf("/// Apple Vision on the phone"));
+    assert.doesNotMatch(js, /labelGlare|"label"/);
+  });
+
+  it("turns a slab shot sideways or upside down upright, by the way its own label lines run", () => {
+    assert.match(body, /if kind == "slab", let way = slabTurn\(details\), let level = leveled\(cropped, run: way\) \{/);
+    const turn = reader.slice(reader.indexOf("static func slabTurn("), reader.indexOf("static func leveled("));
+    // Every label line must run the same way, and not level: a horizontal card in an upright slab is left alone.
+    assert.match(turn, /guard let way = label\.first\?\.run, way != 0, label\.allSatisfy\(\{ \$0\.run == way \}\) else \{ return nil \}/);
+  });
+
+  it("open beats wrong: the turn is kept only when the label then reads in the top strip", () => {
+    assert.match(body, /let again = recognizeText\(in: level\)\s*(\/\/[^\n]*\s*)*if looksLikeLabel\(again\) \{\s*cropped = level\s*details = again\s*upright = true\s*\}/);
+  });
+
+  it("glare on the label: a washed-out strip with no cert read is flagged, on the phone, and never sent", () => {
+    assert.match(reader, /static let labelGlareShare: Double = 0\.12/);
+    assert.match(body, /out\.labelGlare = out\.label && cert == nil && !readsCert\(details\) && \(labelGlare\(in: cropped\) \?\? 0\) > labelGlareShare/);
+  });
+
+  it("the glare hint asks for one more tap: once a scan, never a library photo, never taking the picture itself", () => {
+    assert.match(camera, /if read\.labelGlare, !glareAsked, !fromLibrary \{\s*glareAsked = true\s*askAgainForGlare\(\)\s*return\s*\}/);
+    const ask = camera.slice(camera.indexOf("private func askAgainForGlare"), camera.indexOf("private func end("));
+    assert.match(ask, /show\(\.labelGlare\)/);
+    assert.match(ask, /capturing = false/);
+    assert.doesNotMatch(ask, /capture\(\)|capturePhoto/);
+    assert.match(camera, /fromLibrary = true/);
   });
 });

@@ -43,6 +43,12 @@ struct CardRead {
     var backDetails: [TextLine]? = nil
     /// A slab's cert number from its barcode. Only ever the cert, never the card number.
     var cert: String? = nil
+    /// A slab by its shape, or by its label: the top strip names a grader, or reads a cert with
+    /// its barcode. The camera skips the flip step for it. Not sent to the web.
+    var label = false
+    /// A slab whose label strip is washed out and read no cert: the camera asks for one more
+    /// try. Not sent to the web.
+    var labelGlare = false
 
     /// The shape lib/ios/scanner.ts (scanCaptureFrom) checks. `lines` and `backLines` are the
     /// best strings, as before; everything added sits in new keys, so older web code still works.
@@ -145,6 +151,16 @@ enum CardTextReader {
             details = recognizeText(in: level)
             upright = true
         }
+        // A slab shot sideways or upside down: turned upright by the way its own label lines run.
+        if kind == "slab", let way = slabTurn(details), let level = leveled(cropped, run: way) {
+            let again = recognizeText(in: level)
+            // Kept only when the label then reads level in the top strip. If not, as shot.
+            if looksLikeLabel(again) {
+                cropped = level
+                details = again
+                upright = true
+            }
+        }
         // The other frames were not turned, so their boxes would not line up: no vote then.
         if !frames.isEmpty, !upright {
             _ = group.wait(timeout: .now() + voteWaitSeconds)
@@ -168,7 +184,11 @@ enum CardTextReader {
         let photo = edge == nil ? cropped : tighten(cropped, slab: kind == "slab")
         // The border color is read from the kept photo, on the phone. Only for a card we found the edges of.
         let border = kind == "card" ? borderColor(of: photo) : nil
-        return CardRead(lines: lines, backLines: nil, image: UIImage(cgImage: photo), kind: kind, border: border, details: details, backDetails: nil, cert: cert)
+        var out = CardRead(lines: lines, backLines: nil, image: UIImage(cgImage: photo), kind: kind, border: border, details: details, backDetails: nil, cert: cert)
+        // A long number alone in the top strip is not enough to skip a raw card's back.
+        out.label = kind == "slab" || namesGrader(details) || (label && cert != nil)
+        out.labelGlare = out.label && cert == nil && !readsCert(details) && (labelGlare(in: cropped) ?? 0) > labelGlareShare
+        return out
     }
 
     /// Lines read from the other frames, gathered from other threads.
@@ -274,6 +294,47 @@ enum CardTextReader {
             guard line.box.midY >= 1 - labelStrip else { return false }
             return line.text.range(of: #"\b(PSA|BGS|SGC|CGC|BECKETT)\b|\b\d{7,12}\b"#, options: [.regularExpression, .caseInsensitive]) != nil
         }
+    }
+
+    /// A grader's name in the top strip.
+    static func namesGrader(_ lines: [TextLine]) -> Bool {
+        lines.contains { line in
+            guard line.box.midY >= 1 - labelStrip else { return false }
+            return line.text.range(of: #"\b(PSA|BGS|SGC|CGC|BECKETT)\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+    }
+
+    /// A cert-length number in the top strip.
+    static func readsCert(_ lines: [TextLine]) -> Bool {
+        lines.contains { line in
+            guard line.box.midY >= 1 - labelStrip else { return false }
+            return line.text.range(of: #"\b\d{7,12}\b"#, options: .regularExpression) != nil
+        }
+    }
+
+    /// This share of blown-out pixels in a slab's label strip reads as glare on the label.
+    static let labelGlareShare: Double = 0.12
+
+    /// The share of blown-out pixels in the label strip (the top of the crop), from a small
+    /// gray copy of it. Nil when the strip can't be drawn. Nothing is kept and nothing leaves the phone.
+    static func labelGlare(in image: CGImage) -> Double? {
+        let height = (CGFloat(image.height) * labelStrip).rounded()
+        guard height >= 8, let strip = image.cropping(to: CGRect(x: 0, y: 0, width: CGFloat(image.width), height: height)) else { return nil }
+        let width = 96
+        let rows = 24
+        guard let small = CGContext(data: nil, width: width, height: rows, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
+        small.interpolationQuality = .low
+        small.draw(strip, in: CGRect(x: 0, y: 0, width: width, height: rows))
+        guard let data = small.data else { return nil }
+        let rowBytes = small.bytesPerRow
+        let pixels = data.assumingMemoryBound(to: UInt8.self)
+        var bright = 0
+        for y in 0..<rows {
+            for x in 0..<width where pixels[y * rowBytes + x] >= 250 {
+                bright += 1
+            }
+        }
+        return Double(bright) / Double(width * rows)
     }
 
     /// The label strip (the top of the crop), enlarged and read again, in the crop's own coordinates.
@@ -669,6 +730,32 @@ enum CardTextReader {
         guard count >= sidewaysMinLines, Double(letters) >= Double(all) * sidewaysLetterShare else { return nil }
         // Text running up the crop is level after a clockwise turn (see `turned`).
         return up > down
+    }
+
+    /// Which way a slab's own label lines run (a grader's name, a cert-length number): 1 up the
+    /// crop, -1 down it, 2 upside down. Nil when there are none, they are level, or they don't
+    /// all run the same way: a horizontal card inside an upright slab is left alone.
+    static func slabTurn(_ lines: [TextLine]) -> Int? {
+        let label = lines.filter { line in
+            line.text.range(of: #"\b(PSA|BGS|SGC|CGC|BECKETT)\b|\b\d{7,12}\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+        }
+        guard let way = label.first?.run, way != 0, label.allSatisfy({ $0.run == way }) else { return nil }
+        return way
+    }
+
+    /// The crop turned so lines running `run` read level: a quarter turn, or two for upside down.
+    static func leveled(_ image: CGImage, run: Int) -> CGImage? {
+        switch run {
+        case 1:
+            return turned(image, clockwise: true, scale: 1)
+        case -1:
+            return turned(image, clockwise: false, scale: 1)
+        case 2:
+            guard let half = turned(image, clockwise: true, scale: 1) else { return nil }
+            return turned(half, clockwise: true, scale: 1)
+        default:
+            return nil
+        }
     }
 
     /// Short side over long side, in pixels, so a tilted card still reads right.
