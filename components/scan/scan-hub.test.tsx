@@ -1413,10 +1413,10 @@ describe("every scan ends with a card added: the miss path", () => {
   }
 
   /** The hub inside a collection, so an add saves right here. `owned`: cards already in it. */
-  async function mountInCollection(seen: Seen, deps: Partial<ScanHubDeps>, owned = 0, userId: string | null = null) {
+  async function mountInCollection(seen: Seen, deps: Partial<ScanHubDeps>, owned = 0, userId: string | null = null, username = "fixture_collector") {
     const { CollectionContext } = await import("@/components/collection-provider");
     const { SocialContext } = await import("@/components/social-provider");
-    const social = { ready: true, mode: "local", user: userId ? { id: userId, username: "fixture_collector" } : null };
+    const social = { ready: true, mode: "local", user: userId ? { id: userId, username } : null };
     const collection = {
       ready: true,
       loaded: true,
@@ -1452,6 +1452,30 @@ describe("every scan ends with a card added: the miss path", () => {
   }
 
   const foundRows = () => [...win.document.querySelectorAll<HTMLButtonElement>('[data-miss="results"] li button')];
+
+  it("Copy this read: the team gets it after a scan, with made-up digits for the cert and no photo. Nobody else sees it", async () => {
+    const copyButton = () => win.document.querySelector<HTMLButtonElement>("[data-scan-copy-read] button");
+    const copied: string[] = [];
+    Object.defineProperty(win.navigator, "clipboard", { configurable: true, value: { writeText: async (value: string) => void copied.push(value) } });
+    const slab = { ...FRONT, lines: [...FRONT.lines, "87654321"], image: "data:image/jpeg;base64,QUJD" };
+    for (const [username, sees] of [["donnietaz", true], ["fixture_collector", false]] as const) {
+      const seen = fresh();
+      const view = await mountInCollection(seen, missDeps(seen, { scan: async () => slab }), 0, "fixture-user", username);
+      try {
+        await until(() => foundRows().length === 2);
+        assert.equal(Boolean(copyButton()), sees, username);
+        if (!sees) continue;
+        assert.equal(copyButton()!.textContent, "Copy this read");
+        await act(async () => copyButton()!.click());
+        await until(() => copyButton()!.textContent === "Copied");
+        assert.equal(copied.length, 1);
+        assert.doesNotMatch(copied[0], /87654321|base64/);
+        assert.match(copied[0], /12345678/);
+      } finally {
+        view.unmount();
+      }
+    }
+  });
 
   it("a one-tap add saves public from the start once the collector said Show my cards, and private otherwise", async () => {
     const key = "slabhold.card-visibility.fixture-user";
