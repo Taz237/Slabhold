@@ -294,6 +294,22 @@ type GradeLine = {
   withGrader?: true;
 };
 
+/**
+ * A half point read in pieces, alone on its line: ".5" or ",5" (the whole number is elsewhere or
+ * unread), or "8 .5", "8,5", "8. 5" (the two split by a space or a comma). "8.5" is a grade number
+ * as it stands and is not one of these.
+ */
+const HALF_PIECE = /^(?:([1-9])\s?[.,]\s?|[.,]\s?)5$/;
+
+/** A half-point piece: the whole number read with it ("" for ".5" alone), and its place in the caller's list. */
+type HalfPiece = { whole: string; at: number; line: string };
+
+function readHalfPiece(line: string, at: number): HalfPiece | null {
+  if (/^[1-9]\.5$/.test(line)) return null;
+  const match = HALF_PIECE.exec(line);
+  return match ? { whole: match[1] ?? "", at, line } : null;
+}
+
 /** A grade-shaped number with no grade word, qualifier or AUTHENTIC beside it. */
 function isBareNumber(line: GradeLine): boolean {
   return Boolean(line.number) && !line.descriptor && !line.qualifier && !line.authentic && !line.withGrader;
@@ -332,6 +348,31 @@ function readGradeLine(line: string): GradeLine | null {
   if (left.length > 0) return null;
   if (!number && !descriptor && !qualifier && !authentic) return null;
   return { number, descriptor, words, qualifier, authentic };
+}
+
+/**
+ * The half grade a half-point piece and the grade words make, or "" when they don't join cleanly.
+ * "8 .5" beside NM-MT or NM-MT+ is 8.5: the whole number is the one the words stand for, or the
+ * half grade is. ".5" alone takes its whole number from a grade number on the line just above it,
+ * else from the words (NM-MT and ".5" is 8.5). Gem words name no single half grade without a
+ * number, and PSA grades no 9.5.
+ */
+function joinedHalfGrade(piece: HalfPiece, described: GradeLine, numbered: GradeLine | undefined, grader: string): string {
+  const fromWords = described.descriptor === "GEM MINT" ? ["9.5"] : [impliedNumber(described.descriptor, grader)].filter(Boolean);
+  // What the words allow: the half grade itself (NM-MT+ is 8.5), or the half above their whole number (NM-MT is 8).
+  const allowed = fromWords.map((number) => (number.includes(".") ? number : Number(number) < 10 ? `${number}.5` : ""));
+  let whole = piece.whole;
+  if (!whole && numbered) {
+    // A grade number already read: the ".5" is its half only on the line right after it.
+    if (numbered.number.includes(".") || numbered.at == null || numbered.at !== piece.at - 1) return "";
+    whole = numbered.number;
+  } else if (whole && numbered) {
+    return "";
+  }
+  if (whole) return allowed.includes(`${whole}.5`) ? `${whole}.5` : "";
+  // ".5" alone: the words must name exactly one half grade.
+  if (described.descriptor === "GEM MINT" || allowed.length !== 1 || !allowed[0]) return "";
+  return grader === "PSA" && allowed[0] === "9.5" ? "" : allowed[0];
 }
 
 function impliedNumber(descriptor: string, grader: string): string {
@@ -416,6 +457,8 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
   /** The places of the label's own grader, grade-word, sub-grade and cert lines. */
   const anchors: number[] = [];
   let logoGrader = "";
+  /** Half-point pieces alone on their lines (".5", "8 .5"): joined to the grade below, or the grade is left open. */
+  const halfPieces: HalfPiece[] = [];
 
   const classify = (line: string, at: number, withGrader = false) => {
     if (SUBGRADE_LINE.test(line)) {
@@ -449,6 +492,11 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
     if (SUBGRADE_ROW.test(line)) {
       read.hasSubgrades = true;
       anchors.push(at);
+      return;
+    }
+    const half = withGrader ? null : readHalfPiece(line, at);
+    if (half) {
+      halfPieces.push(half);
       return;
     }
     const grade = readGradeLine(line);
@@ -516,13 +564,36 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
   }
   if (!numbered && halves.length === 1) numbered = halves[0];
 
+  // A half point read in pieces beside grade words. The words alone stand for the whole number
+  // below (NM-MT is 8), so the grade is never filled from them here: it is the half grade when the
+  // pieces join cleanly, and open otherwise.
+  let halfOpen = false;
+  /** The bare whole number a ".5" on the next line was joined to: part of the grade, never the card #. */
+  const halfWhole = numbered && isBareNumber(numbered) ? numbered : undefined;
+  if (halfPieces.length > 0 && !described) {
+    // No grade words: as before, the piece is a line of the label like any other.
+    for (const piece of halfPieces) {
+      const index = cardAt.findIndex((place) => place > piece.at);
+      cardLines.splice(index < 0 ? cardLines.length : index, 0, piece.line);
+      cardAt.splice(index < 0 ? cardAt.length : index, 0, piece.at);
+    }
+  } else if (halfPieces.length > 0 && described) {
+    const joined = halfPieces.length === 1 ? joinedHalfGrade(halfPieces[0], described, numbered, read.grader) : "";
+    if (joined) numbered = { number: joined, descriptor: "", words: "", qualifier: "", authentic: false, at: halfPieces[0].at };
+    else {
+      numbered = undefined;
+      halfOpen = true;
+    }
+    anchors.push(...halfPieces.map((piece) => piece.at));
+  }
+
   readCardLines(read, cardLines, options, cardAt, anchors);
 
   /** Whole bare numbers that aren't the grade: each could be the card #. */
-  let spare = bare.filter((line) => line !== numbered && !line.number.includes("."));
-  const implied = impliedNumber(described?.descriptor ?? "", read.grader);
+  let spare = bare.filter((line) => line !== numbered && line !== halfWhole && !line.number.includes("."));
+  const implied = halfOpen ? "" : impliedNumber(described?.descriptor ?? "", read.grader);
   // The card # was read elsewhere, so a bare number can only be the grade.
-  if (!numbered && read.cardNumber && spare.length > 0) {
+  if (!numbered && !halfOpen && read.cardNumber && spare.length > 0) {
     numbered = spare[0];
     spare = [];
   }
