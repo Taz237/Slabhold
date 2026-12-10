@@ -259,6 +259,8 @@ type Evidence = {
    * product printed late, or this year's. The lookups try both; the sheet shows neither.
    */
   yearOpen?: boolean;
+  /** The season was picked from the © year's two (withSeasonFromChecklists), not printed: the year is likely, never sure. */
+  seasonFromChecklist?: boolean;
   setNames: string[];
   /**
    * A raw card whose back signs only "© 2025 THE TOPPS COMPANY": no product named on either side,
@@ -748,6 +750,63 @@ function withYearFromChecklists(evidence: Evidence, checklists: readonly Checkli
   return { ...evidence, yearLabel, cardNumber };
 }
 
+/** "2024" is the 2024-25 season. */
+function seasonStarting(start: number): string {
+  return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
+}
+
+/** Basketball or Hockey when the card's season has to be settled from its © year alone; "" otherwise. */
+function seasonSport(evidence: Evidence): string {
+  if (evidence.slab || evidence.yearLabel || !/^\d{4}$/.test(evidence.copyrightYear)) return "";
+  const sport = evidence.players[0]?.sport ?? evidence.sport;
+  if (sport !== "Basketball" && sport !== "Hockey") return "";
+  const setBrand = evidence.setNames[0] ?? (evidence.setText ? titleCase(evidence.setText) : "");
+  return /\bwnba\b/i.test(`${setBrand} ${evidence.setText ?? ""}`) ? "" : sport;
+}
+
+/**
+ * A raw basketball or hockey card with no printed season, only a © year: the season starts in the
+ * © year or the year before (© 2025 is 2024-25 or 2025-26). The checklists decide: the one season
+ * whose checklist for this set has this player (at this card #, when one was read) is the card's.
+ * Both seasons or neither: the year is left open, never guessed. With no checklist for the set in
+ * either season there is nothing to check, and the © year's season stays as it was (likely).
+ * A season the back's own stats already cover is ruled out first: the stats end the season before
+ * the card's. A season never starts after the © year. The WNBA plays inside one year and is left alone.
+ */
+function withSeasonFromChecklists(evidence: Evidence, checklists: readonly ChecklistProduct[] | null | undefined): Evidence {
+  const sport = seasonSport(evidence);
+  if (!sport) return evidence;
+  const setBrand = evidence.setNames[0] ?? (evidence.setText ? titleCase(evidence.setText) : "");
+  // The back's stats end the season before the card's: a season they already cover is not the card's.
+  const stats = /^\d{4}$/.test(evidence.statSeason ?? "") ? Number(evidence.statSeason) : null;
+  if (stats != null && stats >= Number(evidence.copyrightYear) - 1) return evidence;
+  const name = bestPlayerName(evidence);
+  const copyright = Number(evidence.copyrightYear);
+  const productsOf = (season: string) =>
+    (checklists ?? []).filter((product) => product.sport.toLowerCase() === sport.toLowerCase() && sameChecklistProduct(product, { yearLabel: season, setBrand }));
+  const lists = (season: string): boolean =>
+    productsOf(season).some((product) => product.sections.some((section) => section.cards.some(([, player]) => namesAgree(player, name))));
+  // The card's own #, or the bare numbers on its back (a # printed with no "No." beside it).
+  const numbers = evidence.cardNumber ? [evidence.cardNumber] : evidence.backNumbers;
+  const fits = (season: string): boolean => {
+    if (numbers.length === 0) return lists(season);
+    return numbers.some((cardNumber) => playersAt(productsOf(season), { yearLabel: season, setBrand, cardNumber, sport }).some((hit) => namesAgree(hit.player, name)));
+  };
+  const [later, earlier] = [seasonStarting(copyright), seasonStarting(copyright - 1)];
+  // No checklist for this set in either season (or no player or set to look up): nothing to check
+  // against, so the © year's season stays as it was, likely.
+  if (!name || !setBrand || (productsOf(later).length === 0 && productsOf(earlier).length === 0)) return evidence;
+  const fitting = [later, earlier].filter(fits);
+  if (fitting.length === 1) {
+    return { ...evidence, yearOpen: false, yearLabel: fitting[0], seasonFromChecklist: true };
+  }
+  // A # was read that neither season's checklist puts him at, and only the © year's season can be
+  // checked at all (no checklist for the season before): its checklist lists him, so the © year's
+  // season stays as it was, likely. Nothing points to the earlier season.
+  if (fitting.length === 0 && numbers.length > 0 && productsOf(earlier).length === 0 && lists(later)) return evidence;
+  return { ...evidence, yearOpen: true };
+}
+
 /** The year a card with no printed or © year is, by its stats: the season after the last one listed. Only ever checked against a checklist. */
 function statYear(evidence: Evidence): string {
   const season = evidence.statSeason || evidence.seasonCell || "";
@@ -904,8 +963,10 @@ export function scanChecklistKey(read: ScanRead, directory: readonly IndexedDire
   }
   // Worth a load only when the checklist can settle something: a bare back number, or a year by the stats.
   // A back read cell by cell (a stat table) counts too: its numbers are checked, never trusted.
-  if (numbersToCheck(evidence).length === 0 && !(statYear(evidence) && evidence.cardNumber)) return null;
-  return { years, setBrand, sport: evidence.sport };
+  // So does a basketball or hockey card with only a © year: the checklists say which of its two seasons it is.
+  const season = seasonSport(evidence);
+  if (numbersToCheck(evidence).length === 0 && !(statYear(evidence) && evidence.cardNumber) && !season) return null;
+  return { years, setBrand, sport: evidence.sport || season };
 }
 
 /** The one set that prints paper prospect codes (BP-27). Bowman Chrome's are BCP-, Bowman Draft's BD-. */
@@ -2150,7 +2211,9 @@ function sureness(evidence: Evidence, card: Candidate, parallel: ParallelPick): 
     !hit ? "unsure" : hit.score === 1 && (inDirectory || !evidence.slab) && !printedOnly && !evidence.lookedUp ? "sure" : "likely";
   const year: FieldSureness =
     evidence.yearLabel && sameSeason(card.yearLabel, evidence.yearLabel)
-      ? "sure"
+      ? evidence.seasonFromChecklist
+        ? "likely"
+        : "sure"
       : copyrightFits(evidence, card.yearLabel)
         ? "likely"
         : "unsure";
@@ -2644,7 +2707,7 @@ export function rankScanMatches(
     options.soldTitles ?? [],
   );
   // A slab's label, with its checklist: a number whose "#" didn't read, and an insert named where the parallel goes.
-  const evidence: Evidence = withLabelInsert(withLabelNumber(read0, options.checklists), options.checklists);
+  const evidence: Evidence = withLabelInsert(withLabelNumber(withSeasonFromChecklists(read0, options.checklists), options.checklists), options.checklists);
   // No name was read, but the year, set and card # were: the card still shows, with the player open.
   if (!bestPlayerName(evidence) && !evidence.playerOpen && cardKeyOf(evidence)) evidence.playerOpen = true;
   const fromTitles = evidence.slab && !bestPlayerName(evidence) ? [] : titleCandidates(evidence, options.soldTitles ?? [], options.directory, options.checklists);
