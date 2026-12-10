@@ -390,10 +390,11 @@ describe("the four ways the Nacua Stars PSA 10 went wrong now end right, or ask"
 });
 
 describe("an Authentic slab (no grade number) is never priced as a raw card", () => {
+  // Read as a current build sends it: the label strip alone, its variety line at the label's left edge.
   const AUTHENTIC = ["PSA", "2023 DONRUSS OPTIC", "#238", "PUKA NACUA", "AUTHENTIC", "STARS", "AUTO 10", "87654321"];
 
   it("its grade reads PSA Authentic, not open and not Raw, and it still saves in one tap as Authentic", async () => {
-    const { top } = await scan({ lines: AUTHENTIC });
+    const { top } = await scan({ lines: AUTHENTIC, labelOnly: true, labelMargin: true });
     assert.equal(top.grade?.authentic, true);
     assert.equal(gradeOpen(top), false);
     assert.equal(scanCompGrade(top), "PSA Authentic");
@@ -403,7 +404,7 @@ describe("an Authentic slab (no grade number) is never priced as a raw card", ()
   });
 
   it("the server shows no sales for it: no cache read, no search, never the raw or PSA 10 prices", async () => {
-    const { settled } = await scan({ lines: AUTHENTIC });
+    const { settled } = await scan({ lines: AUTHENTIC, labelOnly: true, labelMargin: true });
     const { deps, queries, cacheReads } = harness();
     const result = await lookupLiveSolds(posted(settled), "fixture-user", deps);
     assert.deepEqual(result.comp, { status: "none" });
