@@ -119,6 +119,8 @@ export type LiveSoldsResult = {
    * similar cards, and last year's parallels at this print run. Never this card's price, never saved.
    */
   similar?: ScanEstimateResult;
+  /** The photo check is switched on (lib/scan/ai-check.ts). Left out when it is off. */
+  photoCheck?: true;
 };
 
 /** A slab with its parallel open and versions to choose from ("Which version?"), even if Base is the only one. */

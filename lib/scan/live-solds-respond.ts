@@ -12,6 +12,12 @@ export type LiveSoldsRouteDeps = {
   /** Requests per user per window. The live eBay lookups have their own caps inside. */
   allow: (userId: string) => Promise<boolean>;
   lookup: (input: LiveSoldsInput, userId: string) => Promise<LiveSoldsResult>;
+  /**
+   * The photo check is switched on (lib/scan/ai-check-settings.ts). Only then does the answer say
+   * so, and only then does the phone send a photo for a version still open. Off or left out: the
+   * answer is exactly what it was.
+   */
+  photoCheck?: () => boolean;
 };
 
 const PRIVATE = { "Cache-Control": "private, no-store" };
@@ -89,5 +95,5 @@ export async function respondLiveSolds(request: Request, deps: LiveSoldsRouteDep
     },
     userId,
   );
-  return Response.json(result, { headers: PRIVATE });
+  return Response.json(deps.photoCheck?.() === true ? { ...result, photoCheck: true } : result, { headers: PRIVATE });
 }

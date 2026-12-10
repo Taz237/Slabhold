@@ -40,6 +40,15 @@ describe("respondLiveSolds", () => {
     assert.equal(seen.length, 0);
   });
 
+  it("says the photo check is on only when it is; off or left out, the answer is exactly as it was", async () => {
+    const plain = { matches: [], comp: { status: "none" }, query: null };
+    assert.deepEqual(await (await respondLiveSolds(post({ lines: ["X"] }), route().value)).json(), plain);
+    assert.deepEqual(await (await respondLiveSolds(post({ lines: ["X"] }), route({ photoCheck: () => false }).value)).json(), plain);
+    assert.deepEqual(await (await respondLiveSolds(post({ lines: ["X"] }), route({ photoCheck: () => true }).value)).json(), { ...plain, photoCheck: true });
+    // The route reads the one server setting, which is off unless SCAN_AI_CHECK is "1" and a key is set.
+    assert.match(readFileSync(join(process.cwd(), "app/api/scan/solds/route.ts"), "utf8"), /photoCheck: \(\) => aiCheckSettings\(\)\.on/);
+  });
+
   it("caps a runaway loop of requests", async () => {
     const { value, seen } = route({ allow: async () => false });
     const response = await respondLiveSolds(post({ lines: ["AIDAN MILLER"] }), value);

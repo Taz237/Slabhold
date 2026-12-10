@@ -37,22 +37,26 @@ export function lostWriteBackoffMs(retry: number, random: () => number = Math.ra
   return 4 * retry + jitter;
 }
 
+/** The scanner's photo check, per collector per day (lib/scan/ai-spend.ts AI_USER_DAY_BUCKET): a paid call sits behind it. */
+const SCAN_AI_DAY_BUCKET = "scan_ai_day";
+
 /**
- * After every lost-write retry is used up. Want checks, Trawl and the Quick
- * Comp daily cap stay blocked.
+ * After every lost-write retry is used up. Want checks, Trawl, the Quick
+ * Comp daily cap and the scanner's photo check stay blocked.
  * Card values (including anonymous), comps, and any other bucket are allowed.
  * A burst under the limit is expected to pass.
  */
 export function allowsAfterLostWrite(bucket: string): boolean {
-  return bucket !== "want_match" && bucket !== "trawl" && bucket !== "quick_comp_day";
+  return bucket !== "want_match" && bucket !== "trawl" && bucket !== "quick_comp_day" && bucket !== SCAN_AI_DAY_BUCKET;
 }
 
 /**
  * Buckets that block when the store cannot be read or written, or there is no
- * store at all. Every other bucket fails open, as before.
+ * store at all: the Quick Comp daily cap and the scanner's photo check, which
+ * both sit in front of a paid call. Every other bucket fails open, as before.
  */
 export function failsClosedOnError(bucket: string): boolean {
-  return bucket === "quick_comp_day";
+  return bucket === "quick_comp_day" || bucket === SCAN_AI_DAY_BUCKET;
 }
 
 function defaultSleep(ms: number): Promise<void> {

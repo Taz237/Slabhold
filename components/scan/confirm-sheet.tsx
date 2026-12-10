@@ -6,6 +6,7 @@ import { useState } from "react";
 import { MissFinder, type FindCards } from "@/components/scan/miss-finder";
 import { PickCard } from "@/components/scan/pick-card";
 import { RevealCard, SheetFrame, FlipStep } from "@/components/scan/sheet-parts";
+import type { ProductParallel } from "@/lib/cards/product-data";
 import type { SoldsState } from "@/lib/scan/comp";
 import { CONFIRM_COPY } from "@/lib/scan/confirm";
 import type { ScanMatch } from "@/lib/scan/match";
@@ -17,8 +18,12 @@ export type ConfirmSheetState =
   | { kind: "matching"; read?: RevealRead }
   /** "Flip it over": the front alone couldn't pin the year, set or card #. Its read waits here. */
   | { kind: "back"; matches: ScanMatch[] }
-  /** solds: the top card's last eBay solds, looked up after the card is read. */
-  | { kind: "ready"; matches: ScanMatch[]; solds?: SoldsState }
+  /**
+   * solds: the top card's last eBay solds, looked up after the card is read.
+   * photoVersion: the version the photo check picked for the top card (lib/scan/ai-check.ts). Only
+   * ever one of the versions the picker shows, and only while the check is switched on.
+   */
+  | { kind: "ready"; matches: ScanMatch[]; solds?: SoldsState; photoVersion?: ProductParallel }
   /** unpinned: what we found conflicts with the card's back, so nothing is shown ("We couldn't pin this one down"). */
   | {
       kind: "none";

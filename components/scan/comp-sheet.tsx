@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, Hourglass } from "lucide-react";
-import { rowsWithVersion, versionReadKey } from "@/lib/scan/version-reread";
+import { rowsWithVersion, sameCardRow, versionReadKey } from "@/lib/scan/version-reread";
 import { Chip, PrimaryButton, QuietButton, SectionLabel } from "@/components/add-card/flow-ui";
 import { MoveArrow } from "@/components/move-arrow";
 import type { ConfirmSheetState } from "@/components/scan/confirm-sheet";
@@ -43,6 +43,7 @@ import {
 import { CONFIRM_COPY, GRADER_CHOICES, GRADE_NUMBER_CHOICES, confirmMatch, initialChoice, matchesKey, promoteMatch, readyToSave, versionLabel, type ParallelPick } from "@/lib/scan/confirm";
 import type { ScanEstimate } from "@/lib/scan/estimate";
 import type { ScanMatch } from "@/lib/scan/match";
+import type { ProductParallel } from "@/lib/cards/product-data";
 import { isUnnamedRunLabel } from "@/lib/scan/scan-sales";
 import { versionChoicesFor, versionFromSerial, versionRows } from "@/lib/scan/version-list";
 import { REVEAL_COPY, REVEAL_FINAL_SWEEP_MS, REVEAL_LAND_MS, REVEAL_REDUCED_MS, landingDelayMs, matchIsSure, revealFields, revealFieldsFromRead } from "@/lib/scan/reveal";
@@ -211,9 +212,15 @@ export function CardPrice({
   onVersion,
   onGrade,
   onBack,
+  photoVersion,
   arrive = false,
   hit = null,
 }: {
+  /**
+   * The version the photo check picked for this card (lib/scan/ai-check.ts). It is picked exactly
+   * as a tap on its row would pick it, once, and only while the collector hasn't picked.
+   */
+  photoVersion?: ProductParallel;
   /** The scan was a big hit: its row, and a tap on the photo, replay and share it. */
   hit?: { hit: Hit; onReplay: () => void; onShare: () => void; /** Its sale came in after the sheet was up: the row lights once. */ glow?: boolean } | null;
   /** The reveal's card just landed in the photo's slot: everything else comes up under it, as one piece. */
@@ -287,6 +294,17 @@ export function CardPrice({
   const [picked, setPicked] = useState(false);
   const [taps, setTaps] = useState(0);
   const readKey = versionReadKey(solds, pick, picked, taps);
+  // The photo check's pick arrives after the sheet is up. It lands once, as a tap on its row would,
+  // and never over a version the collector (or the card's own print) already settled.
+  const [photoSeen, setPhotoSeen] = useState<ProductParallel | undefined>(undefined);
+  if (photoVersion !== photoSeen) {
+    setPhotoSeen(photoVersion);
+    if (photoVersion && top && !pick && !picked && grade != null && sameCardRow(top, scanMatch) && versionChoicesFor(top).some((option) => option.name === photoVersion.name)) {
+      setPick({ name: photoVersion.name, serialRun: photoVersion.serialRun });
+      setPicked(true);
+      setTaps((count) => count + 1);
+    }
+  }
   // Each tap is read once, even if the sheet re-renders before the read starts.
   const asked = useRef<string | null>(null);
   useEffect(() => {
@@ -460,6 +478,9 @@ export function CardPrice({
         hint={
           versionOpen
             ? CONFIRM_COPY.whichVersion
+            : // The photo check picked it: said so, with the other versions one tap away.
+              photoVersion && pick?.name === photoVersion.name
+              ? COMP_COPY.matchedFromPhoto
             : top.parallelSource === "card" && pick?.name === top.parallel
               ? COMP_COPY.matchedFromPhoto
             : top.parallelSource === "sales" && pick?.name === top.parallel
@@ -832,6 +853,8 @@ export function ScanSteps({
         onSearch={onSearch}
         onSapphire={index === 0 ? onSapphire : undefined}
         onVersion={onVersion}
+        // The photo check looked at the scanned card: its pick is never another row's.
+        photoVersion={index === 0 ? ready.photoVersion : undefined}
         // The grade is the scanned slab's own: a row picked from the list is read again as that slab too.
         onGrade={onGrade}
         onBack={steps.canPickAnother ? steps.backToList : undefined}
