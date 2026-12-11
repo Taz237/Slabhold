@@ -45,8 +45,9 @@ describe("respondLiveSolds", () => {
     assert.deepEqual(await (await respondLiveSolds(post({ lines: ["X"] }), route().value)).json(), plain);
     assert.deepEqual(await (await respondLiveSolds(post({ lines: ["X"] }), route({ photoCheck: () => false }).value)).json(), plain);
     assert.deepEqual(await (await respondLiveSolds(post({ lines: ["X"] }), route({ photoCheck: () => true }).value)).json(), { ...plain, photoCheck: true });
-    // The route reads the one server setting, which is off unless SCAN_AI_CHECK is "1" and a key is set.
-    assert.match(readFileSync(join(process.cwd(), "app/api/scan/solds/route.ts"), "utf8"), /photoCheck: \(\) => aiCheckSettings\(\)\.on/);
+    // The route asks the one server setting for this collector: off unless SCAN_AI_CHECK is "1"
+    // (everyone) or "test" (the team's accounts) and a key is set.
+    assert.match(readFileSync(join(process.cwd(), "app/api/scan/solds/route.ts"), "utf8"), /photoCheck: aiCheckAllowedFor/);
   });
 
   it("caps a runaway loop of requests", async () => {

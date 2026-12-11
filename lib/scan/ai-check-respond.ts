@@ -23,9 +23,15 @@ export type AiModelInput = {
 export type AiModelReply = { kind: "reply"; text: string; stopReason: string | null; usage: AiUsage | null } | { kind: "rejected"; status: number };
 
 export type AiCheckRouteDeps = {
-  /** The scanner is on, SCAN_AI_CHECK is "1" and a key is set. Anything less: the route doesn't exist. */
+  /** The scanner is on, SCAN_AI_CHECK is "1" or "test" and a key is set. Anything less: the route doesn't exist. */
   enabled: () => boolean;
   userId: () => Promise<string | null>;
+  /**
+   * Whether the check runs for this collector (aiCheckFor): everyone on "1", the team's accounts
+   * on "test". False: the route doesn't exist for them, and nothing is read, called or spent.
+   * Left out: everyone.
+   */
+  allowedUser?: (userId: string) => Promise<boolean>;
   /** This collector's daily allowance. False (or a store that can't be read): no call. */
   allow: (userId: string) => Promise<boolean>;
   /** Our own checklist's versions for this card and set. Empty: we have no list, so nothing is asked. */
@@ -75,6 +81,7 @@ export async function respondAiCheck(request: Request, deps: AiCheckRouteDeps): 
   if (!deps.enabled()) return Response.json({ error: "Not found" }, { status: 404 });
   const userId = await deps.userId();
   if (!userId) return Response.json({ error: "Log in to scan" }, { status: 401 });
+  if (deps.allowedUser && !(await deps.allowedUser(userId).catch(() => false))) return Response.json({ error: "Not found" }, { status: 404 });
   const body = aiCheckRequestFromBody(await request.json().catch(() => null));
   if (!body) return Response.json({ error: "A photo, the card and its versions are required" }, { status: 400 });
 

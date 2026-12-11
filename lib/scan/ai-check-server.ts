@@ -4,17 +4,18 @@ import { loadChecklistsFor } from "@/lib/cards/checklist-load";
 import { parallelMatchKey } from "@/lib/cards/parallels";
 import { loadProductData, type ProductParallel } from "@/lib/cards/product-data";
 import { consumeRateLimit } from "@/lib/comps/rate-limit";
+import { makeTeamCheck } from "@/lib/social/team-check-server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { AiCheckCard } from "./ai-check";
 import type { AiCheckRouteDeps, AiModelInput, AiModelReply } from "./ai-check-respond";
-import { aiCheckSettings } from "./ai-check-settings";
+import { aiCheckFor, aiCheckSettings } from "./ai-check-settings";
 import { AI_LEDGER_SUBJECT, AI_MAX_OUTPUT_TOKENS, AI_USER_DAILY_LIMIT, AI_USER_DAY_BUCKET, type LedgerStore } from "./ai-spend";
 import { scanPreviewAllowed } from "./confirm";
 import { sectionVersionsFor, versionOptionsFor } from "./match";
 
 /**
  * The photo check's server side: the settings, the model call and the month's ledger.
- * Nothing here runs unless SCAN_AI_CHECK is "1" and a key is set (aiCheckSettings).
+ * Nothing here runs unless SCAN_AI_CHECK is "1" or "test" and a key is set (aiCheckSettings).
  */
 
 const MESSAGES_URL = "https://api.anthropic.com/v1/messages";
@@ -122,16 +123,28 @@ async function checklistVersions(card: AiCheckCard): Promise<ProductParallel[]> 
   return out;
 }
 
+/** The team's accounts: the team badge list (lib/social/team-badge.ts), by the account's username. */
+const isTeam = makeTeamCheck();
+
+/**
+ * Whether the photo check runs for this collector, asked by both routes: everyone when
+ * SCAN_AI_CHECK is "1", the team's accounts when it is "test", no one otherwise.
+ */
+export function aiCheckAllowedFor(userId: string): Promise<boolean> {
+  return aiCheckFor(userId, aiCheckSettings(), isTeam);
+}
+
 export function serverAiCheckDeps(userId: () => Promise<string | null>): AiCheckRouteDeps {
   const settings = aiCheckSettings();
   return {
-    enabled: () => scanPreviewAllowed() && settings.on,
+    enabled: () => scanPreviewAllowed() && settings.mode !== "off",
     userId,
+    allowedUser: aiCheckAllowedFor,
     allow: (id) => consumeRateLimit(id, AI_USER_DAY_BUCKET, DAY_MS, AI_USER_DAILY_LIMIT),
     checklist: checklistVersions,
     model: settings.model,
     capMicro: settings.capMicro,
-    ledger: settings.on ? ledgerStore() : null,
+    ledger: settings.mode !== "off" ? ledgerStore() : null,
     ask: (input) => askModel(input, settings.apiKey),
     now: Date.now,
     // Counts only, for the Vercel log: how often it settles, how long it takes, what it costs.
