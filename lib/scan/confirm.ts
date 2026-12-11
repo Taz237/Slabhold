@@ -91,6 +91,12 @@ export const GRADER_CHOICES = ["PSA", "BGS", "SGC", "CGC", "Other"] as const;
 /** The grade numbers "Which grade?" offers once the grader is known. */
 export const GRADE_NUMBER_CHOICES = ["10", "9.5", "9", "8.5", "8", "7", "6", "5"] as const;
 
+/** What "Which grade?" offers: only the grades the label's words can mean when they were read, else the full list. */
+export function gradeNumberChoices(match: { grade: Pick<ScanGrade, "choices"> | null } | null | undefined): readonly string[] {
+  const choices = match?.grade?.choices;
+  return choices && choices.length > 0 ? choices : GRADE_NUMBER_CHOICES;
+}
+
 export function gradeLabel(grade: ScanGrade | null): string | null {
   if (!grade?.company) return null;
   if (grade.authentic && !grade.number) return `${grade.company} Authentic`;

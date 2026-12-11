@@ -67,6 +67,12 @@ export type SlabLabelRead = {
   gradeWords?: string;
   /** The grade's number was read off the label, not only worked out from its words. */
   gradeNumberRead?: true;
+  /**
+   * The number wasn't read and the grade words fit more than one grade on this grader's scale
+   * (PSA "NM-MT" is 8, and 8.5 when its "+" went unread): the grades they can mean, highest first.
+   * The grade number is then left empty, so it is asked ("Which grade?"), never guessed.
+   */
+  gradeChoices?: string[];
   /** A line says REPRINT, REPRINTS, REPRINTED or FACSIMILE (lib/scan/reprint.ts): never the original card. */
   reprint?: true;
 };
@@ -386,6 +392,30 @@ function impliedNumber(descriptor: string, grader: string): string {
   return DESCRIPTOR_NUMBERS[descriptor] ?? "";
 }
 
+/** Graders whose scale is written out below. Any other grader's words fill the grade as they always have. */
+const SCALED_GRADERS = new Set(["PSA", "BGS", "SGC", "CGC"]);
+/** Graders that give a 9.5 under "MINT+" (SGC "9.5 MT+", CGC "MINT+ 9.5"). PSA grades no 9.5; Beckett's 9.5 is GEM MINT. */
+const MINT_PLUS_GRADERS = new Set(["SGC", "CGC"]);
+
+/**
+ * Every grade the words alone can mean on the grader's scale, highest first. One entry: the words
+ * name that grade. Two: the number has to be asked. A half grade is the whole grade's words with a
+ * small "+" ("NM-MT+ 8.5"), the piece of a label most easily left unread, so words read without
+ * one fit the whole grade and the half above it, where that grader gives that half. The lowest half
+ * has words of its own (FR, FAIR 1.5), and no grader here gives a half above 10. CGC printed
+ * GEM MINT on its 9.5 until 2023 and prints it on its 10 now.
+ */
+function gradesFromWords(descriptor: string, grader: string): string[] {
+  const implied = impliedNumber(descriptor, grader);
+  if (!implied || !SCALED_GRADERS.has(grader)) return implied ? [implied] : [];
+  if (descriptor === "GEM MINT") return grader === "CGC" ? ["10", "9.5"] : [implied];
+  if (implied.includes(".")) return [implied];
+  const whole = Number(implied);
+  if (whole >= 10 || whole <= 1) return [implied];
+  if (whole === 9 && !MINT_PLUS_GRADERS.has(grader)) return [implied];
+  return [`${implied}.5`, implied];
+}
+
 /** The grader a line names, when the rest of the line is boilerplate, a cert or a grade. */
 function readGraderLine(line: string): { grader: string; rest: string } | null {
   const parts = line.split(/[\s/]+/).filter(Boolean);
@@ -591,16 +621,19 @@ export function readSlabLabel(lines: readonly string[], options: SlabLabelOption
 
   /** Whole bare numbers that aren't the grade: each could be the card #. */
   let spare = bare.filter((line) => line !== numbered && line !== halfWhole && !line.number.includes("."));
-  const implied = halfOpen ? "" : impliedNumber(described?.descriptor ?? "", read.grader);
+  // The words alone: filled when they fit one grade on the grader's scale, asked when they fit two.
+  const fromWords = halfOpen ? [] : gradesFromWords(described?.descriptor ?? "", read.grader);
+  const implied = fromWords.length === 1 ? fromWords[0] : "";
   // The card # was read elsewhere, so a bare number can only be the grade.
   if (!numbered && !halfOpen && read.cardNumber && spare.length > 0) {
     numbered = spare[0];
     spare = [];
   }
   // No grade printed anywhere else: the bare number could be the grade or the card #. Left open.
-  const gradeElsewhere = Boolean(numbered || implied || read.authentic);
+  const gradeElsewhere = Boolean(numbered || fromWords.length > 0 || read.authentic);
   read.gradeNumber = numbered?.number ?? implied;
   if (read.authentic && !numbered) read.gradeNumber = "";
+  if (!numbered && !read.authentic && fromWords.length > 1) read.gradeChoices = fromWords;
   if (described) read.gradeWords = described.words;
   if (numbered) read.gradeNumberRead = true;
 
