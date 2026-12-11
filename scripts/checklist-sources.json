@@ -2574,12 +2574,6 @@
   "from": "https://www.cardboardconnection.com/2022-panini-spectra-football-nfl-cards"
  },
  {
-  "sport": "Football",
-  "year": "2023",
-  "product": "Panini Spectra",
-  "from": "https://www.cardboardconnection.com/2023-panini-spectra-football-nfl-cards"
- },
- {
   "sport": "Basketball",
   "year": "2019-20",
   "product": "Panini National Treasures",
@@ -2678,18 +2672,6 @@
  {
   "sport": "Basketball",
   "year": "2022-23",
-  "product": "Panini Immaculate",
-  "from": "https://www.cardboardconnection.com/2022-23-panini-immaculate-collection-basketball-nba-cards"
- },
- {
-  "sport": "Basketball",
-  "year": "2022-23",
-  "product": "Panini Flawless",
-  "from": "https://www.cardboardconnection.com/2022-23-panini-flawless-basketball-nba-cards"
- },
- {
-  "sport": "Basketball",
-  "year": "2022-23",
   "product": "Panini Chronicles",
   "from": "https://www.cardboardconnection.com/2022-23-panini-chronicles-basketball-nba-cards"
  },
@@ -2734,12 +2716,6 @@
   "year": "2023",
   "product": "Topps Stadium Club",
   "from": "https://www.cardboardconnection.com/2023-topps-stadium-club-baseball-cards"
- },
- {
-  "sport": "Hockey",
-  "year": "2015-16",
-  "product": "Upper Deck",
-  "from": "https://www.cardboardconnection.com/2015-16-upper-deck-series-hockey-cards"
  },
  {
   "sport": "Hockey",
@@ -2803,18 +2779,6 @@
  },
  {
   "sport": "Hockey",
-  "year": "2023-24",
-  "product": "Upper Deck",
-  "from": "https://www.cardboardconnection.com/2023-24-upper-deck-series-1-hockey-cards"
- },
- {
-  "sport": "Hockey",
-  "year": "2023-24",
-  "product": "Upper Deck",
-  "from": "https://www.cardboardconnection.com/2023-24-upper-deck-series-2-hockey-cards"
- },
- {
-  "sport": "Hockey",
   "year": "2015-16",
   "product": "Upper Deck SP Authentic",
   "from": "https://www.cardboardconnection.com/2015-16-sp-authentic-hockey-cards"
@@ -2848,12 +2812,6 @@
   "year": "2022-23",
   "product": "Upper Deck SP Authentic",
   "from": "https://www.cardboardconnection.com/2022-23-sp-authentic-hockey-cards"
- },
- {
-  "sport": "Hockey",
-  "year": "2023-24",
-  "product": "Upper Deck SP Authentic",
-  "from": "https://www.cardboardconnection.com/2023-24-sp-authentic-hockey-cards"
  },
  {
   "sport": "Hockey",
@@ -2932,11 +2890,5 @@
   "year": "2022-23",
   "product": "O-Pee-Chee",
   "from": "https://www.cardboardconnection.com/2022-23-o-pee-chee-hockey-cards"
- },
- {
-  "sport": "Hockey",
-  "year": "2023-24",
-  "product": "O-Pee-Chee",
-  "from": "https://www.cardboardconnection.com/2023-24-o-pee-chee-hockey-cards"
  }
 ]
