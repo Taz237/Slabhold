@@ -1286,6 +1286,31 @@ export function sectionVersionsFor(
   return found.length === 1 ? found[0] : [];
 }
 
+/** A section whose name says its cards are signed: Autographs, Signatures, Signed, or a name ending in Signature. Never "Signature Moves". */
+const AUTO_SECTION = /\b(?:autograph(?:ed|s)?|autos?|signatures|signed)\b|\bsignature$/i;
+/** A section whose name says its cards hold a piece of memorabilia. */
+const RELIC_SECTION = /\b(?:relics?|memorabilia|patch(?:es)?|swatch(?:es)?|materials?|jerseys?|fabrics?|remnants?)\b/i;
+/** A checklist code: letters (or digits and letters), a hyphen, more. NAA-DP, CPA-KG, 81CRA-DP. Never a plain number. */
+const LETTER_CODE = /^(?=[a-z0-9]*[a-z])[a-z0-9]+-[a-z0-9]+$/i;
+
+/**
+ * Only the card's code says what it is: the checklist has this player at this code in exactly one
+ * section, and that section is an Autographs or a Relics one. Then the card is signed, or holds a
+ * relic, as the section says. A code in two sections, or in a base or insert section, names nothing.
+ */
+export function codeSectionFor(
+  card: Pick<ScanMatch, "playerName" | "yearLabel" | "setBrand" | "cardNumber" | "sport">,
+  checklists: readonly ChecklistProduct[] | null | undefined,
+): { isAuto: boolean; isRelic: boolean } | null {
+  if (!checklists?.length || !card.playerName || !card.setBrand || !card.yearLabel || !LETTER_CODE.test(card.cardNumber.trim())) return null;
+  const hits = playersAt(checklists, { yearLabel: card.yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber, sport: card.sport || undefined });
+  if (hits.length !== 1 || !namesAgree(hits[0].player, card.playerName)) return null;
+  const section = hits[0].section;
+  const isAuto = AUTO_SECTION.test(section);
+  const isRelic = RELIC_SECTION.test(section);
+  return isAuto || isRelic ? { isAuto, isRelic } : null;
+}
+
 /** Words on the end of an autograph or relic section's name: what is left is the name the card prints. */
 const SIGNED_SECTION_TAIL = /(?:\s+(?:autograph(?:ed|s)?|autos?|signatures?|signed|memorabilia|relics?|materials?|jerseys?|patch(?:es)?|swatch(?:es)?|prizms?))+$/i;
 
@@ -1635,7 +1660,8 @@ export function liveSearchLadder(
   const grade = evidence.grade?.company && evidence.grade.number ? `${evidence.grade.company} ${evidence.grade.number}` : "";
   // An autograph searches as one ("... Inception RAV-ML auto"), by the product's own word: sellers
   // write "Inception", not always "Topps Inception".
-  const auto = evidence.isAuto && !evidence.slab ? "auto" : "";
+  // A card signed by its checklist section alone (NAA-DP) is an autograph too.
+  const auto = (evidence.isAuto || Boolean(top?.isAuto)) && !evidence.slab ? "auto" : "";
   // A Sapphire Edition searches the way sellers list it: "Bowman Sapphire".
   const searchSet = isSapphireSet(set) ? sapphireSearchSet(set) : auto ? productWord(set) : set;
   const rung = (...parts: string[]) => [player, ...parts].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
@@ -2804,11 +2830,15 @@ export function rankScanMatches(
     // A raw autograph or patch card has its own versions, never the base card's: the set's list
     // counts only when its rows name this card's own code (Level Up Signatures' LU- rows). With
     // no list of its own nothing is offered, and no read serial or sold title names a base parallel.
-    const signedCard = !evidence.slab && (evidence.isAuto || Boolean(evidence.isRelic) || Boolean(signedSectionFor(card, options.checklists, printedLines)));
+    // Only the code read (NAA-DP): signed or a relic when the checklist's one section for it says so. Never a slab.
+    const coded = evidence.slab ? null : codeSectionFor(card, options.checklists);
+    const signedCard = !evidence.slab && (evidence.isAuto || Boolean(evidence.isRelic) || Boolean(coded) || Boolean(signedSectionFor(card, options.checklists, printedLines)));
     const ownRows = !signedCard || (Boolean(options.products?.length) && productCovers(options.products!, card));
     // Last year's list of the set is the base card's too: never an autograph's or a patch's.
     const yearAgo = ownRows && lastYear && options.products?.length ? parallelsIn(options.products, card.sport, lastYear, card.setBrand, card.cardNumber) : [];
-    const tierList = ownRows ? tierParallels(checklistFor(options.products, card, options.checklists), printedLines, insertSectionFor(card, options.checklists)) : [];
+    const setList = ownRows ? tierParallels(checklistFor(options.products, card, options.checklists), printedLines, insertSectionFor(card, options.checklists)) : [];
+    // A card known only by its code is never the unnumbered Base: that is the base card's name.
+    const tierList = coded ? setList.filter((option) => !(option.serialRun == null && !option.runVaries && parallelMatchKey(option.name) === "base")) : setList;
     const ownList = Boolean(options.products?.length) && parallelsIn(options.products!, card.sport, card.yearLabel, card.setBrand, card.cardNumber).length > 0;
     const vintage = vintageWithoutList(options.products, card);
     // Before parallels existed: a raw card pinned to its card #, in a set that never had a second
@@ -2867,8 +2897,8 @@ export function rankScanMatches(
       serialRun: parallel.serialRun,
       serialNo: evidence.serial?.number ?? "",
       isRookie: card.isRookie || evidence.isRookie,
-      isAuto: evidence.isAuto || Boolean(signed?.isAuto),
-      ...(evidence.isRelic || signed?.isRelic ? { isRelic: true } : {}),
+      isAuto: evidence.isAuto || Boolean(signed?.isAuto) || Boolean(coded?.isAuto),
+      ...(evidence.isRelic || signed?.isRelic || coded?.isRelic ? { isRelic: true } : {}),
       grade: evidence.grade,
       // Scored and judged as the set the card printed: Sapphire from sales rides on top of it.
       score: identityScore(evidence, found) + titleScore(evidence, found) + parallelBonus + (found.numberNudge ?? 0),
