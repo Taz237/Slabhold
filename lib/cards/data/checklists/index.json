@@ -2025,6 +2025,15 @@
   "cards": 723
  },
  {
+  "file": "2015-16-hockey-upper-deck-sp-authentic",
+  "sport": "Hockey",
+  "yearLabel": "2015-16",
+  "product": "Upper Deck SP Authentic",
+  "source": "https://www.cardboardconnection.com/2015-16-sp-authentic-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 850
+ },
+ {
   "file": "2015-baseball-bowman",
   "sport": "Baseball",
   "yearLabel": "2015",
@@ -2205,6 +2214,33 @@
   "cards": 893
  },
  {
+  "file": "2016-17-hockey-upper-deck",
+  "sport": "Hockey",
+  "yearLabel": "2016-17",
+  "product": "Upper Deck",
+  "source": "https://www.cardboardconnection.com/2016-17-upper-deck-series-1-hockey-cards + https://www.cardboardconnection.com/2016-17-upper-deck-series-2-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1478
+ },
+ {
+  "file": "2016-17-hockey-upper-deck-sp-authentic",
+  "sport": "Hockey",
+  "yearLabel": "2016-17",
+  "product": "Upper Deck SP Authentic",
+  "source": "https://www.cardboardconnection.com/2016-17-sp-authentic-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 598
+ },
+ {
+  "file": "2016-17-hockey-upper-deck-the-cup",
+  "sport": "Hockey",
+  "yearLabel": "2016-17",
+  "product": "Upper Deck The Cup",
+  "source": "https://www.cardboardconnection.com/2016-17-upper-deck-the-cup-hockey-nhl-cards",
+  "read": "2026-12-11",
+  "cards": 1001
+ },
+ {
   "file": "2016-baseball-bowman",
   "sport": "Baseball",
   "yearLabel": "2016",
@@ -2358,6 +2394,15 @@
   "cards": 1219
  },
  {
+  "file": "2017-18-hockey-o-pee-chee",
+  "sport": "Hockey",
+  "yearLabel": "2017-18",
+  "product": "O-Pee-Chee",
+  "source": "https://www.cardboardconnection.com/2017-18-o-pee-chee-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 746
+ },
+ {
   "file": "2017-18-hockey-upper-deck",
   "sport": "Hockey",
   "yearLabel": "2017-18",
@@ -2365,6 +2410,24 @@
   "source": "https://www.cardboardconnection.com/2017-18-upper-deck-series-1-hockey-cards",
   "read": "2026-11-15",
   "cards": 851
+ },
+ {
+  "file": "2017-18-hockey-upper-deck-sp-authentic",
+  "sport": "Hockey",
+  "yearLabel": "2017-18",
+  "product": "Upper Deck SP Authentic",
+  "source": "https://www.cardboardconnection.com/2017-18-sp-authentic-hockey-nhl-cards",
+  "read": "2026-12-11",
+  "cards": 505
+ },
+ {
+  "file": "2017-18-hockey-upper-deck-the-cup",
+  "sport": "Hockey",
+  "yearLabel": "2017-18",
+  "product": "Upper Deck The Cup",
+  "source": "https://www.cardboardconnection.com/2017-18-upper-deck-the-cup-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1691
  },
  {
   "file": "2017-baseball-bowman",
@@ -2520,6 +2583,24 @@
   "cards": 831
  },
  {
+  "file": "2018-19-hockey-upper-deck-sp-authentic",
+  "sport": "Hockey",
+  "yearLabel": "2018-19",
+  "product": "Upper Deck SP Authentic",
+  "source": "https://www.cardboardconnection.com/2018-19-sp-authentic-hockey-nhl-cards",
+  "read": "2026-12-11",
+  "cards": 663
+ },
+ {
+  "file": "2018-19-hockey-upper-deck-the-cup",
+  "sport": "Hockey",
+  "yearLabel": "2018-19",
+  "product": "Upper Deck The Cup",
+  "source": "https://www.cardboardconnection.com/2018-19-upper-deck-the-cup-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 917
+ },
+ {
   "file": "2018-baseball-bowman",
   "sport": "Baseball",
   "yearLabel": "2018",
@@ -2610,6 +2691,15 @@
   "cards": 1651
  },
  {
+  "file": "2018-baseball-topps-stadium-club",
+  "sport": "Baseball",
+  "yearLabel": "2018",
+  "product": "Topps Stadium Club",
+  "source": "https://www.cardboardconnection.com/2018-topps-stadium-club-baseball-mlb-cards",
+  "read": "2026-12-11",
+  "cards": 792
+ },
+ {
   "file": "2018-baseball-topps-update",
   "sport": "Baseball",
   "yearLabel": "2018",
@@ -2646,6 +2736,15 @@
   "cards": 803
  },
  {
+  "file": "2019-20-basketball-panini-chronicles",
+  "sport": "Basketball",
+  "yearLabel": "2019-20",
+  "product": "Panini Chronicles",
+  "source": "https://www.cardboardconnection.com/2019-20-panini-chronicles-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 990
+ },
+ {
   "file": "2019-20-basketball-panini-donruss",
   "sport": "Basketball",
   "yearLabel": "2019-20",
@@ -2655,6 +2754,24 @@
   "cards": 1063
  },
  {
+  "file": "2019-20-basketball-panini-flawless",
+  "sport": "Basketball",
+  "yearLabel": "2019-20",
+  "product": "Panini Flawless",
+  "source": "https://www.cardboardconnection.com/2019-20-panini-flawless-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1174
+ },
+ {
+  "file": "2019-20-basketball-panini-immaculate",
+  "sport": "Basketball",
+  "yearLabel": "2019-20",
+  "product": "Panini Immaculate",
+  "source": "https://www.cardboardconnection.com/2019-20-panini-immaculate-collection-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1703
+ },
+ {
   "file": "2019-20-basketball-panini-mosaic",
   "sport": "Basketball",
   "yearLabel": "2019-20",
@@ -2662,6 +2779,15 @@
   "source": "https://www.cardboardconnection.com/2019-20-panini-mosaic-basketball-cards",
   "read": "2026-11-14",
   "cards": 1003
+ },
+ {
+  "file": "2019-20-basketball-panini-national-treasures",
+  "sport": "Basketball",
+  "yearLabel": "2019-20",
+  "product": "Panini National Treasures",
+  "source": "https://www.cardboardconnection.com/2019-20-panini-national-treasures-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1683
  },
  {
   "file": "2019-20-basketball-panini-prizm",
@@ -2682,6 +2808,15 @@
   "cards": 734
  },
  {
+  "file": "2019-20-basketball-panini-spectra",
+  "sport": "Basketball",
+  "yearLabel": "2019-20",
+  "product": "Panini Spectra",
+  "source": "https://www.cardboardconnection.com/2019-20-panini-spectra-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 623
+ },
+ {
   "file": "2019-20-basketball-prizm-draft-picks",
   "sport": "Basketball",
   "yearLabel": "2019-20",
@@ -2689,6 +2824,42 @@
   "source": "https://www.cardboardconnection.com/2019-20-panini-prizm-draft-picks-basketball-cards",
   "read": "2026-11-14",
   "cards": 246
+ },
+ {
+  "file": "2019-20-hockey-o-pee-chee",
+  "sport": "Hockey",
+  "yearLabel": "2019-20",
+  "product": "O-Pee-Chee",
+  "source": "https://www.cardboardconnection.com/2019-20-o-pee-chee-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1438
+ },
+ {
+  "file": "2019-20-hockey-upper-deck",
+  "sport": "Hockey",
+  "yearLabel": "2019-20",
+  "product": "Upper Deck",
+  "source": "https://www.cardboardconnection.com/2019-20-upper-deck-series-1-hockey-cards + https://www.cardboardconnection.com/2019-20-upper-deck-series-2-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1717
+ },
+ {
+  "file": "2019-20-hockey-upper-deck-sp-authentic",
+  "sport": "Hockey",
+  "yearLabel": "2019-20",
+  "product": "Upper Deck SP Authentic",
+  "source": "https://www.cardboardconnection.com/2019-20-sp-authentic-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 774
+ },
+ {
+  "file": "2019-20-hockey-upper-deck-the-cup",
+  "sport": "Hockey",
+  "yearLabel": "2019-20",
+  "product": "Upper Deck The Cup",
+  "source": "https://www.cardboardconnection.com/2019-20-upper-deck-the-cup-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1130
  },
  {
   "file": "2019-baseball-bowman",
@@ -2754,6 +2925,15 @@
   "cards": 320
  },
  {
+  "file": "2019-baseball-topps-stadium-club",
+  "sport": "Baseball",
+  "yearLabel": "2019",
+  "product": "Topps Stadium Club",
+  "source": "https://www.cardboardconnection.com/2019-topps-stadium-club-baseball-cards",
+  "read": "2026-12-11",
+  "cards": 877
+ },
+ {
   "file": "2019-baseball-topps-update",
   "sport": "Baseball",
   "yearLabel": "2019",
@@ -2772,6 +2952,15 @@
   "cards": 753
  },
  {
+  "file": "2019-football-panini-chronicles",
+  "sport": "Football",
+  "yearLabel": "2019",
+  "product": "Panini Chronicles",
+  "source": "https://www.cardboardconnection.com/2019-panini-chronicles-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 995
+ },
+ {
   "file": "2019-football-panini-donruss",
   "sport": "Football",
   "yearLabel": "2019",
@@ -2779,6 +2968,33 @@
   "source": "https://www.cardboardconnection.com/2019-donruss-football-nfl-cards",
   "read": "2026-11-14",
   "cards": 1642
+ },
+ {
+  "file": "2019-football-panini-flawless",
+  "sport": "Football",
+  "yearLabel": "2019",
+  "product": "Panini Flawless",
+  "source": "https://www.cardboardconnection.com/2019-panini-flawless-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1097
+ },
+ {
+  "file": "2019-football-panini-immaculate",
+  "sport": "Football",
+  "yearLabel": "2019",
+  "product": "Panini Immaculate",
+  "source": "https://www.cardboardconnection.com/2019-panini-immaculate-collection-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1719
+ },
+ {
+  "file": "2019-football-panini-national-treasures",
+  "sport": "Football",
+  "yearLabel": "2019",
+  "product": "Panini National Treasures",
+  "source": "https://www.cardboardconnection.com/2019-panini-national-treasures-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1593
  },
  {
   "file": "2019-football-panini-prizm",
@@ -2799,6 +3015,15 @@
   "cards": 1059
  },
  {
+  "file": "2019-football-panini-spectra",
+  "sport": "Football",
+  "yearLabel": "2019",
+  "product": "Panini Spectra",
+  "source": "https://www.cardboardconnection.com/2019-panini-spectra-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 773
+ },
+ {
   "file": "2019-football-prizm-draft-picks",
   "sport": "Football",
   "yearLabel": "2019",
@@ -2817,6 +3042,15 @@
   "cards": 765
  },
  {
+  "file": "2020-21-basketball-panini-chronicles",
+  "sport": "Basketball",
+  "yearLabel": "2020-21",
+  "product": "Panini Chronicles",
+  "source": "https://www.cardboardconnection.com/2020-21-panini-chronicles-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1009
+ },
+ {
   "file": "2020-21-basketball-panini-donruss",
   "sport": "Basketball",
   "yearLabel": "2020-21",
@@ -2826,6 +3060,24 @@
   "cards": 1004
  },
  {
+  "file": "2020-21-basketball-panini-flawless",
+  "sport": "Basketball",
+  "yearLabel": "2020-21",
+  "product": "Panini Flawless",
+  "source": "https://www.cardboardconnection.com/2020-21-panini-flawless-basketball-cards",
+  "read": "2026-12-11",
+  "cards": 1015
+ },
+ {
+  "file": "2020-21-basketball-panini-immaculate",
+  "sport": "Basketball",
+  "yearLabel": "2020-21",
+  "product": "Panini Immaculate",
+  "source": "https://www.cardboardconnection.com/2020-21-panini-immaculate-collection-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1497
+ },
+ {
   "file": "2020-21-basketball-panini-mosaic",
   "sport": "Basketball",
   "yearLabel": "2020-21",
@@ -2833,6 +3085,15 @@
   "source": "https://www.cardboardconnection.com/2020-21-panini-mosaic-basketball-nba-cards",
   "read": "2026-11-14",
   "cards": 908
+ },
+ {
+  "file": "2020-21-basketball-panini-national-treasures",
+  "sport": "Basketball",
+  "yearLabel": "2020-21",
+  "product": "Panini National Treasures",
+  "source": "https://www.cardboardconnection.com/2020-21-panini-national-treasures-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1715
  },
  {
   "file": "2020-21-basketball-panini-prizm",
@@ -2853,6 +3114,15 @@
   "cards": 879
  },
  {
+  "file": "2020-21-basketball-panini-spectra",
+  "sport": "Basketball",
+  "yearLabel": "2020-21",
+  "product": "Panini Spectra",
+  "source": "https://www.cardboardconnection.com/2020-21-panini-spectra-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 512
+ },
+ {
   "file": "2020-21-basketball-prizm-draft-picks",
   "sport": "Basketball",
   "yearLabel": "2020-21",
@@ -2860,6 +3130,42 @@
   "source": "https://www.cardboardconnection.com/2020-21-panini-prizm-draft-picks-basketball-cards",
   "read": "2026-11-14",
   "cards": 247
+ },
+ {
+  "file": "2020-21-hockey-o-pee-chee",
+  "sport": "Hockey",
+  "yearLabel": "2020-21",
+  "product": "O-Pee-Chee",
+  "source": "https://www.cardboardconnection.com/2020-21-o-pee-chee-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1443
+ },
+ {
+  "file": "2020-21-hockey-upper-deck",
+  "sport": "Hockey",
+  "yearLabel": "2020-21",
+  "product": "Upper Deck",
+  "source": "https://www.cardboardconnection.com/2020-21-upper-deck-series-1-hockey-cards + https://www.cardboardconnection.com/2020-21-upper-deck-series-2-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1866
+ },
+ {
+  "file": "2020-21-hockey-upper-deck-sp-authentic",
+  "sport": "Hockey",
+  "yearLabel": "2020-21",
+  "product": "Upper Deck SP Authentic",
+  "source": "https://www.cardboardconnection.com/2020-21-sp-authentic-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 927
+ },
+ {
+  "file": "2020-21-hockey-upper-deck-the-cup",
+  "sport": "Hockey",
+  "yearLabel": "2020-21",
+  "product": "Upper Deck The Cup",
+  "source": "https://www.cardboardconnection.com/2020-21-upper-deck-the-cup-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 2041
  },
  {
   "file": "2020-baseball-bowman",
@@ -2916,6 +3222,15 @@
   "cards": 331
  },
  {
+  "file": "2020-baseball-topps-stadium-club",
+  "sport": "Baseball",
+  "yearLabel": "2020",
+  "product": "Topps Stadium Club",
+  "source": "https://www.cardboardconnection.com/2020-topps-stadium-club-baseball-cards",
+  "read": "2026-12-11",
+  "cards": 751
+ },
+ {
   "file": "2020-baseball-topps-update",
   "sport": "Baseball",
   "yearLabel": "2020",
@@ -2934,6 +3249,15 @@
   "cards": 937
  },
  {
+  "file": "2020-football-panini-chronicles",
+  "sport": "Football",
+  "yearLabel": "2020",
+  "product": "Panini Chronicles",
+  "source": "https://www.cardboardconnection.com/2020-panini-chronicles-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1235
+ },
+ {
   "file": "2020-football-panini-donruss",
   "sport": "Football",
   "yearLabel": "2020",
@@ -2943,6 +3267,24 @@
   "cards": 1904
  },
  {
+  "file": "2020-football-panini-flawless",
+  "sport": "Football",
+  "yearLabel": "2020",
+  "product": "Panini Flawless",
+  "source": "https://www.cardboardconnection.com/2020-panini-flawless-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1167
+ },
+ {
+  "file": "2020-football-panini-immaculate",
+  "sport": "Football",
+  "yearLabel": "2020",
+  "product": "Panini Immaculate",
+  "source": "https://www.cardboardconnection.com/2020-panini-immaculate-collection-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1885
+ },
+ {
   "file": "2020-football-panini-mosaic",
   "sport": "Football",
   "yearLabel": "2020",
@@ -2950,6 +3292,15 @@
   "source": "https://www.cardboardconnection.com/2020-panini-mosaic-football-nfl-cards",
   "read": "2026-11-14",
   "cards": 926
+ },
+ {
+  "file": "2020-football-panini-national-treasures",
+  "sport": "Football",
+  "yearLabel": "2020",
+  "product": "Panini National Treasures",
+  "source": "https://www.cardboardconnection.com/2020-panini-national-treasures-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1472
  },
  {
   "file": "2020-football-panini-prizm",
@@ -2970,6 +3321,15 @@
   "cards": 1307
  },
  {
+  "file": "2020-football-panini-spectra",
+  "sport": "Football",
+  "yearLabel": "2020",
+  "product": "Panini Spectra",
+  "source": "https://www.cardboardconnection.com/2020-panini-spectra-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 850
+ },
+ {
   "file": "2020-football-prizm-draft-picks",
   "sport": "Football",
   "yearLabel": "2020",
@@ -2988,6 +3348,15 @@
   "cards": 865
  },
  {
+  "file": "2021-22-basketball-panini-chronicles",
+  "sport": "Basketball",
+  "yearLabel": "2021-22",
+  "product": "Panini Chronicles",
+  "source": "https://www.cardboardconnection.com/2021-22-panini-chronicles-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1015
+ },
+ {
   "file": "2021-22-basketball-panini-donruss",
   "sport": "Basketball",
   "yearLabel": "2021-22",
@@ -2997,6 +3366,24 @@
   "cards": 730
  },
  {
+  "file": "2021-22-basketball-panini-flawless",
+  "sport": "Basketball",
+  "yearLabel": "2021-22",
+  "product": "Panini Flawless",
+  "source": "https://www.cardboardconnection.com/2021-22-panini-flawless-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1124
+ },
+ {
+  "file": "2021-22-basketball-panini-immaculate",
+  "sport": "Basketball",
+  "yearLabel": "2021-22",
+  "product": "Panini Immaculate",
+  "source": "https://www.cardboardconnection.com/2021-22-panini-immaculate-collection-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1634
+ },
+ {
   "file": "2021-22-basketball-panini-mosaic",
   "sport": "Basketball",
   "yearLabel": "2021-22",
@@ -3004,6 +3391,15 @@
   "source": "https://www.cardboardconnection.com/2021-22-panini-mosaic-basketball-nba-cards",
   "read": "2026-11-14",
   "cards": 934
+ },
+ {
+  "file": "2021-22-basketball-panini-national-treasures",
+  "sport": "Basketball",
+  "yearLabel": "2021-22",
+  "product": "Panini National Treasures",
+  "source": "https://www.cardboardconnection.com/2021-22-panini-national-treasures-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1635
  },
  {
   "file": "2021-22-basketball-panini-prizm",
@@ -3024,6 +3420,15 @@
   "cards": 923
  },
  {
+  "file": "2021-22-basketball-panini-spectra",
+  "sport": "Basketball",
+  "yearLabel": "2021-22",
+  "product": "Panini Spectra",
+  "source": "https://www.cardboardconnection.com/2021-22-panini-spectra-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 609
+ },
+ {
   "file": "2021-22-basketball-prizm-draft-picks",
   "sport": "Basketball",
   "yearLabel": "2021-22",
@@ -3031,6 +3436,42 @@
   "source": "https://www.cardboardconnection.com/2021-22-panini-prizm-draft-picks-basketball-cards",
   "read": "2026-11-14",
   "cards": 423
+ },
+ {
+  "file": "2021-22-hockey-o-pee-chee",
+  "sport": "Hockey",
+  "yearLabel": "2021-22",
+  "product": "O-Pee-Chee",
+  "source": "https://www.cardboardconnection.com/2021-22-o-pee-chee-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1439
+ },
+ {
+  "file": "2021-22-hockey-upper-deck",
+  "sport": "Hockey",
+  "yearLabel": "2021-22",
+  "product": "Upper Deck",
+  "source": "https://www.cardboardconnection.com/2021-22-upper-deck-series-1-hockey-cards + https://www.cardboardconnection.com/2021-22-upper-deck-series-2-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 2002
+ },
+ {
+  "file": "2021-22-hockey-upper-deck-sp-authentic",
+  "sport": "Hockey",
+  "yearLabel": "2021-22",
+  "product": "Upper Deck SP Authentic",
+  "source": "https://www.cardboardconnection.com/2021-22-sp-authentic-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1315
+ },
+ {
+  "file": "2021-22-hockey-upper-deck-the-cup",
+  "sport": "Hockey",
+  "yearLabel": "2021-22",
+  "product": "Upper Deck The Cup",
+  "source": "https://www.cardboardconnection.com/2021-22-upper-deck-the-cup-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1449
  },
  {
   "file": "2021-baseball-bowman",
@@ -3096,6 +3537,15 @@
   "cards": 344
  },
  {
+  "file": "2021-baseball-topps-stadium-club",
+  "sport": "Baseball",
+  "yearLabel": "2021",
+  "product": "Topps Stadium Club",
+  "source": "https://www.cardboardconnection.com/2021-topps-stadium-club-baseball-cards",
+  "read": "2026-12-11",
+  "cards": 1034
+ },
+ {
   "file": "2021-baseball-topps-update",
   "sport": "Baseball",
   "yearLabel": "2021",
@@ -3114,6 +3564,15 @@
   "cards": 1019
  },
  {
+  "file": "2021-football-panini-chronicles",
+  "sport": "Football",
+  "yearLabel": "2021",
+  "product": "Panini Chronicles",
+  "source": "https://www.cardboardconnection.com/2021-panini-chronicles-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1290
+ },
+ {
   "file": "2021-football-panini-donruss",
   "sport": "Football",
   "yearLabel": "2021",
@@ -3123,6 +3582,24 @@
   "cards": 2088
  },
  {
+  "file": "2021-football-panini-flawless",
+  "sport": "Football",
+  "yearLabel": "2021",
+  "product": "Panini Flawless",
+  "source": "https://www.cardboardconnection.com/2021-panini-flawless-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1162
+ },
+ {
+  "file": "2021-football-panini-immaculate",
+  "sport": "Football",
+  "yearLabel": "2021",
+  "product": "Panini Immaculate",
+  "source": "https://www.cardboardconnection.com/2021-panini-immaculate-collection-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1975
+ },
+ {
   "file": "2021-football-panini-mosaic",
   "sport": "Football",
   "yearLabel": "2021",
@@ -3130,6 +3607,15 @@
   "source": "https://www.cardboardconnection.com/2021-panini-mosaic-football-nfl-cards",
   "read": "2026-11-14",
   "cards": 1155
+ },
+ {
+  "file": "2021-football-panini-national-treasures",
+  "sport": "Football",
+  "yearLabel": "2021",
+  "product": "Panini National Treasures",
+  "source": "https://www.cardboardconnection.com/2021-panini-national-treasures-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1637
  },
  {
   "file": "2021-football-panini-prizm",
@@ -3150,6 +3636,15 @@
   "cards": 1380
  },
  {
+  "file": "2021-football-panini-spectra",
+  "sport": "Football",
+  "yearLabel": "2021",
+  "product": "Panini Spectra",
+  "source": "https://www.cardboardconnection.com/2021-panini-spectra-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 961
+ },
+ {
   "file": "2021-football-prizm-draft-picks",
   "sport": "Football",
   "yearLabel": "2021",
@@ -3166,6 +3661,15 @@
   "source": "https://www.cardboardconnection.com/2022-23-donruss-optic-basketball-nba-cards",
   "read": "2026-11-14",
   "cards": 1045
+ },
+ {
+  "file": "2022-23-basketball-panini-chronicles",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Chronicles",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-chronicles-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 1038
  },
  {
   "file": "2022-23-basketball-panini-donruss",
@@ -3186,6 +3690,15 @@
   "cards": 1218
  },
  {
+  "file": "2022-23-basketball-panini-national-treasures",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini National Treasures",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-national-treasures-basketball-cards",
+  "read": "2026-12-11",
+  "cards": 1608
+ },
+ {
   "file": "2022-23-basketball-panini-prizm",
   "sport": "Basketball",
   "yearLabel": "2022-23",
@@ -3204,6 +3717,15 @@
   "cards": 949
  },
  {
+  "file": "2022-23-basketball-panini-spectra",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Spectra",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-spectra-basketball-nba-cards",
+  "read": "2026-12-11",
+  "cards": 563
+ },
+ {
   "file": "2022-23-basketball-prizm-draft-picks",
   "sport": "Basketball",
   "yearLabel": "2022-23",
@@ -3211,6 +3733,33 @@
   "source": "https://www.cardboardconnection.com/2022-23-panini-prizm-draft-picks-basketball-cards",
   "read": "2026-11-14",
   "cards": 507
+ },
+ {
+  "file": "2022-23-hockey-o-pee-chee",
+  "sport": "Hockey",
+  "yearLabel": "2022-23",
+  "product": "O-Pee-Chee",
+  "source": "https://www.cardboardconnection.com/2022-23-o-pee-chee-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1574
+ },
+ {
+  "file": "2022-23-hockey-upper-deck",
+  "sport": "Hockey",
+  "yearLabel": "2022-23",
+  "product": "Upper Deck",
+  "source": "https://www.cardboardconnection.com/2022-23-upper-deck-series-1-hockey-cards + https://www.cardboardconnection.com/2022-23-upper-deck-series-2-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1940
+ },
+ {
+  "file": "2022-23-hockey-upper-deck-sp-authentic",
+  "sport": "Hockey",
+  "yearLabel": "2022-23",
+  "product": "Upper Deck SP Authentic",
+  "source": "https://www.cardboardconnection.com/2022-23-sp-authentic-hockey-cards",
+  "read": "2026-12-11",
+  "cards": 1257
  },
  {
   "file": "2022-baseball-bowman",
@@ -3267,6 +3816,15 @@
   "cards": 364
  },
  {
+  "file": "2022-baseball-topps-stadium-club",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Stadium Club",
+  "source": "https://www.cardboardconnection.com/2022-topps-stadium-club-baseball-cards",
+  "read": "2026-12-11",
+  "cards": 1145
+ },
+ {
   "file": "2022-baseball-topps-update",
   "sport": "Baseball",
   "yearLabel": "2022",
@@ -3285,6 +3843,15 @@
   "cards": 978
  },
  {
+  "file": "2022-football-panini-chronicles",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Chronicles",
+  "source": "https://www.cardboardconnection.com/2022-panini-chronicles-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1061
+ },
+ {
   "file": "2022-football-panini-donruss",
   "sport": "Football",
   "yearLabel": "2022",
@@ -3292,6 +3859,24 @@
   "source": "https://www.cardboardconnection.com/2022-donruss-football-nfl-cards",
   "read": "2026-11-14",
   "cards": 2036
+ },
+ {
+  "file": "2022-football-panini-flawless",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Flawless",
+  "source": "https://www.cardboardconnection.com/2022-panini-flawless-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1092
+ },
+ {
+  "file": "2022-football-panini-immaculate",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Immaculate",
+  "source": "https://www.cardboardconnection.com/2022-panini-immaculate-collection-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1813
  },
  {
   "file": "2022-football-panini-limited",
@@ -3312,6 +3897,15 @@
   "cards": 1181
  },
  {
+  "file": "2022-football-panini-national-treasures",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini National Treasures",
+  "source": "https://www.cardboardconnection.com/2022-panini-national-treasures-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 1515
+ },
+ {
   "file": "2022-football-panini-prizm",
   "sport": "Football",
   "yearLabel": "2022",
@@ -3328,6 +3922,15 @@
   "source": "https://www.cardboardconnection.com/2022-panini-select-football-nfl-cards",
   "read": "2026-11-14",
   "cards": 1477
+ },
+ {
+  "file": "2022-football-panini-spectra",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Spectra",
+  "source": "https://www.cardboardconnection.com/2022-panini-spectra-football-nfl-cards",
+  "read": "2026-12-11",
+  "cards": 939
  },
  {
   "file": "2023-24-basketball-bowman-u-best",
@@ -3508,6 +4111,15 @@
   "source": "https://www.cardboardconnection.com/2023-topps-heritage-baseball-cards",
   "read": "2026-11-17",
   "cards": 1388
+ },
+ {
+  "file": "2023-baseball-topps-stadium-club",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Topps Stadium Club",
+  "source": "https://www.cardboardconnection.com/2023-topps-stadium-club-baseball-cards",
+  "read": "2026-12-11",
+  "cards": 1128
  },
  {
   "file": "2023-baseball-topps-update",

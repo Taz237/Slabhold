@@ -345,6 +345,42 @@ team decides what to do with them, and with the older page converter
 so a healed set can go live before its file ships. `loadChecklistsFor` reads it only when the store
 has no file for that year and set, and never waits on it past 1.5 seconds.
 
+## Batch read on 2026-12-11
+
+68 files, 83,866 cards, all from Cardboard Connection pages with `scripts/import-checklist.ts --all`
+(each row is in `scripts/checklist-sources.json`, each page and the day it was read in `index.json`). 579 files in the store after it.
+
+| Sport | Product | Years |
+| --- | --- | --- |
+| Baseball | Topps Stadium Club | 2018, 2019, 2020, 2021, 2022, 2023 |
+| Basketball | Panini Chronicles | 2019-20, 2020-21, 2021-22, 2022-23 |
+| Basketball | Panini Flawless | 2019-20, 2020-21, 2021-22 |
+| Basketball | Panini Immaculate | 2019-20, 2020-21, 2021-22 |
+| Basketball | Panini National Treasures | 2019-20, 2020-21, 2021-22, 2022-23 |
+| Basketball | Panini Spectra | 2019-20, 2020-21, 2021-22, 2022-23 |
+| Football | Panini Chronicles | 2019, 2020, 2021, 2022 |
+| Football | Panini Flawless | 2019, 2020, 2021, 2022 |
+| Football | Panini Immaculate | 2019, 2020, 2021, 2022 |
+| Football | Panini National Treasures | 2019, 2020, 2021, 2022 |
+| Football | Panini Spectra | 2019, 2020, 2021, 2022 |
+| Hockey | O-Pee-Chee | 2017-18, 2019-20, 2020-21, 2021-22, 2022-23 |
+| Hockey | Upper Deck | 2016-17, 2019-20, 2020-21, 2021-22, 2022-23 |
+| Hockey | Upper Deck SP Authentic | 2015-16, 2016-17, 2017-18, 2018-19, 2019-20, 2020-21, 2021-22, 2022-23 |
+| Hockey | Upper Deck The Cup | 2016-17, 2017-18, 2018-19, 2019-20, 2020-21, 2021-22 |
+
+Left out of this batch:
+
+- Pages with no player list (a review only): 2023 Spectra Football, 2022-23 Immaculate and Flawless
+  Basketball, 2023-24 SP Authentic and O-Pee-Chee Hockey, 2023-24 Upper Deck Series 2.
+- 2015-16 Upper Deck Hockey: the one page lists Series 2 only (#251 to #499), so the Series 1 Young
+  Guns would sit under an insert section. Not kept.
+- 2023-24 Upper Deck Hockey: only Series 1 has a list. With half the set in the store, a © 2024 card
+  whose # is in neither season goes from 2024-25 (likely) to open. Not kept until Series 2 has a source.
+- No parallel list was read. These pages are not a parallel source the repo has a script for.
+
+The card text says "Immaculate Collection"; the store files it as "Panini Immaculate" (the Add card
+spelling). The scanner does not join the two yet, so those cards stay open until a phrase alias is added.
+
 ## How the scanner uses it
 
 Only once the card's own year, set and card # are read. Then, in order:
