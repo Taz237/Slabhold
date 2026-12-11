@@ -12,7 +12,7 @@ import { LOOKUP_BAKEOFF_CASES } from "./bakeoff-fixtures-lookup";
 import { ERA_BAKEOFF_CASES } from "./bakeoff-fixtures-era";
 import { BACK_BAKEOFF_CASES } from "./bakeoff-fixtures-back";
 import { PANINI_BAKEOFF_CASES } from "./bakeoff-fixtures-panini";
-import { TOPPS_MARK_BAKEOFF_CASES } from "./bakeoff-fixtures-topps-mark";
+import { DRAFT_PICK_BAKEOFF_CASES, TOPPS_MARK_BAKEOFF_CASES } from "./bakeoff-fixtures-topps-mark";
 import { SLAB_LABEL_BAKEOFF_CASES } from "./bakeoff-fixtures-slab-label";
 import { gradeOpen, scanCompGrade } from "./comp";
 import { readyToSave } from "./confirm";
@@ -151,7 +151,7 @@ function board(title: string, rows: readonly Row[]): string[] {
   ];
 }
 
-const ALL_CASES: BakeoffCase[] = [...BAKEOFF_CASES, ...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES, ...LOOKUP_BAKEOFF_CASES, ...ERA_BAKEOFF_CASES, ...BACK_BAKEOFF_CASES, ...PANINI_BAKEOFF_CASES, ...TOPPS_MARK_BAKEOFF_CASES, ...SLAB_LABEL_BAKEOFF_CASES];
+const ALL_CASES: BakeoffCase[] = [...BAKEOFF_CASES, ...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES, ...LOOKUP_BAKEOFF_CASES, ...ERA_BAKEOFF_CASES, ...BACK_BAKEOFF_CASES, ...PANINI_BAKEOFF_CASES, ...TOPPS_MARK_BAKEOFF_CASES, ...SLAB_LABEL_BAKEOFF_CASES, ...DRAFT_PICK_BAKEOFF_CASES];
 /** Where the lookup set starts. */
 const LOOKUP_START = BAKEOFF_CASES.length + WIDE_BAKEOFF_CASES.length + PLAYER_LIST_BAKEOFF_CASES.length;
 /** Where the era set starts. */
@@ -164,6 +164,8 @@ const PANINI_START = BACK_START + BACK_BAKEOFF_CASES.length;
 const TOPPS_MARK_START = PANINI_START + PANINI_BAKEOFF_CASES.length;
 /** Where the slab-label set starts. */
 const SLAB_LABEL_START = TOPPS_MARK_START + TOPPS_MARK_BAKEOFF_CASES.length;
+/** Where the draft-pick set starts. */
+const DRAFT_PICK_START = SLAB_LABEL_START + SLAB_LABEL_BAKEOFF_CASES.length;
 /**
  * Slabs whose label names a parallel the set's family list doesn't have. With no product lists
  * loaded (this run) it is asked, the label's words first; with them, it is named when the
@@ -184,7 +186,8 @@ describe("the scanner bake-off", () => {
   const backSet = rows.slice(BACK_START, PANINI_START);
   const panini = rows.slice(PANINI_START, TOPPS_MARK_START);
   const toppsMark = rows.slice(TOPPS_MARK_START, SLAB_LABEL_START);
-  const slabLabel = rows.slice(SLAB_LABEL_START);
+  const slabLabel = rows.slice(SLAB_LABEL_START, DRAFT_PICK_START);
+  const draftPick = rows.slice(DRAFT_PICK_START);
 
   it("prints the scoreboard", () => {
     const lines = [
@@ -199,6 +202,7 @@ describe("the scanner bake-off", () => {
       ...board("Panini batch", panini),
       ...board("Topps-mark set", toppsMark),
       ...board("Slab-label set", slabLabel),
+      ...board("Draft-pick set", draftPick),
       ...board("All before the slab-label set", rows.slice(0, SLAB_LABEL_START)),
       ...board("All", rows),
       `Known misses marked: ${ALL_CASES.reduce((sum, scan) => sum + (scan.knownWrong?.length ?? 0), 0)}`,
@@ -247,7 +251,8 @@ describe("the scanner bake-off", () => {
     const missed = withList.filter((row) => FIELDS.some((field) => row[field] === "wrong")).map((row) => `✗ ${FIELDS.filter((field) => row[field] === "wrong").join(", ")}: ${row.name}: ${row.shown}`);
     console.log(
       [
-        ...board("Slab-label set, with the checklist", withList.slice(SLAB_LABEL_START)),
+        ...board("Slab-label set, with the checklist", withList.slice(SLAB_LABEL_START, DRAFT_PICK_START)),
+        ...board("Draft-pick set, with the checklist", withList.slice(DRAFT_PICK_START)),
         ...board("All before the slab-label set, with the checklist", withList.slice(0, SLAB_LABEL_START)),
         ...board("All, with the checklist", withList),
         ...missed,
@@ -417,6 +422,24 @@ describe("the scanner bake-off", () => {
     // A run that is the year (/2026) is base-only on flagship Topps: his base card, off the checklist.
     assert.equal(shownAs[2], "#57");
     assert.equal(tally(toppsMark).wrong, 0);
+  });
+
+  it("the draft-pick set: with the store's own files, 2026-27 Topps every time, never #1, never Hoops, and black /50 is asked, never a gold", async () => {
+    const products = await loadProductData();
+    assert.equal(tally(draftPick).wrong, 0);
+    for (const scan of DRAFT_PICK_BAKEOFF_CASES) {
+      const card = scanChecklistKey(read(scan), INDEXED_DIRECTORY);
+      assert.ok(card, `${scan.name}: a checklist is asked for`);
+      const match = top({ ...scan, checklist: [] }, products, await loadChecklistsFor(card));
+      const row = marks(match, scan);
+      for (const field of FIELDS) assert.notEqual(row[field], "wrong", `${scan.name}: ${field}: ${shownLine(match)}`);
+      assert.deepEqual([row.player, row.year, row.set, row.run], ["right", "right", "right", "right"], `${scan.name}: ${shownLine(match)}`);
+      // #277 when the back's 277 read; open with his cards to pick when it didn't. Never the pick's #1.
+      assert.equal(match?.cardNumber, scan.truth.number, `${scan.name}: ${shownLine(match)}`);
+      if (!scan.truth.number) assert.ok(match?.cardChoices?.length, `${scan.name}: his cards to pick from`);
+      assert.equal(match?.parallel, "", `${scan.name}: ${shownLine(match)}`);
+      assert.ok(match?.parallelOptions.length || !scan.truth.number, `${scan.name}: Which version? has choices`);
+    }
   });
 
   it("the Philon card: 2025-26 Panini Prizm #103 /175, the player named, never 'Player not read'", () => {

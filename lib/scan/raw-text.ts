@@ -1064,13 +1064,32 @@ const DRAFT_WORD_BEFORE = /\b(?:drafted|draft\s*:|draft|pick|round|overall)\b[^#
 /** A draft word right after the #: "#32 OVERALL", "#4 PICK". */
 const DRAFT_WORD_AFTER = /^\s*[,)]?\s*(?:overall|pick|round|in\s+the\s+draft)\b/i;
 
+/** The pick and its draft year, and nothing after: "#1, 2026", "#1-2026", "#22 2026". A card # is never followed by a year alone. */
+const DRAFT_YEAR_AFTER = /^\s*[,\-–—]?\s*(?:19|20)\d{2}\s*[.)]?\s*$/;
+/**
+ * A draft label that stops before its pick and year ("DRAFTED:", "DRAFT: 76ERS"): they wrapped to
+ * the next line. Only the label ("DRAFTED", or "DRAFT:"): "2023 BOWMAN DRAFT" is a set's name.
+ */
+const DRAFT_LINE_OPEN = /(?:\bdrafted\b|\bdraft\s*:)(?![^#]*\b(?:19|20)\d{2}\b)[^#]*$/i;
+/** A pick is printed "#1", never "No. 1", and is a plain number. */
+const PICK_SHAPE = /^#\s*\d{1,3}$/;
+
 /**
  * This # is where he was picked: the # beside a draft word, on either side of it. Only that #:
  * "NO. 27 AARON JUDGE #32 OVERALL" still reads card # 27.
+ *
+ * Vision can split the draft line, or misread its first word: "DRAFTED:" on one line and
+ * "76ERS #1, 2026" on the next, or "ORAFTED: 76ERS #1, 2026". So a "#1" with only a year after it,
+ * or one on the line right under a draft line that stopped short, is the pick too.
  */
-function draftNumber(line: string, before: string, after: string): boolean {
+function draftNumber(line: string, before: string, after: string, matched = "", previous = ""): boolean {
   if (DRAFT_PICKS_SET.test(line)) return false;
-  return DRAFT_WORD_BEFORE.test(before) || DRAFT_WORD_AFTER.test(after);
+  if (DRAFT_WORD_BEFORE.test(before) || DRAFT_WORD_AFTER.test(after)) return true;
+  // "#1-2026" reads as one token: the pick, a hyphen and the year.
+  const hyphenYear = /^#\s*\d{1,3}-(?:19|20)\d{2}$/.test(matched.trim()) && /^\s*[.)]?\s*$/.test(after);
+  if (hyphenYear) return true;
+  if (!PICK_SHAPE.test(matched.trim())) return false;
+  return DRAFT_YEAR_AFTER.test(after) || (DRAFT_LINE_OPEN.test(previous) && !DRAFT_PICKS_SET.test(previous));
 }
 
 /** "#17 | QB", "QB #17", "#23 G-F": a jersey number beside a position, never the card #. */
@@ -1106,11 +1125,11 @@ function readCardNumber(
   teamLine: (line: string) => boolean = () => false,
 ): string {
   const usable = (line: string) => !(scanned && proseLine(line));
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
     if (!usable(line)) continue;
     for (const match of line.matchAll(CARD_NUMBER)) {
       // Where he was drafted ("DRAFTED: JAZZ #1, 2026") is never the card #.
-      if (scanned && draftNumber(line, line.slice(0, match.index ?? 0), line.slice((match.index ?? 0) + match[0].length))) continue;
+      if (scanned && draftNumber(line, line.slice(0, match.index ?? 0), line.slice((match.index ?? 0) + match[0].length), match[0], lines[index - 1] ?? "")) continue;
       const number = match[1].toUpperCase();
       if (looksLikeCatalogSku(number) || wordCode(number)) continue;
       // A rank ("#1 OVERALL PICK") is not the card #, on a card or in a sold title.

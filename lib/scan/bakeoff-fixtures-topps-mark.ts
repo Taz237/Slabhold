@@ -122,6 +122,70 @@ export const TOPPS_MARK_BAKEOFF_CASES: BakeoffCase[] = [
   },
 ];
 
+
+/**
+ * The Dec 11 miss: Philon's base #277 in black, 50/50 (a Target Black Friday exclusive). The back
+ * showed 277, the Topps logo and 50/50, and the scan came back "2026-27 #1" with no set, with
+ * "2026-27 Hoops" offered under it. The phone's own lines were not kept, so these are modeled
+ * reads of that back (as the Topps-hoops and plain-Topps backs are): a rookie's vitals print where
+ * he was drafted as "#1, 2026" (round 1), and that "#1" was read as the card # ahead of the bare
+ * 277 whenever the word DRAFTED was not on the same line. With a "#" on it the checklist was not
+ * allowed to overrule it, so no set was named and the saved Hoops titles were all that had one.
+ *
+ * Black /50 is not on our 2026-27 Topps list (its /50s are five golds), so the parallel must stay
+ * open: asked, never a gold.
+ */
+const PHILON_FRONT = ["LABARON PHILON JR.", "PHILADELPHIA 76ERS", "RC"];
+const PHILON_VITALS = ["LABARON PHILON JR.", "PHILADELPHIA 76ERS | GUARD", "HT: 6'4\" WT: 177"];
+const PHILON_STATS = "25-26 ALABAMA 33 22.0 3.5 5.0";
+const TOPPS_LEGAL_2026 = "®, TM & © 2026 The Topps Company, Inc. All rights reserved.";
+
+/** What sold for him that week in Hoops (a Topps product since 2025-26), none with a card #, beside his Topps inserts. */
+export const PHILON_HOOPS_TITLES: SoldTitle[] = [
+  sold("2026-27 Topps Hoops Labaron Philon Jr. Black /50 RC 76ers", 20),
+  sold("2026-27 Hoops Labaron Philon Jr Rookie Gold /50", 18),
+  sold("2026-27 NBA Hoops Labaron Philon Jr. RC /50 Philadelphia 76ers", 16),
+  ...PHILON_OTHER_TITLES,
+];
+
+const BLACK_50_TRUTH = { ...PHILON_TRUTH, number: "277", parallel: "Black", run: 50 } as const;
+
+export const DRAFT_PICK_BAKEOFF_CASES: BakeoffCase[] = [
+  {
+    name: "Draft pick: Philon #277 black 50/50, DRAFTED: on one line and \"76ERS #1, 2026\" on the next",
+    front: [...PHILON_FRONT, "50/50"],
+    back: ["277", ...PHILON_VITALS, "DRAFTED:", "76ERS #1, 2026", "50/50", PHILON_STATS, TOPPS_LEGAL_2026],
+    titles: PHILON_HOOPS_TITLES,
+    checklist: [TOPPS_BK_26],
+    truth: BLACK_50_TRUTH,
+  },
+  {
+    name: "Draft pick: Philon #277 black 50/50, the word DRAFTED garbled",
+    front: [...PHILON_FRONT, "50/50"],
+    back: ["277", ...PHILON_VITALS, "ORAFTED: 76ERS #1, 2026", "50/50", PHILON_STATS, TOPPS_LEGAL_2026],
+    titles: PHILON_HOOPS_TITLES,
+    checklist: [TOPPS_BK_26],
+    truth: BLACK_50_TRUTH,
+  },
+  {
+    name: "Draft pick: Philon #277 black 50/50, \"76ERS #1\" with its year cut off, only the Topps logo read",
+    front: ["LABARON PHILON JR.", "50/50"],
+    back: ["Career", "25-26", "277", "50/50", "76ERS #1", "XM @TOPPS", "OPPS", "22.0", "PTS/G"],
+    titles: PHILON_HOOPS_TITLES,
+    checklist: [TOPPS_BK_26],
+    truth: BLACK_50_TRUTH,
+  },
+  {
+    name: "Draft pick: Philon black 50/50, the 277 not read at all and \"76ERS #1\" with its year cut off",
+    front: [...PHILON_FRONT, "50/50"],
+    back: [...PHILON_VITALS, "DRAFTED:", "76ERS #1", "50/50", PHILON_STATS, TOPPS_LEGAL_2026],
+    titles: PHILON_HOOPS_TITLES,
+    checklist: [TOPPS_BK_26],
+    // #1 is not his card and 277 never read: the # stays open, his cards to pick from.
+    truth: { ...BLACK_50_TRUTH, number: "" },
+  },
+];
+
 /**
  * What a live sold search returns for the picked 2026-27 Topps No Limit #NL-22 Green Rainbow /99:
  * its two real sales ($24, $21) and the cheap titles of other cards that priced it wrong on the
