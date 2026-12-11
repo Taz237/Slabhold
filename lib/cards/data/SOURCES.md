@@ -381,6 +381,23 @@ Left out of this batch:
 The card text says "Immaculate Collection"; the store files it as "Panini Immaculate" (the Add card
 spelling). The scanner does not join the two yet, so those cards stay open until a phrase alias is added.
 
+## Pages with no dash, and shop-link text (2026-12-11)
+
+Some pages print "1 Mike Trout Angels" (2014 Topps Chrome, Bowman Chrome, Stadium Club) or
+"1 Roger Maris, New York Yankees" (2014 Allen & Ginter) with no dash before the team. The importer
+now splits the team off, but only when the line ends in a team it knows by name
+(`lib/scan/team-codes.ts`, plus the older names in `lib/cards/checklist-import.ts`). A comma line
+that names no known team (two players, "Michael Eisner, Businessman") is still left out.
+
+Those four files were read again from the same pages on 2026-12-11: 303 to 517 cards (Topps Chrome),
+395 to 650 (Bowman Chrome), 237 to 404 (Stadium Club), 194 to 1,908 (Allen & Ginter). Every card the
+old files had is still there; the ones that had the team stuck to the name ("Mike Trout Angels")
+now have the player and the team apart.
+
+A few pages glue a shop link to a team ("Pelicans - Buy on eBay"). The importer drops those words,
+and `scripts/clean-checklist-teams.ts` took them off the 14 files that had them (52 cards). Only
+the team name changed; no file was read again.
+
 ## How the scanner uses it
 
 Only once the card's own year, set and card # are read. Then, in order:

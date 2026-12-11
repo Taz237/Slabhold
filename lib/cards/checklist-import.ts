@@ -1,3 +1,4 @@
+import { CODED_TEAM_NAMES } from "@/lib/scan/team-codes";
 import { isBaseSection, type ChecklistProduct, type ChecklistRow, type ChecklistSection } from "./checklists";
 
 /**
@@ -100,6 +101,45 @@ function pageCard(card: { number: string; player: string; team: string } | null)
   return card && (card.player.includes(" ") || ONE_WORD_ATHLETES.has(plainName(card.player))) ? card : null;
 }
 
+/** A shop link's words a page glues to a team: "Pelicans - Buy on eBay", "New York Yankees : Shop eBay", "Spurs Buy on eBay". */
+const SHOP_LINK = /\s*[-:|]?\s*\b(?:buy|shop)(?:\s+on)?\s+ebay\b.*$/i;
+
+/** A team's name without the shop-link text after it. Nothing else is changed. */
+export function cleanTeamName(team: string): string {
+  return team.replace(SHOP_LINK, "").trim();
+}
+
+/**
+ * Names older pages print for a team that today's list (lib/scan/team-codes.ts) spells another way
+ * or no longer has: "Angels" alone, "Cleveland Indians", "Brooklyn Dodgers".
+ */
+const OLDER_TEAM_NAMES = [
+  "Angels", "Anaheim Angels", "California Angels", "Los Angeles Angels of Anaheim", "Cleveland Indians", "Florida Marlins", "Montreal Expos",
+  "Brooklyn Dodgers", "Milwaukee Braves", "Boston Braves", "Oakland Athletics", "Kansas City Athletics", "Philadelphia Athletics",
+  "Tampa Bay Devil Rays", "Washington Senators", "St. Louis Browns", "Seattle Pilots", "Seattle SuperSonics", "New Jersey Nets",
+  "Charlotte Bobcats", "New Orleans Hornets", "Vancouver Grizzlies", "Washington Bullets", "Washington Redskins", "Washington Football Team",
+  "Oakland Raiders", "San Diego Chargers", "St. Louis Rams", "Houston Oilers", "Phoenix Coyotes", "Arizona Coyotes", "Atlanta Thrashers",
+  "Hartford Whalers", "Quebec Nordiques", "Minnesota North Stars",
+];
+/** Longest first, so "Oakland Athletics" is taken whole and never as "Athletics" with a city left on the name. */
+const KNOWN_TEAMS = [...new Set([...CODED_TEAM_NAMES, ...OLDER_TEAM_NAMES])].sort((a, b) => b.length - a.length);
+
+/**
+ * A line with no dash: "2 Alex Gordon Kansas City Royals", "1 Roger Maris, New York Yankees". The
+ * team is split off only when the line ends in a team we know by name. Anything else is left as
+ * it was: a comma line that names no team is two players or a job, and stays nobody.
+ */
+function splitKnownTeam(rest: string): { player: string; team: string } | null {
+  const text = withoutNotes(rest).replace(/\s+Rookie$/i, "");
+  const lower = text.toLowerCase();
+  for (const team of KNOWN_TEAMS) {
+    if (!lower.endsWith(` ${team.toLowerCase()}`)) continue;
+    const player = text.slice(0, text.length - team.length - 1).replace(/,$/, "").trim();
+    return { player, team: text.slice(text.length - team.length) };
+  }
+  return KNOWN_TEAMS.some((team) => team.toLowerCase() === lower) ? { player: "", team: text } : null;
+}
+
 /** "339 C.J. Stroud - Houston Texans" → the card. Null when the line isn't one card with one player. */
 export function parseChecklistLine(
   line: string,
@@ -111,11 +151,13 @@ export function parseChecklistLine(
   const text = decodeHtml(line.replace(/<[^>]+>/g, " "));
   const match = /^(\S+)\s+(.+)$/.exec(text);
   if (!match || !CARD_NUMBER.test(match[1])) return null;
-  const rest = match[2];
+  const rest = cleanTeamName(match[2]);
   // "Player - Team", and the page's occasional "Player- Team". A hyphen inside a name has no space after it.
   const dash = /\s+-\s+|-\s+/.exec(rest);
-  const player = withoutNotes(dash ? rest.slice(0, dash.index) : rest);
-  const team = dash ? withoutNotes(rest.slice(dash.index + dash[0].length)) : "";
+  // No dash: a known team at the end of the line ("Alex Gordon Kansas City Royals", "Roger Maris, New York Yankees").
+  const split = dash ? null : splitKnownTeam(rest);
+  const player = split ? split.player : withoutNotes(dash ? rest.slice(0, dash.index) : rest);
+  const team = split ? split.team : dash ? withoutNotes(rest.slice(dash.index + dash[0].length)) : "";
   // A team card, a checklist card, a leaders card, a ballpark or an empty slot is nobody.
   if (NOT_A_PLAYER.test(player) || NOT_A_PLAYER.test(team) || /[*:!?]/.test(player)) return null;
   if (BALLPARK.test(player) && !knownPerson(player)) return null;
