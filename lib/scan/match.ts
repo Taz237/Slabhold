@@ -2801,8 +2801,14 @@ export function rankScanMatches(
           .map((item) => ({ ...item, colors: item.colors.map((phrase) => phrase.replace(/\bsapphire\b/gi, " ").replace(/\s+/g, " ").trim()).filter(Boolean) }))
       : card.titles;
     const lastYear = yearBefore(card.yearLabel);
-    const yearAgo = lastYear && options.products?.length ? parallelsIn(options.products, card.sport, lastYear, card.setBrand, card.cardNumber) : [];
-    const tierList = tierParallels(checklistFor(options.products, card, options.checklists), printedLines, insertSectionFor(card, options.checklists));
+    // A raw autograph or patch card has its own versions, never the base card's: the set's list
+    // counts only when its rows name this card's own code (Level Up Signatures' LU- rows). With
+    // no list of its own nothing is offered, and no read serial or sold title names a base parallel.
+    const signedCard = !evidence.slab && (evidence.isAuto || Boolean(evidence.isRelic) || Boolean(signedSectionFor(card, options.checklists, printedLines)));
+    const ownRows = !signedCard || (Boolean(options.products?.length) && productCovers(options.products!, card));
+    // Last year's list of the set is the base card's too: never an autograph's or a patch's.
+    const yearAgo = ownRows && lastYear && options.products?.length ? parallelsIn(options.products, card.sport, lastYear, card.setBrand, card.cardNumber) : [];
+    const tierList = ownRows ? tierParallels(checklistFor(options.products, card, options.checklists), printedLines, insertSectionFor(card, options.checklists)) : [];
     const ownList = Boolean(options.products?.length) && parallelsIn(options.products!, card.sport, card.yearLabel, card.setBrand, card.cardNumber).length > 0;
     const vintage = vintageWithoutList(options.products, card);
     // Before parallels existed: a raw card pinned to its card #, in a set that never had a second
