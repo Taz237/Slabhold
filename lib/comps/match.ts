@@ -546,6 +546,21 @@ function titleCardHashNumbers(title: string): string[] {
   return titleHashCardNumbers(title.replace(/#\s*\d+\/\d+/g, " "));
 }
 
+/**
+ * A number in the title that could be a card number, with no "#": a bare 3-digit number ("278") or
+ * a checklist code ("RC-19", "81BR-19"). Print runs ("12/50", "/500") are taken out first, and a
+ * year is 4 digits. Only asked of a title that carries no card number of the card's own.
+ */
+function titleHasLooseCardNumber(title: string): boolean {
+  const rest = title
+    // "12/50" is a serial. "140 /50" is not: no copy is numbered past its run.
+    .replace(/#?\s*(\d+)\s*\/\s*(\d+)/g, (_all, left: string, right: string) => (Number(left) <= Number(right) ? " " : ` ${left} `))
+    .replace(/\/\s*\d+/g, " ")
+    .replace(SERIAL_WORDS_RE, " ");
+  if (/(?<![\w.-])\d{3}(?![\w.-])/.test(rest)) return true;
+  return /(?<![\w-])(?=[a-z0-9]*[a-z])[a-z0-9]+-\d+[a-z]?(?![\w-])/i.test(rest);
+}
+
 export function titleHasCardNumber(
   title: string,
   cardNumber?: string,
@@ -1334,7 +1349,7 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
       // No card number: the whole name, the parallel and its print run have to carry it, and no
       // other card number may be in the title.
       if (!card.numberOptional || !printsOwnRun) return false;
-      if (titleCardHashNumbers(title).length > 0) return false;
+      if (titleCardHashNumbers(title).length > 0 || titleHasLooseCardNumber(title)) return false;
       if (!titleHasFullPlayer(title, nameWithoutSuffix(card.playerName))) return false;
       numberless = true;
     }

@@ -79,6 +79,11 @@ const NEAR_MISSES = [
   "2026-27 Topps Basketball LaBaron Philon Jr. Black Sandglitttter Rookie Card #10/10",
   "2026-27 Topps Basketball LaBaron Philon Jr. Gold Sandglitter #RC-12 #50/50",
   "2026-27 Topps Basketball Philon Gold Sandglitter Rookie Card #50/50",
+  // No "#277", and another number that could be a card number: a bare 3-digit number or a code.
+  "2026-27 Topps LaBaron Philon Jr. Gold Sandglitter 278 12/50",
+  "2026-27 Topps Basketball LaBaron Philon Jr. Gold Sandglitter RC-19 12/50",
+  "2026-27 Topps Basketball LaBaron Philon Jr. Gold Sandglitter 81BR-19 #50/50",
+  "2026-27 Topps Basketball LaBaron Philon Jr. Gold Sandglitter Rookie 140 /50",
   "2026-27 Topps Basketball Lot LaBaron Philon Jr. Gold Sandglitter #50/50",
   GOLD_50_NO_NAME,
 ];
@@ -186,6 +191,21 @@ describe("the Philon Gold Sandglitter /50: seller spellings", () => {
     assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr #277 Purple /250", purple), false);
     // No checklist for the card: never.
     assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr Blue / 500 RC #277", { ...PHILON, parallel: "Blue Sandglitter", serialRun: 500 }), false);
+  });
+
+  it("a title with no card number is dropped when another number in it could be one", async () => {
+    const card = await philon();
+    const numberless = "2026-27 Topps Basketball LaBaron Philon Jr. Gold Sandglitter Rookie Card";
+    // The serial, the year and the run are not card numbers.
+    assert.equal(titleMatchesCard(`${numberless} 12/50`, card), true);
+    assert.equal(titleMatchesCard(`${numberless} 012/50`, card), true);
+    assert.equal(titleMatchesCard(`${numberless} #'d /50`, card), true);
+    // Another card number, bare or as a code, is.
+    assert.equal(titleMatchesCard("2026-27 Topps LaBaron Philon Jr. Gold Sandglitter 278 12/50", card), false);
+    assert.equal(titleMatchesCard(`${numberless} RC-19 12/50`, card), false);
+    assert.equal(titleMatchesCard(`${numberless} 81BR-19 12/50`, card), false);
+    // The card's own number still counts, bare or with "#".
+    assert.equal(titleMatchesCard("2026-27 Topps LaBaron Philon Jr. Gold Sandglitter 277 12/50", card), true);
   });
 
   it("does not let a dropped Jr. match a different player", async () => {
