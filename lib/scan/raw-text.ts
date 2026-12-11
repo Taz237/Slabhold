@@ -1359,6 +1359,28 @@ function saysAuto(line: string): boolean {
   return AUTO_WORD.test(line) && !proseLine(line);
 }
 
+/** Letters only, four words at most: a title or label line, never a sentence, a stat row or legal text. */
+const TITLE_LINE = /^[A-Z'&-]+(?:\s+[A-Z'&-]+){0,3}$/i;
+/** "PRIZM SIGNATURES", "LEGACY SIGNATURES": a signed insert's own name. */
+const SIGNATURES_WORD = /\bSIGNATURES\b/i;
+/** "SIGNED" alone, or a title that ends in SIGNATURE ("ROOKIE SIGNATURE"), with or without CARD. */
+const SIGNED_TITLE = /^(?:SIGNED|(?:[A-Z'&-]+\s+){0,2}SIGNATURE)(?:\s+CARDS?)?$/i;
+const FACSIMILE = /\bFACSIMILE\b/i;
+
+/**
+ * The card prints SIGNATURES, SIGNATURE or SIGNED as its own title line: a signed card, the same as
+ * AUTOGRAPHS. Whole words on a short line of letters only, so never a bio or legal sentence.
+ * "SIGNATURE SERIES" and the like, where the word is not the title's last, stay as they were, and
+ * so does a lone SIGNED or SIGNATURE under a sentence (the end of a wrapped bio). A facsimile
+ * signature is printed on the card, not signed: never counted here.
+ */
+export function saysSignedTitle(line: string, before = ""): boolean {
+  const text = line.trim();
+  if (!TITLE_LINE.test(text) || FACSIMILE.test(text) || /\bFACSIMILE\W*$/i.test(before)) return false;
+  if (SIGNATURES_WORD.test(text)) return true;
+  return SIGNED_TITLE.test(text) && !proseLine(before);
+}
+
 /** Legal and maker text around an autograph, never the subset's name. */
 const NOT_SUBSET = /certified|issue|topps|panini|bowman|upper\s+deck|leaf|congratulations|guarantee|witness|authentic|©|\d/i;
 const SUBSET_LINE = /^((?:[A-Z']+\s+){0,3}(?:AUTOGRAPHS?|SIGNATURES?|RELICS?|VARIATIONS?)(?:\s+(?:VARIATIONS?|RELICS?|PATCH(?:ES)?|BOOK))*)(?:\s+CARDS?)?$/i;
@@ -1430,6 +1452,7 @@ export function readRawCardText(
   read.codeHints = options.side ? readCodeHints(clean).filter((code) => code !== read.cardNumber) : [];
   read.isAuto =
     clean.some(saysAuto) ||
+    clean.some((line, index) => saysSignedTitle(line, clean[index - 1] ?? "")) ||
     [read.cardNumber, ...read.letterCodes].some((code) => AUTO_CODE_PREFIX.test(/^([A-Z]+)-/.exec(code)?.[1] ?? ""));
   if (options.side && clean.some(saysRelic)) read.isRelic = true;
   read.statSeason = options.side === "back" ? readStatSeason(clean) : "";
