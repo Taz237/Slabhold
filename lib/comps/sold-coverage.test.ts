@@ -117,6 +117,17 @@ describe("the Philon Gold Sandglitter /50: seller spellings", () => {
     assert.equal(titleMatchesCard("2026-27 Topps Philon #277 Gold Sandglitter 12/99", card), false);
   });
 
+  it("keeps a title that names Gold Sandglitter and prints no run: the checklist says it is always /50", async () => {
+    const card = await philon();
+    assert.equal(card.runFromChecklist, true);
+    assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr. #277 Gold Sandglitter RC", card), true);
+    assert.equal(titleMatchesCard("2026-27 Topps Philon 277 Gold Sand Glitter Rookie Pelicans", card), true);
+    // Without the parallel's full name the run cannot stand in for it.
+    assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr. #277 Gold RC", card), false);
+    // With no checklist for the card, the typed run stays required.
+    assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr. #277 Gold Sandglitter RC", PHILON), false);
+  });
+
   it("does not let a dropped Jr. match a different player", async () => {
     const card = await philon();
     assert.equal(titleMatchesCard("2026-27 Topps Derik Queen #277 Gold Sand Glitter /50", card), false);

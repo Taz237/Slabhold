@@ -39,16 +39,39 @@ export function knownPrintRun(products: readonly ProductRecord[] | null, card: R
 }
 
 /**
+ * Every row the card's lists carry under this parallel's name, in any subset or card range, has
+ * this one run. False when the same name is printed to two runs or its run varies.
+ */
+function everyRowHasRun(products: readonly ProductRecord[] | null, card: RunCard, run: number): boolean {
+  if (!products?.length) return false;
+  const yearLabel = (card.yearLabel ?? "").trim() || (card.year > 0 ? String(card.year) : "");
+  const phrase = productPhrase(card.setBrand);
+  const sport = (card.sport ?? "").trim().toLowerCase();
+  const parallel = (card.parallel ?? "").trim();
+  const key = parallelMatchKey(displayParallelName(parallel));
+  const rows = products
+    .filter((product) => sameSeason(product.yearLabel, yearLabel) && productPhrase(product.product) === phrase && (!sport || product.sport.trim().toLowerCase() === sport))
+    .flatMap((product) => product.parallels)
+    .filter((row) => parallelMatchKey(displayParallelName(row.name)) === key || sameParallelLoosely(row.name, parallel));
+  return rows.length > 0 && rows.every((row) => !row.runVaries && row.serialRun === run);
+}
+
+/**
  * The card with its known print run, when the owner saved none, marked as from the checklist: its
  * sold filter also keeps titles that print no run (sellers often leave "/50" out). A saved run
- * always wins and keeps the strict rule.
+ * always wins. It keeps the strict rule unless the checklist gives that parallel the same single
+ * run: a name with more than one run, or no list, still needs the run in the title.
  */
 export function withKnownRun<T extends RunCard & { serialRun?: number | null; runFromChecklist?: boolean }>(
   card: T,
   products: readonly ProductRecord[] | null,
 ): T {
-  if (typeof card.serialRun === "number" && card.serialRun > 0) return card;
   const run = knownPrintRun(products, card);
+  if (typeof card.serialRun === "number" && card.serialRun > 0) {
+    // The owner's run and the checklist's one run agree: the parallel is always numbered to it,
+    // so a title that names the parallel and prints no run is still this card.
+    return run === card.serialRun && everyRowHasRun(products, card, run) ? { ...card, runFromChecklist: true } : card;
+  }
   return run ? { ...card, serialRun: run, runFromChecklist: true } : card;
 }
 

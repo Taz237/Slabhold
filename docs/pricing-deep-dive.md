@@ -128,6 +128,10 @@ Two matcher rules threw out good titles even when they did come back: "Sand Glit
 
 `titleMatchesCard` still decides what counts as the exact card. It now reads "Sand Glitter" and "Sand-Glitter" as Sandglitter, and matches "Philon" with or without "Jr." Runs written "12/50", "/50", "#d /50" and "07/50" were already read correctly.
 
+### A typed print run no longer hides sales
+
+Before, when the owner typed the run (/50), a title with no run was dropped. Sellers skip it often. Now a title that names the exact parallel and prints no run counts, but only when the checklist says that parallel is always numbered to the typed run (Gold Sandglitter is always /50). If the same parallel name is printed to more than one run, its run varies, the typed run differs from the checklist, or there is no checklist for the card, the run is still required in the title. A title that prints a different run is always dropped.
+
 ### Trawl calls per card refresh
 
 | | Before | After |
@@ -156,7 +160,7 @@ Still dropped: Black Sandglitter, Black, plain Sand Glitter, Orange Sand Glitter
 
 ### Still open
 
-- A saved print run keeps the strict rule: a title with no "/50" is dropped when the owner typed the run. Sellers skip it often. Worth a look, with care.
+- Page 2 on its own: the second-page call reads pages 1 and 2 again, because the only page setting we know Trawl has is "how many pages". Whether Trawl can return page 2 alone is not checked (its docs are not reachable from where this was written). If it can, switch to that so page 1 is not paid for twice.
 - The scanner has its own search ladder. It already searches without "#" and "Jr.".
 - Other split spellings will turn up ("Foil Board", "Tie Dye"). Add each to the one spelling list in `lib/comps/match.ts` with a test.
 
