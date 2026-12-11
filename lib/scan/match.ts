@@ -412,6 +412,18 @@ function labelInDoubt(label: SlabLabelRead): boolean {
   return !label.yearLabel || !(label.setName || label.setText) || !label.playerText || !graded;
 }
 
+/**
+ * A label's variety names a signed card: SIGNATURES anywhere in it ("LEGACY SIGNATURES"), or
+ * SIGNATURE or SIGNED as its last word. Never after FACSIMILE: that signature is printed on.
+ */
+function labelSaysSigned(variety: readonly string[]): boolean {
+  return variety.some((word, index) => {
+    if (variety[index - 1] === "facsimile") return false;
+    if (word === "signatures") return true;
+    return (word === "signature" || word === "signed") && index === variety.length - 1;
+  });
+}
+
 function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer[]): Evidence {
   if (read.kind === "slab") {
     const label = read.label;
@@ -444,7 +456,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
       ...(label.bareNumber && !label.cardNumber ? { labelBareNumber: label.bareNumber } : {}),
       ...(label.bareNumber && !label.cardNumber && label.bareNumberBaseOnly ? { labelBareNumberBaseOnly: true as const } : {}),
       isRookie: label.isRookie,
-      isAuto: Boolean(label.autoGrade) || variety.some((word) => word.startsWith("auto")),
+      isAuto: Boolean(label.autoGrade) || variety.some((word) => word.startsWith("auto")) || labelSaysSigned(variety),
       ...(variety.some((word) => RELIC_LABEL_WORD.test(word)) ? { isRelic: true } : {}),
       grade: {
         company: label.grader,
