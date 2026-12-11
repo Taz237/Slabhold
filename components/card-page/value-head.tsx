@@ -1,7 +1,9 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { cardSection, cardSectionTitle } from "@/components/card-page/section-styles";
 import { PRICE_BASIS_LINE, TRAWL_ATTRIBUTION } from "@/lib/comps/price-basis";
-import type { PriceRead } from "@/lib/value/price-fallback";
+import { SIMILAR_CARDS_LABEL, type PriceRead } from "@/lib/value/price-fallback";
+import type { CardValueSimilar } from "@/lib/value/types";
 
 /**
  * The card page's value read, shared by the public card and the owner's card:
@@ -144,6 +146,22 @@ export function PlotEmpty({ title = "No sales yet", children }: { title?: string
       <div aria-hidden="true" className="border-t border-dashed border-violet-600/35 dark:border-violet-400/35" />
       {children ? <div className="flex min-h-11 items-center justify-center text-13">{children}</div> : <div className="h-4" />}
     </div>
+  );
+}
+
+/** A nearby card's sales, labelled and linked, under the value. Never the value itself. */
+export function SimilarAside({ offer }: { offer: CardValueSimilar }) {
+  return (
+    <p data-similar-aside="" className="flex flex-wrap items-center justify-center gap-x-1 text-center text-13 leading-5 text-zinc-500 dark:text-zinc-400">
+      <span>{SIMILAR_CARDS_LABEL}:</span>
+      <Link
+        href={offer.href}
+        className="inline-flex min-h-11 items-center rounded-sm font-medium text-violet-700 underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:outline-none dark:text-violet-300"
+      >
+        {offer.detail}
+      </Link>
+      <span className="tabular-nums">{offer.priceText}</span>
+    </p>
   );
 }
 

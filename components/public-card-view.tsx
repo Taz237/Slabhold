@@ -19,6 +19,7 @@ import { CardHeading, cardSpecs } from "@/components/card-page/card-heading";
 import { PriceInfo } from "@/components/card-page/price-info";
 import {
   PlotEmpty,
+  SimilarAside,
   ROUGH_VALUE_NOTE,
   SaleRowsSkeleton,
   TRAWL_ATTRIBUTION,
@@ -30,7 +31,6 @@ import {
   priceInfoLines,
   recentSalesLine,
   valueHeadline,
-  type ValueHeadline,
 } from "@/components/card-page/value-head";
 import { PublicCardCompsPreview } from "@/components/public-card-comps";
 import { PublicCardSkeleton } from "@/components/public-card-skeleton";
@@ -58,7 +58,7 @@ import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
 import { shouldCollapseEmptyPrices } from "@/lib/value/empty-price";
 import {
   NO_SALES_FOUND_LABEL,
-  resolvePriceRead,
+  cardPagePrice,
   SIMILAR_CARDS_LABEL,
   type PriceRead,
 } from "@/lib/value/price-fallback";
@@ -352,10 +352,10 @@ function PublicCardAnalytics({
     sold.status === "ready"
       ? onScreenComps.map((comp) => ({ price: comp.soldPrice, soldAt: comp.soldDate }))
       : undefined;
-  const priceRead =
+  const pagePrice =
     valueLoading && !flags.priced && !shownValue
       ? null
-      : resolvePriceRead({
+      : cardPagePrice({
           value: shownValue,
           createdAt: card.createdAt,
           exactSales,
@@ -363,6 +363,9 @@ function PublicCardAnalytics({
           ebayHref,
           card,
         });
+  // One read for the value box and the Recent sales list. A similar card is never the value.
+  const priceRead = pagePrice?.read ?? null;
+  const similarAside = pagePrice?.aside ?? null;
   const displayEst = priceRead?.kind === "estimate" ? storedAmount : null;
   const collapsePrices = shouldCollapseEmptyPrices({
     loading: valueLoading || compsLoading,
@@ -379,18 +382,6 @@ function PublicCardAnalytics({
     chartCard && Boolean(CardValueView) && !chartFailed && !valueLoading && shownValue?.status !== "sample";
 
   const headline = valueHeadline(priceRead, SIMILAR_CARDS_LABEL);
-  const similarHead: ValueHeadline | null =
-    priceRead?.kind === "similar"
-      ? {
-          label: SIMILAR_CARDS_LABEL,
-          text: (
-            <Link href={priceRead.href} className="text-violet-700 underline-offset-2 hover:underline dark:text-violet-300">
-              {priceRead.detail}
-            </Link>
-          ),
-          note: priceRead.priceText,
-        }
-      : null;
   const storedSales = shownValue?.nSales ?? 0;
   const storedLine =
     displayEst != null && shownValue?.status === "sample"
@@ -461,23 +452,21 @@ function PublicCardAnalytics({
       {collapsePrices ? (
         <section data-comp-empty="" className={cardSection}>
           <ValueHead
-            headline={
-              similarHead ?? {
-                label: "Recent sales",
-                text: !priceRead || priceRead.text === NO_SALES_FOUND_LABEL ? "No sales yet" : priceRead.text,
-              }
-            }
-            line={similarHead?.note}
+            headline={{
+              label: "Recent sales",
+              text: !priceRead || priceRead.text === NO_SALES_FOUND_LABEL ? "No sales yet" : priceRead.text,
+            }}
           />
-          <PlotEmpty title={similarHead ? "No sales of this exact card yet" : null}>
+          <PlotEmpty title={null}>
             {priceRead?.showEbaySold && ebayHref ? <EbaySoldLine href={ebayHref} /> : null}
           </PlotEmpty>
+          {similarAside ? <SimilarAside offer={similarAside} /> : null}
         </section>
       ) : chartCard ? null : (
         <section data-value-read="" className={cardSection}>
           <ValueHead
-            headline={similarHead ?? (valueLoading && !flags.priced ? null : headline)}
-            line={similarHead ? similarHead.note : storedLine}
+            headline={valueLoading && !flags.priced ? null : headline}
+            line={storedLine}
             info={
               headline?.price && shownValue?.status !== "sample" && !valueLoading ? (
                 <PriceInfo
@@ -513,8 +502,8 @@ function PublicCardAnalytics({
       ) : showChart && chartFailed ? (
         <ValuePending
           busy={false}
-          headline={similarHead ?? headline}
-          line={similarHead ? similarHead.note : storedLine}
+          headline={headline}
+          line={storedLine}
           note={
             <>
               <span className="block font-semibold text-zinc-900 dark:text-zinc-100">Sales are taking a break</span>
@@ -530,7 +519,7 @@ function PublicCardAnalytics({
           }
         />
       ) : chartCard ? (
-        <ValuePending headline={valueLoading && !flags.priced ? null : (similarHead ?? headline)} line={headline ? storedLine : undefined} />
+        <ValuePending headline={valueLoading && !flags.priced ? null : headline} line={headline ? storedLine : undefined} />
       ) : null}
 
       {collapsePrices || (authRequired && publicComps.status === "hidden") || (soldCopy && !authRequired) ? null : (
@@ -540,7 +529,7 @@ function PublicCardAnalytics({
             <span className="sr-only">Loading sold listings…</span>
           ) : sold.status === "ready" && onScreenComps.length === 0 ? (
             <p className="mt-1 text-sm leading-5 text-zinc-500 dark:text-zinc-400">
-              {priceRead?.kind === "similar" ? SIMILAR_CARDS_LABEL : (priceRead?.text ?? NO_SALES_FOUND_LABEL)}
+              {priceRead?.text ?? NO_SALES_FOUND_LABEL}
             </p>
           ) : usingSample ? (
             <p className="mt-1 text-sm leading-5 text-zinc-500 dark:text-zinc-400">Sample listings</p>

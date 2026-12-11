@@ -37,6 +37,7 @@ import {
 } from "@/components/card-detail-shell";
 import {
   PlotEmpty,
+  SimilarAside,
   ROUGH_VALUE_NOTE,
   TRAWL_ATTRIBUTION,
   ValueHead,
@@ -88,7 +89,7 @@ import { shouldCollapseEmptyPrices } from "@/lib/value/empty-price";
 import { confidenceCopy, matchConfidence } from "@/lib/value/match-confidence";
 import {
   NO_SALES_FOUND_LABEL,
-  resolvePriceRead,
+  cardPagePrice,
   SIMILAR_CARDS_LABEL,
   type PriceRead,
 } from "@/lib/value/price-fallback";
@@ -302,9 +303,10 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
   const confidence = cardSold ? "strong" : matchConfidence(card, shownValue, confidenceOptions);
   const heldCopy = confidenceCopy(confidence, card, confidenceOptions);
   const pricedAmount = heldCopy ? null : storedAmount;
-  const priceRead: PriceRead = heldCopy
-    ? { kind: "status", text: heldCopy.text, isEstimate: false, showEbaySold: false }
-    : resolvePriceRead({
+  // One read for the value box and the Recent sales list. A similar card is never the value.
+  const pagePrice = heldCopy
+    ? null
+    : cardPagePrice({
         value: shownValue,
         createdAt: card.createdAt,
         exactSales,
@@ -312,17 +314,17 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
         ebayHref,
         card,
       });
+  const priceRead: PriceRead = heldCopy
+    ? { kind: "status", text: heldCopy.text, isEstimate: false, showEbaySold: false }
+    : pagePrice!.read;
+  const similarAside = pagePrice?.aside ?? null;
   // A low-confidence estimate is the headline value. The actions menu's Est. sell tile tags it.
   const estimateLowConfidence = priceRead?.kind === "estimate" && isLowConfidenceValue(shownValue);
   const pricePending =
     (!cardSold && valueLoading && !earlyValue) ||
     (compsLoading && !earlyValue) ||
     (!cardSold && checklist.loading);
-  const pendingLabel = pricePending
-    ? null
-    : priceRead?.kind === "similar"
-      ? SIMILAR_CARDS_LABEL
-      : (priceRead?.text ?? null);
+  const pendingLabel = pricePending ? null : (priceRead?.text ?? null);
 
   // Card pages show the value only. Paid and profit stay in the data and the edit form.
   const rawValueLabel = cardSold
@@ -560,11 +562,7 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
                 soldPrice={card.sellPrice}
                 loading={!cardSold && valueLoading && !flags.priced && !earlyValue}
                 label={
-                  priceRead && priceRead.kind !== "estimate"
-                    ? priceRead.kind === "similar"
-                      ? `${SIMILAR_CARDS_LABEL} · ${priceRead.detail}`
-                      : priceRead.text
-                    : valueStatusLabel
+                  priceRead && priceRead.kind !== "estimate" ? priceRead.text : valueStatusLabel
                 }
                 asEstimate={priceRead?.kind === "estimate" || priceRead == null}
                 count={priceRead?.kind === "estimate" ? (shownValue?.nSales ?? 0) : 0}
@@ -678,26 +676,15 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
       ) : collapsePrices ? (
         <section data-slot="sales-chart" data-comp-empty="" className={cardSection}>
           <ValueHead
-            headline={
-              priceRead?.kind === "similar"
-                ? {
-                    label: SIMILAR_CARDS_LABEL,
-                    text: (
-                      <Link href={priceRead.href} className="text-violet-700 underline-offset-2 hover:underline dark:text-violet-300">
-                        {priceRead.detail}
-                      </Link>
-                    ),
-                  }
-                : {
-                    label: "Recent sales",
-                    text: !priceRead || priceRead.text === NO_SALES_FOUND_LABEL ? "No sales yet" : priceRead.text,
-                  }
-            }
-            line={priceRead?.kind === "similar" ? priceRead.priceText : undefined}
+            headline={{
+              label: "Recent sales",
+              text: !priceRead || priceRead.text === NO_SALES_FOUND_LABEL ? "No sales yet" : priceRead.text,
+            }}
           />
-          <PlotEmpty title={priceRead?.kind === "similar" ? "No sales of this exact card yet" : null}>
+          <PlotEmpty title={null}>
             {priceRead?.showEbaySold && ebayHref ? <EbaySoldLine href={ebayHref} /> : null}
           </PlotEmpty>
+          {similarAside ? <SimilarAside offer={similarAside} /> : null}
         </section>
       ) : chartFailed && !authRequired && !soldCopy ? (
         <ValuePending
@@ -745,7 +732,7 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
             <p className="mt-1 text-sm leading-5 text-zinc-500 dark:text-zinc-400">{soldCopy}</p>
           ) : sold.status === "ready" && onScreenComps.length === 0 ? (
             <p className="mt-1 text-sm leading-5 text-zinc-500 dark:text-zinc-400">
-              {priceRead?.kind === "similar" ? SIMILAR_CARDS_LABEL : (priceRead?.text ?? NO_SALES_FOUND_LABEL)}
+              {priceRead?.text ?? NO_SALES_FOUND_LABEL}
             </p>
           ) : sold.status === "ready" && roughInList ? (
             <p data-rough-value="" className="mt-1 text-sm leading-5 text-zinc-500 dark:text-zinc-400">{ROUGH_VALUE_NOTE}</p>
