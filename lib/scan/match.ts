@@ -456,7 +456,8 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
       ...(label.bareNumber && !label.cardNumber ? { labelBareNumber: label.bareNumber } : {}),
       ...(label.bareNumber && !label.cardNumber && label.bareNumberBaseOnly ? { labelBareNumberBaseOnly: true as const } : {}),
       isRookie: label.isRookie,
-      isAuto: Boolean(label.autoGrade) || variety.some((word) => word.startsWith("auto")) || labelSaysSigned(variety),
+      // "FACSIMILE AUTO" is a signature printed on the card: never signed by that word.
+      isAuto: Boolean(label.autoGrade) || variety.some((word, index) => word.startsWith("auto") && variety[index - 1] !== "facsimile") || labelSaysSigned(variety),
       ...(variety.some((word) => RELIC_LABEL_WORD.test(word)) ? { isRelic: true } : {}),
       grade: {
         company: label.grader,

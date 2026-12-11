@@ -35,6 +35,9 @@ export async function respondScanComp(request: Request, deps: ScanCompRouteDeps)
   // insert: the insert the card # is in ("Rookie Code"). It only narrows which titles count.
   const insertName = insertNameOf({ insertName: params.get("insert") });
   params.delete("insert");
+  // auto: the scan marked the card signed. It only narrows which titles count.
+  const isAuto = params.get("auto") === "1";
+  params.delete("auto");
   const run = runText != null && /^\d{1,4}$/.test(runText) ? Number(runText) : null;
   if (runText != null && !run) return Response.json({ error: "run is not a print run" }, { status: 400 });
   const parsed = parseQuickCompParams(params);
@@ -42,7 +45,7 @@ export async function respondScanComp(request: Request, deps: ScanCompRouteDeps)
   if (!(await deps.allow(userId))) {
     return Response.json({ error: SCAN_COMP_RATE_MESSAGE }, { status: 429, headers: PRIVATE });
   }
-  const identity = insertName ? { ...parsed.identity, insertName } : parsed.identity;
+  const identity = { ...parsed.identity, ...(insertName ? { insertName } : {}), ...(isAuto ? { isAuto: true } : {}) };
   const result = await deps.lookup(identity, userId, { serialRun: run, query: queries[queries.length - 1] ?? null, queries });
   return Response.json(result, { headers: PRIVATE });
 }

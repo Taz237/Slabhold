@@ -41,7 +41,7 @@ export function cleanGroups(
 ): ParallelGroup[] {
   const { kept } = scanSalesFor(
     { playerName: identity.playerName, cardNumber: identity.cardNumber, serialRun: serialRun ?? null, yearLabel: identity.yearLabel, neverPlain },
-    { grade: identity.grade, setBrand: identity.setBrand, parallel: identity.parallel, insertName: identity.insertName, listedParallels },
+    { grade: identity.grade, setBrand: identity.setBrand, parallel: identity.parallel, insertName: identity.insertName, isAuto: identity.isAuto, listedParallels },
     results,
     directory,
   );

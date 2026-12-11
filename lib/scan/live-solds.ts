@@ -387,7 +387,7 @@ async function lookupSolds(
     found = best?.playerName && grade != null
       ? scanSalesFor(
           { ...best, neverPlain: Boolean(best.isRelic) },
-          { grade, setBrand: best.setBrand, parallel: best.parallel, insertName: best.insertName, listedParallels: listedFor(products, best) },
+          { grade, setBrand: best.setBrand, parallel: best.parallel, insertName: best.insertName, isAuto: best.isAuto, listedParallels: listedFor(products, best) },
           results,
           deps.directory,
         )

@@ -1353,10 +1353,21 @@ const AUTO_WORD = /(?<![\w-])AUTO(?![\w-])/i;
 /** The signed-card notices: legal text, never the set. */
 const AUTOGRAPH_NOTICE = /\bcertified\s+autograph\s+issue\b|\bguarantees?\s+the\s+authenticity\b/i;
 
-/** AUTOGRAPH in any form, or "AUTO" alone on a short line that isn't a bio sentence. */
-function saysAuto(line: string): boolean {
-  if (AUTOGRAPH_WORDS.test(line)) return true;
-  return AUTO_WORD.test(line) && !proseLine(line);
+/** "FACSIMILE AUTOGRAPH", "FACSIMILE AUTO", "FACSIMILE SIGNATURE": a signature printed on the card, not signed by hand. */
+const PRINTED_SIGNATURE = /\bFACSIMILE\s+(?:SIGNATURES?|AUTOGRAPH(?:S|ED)?|AUTOS?)\b/gi;
+/** The signature word of a printed signature whose FACSIMILE ended the line before. */
+const WRAPPED_PRINTED_SIGNATURE = /^\W*(?:SIGNATURES?|AUTOGRAPH(?:S|ED)?|AUTOS?)\b/i;
+
+/**
+ * AUTOGRAPH in any form, or "AUTO" alone on a short line that isn't a bio sentence. Never the
+ * word right after FACSIMILE (on the same line, or wrapped from the line before): that signature
+ * is printed on. A signed card says AUTOGRAPH somewhere else too, and that still counts.
+ */
+function saysAuto(line: string, before = ""): boolean {
+  let text = line.replace(PRINTED_SIGNATURE, " ");
+  if (/\bFACSIMILE\W*$/i.test(before)) text = text.replace(WRAPPED_PRINTED_SIGNATURE, " ");
+  if (AUTOGRAPH_WORDS.test(text)) return true;
+  return AUTO_WORD.test(text) && !proseLine(line);
 }
 
 /** Letters only, four words at most: a title or label line, never a sentence, a stat row or legal text. */
@@ -1451,7 +1462,7 @@ export function readRawCardText(
   read.letterCodes = readLetterCodes(clean, Boolean(options.side), directory);
   read.codeHints = options.side ? readCodeHints(clean).filter((code) => code !== read.cardNumber) : [];
   read.isAuto =
-    clean.some(saysAuto) ||
+    clean.some((line, index) => saysAuto(line, clean[index - 1] ?? "")) ||
     clean.some((line, index) => saysSignedTitle(line, clean[index - 1] ?? "")) ||
     [read.cardNumber, ...read.letterCodes].some((code) => AUTO_CODE_PREFIX.test(/^([A-Z]+)-/.exec(code)?.[1] ?? ""));
   if (options.side && clean.some(saysRelic)) read.isRelic = true;

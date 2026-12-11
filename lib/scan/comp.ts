@@ -209,6 +209,8 @@ export function compIdentityFromMatch(
       grade,
       // The insert the card # is in ("Rookie Code"): its sales are only titles that name it.
       ...(match.insertName?.trim() ? { insertName: match.insertName.trim() } : {}),
+      // A signed card: its sales are only titles that say it is signed.
+      ...(match.isAuto ? { isAuto: true } : {}),
     },
     assumedBase: !parallel,
   };
@@ -230,6 +232,7 @@ export function compQueryString(identity: QuickCompIdentity, serialRun?: number 
   // One q per search the scan ran: the lookup reads them all, so it sees every sale the scan counted.
   for (const item of (typeof query === "string" ? [query] : (query ?? [])).filter(Boolean).slice(0, MAX_SCAN_QUERIES)) params.append("q", item);
   if (identity.insertName?.trim()) params.set("insert", identity.insertName.trim());
+  if (identity.isAuto) params.set("auto", "1");
   return params.toString();
 }
 
