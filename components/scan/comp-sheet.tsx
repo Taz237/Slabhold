@@ -40,7 +40,7 @@ import {
   type ScanCompResult,
   type SoldsState,
 } from "@/lib/scan/comp";
-import { CONFIRM_COPY, GRADER_CHOICES, GRADE_NUMBER_CHOICES, confirmMatch, initialChoice, matchesKey, promoteMatch, readyToSave, versionLabel, type ParallelPick } from "@/lib/scan/confirm";
+import { CONFIRM_COPY, GRADER_CHOICES, confirmMatch, gradeNumberChoices, initialChoice, matchesKey, promoteMatch, readyToSave, versionLabel, type ParallelPick } from "@/lib/scan/confirm";
 import type { ScanEstimate } from "@/lib/scan/estimate";
 import type { ScanMatch } from "@/lib/scan/match";
 import type { ProductParallel } from "@/lib/cards/product-data";
@@ -514,7 +514,7 @@ export function CardPrice({
           </div>
           {/* The choices wrap instead of scrolling: "Not graded" is always on screen, never past the edge. */}
           <div role="group" aria-label={graderKnown ? CONFIRM_COPY.whichGrade : CONFIRM_COPY.whichGrader} className="flex flex-wrap gap-2 pt-1 pb-3">
-            {(graderKnown ? GRADE_NUMBER_CHOICES : GRADER_CHOICES).map((choice) => (
+            {(graderKnown ? gradeNumberChoices(top) : GRADER_CHOICES).map((choice) => (
               <Chip
                 key={choice}
                 selected={false}

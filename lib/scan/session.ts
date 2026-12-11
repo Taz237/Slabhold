@@ -86,7 +86,7 @@ export function slabLabelOf(capture: ScanCapture, directory: readonly IndexedDir
     const at = lines.indexOf(capture.gradeLine);
     if (at >= 0) lines.splice(at, 1);
     const own = readSlabLabel(lines, capture.labelOnly ? { labelOnly: true } : {});
-    if (!own.gradeNumber && !own.authentic) label.varietyUnsure = true;
+    if (!own.gradeNumber && !own.authentic && !own.gradeChoices) label.varietyUnsure = true;
   }
   return label;
 }

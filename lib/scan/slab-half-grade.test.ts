@@ -132,8 +132,10 @@ test("unchanged: whole and half grades printed in one piece", () => {
   assert.equal(grade(["BGS", ...HERBERT, "MINT 9.5", "0012345678"]), "BGS 9.5");
 });
 
-test("unchanged: only the grade words read, no number and no half-point piece", () => {
-  assert.equal(readSlabLabel(psa("NM-MT")).gradeNumber, "8");
+test("only the grade words read, no number and no half-point piece: MINT and GEM MT fill, NM-MT is asked (8.5 or 8)", () => {
+  const words = readSlabLabel(psa("NM-MT"));
+  assert.equal(words.gradeNumber, "");
+  assert.deepEqual(words.gradeChoices, ["8.5", "8"]);
   assert.equal(readSlabLabel(psa("MINT")).gradeNumber, "9");
   assert.equal(readSlabLabel(psa("GEM MT")).gradeNumber, "10");
 });

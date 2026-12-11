@@ -273,9 +273,12 @@ describe("readSlabLabel: messy reads", () => {
   it("never takes a set's SERIES 2, or a number the grade words don't stand for, as the grade", () => {
     const read = readSlabLabel(["CGC", "Connor Bedard", "2023 Upper Deck Series 2", "#451 Young Guns", "MINT", "4098765432"]);
     assert.equal(read.setName, "Upper Deck Series 2");
-    assert.equal(read.gradeNumber, "9");
+    // CGC grades a 9.5 as MINT+: MINT with no number is asked (9.5 or 9), and the set's 2 is never it.
+    assert.equal(read.gradeNumber, "");
+    assert.deepEqual(read.gradeChoices, ["9.5", "9"]);
     const eight = readSlabLabel(["PSA", "2020 PANINI PRIZM", "#325", "JUSTIN HERBERT", "SILVER PRIZM 10", "NM-MT", "52345678"]);
-    assert.equal(eight.gradeNumber, "8", "NM-MT stands for 8: the 10 stays where it was printed");
+    assert.equal(eight.gradeNumber, "", "NM-MT is 8 or 8.5, asked: the 10 stays where it was printed");
+    assert.deepEqual(eight.gradeChoices, ["8.5", "8"]);
     assert.equal(eight.varietyText, "SILVER PRIZM 10");
   });
 

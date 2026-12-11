@@ -65,6 +65,8 @@ export type ScanGrade = {
   certNumber: string;
   authentic: boolean;
   autoGrade: string;
+  /** The number wasn't read and the label's grade words fit more than one grade: the grades "Which grade?" offers. */
+  choices?: string[];
 };
 
 export type ScanMatch = {
@@ -408,7 +410,8 @@ const RELIC_LABEL_WORD = /^(?:patch(?:es)?|relics?|jerseys?|swatch(?:es)?|memora
  */
 function labelInDoubt(label: SlabLabelRead): boolean {
   if (label.varietyUnsure || label.strayLines?.length) return true;
-  const graded = Boolean(label.gradeNumber) || label.authentic;
+  // Grade words that fit two grades are a grade the label printed: asked, and no doubt about the rest.
+  const graded = Boolean(label.gradeNumber) || label.authentic || Boolean(label.gradeChoices);
   return !label.yearLabel || !(label.setName || label.setText) || !label.playerText || !graded;
 }
 
@@ -466,6 +469,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
         certNumber: label.certNumber,
         authentic: label.authentic,
         autoGrade: label.autoGrade,
+        ...(label.gradeChoices ? { choices: label.gradeChoices } : {}),
       },
     };
   }

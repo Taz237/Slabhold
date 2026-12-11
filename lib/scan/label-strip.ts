@@ -58,7 +58,7 @@ function readsAsSlab(capture: ScanCapture): boolean {
   if (capture.cert) return true;
   const label = readSlabLabel(capture.lines);
   if (label.hasSubgrades) return true;
-  if (BIG_FOUR.has(label.grader) && Boolean(label.certNumber || label.gradeNumber)) return true;
+  if (BIG_FOUR.has(label.grader) && Boolean(label.certNumber || label.gradeNumber || label.gradeChoices)) return true;
   // The grader's logo didn't read: a label's year line and its grade words still say slab. Its
   // grader is then asked ("Which grader?"), never guessed, and it is never priced as a raw card.
   if (label.yearLabel && capture.lines.some((line) => GRADE_WORDS_LINE.test(line.replace(/\s+/g, " ").trim()))) return true;
@@ -68,7 +68,7 @@ function readsAsSlab(capture: ScanCapture): boolean {
 /** The lines are a label's: a grader, a grade, a cert, or the year and set. */
 function isLabel(lines: readonly string[]): boolean {
   const label = readSlabLabel(lines);
-  return Boolean(label.grader || label.gradeNumber || label.authentic || label.certNumber || label.hasSubgrades || (label.yearLabel && label.setName));
+  return Boolean(label.grader || label.gradeNumber || label.gradeChoices || label.authentic || label.certNumber || label.hasSubgrades || (label.yearLabel && label.setName));
 }
 
 const realWords = (text: string) => text.toUpperCase().split(/[^A-Z]+/).filter((word) => word.length >= 3);
