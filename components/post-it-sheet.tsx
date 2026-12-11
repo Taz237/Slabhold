@@ -223,7 +223,8 @@ export function PostItSheet({
   const busy = status === "posting";
   const done = status === "posted";
   return createPortal(
-    <div className="fixed inset-0 z-[70] grid place-items-end sm:place-items-center" data-slot="post-it">
+    // Bottom and centered, as the add sheet lays out: "place-items-end" would also send it to the right edge.
+    <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center" data-slot="post-it">
       <button
         type="button"
         aria-label={POST_IT_COPY.notNow}
@@ -236,7 +237,7 @@ export function PostItSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="relative w-full max-w-sm rounded-t-3xl border-t border-zinc-200 bg-[var(--background)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-zinc-900 motion-safe:animate-[sheet-up_300ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-[add-fade_200ms_ease-out_both] sm:rounded-3xl sm:border dark:border-white/10 dark:text-zinc-100"
+        className="relative w-full rounded-t-3xl border-t border-zinc-200 bg-[var(--background)] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-zinc-900 motion-safe:animate-[sheet-up_300ms_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-[add-fade_200ms_ease-out_both] sm:max-w-sm sm:rounded-3xl sm:border dark:border-white/10 dark:text-zinc-100"
       >
         <div aria-hidden className="mx-auto -mt-1 mb-3 h-1 w-9 rounded-full bg-zinc-300 sm:hidden dark:bg-white/20" />
         {asking ? (
