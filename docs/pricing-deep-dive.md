@@ -20,7 +20,7 @@ A saved card has a player, year, set, number, parallel and a grade (or raw).
 | 1 | The page asks for the stored value | `components/card-detail.tsx`, `components/public-card-view.tsx` → `useCardValue` in `lib/value/use-card-values.ts` → `GET /api/card-values` |
 | 2 | The page asks for the sold list | `useSoldComps` in `lib/comps/use-sold-comps.ts` → `GET /api/comps/sold` |
 | 3 | The server answers from a 45-minute page cache, or refreshes | `respondSoldComps` (`lib/comps/sold-response.ts`) → `loadCachedCardRefresh` (`lib/value/card-market.ts`) → `refreshCardValue` (`lib/value/getCardValue.ts`) |
-| 4 | A refresh reads the 6-hour sold cache, or asks Trawl | `getSoldComps` (`lib/comps/index.ts`) → `sold_comps_cache` table (`lib/comps/cache.ts`) → `fetchTrawlSold` (`lib/comps/trawl.ts`): last 90 days, one page |
+| 4 | A refresh reads the 6-hour sold cache, or asks Trawl | `getSoldComps` (`lib/comps/index.ts`) → `sold_comps_cache` table (`lib/comps/cache.ts`) → `runSoldSearch` (`lib/comps/sold-search.ts`) → `fetchTrawlSold` (`lib/comps/trawl.ts`): last 90 days, 1 call, 2 at most (see Coverage) |
 | 5 | Titles are matched to the card and outliers dropped | `filterComps`, `titleMatchesCard` (`lib/comps/match.ts`), `filterPriceOutliers` and `middleFifty` (`lib/comps/stats.ts`) |
 | 6 | The median, low, high and count are saved | `card_values` row |
 | 7 | Sales you flagged as wrong are hidden | `useCompFlagState` → `/api/comps/flags` |
@@ -93,6 +93,72 @@ Trawl calls cost money, so this was done offline: ten card identities from the s
 | 10 | Nacua 2023 Donruss Optic #238 Stars, PSA 10 | **Real sales dropped**: "Stars Prizm" and "Rated Rookie Stars" titles |
 
 8 of 10 exact. One leak (wrong version counted) and one false "no sales". Note on card 1: the right answer depends on the product's parallel list being loaded. Without it both exact titles were dropped.
+
+## Coverage: sales we never saw
+
+A second, bigger problem than wrong sales: real sales that never reach the matcher. The Philon Gold Sandglitter /50 has plenty of sold listings and the card page showed none.
+
+### Why
+
+The search sent to Trawl was the card written out in full:
+
+`2026-27 Topps Labaron Philon Jr. #277 Sandglitter Gold /50`
+
+The sold search only returns titles that carry **every** search word. So one long search misses any seller who:
+
+- leaves off "Jr." or the first name ("Philon #277"),
+- leaves off "#" or "/50", or writes the run as "12/50",
+- writes "Sand Glitter" or "Sand-Glitter" as two words,
+- writes "2026" for "2026-27", or "Prizm" for "Panini Prizm".
+
+Only page 1 was read (about 50 results), so a busy card could also lose sales behind the first page.
+
+Two matcher rules threw out good titles even when they did come back: "Sand Glitter" was not read as Sandglitter, and for a "Jr." player the last name was taken to be "Jr.", so "Philon Jr. #277" with no first name was dropped.
+
+### What changed
+
+**The search is wide, the matcher stays strict.** The search now uses only the words every seller writes:
+
+`2026 Topps Philon 277 Gold`
+
+- the first year, the set (without "Panini"), the last name (never Jr., Sr., II, III), the card number with no "#",
+- the parallel's plain color word when it has one (gold, silver, black, red, blue, green, orange, purple, pink, yellow, white, bronze). A name with no color word is searched as written,
+- the grade for a slab ("PSA 10"). No print run.
+- A card with no number still searches by the whole name.
+
+`titleMatchesCard` still decides what counts as the exact card. It now reads "Sand Glitter" and "Sand-Glitter" as Sandglitter, and matches "Philon" with or without "Jr." Runs written "12/50", "/50", "#d /50" and "07/50" were already read correctly.
+
+### Trawl calls per card refresh
+
+| | Before | After |
+| --- | --- | --- |
+| Normal case | 1 call, 1 page | 1 call, 1 page |
+| Most ever | 1 call | 2 calls |
+
+A second call happens only when the first found **fewer than 3 exact sales**, and only in one of two cases:
+
+1. **The first page came back full** (50 results): the same search again, reading 2 pages.
+2. **Nothing matched at all, and the parallel has no color word** (so its name was in the search, like plain "Sandglitter"): one looser search without the parallel name, 1 page.
+
+Never a third call. The second call goes through the same hourly limit as the first, and is skipped if the limit says no. Results are still saved for 6 hours, so a card is searched at most once per 6 hours however many people view it.
+
+Cost notes: a 1-page call with details is 2 Trawl credits, and 0 when it returns nothing (from the note in `lib/scan/live-search.ts`). We have not checked what a 2-page call costs. If Trawl charges per page, case 1 costs more than a normal call. Quick Comp uses the same wider search and still makes exactly 1 call.
+
+### Trade-off to watch
+
+A wider search returns more near misses (other parallels of the same card). The matcher drops them, but they take up room on page 1. That is why a full first page with few exact sales reads a second page.
+
+### Tested titles (Philon Gold Sandglitter /50)
+
+Kept: with and without "#", with and without "Jr.", with no first name, "Sand Glitter", "Sand-Glitter", "SandGlitter", "/50", "12/50", "07/50", "#d /50", "2026" for "2026-27".
+
+Still dropped: Black Sandglitter, Black, plain Sand Glitter, Orange Sand Glitter /25, Gold Rainbow Foil, plain Gold, base, PSA 10 (the card is raw), lots, Topps Chrome, autos, a /25 run, the next card number, last year's card, another player.
+
+### Still open
+
+- A saved print run keeps the strict rule: a title with no "/50" is dropped when the owner typed the run. Sellers skip it often. Worth a look, with care.
+- The scanner has its own search ladder. It already searches without "#" and "Jr.".
+- Other split spellings will turn up ("Foil Board", "Tie Dye"). Add each to the one spelling list in `lib/comps/match.ts` with a test.
 
 ## Fixes, biggest trust win first
 

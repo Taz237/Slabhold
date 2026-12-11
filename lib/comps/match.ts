@@ -346,13 +346,15 @@ const PARALLEL_KEYWORDS = [
 /**
  * One spelling for parallels sellers write three ways: "X-Fractor", "X Fractor" and "XFractor"
  * are "xfractor" (so "#306 X-Fractor" is not read as a "306 x" lot), "Ray Wave" is "raywave"
- * (so it is not the Wave parallel), and "Tri Color" is "tri-color".
+ * (so it is not the Wave parallel), "Tri Color" is "tri-color", and "Sand Glitter" and
+ * "Sand-Glitter" are "sandglitter".
  */
 export function joinParallelSpellings(text: string): string {
   return text
     .replace(/\bx[\s-]*fractor(s?)\b/gi, "xfractor$1")
     .replace(/\bray[\s-]*wave\b/gi, "raywave")
-    .replace(/\btri[\s-]*colou?r\b/gi, "tri-color");
+    .replace(/\btri[\s-]*colou?r\b/gi, "tri-color")
+    .replace(/\bsand[\s-]+glitter\b/gi, "sandglitter");
 }
 
 /** Team names that carry a color word. "Green Bay" and "Red Sox" are not the Green or Red parallel. */
@@ -456,29 +458,57 @@ export function buildCompsQuery(card: MatchCard): string {
   return [head, tail].filter(Boolean).join(", ").replace(/\s+/g, " ").trim();
 }
 
-/** Trawl search string (space-joined, no commas). */
-export function buildSoldSearchQuery(card: MatchCard): string {
-  const year = yearLabelOf(card);
-  const set = card.setBrand.trim();
-  const player = card.playerName.trim();
+/** Plain color words sellers spell one way. A parallel that has one is searched by it alone. */
+const SEARCH_COLOR_WORDS = new Set(["gold", "silver", "black", "red", "blue", "green", "orange", "purple", "pink", "yellow", "white", "bronze"]);
+
+/** "Panini Prizm" sells as "Prizm". Other makers' names are part of the set ("Topps Chrome"). */
+function searchSetName(setBrand: string): string {
+  const words = setBrand.trim().split(/\s+/).filter(Boolean);
+  const kept = words.filter((word) => !(SET_MANUFACTURER_WORDS as readonly string[]).includes(word.toLowerCase()));
+  return (kept.length > 0 ? kept : words).join(" ");
+}
+
+export type SoldSearchPlan = {
+  /** The one search every refresh makes. */
+  primary: string;
+  /** The same search without the parallel's name, for a name sellers split or respell. Null when it cannot help. */
+  looser: string | null;
+};
+
+/**
+ * The Trawl searches for a card. eBay only returns titles that carry every search word, so the
+ * search uses the few words every seller writes: the first year, the set, the last name, the card
+ * number with no "#", and the parallel's plain color word. "Jr.", the first name, "/50" and
+ * "Sandglitter" (also sold as "Sand Glitter") are left out. The search finds more than the card;
+ * titleMatchesCard still decides what counts as it.
+ */
+export function buildSoldSearchPlan(card: MatchCard): SoldSearchPlan {
+  const year = startYearOf(card);
+  const set = searchSetName(card.setBrand);
   const num = normalizeCardNumber(card.cardNumber);
-  const numberPart = !card.noNumber && num ? `#${num}` : "";
+  const numbered = !card.noNumber && Boolean(num);
+  // With no card number the whole name has to carry the search.
+  const player = numbered ? lastNameOf(card.playerName) : nameWithoutSuffix(card.playerName);
   const parallel = (card.parallel ?? "").trim();
-  const parallelPart =
-    parallel && !parallelIsBase(parallel) ? parallel : "";
-  const serial =
-    card.serialRun != null && card.serialRun > 0
-      ? `/${card.serialRun}`
-      : "";
+  const named = parallel && !parallelIsBase(parallel) ? parallel : "";
+  const colors = numbered ? parallelNameWords(named).filter((word) => SEARCH_COLOR_WORDS.has(word)) : [];
+  const parallelPart = colors.length > 0
+    ? named.split(/\s+/).filter((word) => SEARCH_COLOR_WORDS.has(word.toLowerCase())).join(" ")
+    : named;
   const gradePart = isRawCard(card)
     ? ""
     : (card.grade ?? "").trim().replace(/^raw.*/i, "");
+  const join = (...parts: string[]) => parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 
-  return [year, set, player, numberPart, parallelPart, serial, gradePart]
-    .filter(Boolean)
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
+  const primary = join(year, set, player, numbered ? num : "", parallelPart, gradePart);
+  // A name with no color word ("Sandglitter") is searched as written. One looser search drops it.
+  const looser = numbered && named && colors.length === 0 ? join(year, set, player, num, gradePart) : null;
+  return { primary, looser };
+}
+
+/** Trawl search string (space-joined, no commas, no "#"). */
+export function buildSoldSearchQuery(card: MatchCard): string {
+  return buildSoldSearchPlan(card).primary;
 }
 
 export function titleHashCardNumbers(title: string): string[] {
@@ -520,14 +550,29 @@ function lettersAlignWithWords(title: string, name: string): boolean {
   return new RegExp(`(?<![a-z0-9])${body}(?![a-z0-9])`, "i").test(title);
 }
 
+const NAME_SUFFIX = /^(?:jr|sr|ii|iii|iv|v)\.?$/i;
+
+/** "Labaron Philon Jr." → "Philon". Sellers often leave Jr. or III off, so it is never the last name. */
+export function lastNameOf(playerName: string): string {
+  const parts = playerName.trim().split(/\s+/).filter(Boolean);
+  while (parts.length > 1 && NAME_SUFFIX.test(parts[parts.length - 1])) parts.pop();
+  return parts[parts.length - 1] ?? "";
+}
+
+/** "Labaron Philon Jr." → "Labaron Philon". */
+function nameWithoutSuffix(playerName: string): string {
+  const parts = playerName.trim().split(/\s+/).filter(Boolean);
+  while (parts.length > 1 && NAME_SUFFIX.test(parts[parts.length - 1])) parts.pop();
+  return parts.join(" ");
+}
+
 export function titleHasPlayer(title: string, playerName: string): boolean {
   const name = playerName.trim();
   if (!name) return true;
   const exact = new RegExp(`(?<![a-z0-9])${escapeRegExp(name)}(?![a-z0-9])`, "i");
   if (exact.test(title)) return true;
   if (lettersAlignWithWords(title, name)) return true;
-  const parts = name.split(/\s+/).filter(Boolean);
-  const last = parts[parts.length - 1];
+  const last = lastNameOf(name);
   if (!last || last.length < 2) return false;
   const re = new RegExp(`\\b${escapeRegExp(last)}\\b`, "i");
   return re.test(title);
