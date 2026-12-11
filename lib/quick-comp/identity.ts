@@ -20,6 +20,11 @@ export type QuickCompIdentity = {
    * sales (lib/scan/scan-sales.ts). Not part of any cache key: it narrows, never widens.
    */
   insertName?: string;
+  /**
+   * The card is signed (the scan marked it an auto). Only titles that say so are its sales
+   * (lib/scan/scan-sales.ts). Not part of any cache key: it narrows, never widens.
+   */
+  isAuto?: boolean;
 };
 
 export function isRawGrade(grade: string): boolean {

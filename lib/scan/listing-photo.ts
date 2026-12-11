@@ -58,7 +58,7 @@ export function listingPhotoFor(
   // A slab whose grader or grade is open: no listing is surely this card's.
   const grade = scanCompGrade(match);
   if (grade == null || isAuthenticGrade(grade)) return null;
-  const { kept } = scanSalesFor(match, { grade, setBrand: match.setBrand, parallel: match.parallel }, results, directory);
+  const { kept } = scanSalesFor(match, { grade, setBrand: match.setBrand, parallel: match.parallel, isAuto: match.isAuto }, results, directory);
   const wanted = match.parallel || (match.serialRun == null && !match.isAuto && !match.subset ? "Base" : "");
   if (!wanted) return null;
   const byId = new Map(results.map((result) => [result.item_id, result]));

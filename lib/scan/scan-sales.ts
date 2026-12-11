@@ -253,6 +253,18 @@ function otherMakerTitle(title: string, cardMaker: CardMaker, yearLabel: string,
   return Boolean(maker) && maker !== cardMaker;
 }
 
+/** A sold title says the card is signed: auto, autograph, signed, a "Signatures" insert, RPA. */
+const SIGNED_SALE = /\b(?:autos?|autograph(?:s|ed)?|signed|signatures?|rpa)\b/i;
+/** "Facsimile auto", "facsimile signature": a signature printed on the card. Never a signed sale. */
+const PRINTED_SIGNATURE_SALE = /\bfacsimile\s+(?:signatures?|autograph(?:s|ed)?|autos?)\b/gi;
+/** A card # that is a code of its own (RA-JW, NAA-DP): no base card shares it. */
+const OWN_CODE = /^(?=[a-z0-9]*[a-z])[a-z0-9]+-[a-z0-9]+$/i;
+
+/** The title says the card was signed by hand. A printed (facsimile) signature doesn't count. */
+export function titleSaysSigned(title: string): boolean {
+  return SIGNED_SALE.test(title.replace(PRINTED_SIGNATURE_SALE, " "));
+}
+
 export function scanSalesFor(
   match: Pick<ScanMatch, "playerName" | "cardNumber" | "serialRun" | "yearLabel"> &
     Pick<Partial<ScanMatch>, "runUnsure"> & {
@@ -288,6 +300,10 @@ export function scanSalesFor(
   });
   const cardMaker = setMakerOf(setBrand, match.yearLabel);
   const insert = insertNameOf(identity);
+  // A title that names the card's insert, or a card # that is a code of its own (RA-JW, on no base
+  // card), is already only this card's sale.
+  const signedCard = identity.isAuto === true && !OWN_CODE.test(match.cardNumber.trim());
+  const namesInsert = (title: string) => Boolean(insert) && titleWords(title).includes(titleWords(insert));
   const raw = card.conditionType === "raw";
   const year = startYear(match.yearLabel);
   const kept: ScanSale[] = [];
@@ -313,6 +329,12 @@ export function scanSalesFor(
     }
     // An insert's sales name it (or its set and code): another product's RC-3 is another card.
     if (insert && !titleNamesInsert(title, insert, setBrand, match.cardNumber)) {
+      dropped.set += 1;
+      continue;
+    }
+    // A signed card that shares its # with the base card: only titles that say it is signed are
+    // its sales. The base card's (and a printed signature's) are another card's price.
+    if (signedCard && !namesInsert(title) && !titleSaysSigned(title)) {
       dropped.set += 1;
       continue;
     }

@@ -166,11 +166,11 @@ test("FACSIMILE SIGNATURE keeps today's behavior: not signed, searches as the pl
   assert.equal(label.top?.isAuto, false);
 });
 
-test("FACSIMILE AUTOGRAPH keeps today's behavior: still read as signed (left for the signed-card work)", async () => {
+test("FACSIMILE AUTOGRAPH is a printed signature: not signed, and not searched as an auto", async () => {
   const { top, searches } = await scan(raw("JADEN AKINS", "FACSIMILE AUTOGRAPH"));
-  assert.equal(top?.isAuto, true);
+  assert.equal(top?.isAuto, false);
   assert.equal(top?.subset, "Facsimile Autograph");
-  assert.equal(searches[0], "Jaden Akins Prizm 24 auto");
+  assert.doesNotMatch(searches[0] ?? "", /\bauto\b/);
 });
 
 test("the reprint rules are unchanged: REPRINT with SIGNATURES is still no card", async () => {
