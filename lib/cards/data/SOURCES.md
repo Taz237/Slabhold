@@ -379,7 +379,8 @@ Left out of this batch:
 - No parallel list was read. These pages are not a parallel source the repo has a script for.
 
 The card text says "Immaculate Collection"; the store files it as "Panini Immaculate" (the Add card
-spelling). The scanner does not join the two yet, so those cards stay open until a phrase alias is added.
+spelling). `lib/cards/checklist-phrase.ts` reads the two as one product. The college set
+("Immaculate Collection Collegiate") stays its own.
 
 ## Pages with no dash, and shop-link text (2026-12-11)
 

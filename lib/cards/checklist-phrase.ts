@@ -19,6 +19,8 @@ const PHRASE_ALIASES: Record<string, string> = {
   "cosmic chrome": "topps cosmic chrome",
   "prizm draft picks collegiate": "prizm draft picks",
   opc: "o pee chee",
+  // The card prints "Immaculate Collection"; the store and Add card say "Panini Immaculate". The college set keeps its own name.
+  "immaculate collection": "immaculate",
 };
 
 /** A year in front of a product's name ("2024 Panini Prizm", "2024-25 Hoops"): never part of the name. */
