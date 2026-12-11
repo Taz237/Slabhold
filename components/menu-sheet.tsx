@@ -69,7 +69,7 @@ export function MenuSheet({
     <div
       ref={rootRef}
       data-menu-sheet=""
-      className="backdrop-in fixed inset-0 z-[70] grid place-items-end bg-black/60 sm:place-items-center"
+      className="backdrop-in fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-center"
       onClick={dismiss}
     >
       <div
@@ -78,7 +78,7 @@ export function MenuSheet({
         aria-labelledby={titleId}
         // A tap in the sheet must not open the post row it was opened from.
         onClick={(event) => event.stopPropagation()}
-        className="sheet-slide w-full max-w-sm overflow-hidden rounded-t-3xl border-t border-zinc-200 bg-[var(--background)] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-zinc-900 shadow-2xl sm:rounded-3xl sm:border dark:border-white/10 dark:text-zinc-100"
+        className="sheet-slide w-full overflow-hidden rounded-t-3xl border-t border-zinc-200 bg-[var(--background)] pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] text-zinc-900 shadow-2xl sm:max-w-sm sm:rounded-3xl sm:border dark:border-white/10 dark:text-zinc-100"
       >
         <div aria-hidden="true" className="mx-auto mb-1 h-1 w-9 rounded-full bg-zinc-300 sm:hidden dark:bg-white/20" />
         <h2 id={titleId} className="sr-only">

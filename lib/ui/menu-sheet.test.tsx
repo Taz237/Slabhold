@@ -44,7 +44,27 @@ afterEach(async () => {
   host = null;
 });
 
+
+/** A bottom sheet that sits centered and full width on a phone, with the narrower shape only from sm up. */
+function assertCenteredSheet(panel: HTMLElement | null | undefined) {
+  assert.ok(panel, "the sheet");
+  const outer = (panel.parentElement?.className ?? "").split(/\s+/);
+  const inner = panel.className.split(/\s+/);
+  // "place-items-end" also sends the sheet to the right: on a phone wider than its max width it sat off center.
+  assert.equal(outer.includes("place-items-end"), false, "not sent to the right edge");
+  for (const name of ["flex", "items-end", "justify-center", "sm:items-center"]) assert.ok(outer.includes(name), name);
+  assert.ok(inner.includes("w-full"));
+  assert.equal(inner.includes("max-w-sm"), false, "no max width on a phone");
+  assert.ok(inner.includes("sm:max-w-sm"));
+  for (const name of inner) assert.doesNotMatch(name, /^-?(?:left|right|ml|mr|translate-x)-/, "no sideways nudge");
+}
+
 describe("the ⋯ menu is a bottom sheet", () => {
+  it("sits centered and full width on a phone of any size", async () => {
+    await mount(() => {});
+    assertCenteredSheet(document.querySelector<HTMLElement>("[data-menu-sheet] [role='menu']"));
+  });
+
   it("draws at the end of the page as a labelled menu with a Cancel row, and focuses the first item", async () => {
     await mount(() => {});
     const sheet = document.querySelector<HTMLElement>("[data-menu-sheet]");
