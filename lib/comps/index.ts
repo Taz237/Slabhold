@@ -246,7 +246,8 @@ export async function getSoldComps(
   try {
     // 1 Trawl call, 2 at most (lib/comps/sold-search.ts). The search is wide and the filter strict.
     const result = await runSoldSearch({
-      plan: buildSoldSearchPlan(searchCard),
+      // The filter's card: the checklist says whether a title with no card number can count.
+      plan: buildSoldSearchPlan(matchCard),
       fetchSold: fetchTrawlSold,
       kept: (found) => matchComps(matchCard, found).length,
       allowSecond: options?.beforeTrawl,

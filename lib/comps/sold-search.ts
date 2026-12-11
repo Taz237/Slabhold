@@ -26,7 +26,8 @@ function mergeById(first: TrawlSoldResult[], second: TrawlSoldResult[]): TrawlSo
  * The sold search for one refresh: 1 Trawl call, and a second only when the first found fewer than
  * 3 exact sales and one of these holds:
  *   - the first page came back full, so more sales sit behind it: the same search, 2 pages;
- *   - nothing matched and the parallel's name was in the search: the looser search, 1 page.
+ *   - the plan has a looser search and the first found fewer exact sales than it asks for (none
+ *     for a respelled name, fewer than 3 for a title with no card number): that search, 1 page.
  * Never a third call. A failed or refused second call keeps the first results.
  */
 export async function runSoldSearch(input: {
@@ -49,7 +50,7 @@ export async function runSoldSearch(input: {
   const second =
     results.length >= TRAWL_PAGE_SIZE
       ? { query: input.plan.primary, maxPages: 2 }
-      : exact === 0 && input.plan.looser && input.plan.looser !== input.plan.primary
+      : exact < (input.plan.looserBelow ?? 1) && input.plan.looser && input.plan.looser !== input.plan.primary
         ? { query: input.plan.looser, maxPages: 1 }
         : null;
   if (!second) return done;

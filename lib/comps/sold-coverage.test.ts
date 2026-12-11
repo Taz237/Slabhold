@@ -33,7 +33,16 @@ const EXACT = [
   "LaBaron Philon Jr 2026-27 Topps Sand-Glitter Gold #277 #d /50",
   "2026-27 Topps NBA Philon Jr. Gold Sandglitter Rookie #277 07/50",
   "2026-27 Topps Philon #277 Gold SandGlitter 41/50 RC",
+  // A real sold title (Nov 21, 2026): the parallel misspelled, no card number, only the serial.
+  "2026-27 Topps Basketball LaBaron Philon Jr. Gold Sandglitttter Rookie Card #50/50",
 ];
+
+/**
+ * A real sold title (Nov 20, 2026): #277 and Gold /50, never "Sandglitter". The checklist has five
+ * Gold /50 parallels for this card (Gold Rainbow, Gold Sandglitter, Gold Holo Foil, Gold Diamante,
+ * Season Tip Off Gold Foil), so the color and the run do not point to one: it stays dropped.
+ */
+const GOLD_50_NO_NAME = "2026-27 Topps Labaron Philon Jr Gold / 50 RC Rookie SP #277";
 
 /** Close, but another card. */
 const NEAR_MISSES = [
@@ -53,6 +62,25 @@ const NEAR_MISSES = [
   "2026-27 Topps Labaron Philon Jr. #277 Gold Sand Glitter 3/25",
   "2026-27 Topps Jeremiah Fears #278 Gold Sand Glitter /50",
   "2025-26 Topps Labaron Philon Jr. #277 Gold Sand Glitter /50",
+  "2026-27 Topps Labaron Philon Jr. #277 Target BLACK OUT",
+  "2026-27 Topps Labaron Philon Jr. #277 Black 44/75",
+  "2026-27 Topps Labaron Philon Jr. #277 Purple Holo Foil /250",
+  "2026-27 Topps Labaron Philon Jr. #277 Purple Foil /250",
+  "2026-27 Topps Labaron Philon Jr. #277 Rainbow Foil RC",
+  "2026-27 Topps Labaron Philon Jr. #277 Gold Rainbow Foil 12/50",
+  "2026-27 Topps Labaron Philon Jr. #277 Gold Holo Foil /50",
+  "2026-27 Topps Labaron Philon Jr. #277 Gold Diamante /50",
+  "2026-27 Topps Labaron Philon Jr. #277 Gold /2026",
+  "2026-27 Topps Labaron Philon Jr. #277 Gold Sandglitttter /25",
+  // No card number: every part has to match, and no other card number may be in the title.
+  "2026-27 Topps Basketball LaBaron Philon Jr. Gold Sandglitter Rookie Card",
+  "2026-27 Topps Basketball LaBaron Philon Jr. Gold Rainbow Rookie Card #50/50",
+  "2026-27 Topps Basketball LaBaron Philon Jr. Gold Rookie Card #50/50",
+  "2026-27 Topps Basketball LaBaron Philon Jr. Black Sandglitttter Rookie Card #10/10",
+  "2026-27 Topps Basketball LaBaron Philon Jr. Gold Sandglitter #RC-12 #50/50",
+  "2026-27 Topps Basketball Philon Gold Sandglitter Rookie Card #50/50",
+  "2026-27 Topps Basketball Lot LaBaron Philon Jr. Gold Sandglitter #50/50",
+  GOLD_50_NO_NAME,
 ];
 
 describe("the sold search is wide, the matcher stays strict", () => {
@@ -87,9 +115,19 @@ describe("the sold search is wide, the matcher stays strict", () => {
 
   it("a parallel with no plain color word searches by its name, with one looser search held back", () => {
     const plain = { ...PHILON, parallel: "Sandglitter", serialRun: null };
-    assert.deepEqual(buildSoldSearchPlan(plain), { primary: "2026 Topps Philon 277 Sandglitter", looser: "2026 Topps Philon 277" });
+    assert.deepEqual(buildSoldSearchPlan(plain), { primary: "2026 Topps Philon 277 Sandglitter", looser: "2026 Topps Philon 277", looserBelow: 1 });
     assert.deepEqual(buildSoldSearchPlan(PHILON), { primary: "2026 Topps Philon 277 Gold", looser: null });
     assert.equal(buildSoldSearchPlan({ ...PHILON, parallel: "Base" }).looser, null);
+  });
+
+  it("can find a title with no card number: one looser search without it, for a parallel the checklist backs", async () => {
+    const card = await philon();
+    assert.equal(card.numberOptional, true);
+    assert.deepEqual(buildSoldSearchPlan(card), { primary: "2026 Topps Philon 277 Gold", looser: "2026 Topps Philon Gold", looserBelow: 3 });
+    // Gold Rainbow /50 is also an insert parallel (Rookie Code): with no card number it could be either card.
+    const rainbow = withProductList({ ...PHILON, parallel: "Gold Rainbow" }, await loadProductData());
+    assert.equal(rainbow.numberOptional, undefined);
+    assert.equal(buildSoldSearchPlan(rainbow).looser, null);
   });
 
   it("keeps the whole name when there is no card number to lean on", () => {
@@ -126,6 +164,28 @@ describe("the Philon Gold Sandglitter /50: seller spellings", () => {
     assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr. #277 Gold RC", card), false);
     // With no checklist for the card, the typed run stays required.
     assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr. #277 Gold Sandglitter RC", PHILON), false);
+  });
+
+  it("a color word plus the print run names the parallel only when the checklist has one that fits", async () => {
+    const data = await loadProductData();
+    // One Blue /500 for this card (Blue Sandglitter; Blue Rainbow is /150): "Blue /500" is it.
+    const blue = withProductList({ ...PHILON, parallel: "Blue Sandglitter", serialRun: 500 }, data);
+    assert.equal(blue.colorRunUnique, true);
+    assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr Blue / 500 RC Rookie SP #277", blue), true);
+    assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr #277 Blue 101/500", blue), true);
+    assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr #277 Blue RC", blue), false, "no run, no name");
+    assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr #277 Blue /150", blue), false, "another run");
+    assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr #277 Blue Rainbow /500", blue), false, "names another parallel");
+    // Five Gold /50 parallels for this card: "Gold /50" fits more than one.
+    const gold = await philon();
+    assert.equal(gold.colorRunUnique, undefined);
+    assert.equal(titleMatchesCard(GOLD_50_NO_NAME, gold), false);
+    // Two Purple /250 (Purple Rainbow, Purple Holo Foil): still dropped.
+    const purple = withProductList({ ...PHILON, parallel: "Purple Holo Foil", serialRun: 250 }, data);
+    assert.equal(purple.colorRunUnique, undefined);
+    assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr #277 Purple /250", purple), false);
+    // No checklist for the card: never.
+    assert.equal(titleMatchesCard("2026-27 Topps Labaron Philon Jr Blue / 500 RC #277", { ...PHILON, parallel: "Blue Sandglitter", serialRun: 500 }), false);
   });
 
   it("does not let a dropped Jr. match a different player", async () => {
@@ -192,6 +252,18 @@ describe("Trawl calls per refresh", () => {
     const out = await runSoldSearch({ plan: { primary: "q", looser: "loose" }, fetchSold, kept: keptExact });
     assert.deepEqual(calls, [{ query: "q", maxPages: 1 }, { query: "loose", maxPages: 1 }]);
     assert.deepEqual(out.ok && out.results.map((result) => result.item_id), ["n", "x"]);
+  });
+
+  it("a search without the card number runs when fewer than 3 exact sales were found", async () => {
+    const plan = { primary: "q", looser: "loose", looserBelow: 3 };
+    const { calls, fetchSold } = fetcher({ "q|1": [row("a", EXACT[0]), row("b", EXACT[1])], "loose|1": [row("a", EXACT[0]), row("c", EXACT[8])] });
+    const out = await runSoldSearch({ plan, fetchSold, kept: keptExact });
+    assert.deepEqual(calls, [{ query: "q", maxPages: 1 }, { query: "loose", maxPages: 1 }]);
+    assert.deepEqual(out.ok && out.results.map((result) => result.item_id), ["a", "b", "c"]);
+
+    const enough = fetcher({ "q|1": EXACT.slice(0, 3).map((title, index) => row(`a${index}`, title)) });
+    await runSoldSearch({ plan, fetchSold: enough.fetchSold, kept: keptExact });
+    assert.equal(enough.calls.length, 1);
   });
 
   it("does not try the looser search when one or two exact sales were found", async () => {

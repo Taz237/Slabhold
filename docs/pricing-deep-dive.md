@@ -132,6 +132,14 @@ Two matcher rules threw out good titles even when they did come back: "Sand Glit
 
 Before, when the owner typed the run (/50), a title with no run was dropped. Sellers skip it often. Now a title that names the exact parallel and prints no run counts, but only when the checklist says that parallel is always numbered to the typed run (Gold Sandglitter is always /50). If the same parallel name is printed to more than one run, its run varies, the typed run differs from the checklist, or there is no checklist for the card, the run is still required in the title. A title that prints a different run is always dropped.
 
+### Two real sold titles (Nov 2026)
+
+1. `2026-27 Topps Basketball LaBaron Philon Jr. Gold Sandglitttter Rookie Card #50/50` — **now kept.** Misspelled parallel, no card number, only the serial.
+   - A long parallel word typed with a repeated letter ("Sandglitttter") is read as that word. Short words and color words stay exact.
+   - A title with no card number counts only when the whole player name, the set, the year, the parallel and the print run all match, no other card number is in the title, and the checklist prints that parallel in this card's range only. Gold Sandglitter is a base parallel only. Gold Rainbow /50 is also an insert parallel, so it never gets this.
+   - "#50/50" is read as a serial, not as card number 50.
+2. `2026-27 Topps Labaron Philon Jr Gold / 50 RC Rookie SP #277` — **still dropped, on purpose.** The rule is: a color word plus the print run names the parallel only when the checklist has exactly one that fits. Our checklist has **five** Gold /50 parallels for this card: Gold Rainbow, Gold Sandglitter, Gold Holo Foil, Gold Diamante and Season Tip Off Gold Foil. "Gold /50" could be any of them, so it is not counted. The rule itself works where there is only one: "Blue /500" counts for Blue Sandglitter /500 (Blue Rainbow is /150). If the checklist is wrong and some of those five do not exist, fixing the checklist will make title 2 count with no code change.
+
 ### Trawl calls per card refresh
 
 | | Before | After |
@@ -139,10 +147,11 @@ Before, when the owner typed the run (/50), a title with no run was dropped. Sel
 | Normal case | 1 call, 1 page | 1 call, 1 page |
 | Most ever | 1 call | 2 calls |
 
-A second call happens only when the first found **fewer than 3 exact sales**, and only in one of two cases:
+A second call happens only when the first found **fewer than 3 exact sales**, and only in one of three cases (a full page wins over the other two):
 
 1. **The first page came back full** (50 results): the same search again, reading 2 pages.
 2. **Nothing matched at all, and the parallel has no color word** (so its name was in the search, like plain "Sandglitter"): one looser search without the parallel name, 1 page.
+3. **The checklist says a title can name this parallel with no card number** (Gold Sandglitter): one search without the number, `2026 Topps Philon Gold`, 1 page. This one runs whenever fewer than 3 exact sales were found, so thin numbered parallels like this will usually make 2 calls per refresh.
 
 Never a third call. The second call goes through the same hourly limit as the first, and is skipped if the limit says no. Results are still saved for 6 hours, so a card is searched at most once per 6 hours however many people view it.
 
@@ -159,6 +168,8 @@ Kept: with and without "#", with and without "Jr.", with no first name, "Sand Gl
 Still dropped: Black Sandglitter, Black, plain Sand Glitter, Orange Sand Glitter /25, Gold Rainbow Foil, plain Gold, base, PSA 10 (the card is raw), lots, Topps Chrome, autos, a /25 run, the next card number, last year's card, another player.
 
 ### Still open
+
+- Scanner note: the Target exclusive black parallel of 2026-27 Topps sells as "Target BLACK OUT". The checklist has no "Black Out" row yet, so the scanner cannot name it and the matcher only knows "Black" (/75). Add the row from an official source, then a scanner fixture.
 
 - Page 2 on its own: the second-page call reads pages 1 and 2 again, because the only page setting we know Trawl has is "how many pages". Whether Trawl can return page 2 alone is not checked (its docs are not reachable from where this was written). If it can, switch to that so page 1 is not paid for twice.
 - The scanner has its own search ladder. It already searches without "#" and "Jr.".
