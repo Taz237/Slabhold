@@ -79,7 +79,7 @@ function similarOffer(detail = "Silver · PSA 10"): CardValueSimilar {
     href: "/u/donnie/cards/cousin",
     detail,
     priceText: rangeLabel(40, 40, 1),
-    reason: "parallel",
+    reason: "grade",
   };
 }
 
@@ -404,17 +404,21 @@ describe("price fallback labels", () => {
 });
 
 describe("similar cards", () => {
-  it("names a different parallel and grade, and links to that card", () => {
+  it("never offers a different parallel, and links to the same card in another grade", () => {
+    assert.equal(
+      pickSimilarOffer(SUBJECT, [
+        cousin({ id: "silver", parallel: "Silver", grade: "PSA 9", sales: [{ price: 30 }, { price: 50 }] }),
+      ]),
+      null,
+    );
     const offer = pickSimilarOffer(SUBJECT, [
-      cousin({ id: "silver", parallel: "Silver", grade: "PSA 9", sales: [{ price: 30 }, { price: 50 }] }),
+      cousin({ id: "nine", parallel: "Base", grade: "PSA 9", sales: [{ price: 30 }, { price: 50 }] }),
     ]);
     assert.ok(offer);
-    assert.equal(offer.reason, "parallel");
-    assert.equal(offer.detail, "Silver · PSA 9");
-    assert.equal(offer.href, "/u/donnie/cards/silver");
+    assert.equal(offer.reason, "grade");
+    assert.equal(offer.detail, "Base · PSA 9");
+    assert.equal(offer.href, "/u/donnie/cards/nine");
     assert.equal(offer.priceText, "$30.00\u2013$50.00 from 2 sales");
-    assert.match(offer.detail, /Silver/);
-    assert.match(offer.detail, /PSA 9/);
   });
 
   it("names a grade-only cousin and a nearby year", () => {
@@ -449,23 +453,18 @@ describe("similar cards", () => {
           { price: 200, soldAt: "2026-08-02" },
         ],
       }),
-      cousin({ id: "silver", parallel: "Silver", sales: [{ price: 10, soldAt: "2026-08-03" }] }),
+      cousin({ id: "nine", parallel: "Base", grade: "PSA 9", sales: [{ price: 10, soldAt: "2026-08-03" }] }),
       cousin({
         id: "older",
         year: 2022,
         parallel: "Base",
-        sales: [
-          { price: 1 },
-          { price: 2 },
-          { price: 3 },
-          { price: 4 },
-        ],
+        sales: [{ price: 1 }, { price: 2 }, { price: 3 }, { price: 4 }],
       }),
     ]);
-    assert.equal(offer?.reason, "parallel");
-    assert.equal(offer?.href, "/u/donnie/cards/gold");
-    assert.equal(offer?.detail, "Gold · PSA 10");
-    assert.equal(offer?.priceText, "$100.00\u2013$200.00 from 2 sales");
+    assert.equal(offer?.reason, "grade");
+    assert.equal(offer?.href, "/u/donnie/cards/nine");
+    assert.equal(offer?.detail, "Base · PSA 9");
+    assert.equal(offer?.priceText, "$10.00 from 1 sale");
   });
 
   it("rejects the same card, a two-year gap, and a different player, set, or number", () => {
@@ -494,9 +493,9 @@ describe("similar cards", () => {
     assert.equal(
       similarRelation(
         { ...SUBJECT, playerName: "M. Trout" },
-        { ...SUBJECT, id: "dots", playerName: "M Trout", parallel: "Silver" },
+        { ...SUBJECT, id: "dots", playerName: "M Trout", grade: "PSA 9" },
       )?.reason,
-      "parallel",
+      "grade",
     );
   });
 });

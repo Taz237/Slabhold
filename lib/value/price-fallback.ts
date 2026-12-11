@@ -236,7 +236,7 @@ function none(card: EbaySoldCard | null | undefined, href: string | null | undef
   };
 }
 
-type Relation = { reason: "parallel" | "grade" | "year"; rank: number };
+type Relation = { reason: "grade" | "year"; rank: number };
 
 /** Same player, year, set, number, parallel, and grade. Another copy of this card. */
 export function isSameCardIdentity(subject: SubjectCard, other: SubjectCard): boolean {
@@ -261,10 +261,8 @@ export function similarRelation(subject: SubjectCard, other: SubjectCard): Relat
   const parallelDiffers = parallelKey(subject.parallel) !== parallelKey(other.parallel);
   const gradeDiffers = gradeKey(subject.grade) !== gradeKey(other.grade);
 
-  if (gap === 0 && !parallelDiffers && !gradeDiffers) return null;
-  if (gap === 0 && parallelDiffers) {
-    return { reason: "parallel", rank: gradeDiffers ? 2 : 0 };
-  }
+  // Another parallel is another card. Its sales are never offered, in any year.
+  if (parallelDiffers) return null;
   if (gap === 0 && gradeDiffers) return { reason: "grade", rank: 1 };
   if (gap === NEARBY_YEAR_GAP) return { reason: "year", rank: 3 };
   return null;
@@ -295,9 +293,9 @@ function bucket(card: SubjectCard): string {
 }
 
 /**
- * Closest public cousin with sales: same player, year, and set with a
- * different parallel or grade, otherwise the same player and set a year away.
- * The label names that cousin's grade and parallel. No link, no offer.
+ * Closest public cousin with sales: the same card in another grade, otherwise
+ * the same card a year away. Always the same parallel.
+ * The label names that cousin's grade and parallel, and links to it.
  */
 export function pickSimilarOffer(
   subject: SubjectCard,
@@ -345,6 +343,11 @@ function similarRead(offer: CardValueSimilar): PriceRead {
     isEstimate: false,
     showEbaySold: false,
   };
+}
+
+/** An offer saved before other parallels were ruled out is dropped here. */
+function similarIsUsable(similar: CardValueSimilar | null | undefined): similar is CardValueSimilar {
+  return Boolean(similar?.href && similar.detail && similar.reason !== "parallel");
 }
 
 function positiveAmount(value: number | null | undefined): number | null {
@@ -416,6 +419,8 @@ export function resolvePriceRead(input: {
   similar?: CardValueSimilar | null;
   ebayHref?: string | null;
   card?: (EbaySoldCard & PremiumCardFields) | null;
+  /** False on card pages, where a similar card sits beside the value, never in it. */
+  withSimilar?: boolean;
 }): PriceRead {
   const value = input.value ?? null;
   if (value?.status === "unavailable" || value?.status === "stale") {
@@ -476,10 +481,28 @@ export function resolvePriceRead(input: {
     if (stored) return stored;
   }
 
-  if (similar?.href && similar.detail) return similarRead(similar);
+  if (input.withSimilar !== false && similarIsUsable(similar)) return similarRead(similar);
 
   if (value?.status === "sample") return status(NOT_ENOUGH_SALES_LABEL);
   return none(input.card, input.ebayHref);
+}
+
+type PriceReadInput = Parameters<typeof resolvePriceRead>[0];
+
+/**
+ * The card page's read. The value box and the Recent sales list both use it,
+ * so they always describe the same sales. A similar card is never the value:
+ * it comes back as `aside`, and only once this card's own list is in and empty.
+ */
+export function cardPagePrice(input: Omit<PriceReadInput, "withSimilar">): {
+  read: Exclude<PriceRead, { kind: "similar" }>;
+  aside: CardValueSimilar | null;
+} {
+  const read = resolvePriceRead({ ...input, withSimilar: false });
+  if (read.kind === "similar") throw new Error("a similar card is never the card page's value");
+  const similar = input.similar ?? input.value?.similar ?? null;
+  const aside = read.kind === "none" && input.exactSales != null && similarIsUsable(similar) ? similar : null;
+  return { read, aside };
 }
 
 /** One compact line for a feed chip or a collection tile. */
