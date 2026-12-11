@@ -123,7 +123,7 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
   return createPortal(
     <div
       ref={rootRef}
-      className="backdrop-in fixed inset-0 z-[70] grid place-items-end bg-black/60 sm:place-items-center"
+      className="backdrop-in fixed inset-0 z-[70] flex items-end justify-center bg-black/60 sm:items-center"
       onClick={dismiss}
     >
       <div
@@ -132,7 +132,7 @@ export function ShareSheet({ target, onClose }: { target: ShareTarget; onClose: 
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(event) => event.stopPropagation()}
-        className="sheet-slide w-full max-w-sm rounded-t-3xl border-t border-zinc-200 bg-[var(--background)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-900 shadow-2xl sm:rounded-3xl sm:border dark:border-white/10 dark:text-zinc-100"
+        className="sheet-slide w-full rounded-t-3xl border-t border-zinc-200 bg-[var(--background)] p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-900 shadow-2xl sm:max-w-sm sm:rounded-3xl sm:border dark:border-white/10 dark:text-zinc-100"
       >
         <div aria-hidden className="mx-auto mb-1 h-1 w-9 rounded-full bg-zinc-300 sm:hidden dark:bg-white/20" />
         <div className="flex items-center justify-between gap-3 px-2 pt-1">
