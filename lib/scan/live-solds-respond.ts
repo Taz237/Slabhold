@@ -13,11 +13,11 @@ export type LiveSoldsRouteDeps = {
   allow: (userId: string) => Promise<boolean>;
   lookup: (input: LiveSoldsInput, userId: string) => Promise<LiveSoldsResult>;
   /**
-   * The photo check is switched on (lib/scan/ai-check-settings.ts). Only then does the answer say
-   * so, and only then does the phone send a photo for a version still open. Off or left out: the
-   * answer is exactly what it was.
+   * The photo check runs for this collector (aiCheckFor, lib/scan/ai-check-settings.ts). Only then
+   * does the answer say so, and only then does the phone send a photo for a version still open.
+   * Off, not for them, or left out: the answer is exactly what it was.
    */
-  photoCheck?: () => boolean;
+  photoCheck?: (userId: string) => boolean | Promise<boolean>;
 };
 
 const PRIVATE = { "Cache-Control": "private, no-store" };
@@ -95,5 +95,6 @@ export async function respondLiveSolds(request: Request, deps: LiveSoldsRouteDep
     },
     userId,
   );
-  return Response.json(deps.photoCheck?.() === true ? { ...result, photoCheck: true } : result, { headers: PRIVATE });
+  const photoCheck = deps.photoCheck ? await Promise.resolve(deps.photoCheck(userId)).catch(() => false) : false;
+  return Response.json(photoCheck === true ? { ...result, photoCheck: true } : result, { headers: PRIVATE });
 }

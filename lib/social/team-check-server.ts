@@ -6,7 +6,8 @@ import { createSupabaseAdmin } from "@/lib/supabase/admin";
 /** The username lookup, swappable in tests. */
 export type UsernameLookup = (userId: string) => Promise<string | null>;
 
-async function profileUsername(userId: string): Promise<string | null> {
+/** The account's username, read on the server. Null when there is none. */
+export async function profileUsername(userId: string): Promise<string | null> {
   const admin = createSupabaseAdmin();
   if (!admin) return null;
   const { data, error } = await admin.from("profiles").select("username").eq("id", userId).maybeSingle();
