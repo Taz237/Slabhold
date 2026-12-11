@@ -42,8 +42,9 @@ describe("the checklist import", () => {
     // A ballpark is nobody; a player whose name is also a place is kept when our list knows him.
     assert.equal(parseChecklistLine("682 Petco Park - San Diego Padres"), null);
     assert.equal(parseChecklistLine("61 Chan Ho Park - Los Angeles Dodgers", (name) => name === "Chan Ho Park")?.player, "Chan Ho Park");
-    // A missing dash runs the team into the name: left out, not guessed.
-    assert.equal(parseChecklistLine("158 Zion Williamson New Orleans Pelicans"), null);
+    // A missing dash: a team we know by name is split off. One we don't know runs into the name: left out, not guessed.
+    assert.deepEqual(parseChecklistLine("158 Zion Williamson New Orleans Pelicans"), { number: "158", player: "Zion Williamson", team: "New Orleans Pelicans" });
+    assert.equal(parseChecklistLine("158 Zion Williamson New Orleans Basketball Club"), null);
     assert.deepEqual(parseChecklistLine("468 Wade Boggs- Boston Red Sox"), { number: "468", player: "Wade Boggs", team: "Boston Red Sox" });
     const product = checklistProductFrom({ sport: "Baseball", yearLabel: "2023", product: "Topps", source: "test", read: "2026-11-14" }, [
       { name: "Base", cards: [{ number: "1", player: "Byron Buxton", team: "Minnesota Twins" }, { number: "382", player: "Minnesota Twins", team: "" }] },
