@@ -1,6 +1,6 @@
 import index from "@/lib/cards/data/checklists/index.json";
 import { checklistPhrase, sameChecklistProduct, toppsMade, type ChecklistIndexEntry, type ChecklistProduct } from "./checklists";
-import { sameSeason } from "./product-data";
+import { productPhrase, sameSeason } from "./product-data";
 
 /**
  * Loads checklist files on demand, the way product-data.ts loads the parallel lists: a dynamic
@@ -46,9 +46,19 @@ const LAST_YEARLESS_YEAR = 1980;
  * year of that set, but only in a known sport (Topps is a set in four of them).
  */
 export function checklistFilesFor(
-  card: { years: readonly string[]; setBrand: string; sport?: string; allYears?: boolean; family?: "topps" },
+  card: { years: readonly string[]; setBrand: string; sport?: string; allYears?: boolean; family?: "topps" | "bowman" },
   entries: readonly ChecklistIndexEntry[] = CHECKLIST_INDEX,
 ): string[] {
+  // A Bowman prospect code with no logo read: every Bowman product for these years, in the card's sport.
+  if (card.family === "bowman") {
+    if (card.years.length === 0 || !card.sport) return [];
+    return entries
+      .filter((entry) => entry.sport.toLowerCase() === card.sport!.toLowerCase())
+      .filter((entry) => /^bowmans?\b/.test(productPhrase(entry.product)))
+      .filter((entry) => card.years.some((yearLabel) => sameSeason(entry.yearLabel, yearLabel)))
+      .map((entry) => entry.file)
+      .slice(0, MAX_FAMILY_FILES);
+  }
   // A plain Topps back: every product Topps makes for these years, in the card's sport only.
   if (card.family === "topps") {
     if (card.years.length === 0) return [];
@@ -84,7 +94,7 @@ export function checklistFilesFor(
     .slice(0, MAX_FILES);
 }
 
-export type ChecklistLoadKey = { years: readonly string[]; setBrand: string; sport?: string; allYears?: boolean; family?: "topps" };
+export type ChecklistLoadKey = { years: readonly string[]; setBrand: string; sport?: string; allYears?: boolean; family?: "topps" | "bowman" };
 
 /** Reads the cache table for a year and set the store has no file for (GET /api/scan/checklists). */
 export type ChecklistCacheReader = (card: { years: readonly string[]; setBrand: string; sport: string }) => Promise<readonly ChecklistProduct[]>;
