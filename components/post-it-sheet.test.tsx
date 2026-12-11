@@ -216,6 +216,27 @@ describe("Post it, after a card is added", () => {
     assert.doesNotMatch(node.textContent ?? "", /\bfree\b/i);
   });
 
+  it("sits centered and full width on a phone: never pushed to the right edge by a narrower max width", async () => {
+    const view = await start();
+    await add("Fixture Player");
+    await view.rerender({ when: true });
+    await settle();
+    const node = sheet();
+    assert.ok(node, "the sheet");
+    const wrapper = node.parentElement;
+    assert.equal(wrapper?.getAttribute("data-slot"), "post-it");
+    const outer = (wrapper?.className ?? "").split(/\s+/);
+    const panel = node.className.split(/\s+/);
+    // "place-items-end" also sends the sheet to the right: on a phone wider than its max width it sat off center.
+    assert.equal(outer.includes("place-items-end"), false, "not sent to the right edge");
+    for (const name of ["flex", "items-end", "justify-center", "sm:items-center"]) assert.ok(outer.includes(name), name);
+    // Full width on a phone of any size; the narrower card shape only from the sm breakpoint up.
+    assert.ok(panel.includes("w-full"));
+    assert.equal(panel.includes("max-w-sm"), false, "no max width on a phone");
+    assert.ok(panel.includes("sm:max-w-sm"));
+    for (const name of panel) assert.doesNotMatch(name, /^-?(?:left|right|ml|mr|translate-x)-/, "no sideways nudge");
+  });
+
   it("the first card never gets it: Nice pickup already offers the post", async () => {
     await mount({ when: true });
     await add("First Fixture");
