@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     userId: getAuthUserId,
     allow: (userId) => consumeRateLimit(userId, "scan_solds", SOLDS_WINDOW_MS, SOLDS_LIMIT),
     lookup: (input, userId) => lookupLiveSolds(input, userId, serverLiveSoldsDeps),
-    // Off unless SCAN_AI_CHECK is "1" (everyone) or "test" (the team's accounts) and a key is set:
+    // Off unless SCAN_AI_CHECK is "1" (everyone) or "test" (the listed test usernames) and a key is set:
     // the phone sends no photo until this says so for this collector.
     photoCheck: aiCheckAllowedFor,
   });

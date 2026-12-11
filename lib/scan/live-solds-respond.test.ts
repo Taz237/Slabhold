@@ -46,7 +46,7 @@ describe("respondLiveSolds", () => {
     assert.deepEqual(await (await respondLiveSolds(post({ lines: ["X"] }), route({ photoCheck: () => false }).value)).json(), plain);
     assert.deepEqual(await (await respondLiveSolds(post({ lines: ["X"] }), route({ photoCheck: () => true }).value)).json(), { ...plain, photoCheck: true });
     // The route asks the one server setting for this collector: off unless SCAN_AI_CHECK is "1"
-    // (everyone) or "test" (the team's accounts) and a key is set.
+    // (everyone) or "test" (the listed test usernames) and a key is set.
     assert.match(readFileSync(join(process.cwd(), "app/api/scan/solds/route.ts"), "utf8"), /photoCheck: aiCheckAllowedFor/);
   });
 

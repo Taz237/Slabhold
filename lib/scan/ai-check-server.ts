@@ -4,7 +4,7 @@ import { loadChecklistsFor } from "@/lib/cards/checklist-load";
 import { parallelMatchKey } from "@/lib/cards/parallels";
 import { loadProductData, type ProductParallel } from "@/lib/cards/product-data";
 import { consumeRateLimit } from "@/lib/comps/rate-limit";
-import { makeTeamCheck } from "@/lib/social/team-check-server";
+import { profileUsername } from "@/lib/social/team-check-server";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { AiCheckCard } from "./ai-check";
 import type { AiCheckRouteDeps, AiModelInput, AiModelReply } from "./ai-check-respond";
@@ -123,15 +123,12 @@ async function checklistVersions(card: AiCheckCard): Promise<ProductParallel[]> 
   return out;
 }
 
-/** The team's accounts: the team badge list (lib/social/team-badge.ts), by the account's username. */
-const isTeam = makeTeamCheck();
-
 /**
  * Whether the photo check runs for this collector, asked by both routes: everyone when
- * SCAN_AI_CHECK is "1", the team's accounts when it is "test", no one otherwise.
+ * SCAN_AI_CHECK is "1", the usernames in SCAN_AI_TEST_USERS when it is "test", no one otherwise.
  */
 export function aiCheckAllowedFor(userId: string): Promise<boolean> {
-  return aiCheckFor(userId, aiCheckSettings(), isTeam);
+  return aiCheckFor(userId, aiCheckSettings(), profileUsername);
 }
 
 export function serverAiCheckDeps(userId: () => Promise<string | null>): AiCheckRouteDeps {

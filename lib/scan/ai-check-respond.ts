@@ -27,7 +27,7 @@ export type AiCheckRouteDeps = {
   enabled: () => boolean;
   userId: () => Promise<string | null>;
   /**
-   * Whether the check runs for this collector (aiCheckFor): everyone on "1", the team's accounts
+   * Whether the check runs for this collector (aiCheckFor): everyone on "1", the listed test usernames
    * on "test". False: the route doesn't exist for them, and nothing is read, called or spent.
    * Left out: everyone.
    */

@@ -2,15 +2,14 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { hasTeamBadge } from "@/lib/social/team-badge";
 import { respondAiCheck, type AiCheckRouteDeps, type AiModelInput, type AiModelReply } from "./ai-check-respond";
 import { aiCheckFor, aiCheckSettings } from "./ai-check-settings";
 import { aiMonthStart, type LedgerStore } from "./ai-spend";
 import { respondLiveSolds } from "./live-solds-respond";
 
 /**
- * The photo check's test-only mode: SCAN_AI_CHECK=test runs it for the Slabhold team's accounts
- * (the team badge list) and nobody else. Always a fake model and a fake key: nothing here calls
+ * The photo check's test-only mode: SCAN_AI_CHECK=test runs it for the usernames in
+ * SCAN_AI_TEST_USERS and nobody else. Made-up usernames only. Always a fake model and a fake key: nothing here calls
  * the real service, and no real account is read.
  */
 
@@ -23,9 +22,11 @@ const CHECKLIST = [
   { name: "Green", serialRun: null },
 ];
 const CARD = { playerName: "Fixture Player", sport: "Basketball", yearLabel: "2025-26", setBrand: "Panini Prizm", cardNumber: "103", insertName: "", serialRun: null, isAuto: false };
-const USERNAMES: Record<string, string> = { "team-id": "DonnieTaz", "regular-id": "fixturecollector" };
-/** The team check as the server wires it: a username lookup, then the team badge list. */
-const isTeam = async (userId: string) => hasTeamBadge(USERNAMES[userId] ?? null);
+const USERNAMES: Record<string, string> = { "team-id": "FixtureTester", "second-id": "othertester", "regular-id": "fixturecollector" };
+/** The username lookup, as the server reads it from the account. */
+const isTeam = async (userId: string) => USERNAMES[userId] ?? null;
+/** Test mode with the list set the way it would be typed: mixed case, spaces, an "@". */
+const TEST = { ...KEY, SCAN_AI_CHECK: "test", SCAN_AI_TEST_USERS: " fixturetester , @OtherTester ,," };
 
 function post(url: string, body: unknown) {
   return new Request(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -78,9 +79,33 @@ function versionRoute(env: Record<string, string>, userId: string | null, overri
 }
 
 describe("the photo check's switch: off, test or everyone", () => {
-  it("reads the mode: 1 is everyone, test is the team, anything else is off", () => {
+  it("reads the list: comma-separated usernames, trimmed, lower case, no @, no blanks or repeats", () => {
+    assert.deepEqual(aiCheckSettings(TEST).testUsers, ["fixturetester", "othertester"]);
+    assert.deepEqual(aiCheckSettings({ ...KEY, SCAN_AI_CHECK: "test", SCAN_AI_TEST_USERS: "A,a, @A " }).testUsers, ["a"]);
+    assert.deepEqual(aiCheckSettings({ ...KEY, SCAN_AI_CHECK: "test" }).testUsers, []);
+    assert.deepEqual(aiCheckSettings({ ...KEY, SCAN_AI_CHECK: "test", SCAN_AI_TEST_USERS: " , " }).testUsers, []);
+  });
+
+  it("test with an empty or missing list runs for no one, with no lookup", async () => {
+    const asked: string[] = [];
+    const lookup = async (id: string) => {
+      asked.push(id);
+      return isTeam(id);
+    };
+    for (const env of [{ ...KEY, SCAN_AI_CHECK: "test" }, { ...KEY, SCAN_AI_CHECK: "test", SCAN_AI_TEST_USERS: "" }] as Record<string, string>[]) {
+      assert.equal(await aiCheckFor("team-id", aiCheckSettings(env), lookup), false);
+    }
+    assert.deepEqual(asked, []);
+  });
+
+  it("the list only matters in test mode: 1 is everyone and off is no one, whatever it says", async () => {
+    assert.equal(await aiCheckFor("regular-id", aiCheckSettings({ ...TEST, SCAN_AI_CHECK: "1" }), isTeam), true);
+    assert.equal(await aiCheckFor("team-id", aiCheckSettings({ ...TEST, SCAN_AI_CHECK: "0" }), isTeam), false);
+  });
+
+  it("reads the mode: 1 is everyone, test is the listed usernames, anything else is off", () => {
     assert.equal(aiCheckSettings({ ...KEY, SCAN_AI_CHECK: "1" }).mode, "all");
-    assert.equal(aiCheckSettings({ ...KEY, SCAN_AI_CHECK: "test" }).mode, "test");
+    assert.equal(aiCheckSettings(TEST).mode, "test");
     for (const value of [undefined, "", "0", "true", "on", "TEST", "Test", " test", "tests", "2"]) {
       assert.equal(aiCheckSettings({ ...KEY, ...(value === undefined ? {} : { SCAN_AI_CHECK: value }) }).mode, "off", String(value));
     }
@@ -95,11 +120,11 @@ describe("the photo check's switch: off, test or everyone", () => {
 
   it("`on` still means on for everyone: only 1 with a key", () => {
     assert.equal(aiCheckSettings({ ...KEY, SCAN_AI_CHECK: "1" }).on, true);
-    assert.equal(aiCheckSettings({ ...KEY, SCAN_AI_CHECK: "test" }).on, false);
+    assert.equal(aiCheckSettings(TEST).on, false);
     assert.equal(aiCheckSettings({ ...KEY }).on, false);
   });
 
-  it("who it runs for: everyone on 1 (no lookup), the team on test, nobody when off (no lookup)", async () => {
+  it("who it runs for: everyone on 1 (no lookup), the listed usernames on test in any case, nobody when off (no lookup)", async () => {
     const asked: string[] = [];
     const team = async (id: string) => {
       asked.push(id);
@@ -109,15 +134,16 @@ describe("the photo check's switch: off, test or everyone", () => {
     assert.equal(await aiCheckFor("regular-id", aiCheckSettings({ ...KEY }), team), false);
     assert.equal(await aiCheckFor("team-id", aiCheckSettings({ ...KEY }), team), false);
     assert.deepEqual(asked, []);
-    const test = aiCheckSettings({ ...KEY, SCAN_AI_CHECK: "test" });
+    const test = aiCheckSettings(TEST);
     assert.equal(await aiCheckFor("team-id", test, team), true);
+    assert.equal(await aiCheckFor("second-id", test, team), true);
     assert.equal(await aiCheckFor("regular-id", test, team), false);
     assert.equal(await aiCheckFor("no-profile-id", test, team), false);
     assert.equal(await aiCheckFor("", test, team), false);
   });
 
-  it("a team lookup that fails is a no: the check stays off for that scan", async () => {
-    const test = aiCheckSettings({ ...KEY, SCAN_AI_CHECK: "test" });
+  it("a username lookup that fails is a no: the check stays off for that scan", async () => {
+    const test = aiCheckSettings(TEST);
     assert.equal(
       await aiCheckFor("team-id", test, async () => {
         throw new Error("store down");
@@ -128,8 +154,8 @@ describe("the photo check's switch: off, test or everyone", () => {
 });
 
 describe("POST /api/scan/version in test mode", () => {
-  it("test, a team account: the model is called and its pick settles", async () => {
-    const { deps, seen, ledger } = versionRoute({ ...KEY, SCAN_AI_CHECK: "test" }, "team-id");
+  it("test, a listed username: the model is called and its pick settles", async () => {
+    const { deps, seen, ledger } = versionRoute(TEST, "team-id");
     const response = await respondAiCheck(versionPost(), deps);
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), { status: "settled", version: { name: "Silver", serialRun: null } });
@@ -138,7 +164,7 @@ describe("POST /api/scan/version in test mode", () => {
   });
 
   it("test, any other account: a 404 as if the route weren't there, no call and nothing spent", async () => {
-    const { deps, seen, ledger } = versionRoute({ ...KEY, SCAN_AI_CHECK: "test" }, "regular-id");
+    const { deps, seen, ledger } = versionRoute(TEST, "regular-id");
     const response = await respondAiCheck(versionPost(), deps);
     assert.equal(response.status, 404);
     assert.equal(seen.length, 0);
@@ -146,29 +172,29 @@ describe("POST /api/scan/version in test mode", () => {
   });
 
   it("test, signed out: still a 401, and no call", async () => {
-    const { deps, seen } = versionRoute({ ...KEY, SCAN_AI_CHECK: "test" }, null);
+    const { deps, seen } = versionRoute(TEST, null);
     assert.equal((await respondAiCheck(versionPost(), deps)).status, 401);
     assert.equal(seen.length, 0);
   });
 
-  it("test keeps every limit: the daily allowance and the monthly cap still stop a team account", async () => {
-    const limited = versionRoute({ ...KEY, SCAN_AI_CHECK: "test" }, "team-id", { allow: async () => false });
+  it("test keeps every limit: the daily allowance and the monthly cap still stop a listed username", async () => {
+    const limited = versionRoute(TEST, "team-id", { allow: async () => false });
     assert.deepEqual(await (await respondAiCheck(versionPost(), limited.deps)).json(), { status: "open", reason: "limit" });
     assert.equal(limited.seen.length, 0);
-    const capped = versionRoute({ ...KEY, SCAN_AI_CHECK: "test", SCAN_AI_MONTHLY_CAP_USD: "0.000001" }, "team-id");
+    const capped = versionRoute({ ...TEST, SCAN_AI_MONTHLY_CAP_USD: "0.000001" }, "team-id");
     const body = await (await respondAiCheck(versionPost(), capped.deps)).json();
     assert.equal(body.status, "open");
     assert.equal(capped.seen.length, 0);
   });
 
-  it("1: on for everyone as today, with no team lookup", async () => {
+  it("1: on for everyone as today, with no username lookup", async () => {
     const { deps, seen, lookups } = versionRoute({ ...KEY, SCAN_AI_CHECK: "1" }, "regular-id");
     assert.equal((await respondAiCheck(versionPost(), deps)).status, 200);
     assert.equal(seen.length, 1);
     assert.deepEqual(lookups, []);
   });
 
-  it("off: a 404 for everyone as today, the team included, with no team lookup and no call", async () => {
+  it("off: a 404 for everyone as today, listed usernames included, with no username lookup and no call", async () => {
     const envs: Record<string, string>[] = [{ ...KEY }, { ...KEY, SCAN_AI_CHECK: "0" }, { SCAN_AI_CHECK: "test" }];
     for (const env of envs) {
       for (const user of ["team-id", "regular-id"]) {
@@ -198,9 +224,9 @@ describe("POST /api/scan/solds tells the phone to send a photo only for who the 
       photoCheck: (id) => aiCheckFor(id, aiCheckSettings(env), isTeam),
     }).then((response) => response.json());
 
-  it("test: a team account is told, anyone else gets exactly today's answer (no photo leaves the phone)", async () => {
-    assert.deepEqual(await solds({ ...KEY, SCAN_AI_CHECK: "test" }, "team-id"), { ...plain, photoCheck: true });
-    assert.deepEqual(await solds({ ...KEY, SCAN_AI_CHECK: "test" }, "regular-id"), plain);
+  it("test: a listed username is told, anyone else gets exactly today's answer (no photo leaves the phone)", async () => {
+    assert.deepEqual(await solds(TEST, "team-id"), { ...plain, photoCheck: true });
+    assert.deepEqual(await solds(TEST, "regular-id"), plain);
   });
 
   it("1 tells everyone; off tells no one", async () => {
@@ -209,16 +235,23 @@ describe("POST /api/scan/solds tells the phone to send a photo only for who the 
     assert.deepEqual(await solds({ ...KEY }, "regular-id"), plain);
   });
 
+  it("no username is written in the code: the list lives in the one server setting", () => {
+    const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
+    for (const path of ["lib/scan/ai-check-settings.ts", "lib/scan/ai-check-server.ts"]) assert.doesNotMatch(read(path), /team-badge|TEAM_BADGE/);
+    assert.doesNotMatch(read("lib/scan/ai-check-settings.ts"), /NEXT_PUBLIC/);
+  });
+
   it("both routes ask the same question of the same settings", () => {
     const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
     assert.match(read("app/api/scan/solds/route.ts"), /photoCheck: aiCheckAllowedFor/);
     assert.match(read("lib/scan/ai-check-server.ts"), /allowedUser: aiCheckAllowedFor/);
-    assert.match(read("lib/scan/ai-check-server.ts"), /aiCheckFor\(userId, aiCheckSettings\(\), isTeam\)/);
+    assert.match(read("lib/scan/ai-check-server.ts"), /aiCheckFor\(userId, aiCheckSettings\(\), profileUsername\)/);
   });
 
   it(".env.example documents test mode, with no value set", () => {
     const example = readFileSync(join(process.cwd(), ".env.example"), "utf8");
     assert.match(example, /SCAN_AI_CHECK is "test"/);
     assert.match(example, /^# SCAN_AI_CHECK=$/m);
+    assert.match(example, /^# SCAN_AI_TEST_USERS=$/m);
   });
 });

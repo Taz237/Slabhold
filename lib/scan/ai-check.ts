@@ -6,7 +6,7 @@ import { versionChoicesFor, versionFromSerial } from "./version-list";
 
 /**
  * The photo check: a second opinion on a card's version, from a vision model that looks at the
- * photo itself. Off unless SCAN_AI_CHECK is "1" (everyone) or "test" (the team's accounts) on the server (lib/scan/ai-check-server.ts).
+ * photo itself. Off unless SCAN_AI_CHECK is "1" (everyone) or "test" (the listed test usernames) on the server (lib/scan/ai-check-server.ts).
  *
  * It runs only when the scan already knows the card (player, year and set) and "Which version?"
  * is still open. The model is given the photo and the very list the picker shows, and must answer
