@@ -22,7 +22,7 @@ import { CAMERA_DENIED, type ScanOutcome } from "@/lib/ios/scanner";
 import { PHOTO_READ_ERROR, readPhotoFile } from "@/lib/photos";
 import { aiCheckRequestFor, versionFromResponse, type AiCheckRequest } from "@/lib/scan/ai-check";
 import { needsBackStep, withBack, type ScanSource } from "@/lib/scan/back-step";
-import { checklistChoices, closestCards, closestMatch, onlyPlayerRead, readKeyOf, withPickedCard, type ClosestCard } from "@/lib/scan/closest";
+import { checklistChoices, closestCards, closestMatch, namedChoices, onlyPlayerRead, pickListRows, readKeyOf, withPickedCard, type ClosestCard } from "@/lib/scan/closest";
 import { compQueryString, type ScanCompResult } from "@/lib/scan/comp";
 import { COPY_READ_COPY } from "@/lib/scan/copy-read";
 import { hasTeamBadge } from "@/lib/social/team-badge";
@@ -99,7 +99,7 @@ export type ScanHubDeps = {
 /** "Picked by other collectors" shows once this many collectors picked the card: one pick is one person's word. */
 export const PICKED_NOTE_MIN = 2;
 
-export type ScanClosest = { player: string; readKey: string; cards: ClosestCard[]; /** The year and set, when only the card # is open. */ read?: string };
+export type ScanClosest = { player: string; readKey: string; cards: ClosestCard[]; /** The year and set, when only the card # is open. */ read?: string; /** The set is what's open: one row per set. */ open?: "set" };
 export type ScanMissReport = { capture: ScanCapture; result: ScanMatchResult | null; closest: number; leftForSearch?: boolean };
 export type ScanMissFinishReport = { miss: ScanMissReport; path: MissFinishPath; added: { sport: string; yearLabel: string; setBrand: string } };
 
@@ -418,11 +418,12 @@ export function ScanHub({
       // The card # is open among several of his cards on the checklist: his cards to pick from. No
       // card shows as the answer, and no sold search runs until one is picked.
       const pickFirst = checklistChoices(result.matches);
-      if (!pickFirst && first.kind === "ready" && !onlyPlayerRead(first.matches)) {
+      // A card with no set over rows that name one is never listed: it waits for the sold titles to name it.
+      if (!pickFirst && first.kind === "ready" && !onlyPlayerRead(first.matches) && !namedChoices(result.matches)) {
         // The card is on the sheet from here: an early Add or "None of these" already knows this scan.
         shown.current = { capture, result };
         if (!capture.pickedLines?.length) missed.current = { capture, result, closest: 0 };
-        setSheet({ ...first, solds: { status: "looking" } });
+        setSheet({ ...first, matches: pickListRows(first.matches), solds: { status: "looking" } });
       }
       const solds = pickFirst ? null : await deps.solds(capture, result.matches, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
@@ -430,9 +431,13 @@ export function ScanHub({
       // answer that did is about another card: its price is set aside and the version asked.
       const pin = pinOf(result.matches[0]);
       const dropped = Boolean(solds && solds.matches.length > 0 && downgradesPin(pin, solds.matches));
-      const matches = solds && solds.matches.length > 0 ? keepPinned(pin, solds.matches, result.matches[0] ?? null) : result.matches;
+      const ranked = solds && solds.matches.length > 0 ? keepPinned(pin, solds.matches, result.matches[0] ?? null) : result.matches;
+      // The set still open over rows that name one: those rows to pick from, nothing preselected.
+      // Only the player read keeps its own choices (his cards, and what other collectors picked).
+      const pick = pickFirst ?? checklistChoices(ranked) ?? (onlyPlayerRead(ranked) ? null : namedChoices(ranked));
+      // "Pick your card" never lists a row with no set.
+      const matches = pick ? ranked : pickListRows(ranked);
       // No card, or only the player read (no year, set or card #): never a dead end, never a bare name.
-      const pick = pickFirst ?? checklistChoices(matches);
       if (matches.length === 0 || onlyPlayerRead(matches) || pick) {
         shown.current = null;
         // What it did read still fills the chips and the search: a miss ends with a card, not a dead end.
@@ -456,7 +461,7 @@ export function ScanHub({
           offline: false,
           read,
           ...(found
-            ? { closest: { player: found.player, cards: found.cards.map(closestMatch), confirmed: found.cards.map((card) => (card.confirmed ?? 0) >= PICKED_NOTE_MIN), ...(found.read ? { read: found.read } : {}) } }
+            ? { closest: { player: found.player, cards: found.cards.map(closestMatch), confirmed: found.cards.map((card) => (card.confirmed ?? 0) >= PICKED_NOTE_MIN), ...(found.read ? { read: found.read } : {}), ...(found.open ? { open: found.open } : {}) } }
             : {}),
         });
         return;
@@ -538,7 +543,8 @@ export function ScanHub({
       const online = deps.online();
       // The search itself failed (offline): nothing more to look up.
       if (!result || !online) {
-        setSheet(sheetStateFrom(result, online));
+        const state = sheetStateFrom(result, online);
+        setSheet(state.kind === "ready" ? { ...state, matches: pickListRows(state.matches) } : state);
         return;
       }
       // The front alone can't pin the card: ask for the back first. No sold search runs until
@@ -643,7 +649,8 @@ export function ScanHub({
       const capture = lastCapture.current;
       const card = found?.cards[index];
       if (!found || !capture || !card) return;
-      pickedClosest.current = { readKey: found.readKey, card };
+      // A set picked with the set open is not filed for the next collector: only a card picked from his cards is.
+      pickedClosest.current = found.open === "set" ? null : { readKey: found.readKey, card };
       void identify(withPickedCard(capture, card), null);
     },
     [identify],

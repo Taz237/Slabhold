@@ -163,7 +163,7 @@ function cardPrefix(cardNumber: string): string {
  * per card-number prefix: BP-27 reads the BP rows, 27 reads the "" rows. A row that names no
  * prefix (Base) is for every card. A prefix no row names gets only those: open beats wrong.
  */
-function rowsForCard(rows: readonly ProductParallelRow[], cardNumber: string | undefined): readonly ProductParallelRow[] {
+export function rowsForCard(rows: readonly ProductParallelRow[], cardNumber: string | undefined): readonly ProductParallelRow[] {
   if (!cardNumber?.trim() || !rows.some((row) => row.cardPrefixes)) return rows;
   const prefix = cardPrefix(cardNumber);
   return rows.filter((row) => !row.cardPrefixes || row.cardPrefixes.some((item) => item.toUpperCase() === prefix));

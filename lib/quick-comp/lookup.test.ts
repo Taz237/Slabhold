@@ -88,7 +88,7 @@ describe("getQuickComp", () => {
     assert.equal(url.host, "api.trawl.dev");
     assert.equal(url.searchParams.get("details"), "1");
     assert.equal(url.searchParams.get("max_pages"), "1");
-    assert.match(url.searchParams.get("query") ?? "", /2023 Prizm Fixture Player #12 PSA 10/);
+    assert.match(url.searchParams.get("query") ?? "", /^2023 Prizm Player 12 PSA 10$/);
     if (result.ok) {
       assert.equal(result.payload.source, "trawl");
       assert.equal(result.payload.sample, false);

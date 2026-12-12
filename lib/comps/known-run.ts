@@ -1,6 +1,6 @@
 import { parallelMatchKey, sameParallelLoosely } from "@/lib/cards/parallels";
-import { displayParallelName, parallelsIn, productPhrase, sameSeason, type ProductRecord } from "@/lib/cards/product-data";
-import type { MatchCard } from "./match";
+import { displayParallelName, parallelsIn, productPhrase, rowsForCard, sameSeason, type ProductParallelRow, type ProductRecord } from "@/lib/cards/product-data";
+import { SEARCH_COLOR_WORDS, type MatchCard } from "./match";
 
 type RunCard = Pick<MatchCard, "yearLabel" | "year" | "setBrand" | "cardNumber" | "parallel" | "sport">;
 
@@ -39,16 +39,79 @@ export function knownPrintRun(products: readonly ProductRecord[] | null, card: R
 }
 
 /**
+ * Every row the card's lists carry under this parallel's name, in any subset or card range, has
+ * this one run. False when the same name is printed to two runs or its run varies.
+ */
+function everyRowHasRun(products: readonly ProductRecord[] | null, card: RunCard, run: number): boolean {
+  const rows = listsFor(products, card).flatMap((product) => product.parallels).filter((row) => rowIsParallel(row, card.parallel));
+  return rows.length > 0 && rows.every((row) => !row.runVaries && row.serialRun === run);
+}
+
+/** The card's own product lists: its year, set and sport. */
+function listsFor(products: readonly ProductRecord[] | null, card: RunCard): ProductRecord[] {
+  if (!products?.length) return [];
+  const yearLabel = (card.yearLabel ?? "").trim() || (card.year > 0 ? String(card.year) : "");
+  const phrase = productPhrase(card.setBrand);
+  const sport = (card.sport ?? "").trim().toLowerCase();
+  return products.filter((product) => sameSeason(product.yearLabel, yearLabel) && productPhrase(product.product) === phrase && (!sport || product.sport.trim().toLowerCase() === sport));
+}
+
+function rowIsParallel(row: ProductParallelRow, parallel: string | undefined): boolean {
+  const name = (parallel ?? "").trim();
+  return parallelMatchKey(displayParallelName(row.name)) === parallelMatchKey(displayParallelName(name)) || sameParallelLoosely(row.name, name);
+}
+
+function colorWords(name: string): string[] {
+  return name.toLowerCase().split(/[^a-z0-9]+/).filter((word) => SEARCH_COLOR_WORDS.has(word));
+}
+
+/**
+ * Two things the checklist can say about a numbered parallel whose run is certain:
+ *  - colorRunUnique: no other parallel of this card shares one of its color words and its run
+ *    (only one Blue /500), so a title's color word plus that run names it;
+ *  - numberOptional: the name is printed in this card's range only (Gold Sandglitter is a base
+ *    parallel, never an insert's), so a title with no card number can still be this card.
+ * Both false when the run is not certain or there is no list.
+ */
+function checklistFacts(products: readonly ProductRecord[] | null, card: RunCard & { serialRun?: number | null; runFromChecklist?: boolean }): { colorRunUnique: boolean; numberOptional: boolean } {
+  const none = { colorRunUnique: false, numberOptional: false };
+  const run = card.serialRun;
+  if (!card.runFromChecklist || typeof run !== "number" || run <= 0) return none;
+  const lists = listsFor(products, card);
+  if (lists.length === 0) return none;
+  const colors = colorWords(card.parallel ?? "");
+  let colorRunUnique = colors.length > 0;
+  let numberOptional = true;
+  for (const product of lists) {
+    const all = product.parallels.filter((row) => rowIsParallel(row, card.parallel));
+    const mine = rowsForCard(product.parallels, card.cardNumber);
+    const own = mine.filter((row) => rowIsParallel(row, card.parallel));
+    // Rows with no card range are for every card: the name is not this range's alone.
+    if (own.length === 0 || own.length !== all.length || all.some((row) => !row.cardPrefixes)) numberOptional = false;
+    const rival = mine.some(
+      (row) => !rowIsParallel(row, card.parallel) && (row.runVaries || row.serialRun === run) && colorWords(row.name).some((word) => colors.includes(word)),
+    );
+    if (rival) colorRunUnique = false;
+  }
+  return { colorRunUnique, numberOptional };
+}
+
+/**
  * The card with its known print run, when the owner saved none, marked as from the checklist: its
  * sold filter also keeps titles that print no run (sellers often leave "/50" out). A saved run
- * always wins and keeps the strict rule.
+ * always wins. It keeps the strict rule unless the checklist gives that parallel the same single
+ * run: a name with more than one run, or no list, still needs the run in the title.
  */
 export function withKnownRun<T extends RunCard & { serialRun?: number | null; runFromChecklist?: boolean }>(
   card: T,
   products: readonly ProductRecord[] | null,
 ): T {
-  if (typeof card.serialRun === "number" && card.serialRun > 0) return card;
   const run = knownPrintRun(products, card);
+  if (typeof card.serialRun === "number" && card.serialRun > 0) {
+    // The owner's run and the checklist's one run agree: the parallel is always numbered to it,
+    // so a title that names the parallel and prints no run is still this card.
+    return run === card.serialRun && everyRowHasRun(products, card, run) ? { ...card, runFromChecklist: true } : card;
+  }
   return run ? { ...card, serialRun: run, runFromChecklist: true } : card;
 }
 
@@ -57,13 +120,20 @@ export function withKnownRun<T extends RunCard & { serialRun?: number | null; ru
  * on its own product list, so a sale that names one of them is never counted as this card's
  * (MatchCard.otherParallels). With no list for the card it is the card, unchanged.
  */
-export function withProductList<T extends RunCard & { serialRun?: number | null; runFromChecklist?: boolean; otherParallels?: readonly string[] }>(
+export function withProductList<T extends RunCard & { serialRun?: number | null; runFromChecklist?: boolean; otherParallels?: readonly string[]; colorRunUnique?: boolean; numberOptional?: boolean }>(
   card: T,
   products: readonly ProductRecord[] | null,
 ): T {
   const known = withKnownRun(card, products);
   const others = otherListedParallels(products, card);
-  return others.length > 0 ? { ...known, otherParallels: others } : known;
+  if (others.length === 0) return known;
+  const facts = checklistFacts(products, known);
+  return {
+    ...known,
+    otherParallels: others,
+    ...(facts.colorRunUnique ? { colorRunUnique: true } : {}),
+    ...(facts.numberOptional ? { numberOptional: true } : {}),
+  };
 }
 
 /** Base subsets and tiers a product list carries beside its parallels: never a parallel a title is rejected for. */

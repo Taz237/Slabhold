@@ -95,14 +95,14 @@ describe("expectedSerialRun", () => {
     assert.equal(expectedSerialRun({ ...base, serialRun: 0 }, () => null), null);
   });
 
-  it("does not change the sold search for a card that already has a run", () => {
+  it("searches the same way with or without a run: the run is the filter's job", () => {
     assert.equal(
       buildSoldSearchQuery({ ...base, serialRun: 99 }),
-      "2023-24 Panini Prizm Victor Wembanyama #136 Purple /99",
+      "2023 Prizm Wembanyama 136 Purple",
     );
     assert.equal(
       buildSoldSearchQuery({ ...base, serialRun: null }),
-      "2023-24 Panini Prizm Victor Wembanyama #136 Purple",
+      "2023 Prizm Wembanyama 136 Purple",
     );
   });
 });

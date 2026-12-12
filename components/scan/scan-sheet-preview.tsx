@@ -78,6 +78,8 @@ export type PreviewKind =
   | "miss-read"
   | "closest"
   | "closest-number"
+  | "closest-set"
+  | "pick-other-brand"
   | "unpinned"
   | "offline"
   | "comp"
@@ -183,6 +185,32 @@ const STATES: Record<Exclude<PreviewKind, "hub" | "hub-comp" | "door">, ConfirmS
       confirmed: [false, false, false, false, false, false],
     },
   },
+  "closest-set": {
+    kind: "none",
+    read: { player: "Cooper Flagg", year: "", set: "", number: "201" },
+    closest: {
+      player: "Cooper Flagg",
+      read: "#201",
+      open: "set",
+      cards: (
+        [
+          ["2025-26", "Topps", "201", false],
+          ["2025-26", "Topps Finest", "201", false],
+          ["2025-26", "Topps Chrome", "", false],
+          ["2025-26", "Bowman", "", true],
+          ["2025-26", "Hoops", "", true],
+        ] as const
+      ).map(([yearLabel, setBrand, cardNumber, other]) => closestMatch({ playerName: "Cooper Flagg", sport: "Basketball", yearLabel, setBrand, cardNumber, ...(other ? { otherBrand: true as const } : {}) })),
+      confirmed: [false, false, false, false, false],
+    },
+  },
+  "pick-other-brand": {
+    kind: "ready",
+    matches: [
+      { ...PREVIEW_RAW[0], catalogId: null, playerName: "Labaron Philon Jr.", yearLabel: "2026-27", setBrand: "Topps", cardNumber: "277", serialRun: 50, serialNo: "50", sureness: { player: "sure", year: "likely", set: "likely", number: "likely", parallel: "unsure" }, parallelOptions: [] },
+      { ...PREVIEW_RAW[0], catalogId: null, playerName: "Labaron Philon Jr.", yearLabel: "2026-27", setBrand: "Hoops", cardNumber: "", serialRun: 50, serialNo: "50", parallelOptions: [], otherBrand: true },
+    ],
+  },
   offline: { kind: "none", offline: true },
   unpinned: { kind: "none", unpinned: true, read: { player: "Luka Doncic", year: "", set: "Topps Chrome", number: "280" } },
   comp: { kind: "ready", matches: [PREVIEW_SLAB], solds: PREVIEW_SOLDS },
@@ -224,6 +252,8 @@ const LABELS: Record<PreviewKind, string> = {
   "miss-read": "Miss, chips and Find your card",
   closest: "Only the player read: closest cards",
   "closest-number": "Card # open: his cards in that set",
+  "closest-set": "Set open: one row per set that fits",
+  "pick-other-brand": "Pick your card: a Hoops row kept last",
   unpinned: "Conflicts with the back",
   offline: "Offline",
   comp: "Comp a slab",

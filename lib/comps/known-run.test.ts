@@ -99,16 +99,45 @@ describe("a numbered parallel's sold filter", () => {
     assert.deepEqual(sharedCompValue(withKnownRun(graded, data), [slab]).sales.map((sale) => sale.itemId), ["slab"]);
   });
 
-  it("a run the owner saved keeps the strict rule: the no-run title is dropped", async () => {
+  it("a run the owner typed that the checklist agrees with also keeps the no-run title", async () => {
     const data = await loadProductData();
     const saved = withKnownRun({ ...card, serialRun: 50 }, data);
-    assert.equal(saved.runFromChecklist, undefined);
-    assert.deepEqual(sharedCompValue(saved, titles).sales.map((sale) => sale.itemId).sort(), ["fifty", "numbered"]);
+    assert.equal(saved.serialRun, 50);
+    assert.equal(saved.runFromChecklist, true);
+    assert.deepEqual(sharedCompValue(saved, titles).sales.map((sale) => sale.itemId).sort(), ["bare", "fifty", "numbered"]);
+  });
+
+  it("a typed run the checklist does not back keeps the strict rule: the no-run title is dropped", async () => {
+    const data = await loadProductData();
+    // The checklist says /50. The owner typed /49, so only titles that print /49 could count.
+    const odd = withKnownRun({ ...card, serialRun: 49 }, data);
+    assert.equal(odd.runFromChecklist, undefined);
+    assert.deepEqual(sharedCompValue(odd, titles).sales, []);
+    // No list at all for the card: strict.
+    const unlisted = withKnownRun({ ...card, serialRun: 50 }, null);
+    assert.equal(unlisted.runFromChecklist, undefined);
+    assert.deepEqual(sharedCompValue(unlisted, titles).sales.map((sale) => sale.itemId).sort(), ["fifty", "numbered"]);
+  });
+
+  it("a parallel name with more than one print run still needs the run in the title", () => {
+    const row = (serialRun: number | null, runVaries?: boolean) => ({ subset: "Base", name: "Gold Refractor", serialRun, ...(runVaries ? { runVaries } : {}) });
+    const list = (sport: string, ...parallels: ReturnType<typeof row>[]): ProductRecord => ({ sport, yearLabel: "2025", product: "Topps Chrome", manufacturer: "Topps", parallels });
+    const typed = { ...card, serialRun: 50 };
+    const strict = ["fifty", "numbered"];
+    const kept = (products: ProductRecord[], subject: MatchCard = typed) => sharedCompValue(withKnownRun(subject, products), titles).sales.map((sale) => sale.itemId).sort();
+    // The same name listed twice with two runs.
+    assert.deepEqual(kept([list("Baseball", row(50), row(25))]), strict);
+    // A run that changes card to card.
+    assert.deepEqual(kept([list("Baseball", row(null, true))]), strict);
+    // Two lists for the year and set that disagree, and no sport saved to pick one.
+    assert.deepEqual(kept([list("Baseball", row(50)), list("Football", row(10))], { ...typed, sport: undefined }), strict);
+    // One list, one run: the no-run title counts.
+    assert.deepEqual(kept([list("Baseball", row(50))]), ["bare", "fifty", "numbered"]);
   });
 });
 
 describe("the same rule in cached pricing (price-context's fallback)", () => {
-  it("a checklist /50 keeps the no-run row; an owner-saved /50 drops it", async () => {
+  it("a checklist /50 keeps the no-run row, typed or not; a typed run the checklist does not back drops it", async () => {
     const { fallbackSales } = await import("@/lib/value/price-batch");
     const data = await loadProductData();
     const owned = { id: "fixture-card", ...card };
@@ -119,6 +148,7 @@ describe("the same rule in cached pricing (price-context's fallback)", () => {
     ];
     const ids = (sales: { itemId?: string | null }[]) => sales.map((sale) => sale.itemId).sort();
     assert.deepEqual(ids(fallbackSales(withKnownRun(owned, data), rows, new Set())), ["bare", "fifty"]);
-    assert.deepEqual(ids(fallbackSales(withKnownRun({ ...owned, serialRun: 50 }, data), rows, new Set())), ["fifty"]);
+    assert.deepEqual(ids(fallbackSales(withKnownRun({ ...owned, serialRun: 50 }, data), rows, new Set())), ["bare", "fifty"]);
+    assert.deepEqual(ids(fallbackSales(withKnownRun({ ...owned, serialRun: 25 }, data), rows, new Set())), ["twentyfive"]);
   });
 });

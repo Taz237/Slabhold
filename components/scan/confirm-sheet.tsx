@@ -33,7 +33,15 @@ export type ConfirmSheetState =
        * Only the player was read: their real cards to pick from (checklists, and what other
        * collectors picked for the same read). Choices, never an answer: nothing is preselected.
        */
-      closest?: { player: string; cards: ScanMatch[]; confirmed: boolean[]; /** The year and set, when they were read and only the card # is open. */ read?: string };
+      closest?: {
+        player: string;
+        cards: ScanMatch[];
+        confirmed: boolean[];
+        /** The year and set, when they were read and only the card # is open. With the set open: the card #, when it read. */
+        read?: string;
+        /** The set is what's open: one row per set that fits, each with its set name. */
+        open?: "set";
+      };
       /**
        * What the scan did read (player, year, set, card #): chips to fix, and the words "Find your
        * card" opens with. Left out or empty with no choices: "Couldn't read this one".
@@ -85,8 +93,18 @@ const NO_LOOKUP: CompLookup = async () => ({ status: "unavailable" });
  * opens that card's price screen, Quick Comp style, with a big Add to collection.
  */
 /** The line over the choices: what was read, and what is still open. */
-function closestBodyOf(closest: { player: string; read?: string }): string {
+export function closestBodyOf(closest: { player: string; read?: string; open?: "set" }): string {
+  if (closest.open === "set") return closest.read ? `We read ${closest.player}, ${closest.read}, ${CONFIRM_COPY.closestSetBody}` : `We read ${closest.player}, ${CONFIRM_COPY.closestSetBody}`;
   return closest.read ? `We read ${closest.player}, ${closest.read}, ${CONFIRM_COPY.closestNumberBody}` : `We read ${closest.player}, ${CONFIRM_COPY.closestBody}`;
+}
+
+/** The list's name, and the notes over its rows: what other collectors picked, and a Hoops or Bowman row kept last. */
+function closestListProps(closest: { cards: ScanMatch[]; confirmed: boolean[]; open?: "set" }) {
+  return {
+    label: closest.open === "set" ? CONFIRM_COPY.closestSetList : CONFIRM_COPY.closestList,
+    notes: closest.confirmed.map((yes) => (yes ? CONFIRM_COPY.closestConfirmed : null)),
+    quiet: closest.cards.map((card) => (card.otherBrand ? CONFIRM_COPY.otherBrand : null)),
+  };
 }
 
 export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, state, onConfirm, onStepByStep, onRetake, onSapphire, onVersion, onGrade, onScanBack, onSkipBack, onPickClosest, onFind, onAddFound, onClose }: Props) {
@@ -158,8 +176,7 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
               onPick={onPickClosest!}
               choices
               body={closestBodyOf(none.closest)}
-              label={CONFIRM_COPY.closestList}
-              notes={none.closest.confirmed.map((yes) => (yes ? CONFIRM_COPY.closestConfirmed : null))}
+              {...closestListProps(none.closest)}
             />
           ) : null}
           <MissFinder
@@ -187,8 +204,7 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
               onPick={onPickClosest!}
               choices
               body={closestBodyOf(none.closest)}
-              label={CONFIRM_COPY.closestList}
-              notes={none.closest.confirmed.map((yes) => (yes ? CONFIRM_COPY.closestConfirmed : null))}
+              {...closestListProps(none.closest)}
             />
             <PrimaryButton onClick={onStepByStep}>{CONFIRM_COPY.stepByStep}</PrimaryButton>
             <div className="flex justify-center">

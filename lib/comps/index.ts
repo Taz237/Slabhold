@@ -17,7 +17,9 @@ import { trawlSkipReason, type TrawlSkipReason } from "./lookup-guard";
 import { isLowConfidence } from "./clean";
 import { cleanedToCompListings, historyFromSales } from "./map";
 import {
+  buildSoldSearchPlan,
   buildSoldSearchQuery,
+  matchComps,
   type MatchCard,
 } from "./match";
 import { buildQueryKey } from "./query-key";
@@ -28,6 +30,7 @@ import {
   screenValueFromComps,
   sharedCompValue,
 } from "./shared-value";
+import { runSoldSearch } from "./sold-search";
 import { fetchTrawlSold, getTrawlApiKey } from "./trawl";
 import type { CleanedSale, SoldCompCard, SoldCompsPayload } from "./types";
 
@@ -241,13 +244,20 @@ export async function getSoldComps(
   }
 
   try {
-    const result = await fetchTrawlSold(query, { days: 90, maxPages: 1 });
+    // 1 Trawl call, 2 at most (lib/comps/sold-search.ts). The search is wide and the filter strict.
+    const result = await runSoldSearch({
+      // The filter's card: the checklist says whether a title with no card number can count.
+      plan: buildSoldSearchPlan(matchCard),
+      fetchSold: fetchTrawlSold,
+      kept: (found) => matchComps(matchCard, found).length,
+      allowSecond: options?.beforeTrawl,
+    });
 
     if (!result.ok) {
       return { ok: false, unavailable: true };
     }
 
-    const results = result.body.results ?? [];
+    const results = result.results;
     const sales = sharedCompValue(matchCard, results).sales;
     reportClassification(options, results, sales);
     const previousIds = await listCachedItemIds(queryKey);

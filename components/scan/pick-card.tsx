@@ -56,6 +56,7 @@ export function PickCard({
   label = REVEAL_COPY.pickTitle,
   choices = false,
   notes = [],
+  quiet = [],
 }: {
   matches: readonly ScanMatch[];
   onPick: (index: number) => void;
@@ -68,6 +69,8 @@ export function PickCard({
   choices?: boolean;
   /** A quiet note over a row ("Picked by other collectors"), by row. */
   notes?: readonly (string | null | undefined)[];
+  /** A muted note over a row that sets it apart without recommending it ("Other brand"), by row. */
+  quiet?: readonly (string | null | undefined)[];
 }) {
   // A long list of choices opens on its first rows (base first), the rest one tap away.
   const [all, setAll] = useState(false);
@@ -87,6 +90,7 @@ export function PickCard({
               <span className="min-w-0 flex-1">
                 {index === 0 && !choices ? <span className="mb-0.5 block text-xs leading-4 font-medium text-violet-700 dark:text-[#A78BFA]">{REVEAL_COPY.likely}</span> : null}
                 {notes[index] ? <span className="mb-0.5 block text-xs leading-4 font-medium text-violet-700 dark:text-[#A78BFA]">{notes[index]}</span> : null}
+                {quiet[index] ? <span data-pick="quiet-note" className="mb-0.5 block text-xs leading-4 font-medium text-zinc-500 dark:text-zinc-400">{quiet[index]}</span> : null}
                 <span className="block truncate text-15 leading-5 font-semibold">{match.playerName || REVEAL_COPY.open}</span>
                 <span className="block break-words text-13 leading-5 text-zinc-600 dark:text-zinc-400">{matchLine(match) || REVEAL_COPY.open}</span>
                 <span className={choices ? "hidden" : "mt-0.5 flex items-center gap-1.5 text-13 leading-5"}>

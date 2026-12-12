@@ -33,6 +33,8 @@ export type ClosestCard = {
   confirmed?: number;
   /** The insert this card # is in ("No Limit" for NL-22), so two codes in one set read apart. */
   insertName?: string;
+  /** A Hoops or Bowman row under a card the Topps checklist placed: shown last, with a label. */
+  otherBrand?: true;
 };
 
 /** The most choices shown. A player with more gets "Add it step by step" under the list, as always. */
@@ -143,6 +145,7 @@ export function closestMatch(card: ClosestCard): ScanMatch {
     sureness: { player: "sure", year: "unsure", set: "unsure", number: "unsure", parallel: "unsure" },
     parallelOptions: [],
     ...(card.insertName ? { insertName: card.insertName } : {}),
+    ...(card.otherBrand ? { otherBrand: true as const } : {}),
   };
 }
 
@@ -151,8 +154,9 @@ export function closestMatch(card: ClosestCard): ScanMatch {
  * and set lists the player at more than one (ScanMatch.cardChoices): those cards, to pick from.
  * Sold titles never choose between them. Null when the top card has no such list.
  */
-export function checklistChoices(matches: readonly ScanMatch[]): { player: string; readKey: string; read: string; cards: ClosestCard[] } | null {
+export function checklistChoices(matches: readonly ScanMatch[]): ScanChoices | null {
   const top = matches[0];
+  if (top && top.playerName.trim() && !top.setBrand.trim() && (top.setChoices?.length ?? 0) > 1) return setChoicesOf(top);
   if (!top || top.cardNumber.trim() || !top.playerName.trim() || !top.cardChoices?.length) return null;
   return {
     player: top.playerName,
@@ -169,9 +173,84 @@ export function checklistChoices(matches: readonly ScanMatch[]): { player: strin
   };
 }
 
-/** The two lines a pick adds to the front, as a card prints them: "1985-86 TOPPS" and "#9". */
+/** Choices for the collector, kept apart from the scan's matches: the player, what was read, and the cards to pick from. */
+export type ScanChoices = {
+  player: string;
+  readKey: string;
+  /** What the scan did read beside the player ("2026-27 Topps", or the year alone), for the line over the list. */
+  read: string;
+  /** What is still open: the card # (the default), or the set. */
+  open?: "set";
+  cards: ClosestCard[];
+};
+
+/**
+ * The set is open and two or more sets fit (ScanMatch.setChoices): one row per set, each with its
+ * set name, the sets with him at the # read first. The scan stays open until one is tapped.
+ */
+function setChoicesOf(top: ScanMatch): ScanChoices {
+  return {
+    player: top.playerName,
+    readKey: readKeyOf({ playerName: top.playerName, sport: top.sport }),
+    read: top.cardNumber.trim() ? `#${top.cardNumber.trim()}` : "",
+    open: "set",
+    cards: (top.setChoices ?? []).map((choice) => ({
+      playerName: top.playerName,
+      sport: top.sport,
+      yearLabel: choice.yearLabel,
+      setBrand: choice.setBrand,
+      cardNumber: choice.cardNumber,
+      ...(choice.otherBrand ? { otherBrand: true as const } : {}),
+    })),
+  };
+}
+
+/**
+ * "Pick your card" never lists a row with no set. The scan's own card came out on top with its set
+ * open, no set list of its own (setChoices), and other rows under it that do name a set (from sold
+ * titles or the catalog): those rows are offered as choices, nothing preselected, in place of a
+ * list led by a card with no set. Open beats wrong. Null when the top row names its set, or no
+ * other row does.
+ */
+export function namedChoices(matches: readonly ScanMatch[]): ScanChoices | null {
+  const top = matches[0];
+  if (!top || top.grade || top.setBrand.trim() || !top.playerName.trim()) return null;
+  const named = matches.filter((match) => match.setBrand.trim() && match.yearLabel.trim());
+  if (named.length === 0) return null;
+  return {
+    player: top.playerName,
+    readKey: readKeyOf({ playerName: top.playerName, sport: top.sport }),
+    read: top.cardNumber.trim() ? `#${top.cardNumber.trim()}` : "",
+    open: "set",
+    cards: named.map((match) => ({
+      playerName: match.playerName,
+      sport: match.sport,
+      yearLabel: match.yearLabel,
+      setBrand: match.setBrand,
+      cardNumber: match.cardNumber,
+      ...(match.insertName ? { insertName: match.insertName } : {}),
+      ...(match.otherBrand ? { otherBrand: true as const } : {}),
+    })),
+  };
+}
+
+/**
+ * The rows "Pick your card" lists: every row names its set. A row with no set under a top row that
+ * has one is left out. One row is not a list and is left as it is. A top row with no set is offered
+ * as choices before this (checklistChoices, namedChoices); where it is not (offline, or no other
+ * row names a set), it shows alone, its set open, and no list is shown.
+ */
+export function pickListRows<T extends Pick<ScanMatch, "setBrand">>(matches: readonly T[]): T[] {
+  if (matches.length < 2) return [...matches];
+  if (!matches[0].setBrand.trim()) return [matches[0]];
+  return matches.filter((match) => match.setBrand.trim());
+}
+
+/** The lines a pick adds to the front, as a card prints them: "1985-86 TOPPS" and "#9". No # line for a set picked with its # open. */
 function pickedLines(card: Pick<ClosestCard, "yearLabel" | "setBrand" | "cardNumber">): string[] {
-  return [`${card.yearLabel} ${card.setBrand}`.replace(/\s+/g, " ").trim().toUpperCase(), `#${card.cardNumber.trim().toUpperCase()}`];
+  const set = `${card.yearLabel} ${card.setBrand}`.replace(/\s+/g, " ").trim().toUpperCase();
+  const number = card.cardNumber.trim().toUpperCase();
+  return number ? [set, `#${number}`] : [set];
 }
 
 /**
