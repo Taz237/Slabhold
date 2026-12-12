@@ -138,7 +138,21 @@ export type ScanMatch = {
    * his cards there, to pick from. Never an answer, and never priced until one is picked.
    */
   cardChoices?: { cardNumber: string; insertName: string }[];
+  /**
+   * The set is open on a plain Topps back and two or more Topps-made sets list this player for the
+   * year read: one row per set, to pick from. The sets with him at the card # read come first.
+   * Never an answer: the set stays open until one is picked.
+   */
+  setChoices?: SetChoice[];
+  /**
+   * A Hoops or Bowman card under a card the Topps checklist placed (his # and year in a Topps set).
+   * Both are Topps-made and sign Topps too, so it is kept: last in the list, and labeled.
+   */
+  otherBrand?: true;
 };
+
+/** One set a plain Topps back could be: its year, its name and, when the checklist has him at the # read, that #. */
+export type SetChoice = { setBrand: string; yearLabel: string; cardNumber: string; otherBrand?: true };
 
 export type ScanMatchResult = {
   matches: ScanMatch[];
@@ -264,6 +278,8 @@ type Evidence = {
   /** The season was picked from the © year's two (withSeasonFromChecklists), not printed: the year is likely, never sure. */
   seasonFromChecklist?: boolean;
   setNames: string[];
+  /** A plain Topps back whose set stayed open, with two or more Topps-made sets that list him (ScanMatch.setChoices). */
+  setChoices?: SetChoice[];
   /**
    * A raw card whose back signs only "© 2025 THE TOPPS COMPANY": no product named on either side,
    * and no other maker. Its set is the one Topps checklist with this player at this # (withSetFromToppsBack).
@@ -1059,10 +1075,65 @@ function withSetFromChromeProspectCode(evidence: Evidence, checklists: readonly 
 function withSetFromToppsBack(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
   const years = checklistYears(evidence);
   if (!toppsBackReady(evidence, years)) return evidence;
+  /** Every Topps-made product for those years that lists him at all, Hoops and Bowman included. */
+  const listsAny = new Map<string, { setBrand: string; yearLabel: string }>();
+  const settled = settleToppsBack(evidence, checklists, name, years, listsAny);
+  if (settled.next.setNames[0]) return settled.next;
+  const setChoices = toppsSetChoices([...listsAny.values()], settled.at, years);
+  return setChoices.length > 1 ? { ...settled.next, setChoices } : settled.next;
+}
+
+const toppsNamed = (setBrand: string) => /^topps\b/.test(productPhrase(setBrand));
+
+/**
+ * The sets a plain Topps back could be, one row each, when its set stayed open and two or more
+ * Topps-made sets list the player for the years read. Order: the sets with him at the card # read
+ * first, the © year's season before the year before, a set named Topps before Hoops or Bowman.
+ * When a set named Topps has him at that #, Hoops and Bowman go last and are marked (otherBrand).
+ */
+function toppsSetChoices(
+  lists: readonly { setBrand: string; yearLabel: string }[],
+  at: readonly { setBrand: string; yearLabel: string; cardNumber: string }[],
+  years: readonly string[],
+): SetChoice[] {
+  const rows = lists.map((set, index) => {
+    const numbers = [...new Set(at.filter((hit) => hit.setBrand === set.setBrand && hit.yearLabel === set.yearLabel).map((hit) => hit.cardNumber))];
+    // Two of his numbers in one set can't say which is the card: that set's # stays open.
+    return { ...set, cardNumber: numbers.length === 1 ? numbers[0] : "", atNumber: numbers.length > 0, index };
+  });
+  const toppsAtNumber = rows.some((row) => row.atNumber && toppsNamed(row.setBrand));
+  const other = (row: (typeof rows)[number]) => toppsAtNumber && !toppsNamed(row.setBrand);
+  const firstYear = (row: (typeof rows)[number]) => Boolean(years[0]) && sameSeason(row.yearLabel, years[0]);
+  return rows
+    .sort(
+      (a, b) =>
+        Number(other(a)) - Number(other(b)) ||
+        Number(b.atNumber) - Number(a.atNumber) ||
+        Number(firstYear(b)) - Number(firstYear(a)) ||
+        Number(toppsNamed(b.setBrand)) - Number(toppsNamed(a.setBrand)) ||
+        a.index - b.index,
+    )
+    .map((row) => ({ setBrand: row.setBrand, yearLabel: row.yearLabel, cardNumber: row.cardNumber, ...(other(row) ? { otherBrand: true as const } : {}) }));
+}
+
+/** withSetFromToppsBack's own work: the evidence with the set named when the checklists settle it, and every set that has him at a # the back read. */
+function settleToppsBack(
+  evidence: Evidence,
+  checklists: readonly ChecklistProduct[],
+  name: string,
+  years: readonly string[],
+  listsAny: Map<string, { setBrand: string; yearLabel: string }>,
+): { next: Evidence; at: { setBrand: string; yearLabel: string; cardNumber: string }[] } {
   // The read # first, then the loose codes: "RC" over "3" is RC-3 when only that is his. A # read
   // as a bare number on a line of its own is one of the back's bare numbers, no surer than the rest.
   const read = evidence.cardNumber && !evidence.numberBare ? [evidence.cardNumber] : [...(evidence.cardNumber ? [evidence.cardNumber] : []), ...numbersToCheck(evidence)];
   const numbers = [...new Set([...read, ...evidence.codeHints])];
+  // A plain number read after a "#" or "No." ("#1"). A Topps back prints its card # bare, so on one
+  // this is often something else: the round he was drafted in, a rank, a jersey. The checklist says
+  // which. A code (NL-22) is the card's own and is never second-guessed here.
+  const hashNumber = Boolean(evidence.cardNumber) && !evidence.numberBare && /^\d+$/.test(evidence.cardNumber);
+  const bare = hashNumber ? numbersToCheck(evidence).filter((number) => !numbers.includes(number)) : [];
+  const foundBare = new Map<string, { setBrand: string; yearLabel: string; cardNumber: string }>();
   const sport = toppsBackSport(evidence);
   const found = new Map<string, { setBrand: string; yearLabel: string; cardNumber: string }>();
   /** Every Topps product for those years that lists him at all. */
@@ -1077,8 +1148,10 @@ function withSetFromToppsBack(evidence: Evidence, checklists: readonly Checklist
     if (product.sport.toLowerCase() !== sport.toLowerCase()) continue;
     if (!years.some((yearLabel) => sameSeason(product.yearLabel, yearLabel))) continue;
     // Bowman and Hoops backs print their own names: only a product named Topps can be a plain back's set.
-    if (/^topps\b/.test(productPhrase(product.product)) && product.sections.some((section) => section.cards.some(([, player]) => namesAgree(player, name)))) {
-      lists.set(`${productPhrase(product.product)}|${product.yearLabel}`, { setBrand: product.product, yearLabel: product.yearLabel });
+    if (product.sections.some((section) => section.cards.some(([, player]) => namesAgree(player, name)))) {
+      const listed = { setBrand: product.product, yearLabel: product.yearLabel };
+      listsAny.set(`${productPhrase(product.product)}|${product.yearLabel}`, listed);
+      if (toppsNamed(product.product)) lists.set(`${productPhrase(product.product)}|${product.yearLabel}`, listed);
     }
     if (yearRun != null && productPhrase(product.product) === "topps" && startYear(product.yearLabel) === yearRun) {
       for (const section of product.sections) {
@@ -1088,17 +1161,28 @@ function withSetFromToppsBack(evidence: Evidence, checklists: readonly Checklist
         }
       }
     }
-    for (const cardNumber of numbers) {
+    for (const cardNumber of [...numbers, ...bare]) {
       const at = playersAt([product], { yearLabel: product.yearLabel, setBrand: product.product, cardNumber, sport: product.sport });
       if (at.some((hit) => namesAgree(hit.player, name))) {
-        found.set(`${productPhrase(product.product)}|${product.yearLabel}|${cardNumber}`, { setBrand: product.product, yearLabel: product.yearLabel, cardNumber });
+        (bare.includes(cardNumber) ? foundBare : found).set(`${productPhrase(product.product)}|${product.yearLabel}|${cardNumber}`, { setBrand: product.product, yearLabel: product.yearLabel, cardNumber });
       }
+    }
+  }
+  // The "#1" is not his in any Topps product for those years, and exactly one bare number on the
+  // back is (277): that is the card #, as it would be had the "#1" never read. Two of his rows, or
+  // one that only Bowman or Hoops has him at: nothing is picked here.
+  const at = [...found.values(), ...foundBare.values()];
+  const open = { next: evidence, at };
+  if (hashNumber && found.size === 0 && foundBare.size === 1) {
+    const [pick] = foundBare.values();
+    if (toppsNamed(pick.setBrand)) {
+      return { next: { ...evidence, setNames: [pick.setBrand], cardNumber: pick.cardNumber, numberBare: true, yearLabel: evidence.yearLabel || pick.yearLabel, sport: evidence.sport || sport }, at };
     }
   }
   // His one base card in that flagship set is the card, unless the card printed another # with "#" or "No.".
   if (found.size !== 1 && yearBase.size === 1 && !(evidence.cardNumber && !evidence.numberBare)) {
     const [base] = yearBase.values();
-    return { ...evidence, setNames: [base.setBrand], cardNumber: base.cardNumber, numberBare: false, yearLabel: evidence.yearLabel || base.yearLabel, sport: evidence.sport || sport };
+    return { next: { ...evidence, setNames: [base.setBrand], cardNumber: base.cardNumber, numberBare: false, yearLabel: evidence.yearLabel || base.yearLabel, sport: evidence.sport || sport }, at };
   }
   // Two of his rows among the back's bare numbers (92 and 257) can't say which is the card: open.
   if (found.size !== 1) {
@@ -1106,15 +1190,18 @@ function withSetFromToppsBack(evidence: Evidence, checklists: readonly Checklist
     // rookie's first set, or the flagship a /2026 run points to): that is the year and set, and the
     // card # stays open for him to be picked from that list. A bare number that isn't his there (a
     // stat, a licence code read as "1622") is never the card #.
-    if (found.size > 0 || lists.size !== 1) return evidence;
+    if (found.size > 0 || foundBare.size > 0 || lists.size !== 1) return open;
     const [only] = lists.values();
-    if (evidence.cardNumber && !evidence.numberBare) return evidence;
-    return { ...evidence, setNames: [only.setBrand], cardNumber: "", numberBare: false, yearLabel: evidence.yearLabel || only.yearLabel, sport: evidence.sport || sport };
+    // A code the card printed (XX-12) is its own: the set stays open rather than drop it. A plain
+    // "#1" that is not his there is dropped like a bare number: a # with no set names no card, and
+    // "2026-27 #1" was the wrong card. He is picked from that set's list instead.
+    if (evidence.cardNumber && !evidence.numberBare && !hashNumber) return open;
+    return { next: { ...evidence, setNames: [only.setBrand], cardNumber: "", numberBare: false, yearLabel: evidence.yearLabel || only.yearLabel, sport: evidence.sport || sport }, at };
   }
   const [pick] = found.values();
   // Bowman and Hoops backs print their own names: a plain back that only one of them fits stays open.
-  if (!/^topps\b/.test(productPhrase(pick.setBrand))) return evidence;
-  return { ...evidence, setNames: [pick.setBrand], cardNumber: pick.cardNumber, yearLabel: evidence.yearLabel || pick.yearLabel, sport: evidence.sport || sport };
+  if (!toppsNamed(pick.setBrand)) return open;
+  return { next: { ...evidence, setNames: [pick.setBrand], cardNumber: pick.cardNumber, yearLabel: evidence.yearLabel || pick.yearLabel, sport: evidence.sport || sport }, at };
 }
 
 /** The back's bare numbers a checklist may check: the one or two a clean back prints, and the rest with the stat cells dropped. */
@@ -2924,14 +3011,24 @@ export function rankScanMatches(
       ...(evidence.lookedUp && compactName(card.playerName) === compactName(evidence.lookedUp.name) ? { playerSource: evidence.lookedUp.source } : {}),
     };
     const cardChoices = cardChoicesFor(match, options.checklists);
-    return cardChoices.length > 0 ? { ...match, cardChoices } : match;
+    // The scan's own card with its set open: the sets it could be ride along, to pick from.
+    const setChoices = !evidence.slab && !match.setBrand && evidence.setChoices?.length ? evidence.setChoices : null;
+    // A Hoops or Bowman card under a card the Topps checklists placed: kept, last, and labeled.
+    const otherBrand = toppsSettled(evidence) && OWN_NAME_BRAND.test(productPhrase(match.setBrand) || match.setBrand.toLowerCase());
+    return { ...match, ...(cardChoices.length > 0 ? { cardChoices } : {}), ...(setChoices ? { setChoices } : {}), ...(otherBrand ? { otherBrand: true as const } : {}) };
   });
 
   // The card printed this player's name: never show anyone else.
   const locked = evidence.playerLocked ? compactName(bestPlayerName(evidence)) : "";
   const ranked = scored
     .filter((match) => !locked || compactName(match.playerName) === locked)
-    .sort((a, b) => Number(unread(a)) - Number(unread(b)) || b.score - a.score || Number(b.catalogId != null) - Number(a.catalogId != null));
+    .sort(
+      (a, b) =>
+        Number(Boolean(a.otherBrand)) - Number(Boolean(b.otherBrand)) ||
+        Number(unread(a)) - Number(unread(b)) ||
+        b.score - a.score ||
+        Number(b.catalogId != null) - Number(a.catalogId != null),
+    );
   // The hard guard: a card by another maker than the back signs, or with another card # than the
   // card printed, is never shown, not even as an alternative. None left: open, never a guess.
   const fitting = ranked.filter((match) => !conflictsWithCard(evidence, match));
@@ -2955,9 +3052,35 @@ function conflictsWithCard(evidence: Evidence, match: Pick<ScanMatch, "cardNumbe
   // A card is never from a season that starts after the year its back was printed (© 2026 is never 2027-28).
   const start = startYear(match.yearLabel);
   if (/^\d{4}$/.test(evidence.copyrightYear) && start != null && start > Number(evidence.copyrightYear)) return true;
-  if (!evidence.backMaker || !match.setBrand) return false;
+  if (!match.setBrand) return false;
+  // The card printed TOPPS as its set: a brand that prints its own name is another card. Hoops and
+  // Bowman are Topps-made, so the maker check below lets them through; a Hoops card says Hoops on it.
+  // A plain Topps back the checklists settled is different: a Hoops or Bowman back signs Topps too,
+  // so those rows are kept, last and labeled (ScanMatch.otherBrand), never dropped.
+  if (toppsSetRead(evidence) && !evidence.toppsBack && OWN_NAME_BRAND.test(productPhrase(match.setBrand) || match.setBrand.toLowerCase())) return true;
+  // A Topps logo with its © line garbled still says who made the card.
+  const cardMaker = evidence.backMaker ?? (evidence.toppsBack ? "Topps" : null);
+  if (!cardMaker) return false;
   const maker = setMakerOf(match.setBrand, match.yearLabel, match.sport);
-  return Boolean(maker) && maker !== evidence.backMaker;
+  return Boolean(maker) && maker !== cardMaker;
+}
+
+/** Topps-made brands that print their own name on the card. */
+const OWN_NAME_BRAND = /^(?:nba )?(?:hoops|bowman)\b/;
+
+/**
+ * A raw card whose set is a Topps one and nothing else: every set it printed, or the one the Topps
+ * checklists settled for its plain back, is named Topps ("Topps", "Topps Chrome"). A plain Topps
+ * back with no set settled says only who made it (a Bowman back signs Topps too), so it is not one.
+ */
+function toppsSetRead(evidence: Evidence): boolean {
+  if (evidence.slab || evidence.setText || evidence.setNames.length === 0) return false;
+  return evidence.setNames.every((name) => toppsNamed(name));
+}
+
+/** A plain Topps back whose set the Topps checklists settled: the card printed no set name of its own. */
+function toppsSettled(evidence: Evidence): boolean {
+  return Boolean(evidence.toppsBack) && toppsSetRead(evidence);
 }
 
 /**

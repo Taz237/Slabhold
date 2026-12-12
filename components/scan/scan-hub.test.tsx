@@ -1376,6 +1376,117 @@ describe("never a dead end: only the player was read", () => {
       view.unmount();
     }
   });
+
+  /** A raw 2026-27 Topps #277 the way the matcher returns it, and the rows that can sit under it. */
+  const philon: ScanMatch = { ...picked, playerName: "Labaron Philon Jr.", sport: "Basketball", yearLabel: "2026-27", setBrand: "Topps", cardNumber: "277", parallel: "", serialRun: 50, serialNo: "50", parallelOptions: [] };
+  const setOpen: ScanMatch = { ...philon, setBrand: "", sureness: { ...philon.sureness, set: "unsure" } };
+  const hoops: ScanMatch = { ...philon, setBrand: "Hoops", cardNumber: "", otherBrand: true };
+  const listRows = () => [...win.document.querySelectorAll('[data-pick="list"] li')].map((row) => row.textContent ?? "");
+
+  it("the set open and two or more sets fit: one row per set, each with its set name, no sold search, and a tap reads the scan again as that set", async () => {
+    const seen = { identified: [] as ScanCapture[], misses: [] as { closest: number; matches: number }[], confirmed: [] as string[] };
+    let searches = 0;
+    const open: ScanMatch = {
+      ...setOpen,
+      setChoices: [
+        { setBrand: "Topps", yearLabel: "2026-27", cardNumber: "277" },
+        { setBrand: "Topps Finest", yearLabel: "2026-27", cardNumber: "277" },
+        { setBrand: "Topps Chrome", yearLabel: "2026-27", cardNumber: "" },
+        { setBrand: "Hoops", yearLabel: "2026-27", cardNumber: "", otherBrand: true },
+      ],
+    };
+    const view = await mount("add", {
+      ...closestDeps(seen),
+      identify: async (capture) => {
+        seen.identified.push(capture);
+        return result(capture.pickedLines?.length ? [philon] : [open]);
+      },
+      solds: async (_capture, matches) => {
+        searches += 1;
+        return { matches, comp: { status: "none" }, query: null };
+      },
+      closest: async () => null,
+    });
+    try {
+      await until(() => text().includes("Is it one of these?"));
+      assert.ok(text().includes("We read Labaron Philon Jr., #277, but not the set. Tap your card, or add it yourself."), text().slice(0, 400));
+      assert.ok(!text().includes("Most likely"), "choices, not a guess");
+      assert.ok(!text().includes("Add to my collection"), "no card is shown as the answer");
+      const rows = listRows();
+      assert.equal(rows.length, 4);
+      assert.match(rows[0], /2026-27 Topps #277/);
+      assert.match(rows[1], /2026-27 Topps Finest #277/);
+      assert.match(rows[2], /2026-27 Topps Chrome/);
+      assert.ok(!rows[2].includes("#"), "its card # is open");
+      assert.match(rows[3], /Other brand.*2026-27 Hoops/);
+      for (const row of rows.slice(0, 3)) assert.ok(!row.includes("Other brand"), row);
+      assert.equal(win.document.querySelector('[data-pick="list"] ul')?.getAttribute("aria-label"), "Sets this card could be from");
+      assert.equal(searches, 0, "no sold search before the set is picked");
+      // A set with its # open adds the set's line alone.
+      await act(async () => win.document.querySelectorAll<HTMLElement>('[data-pick="list"] li button')[2].click());
+      await waitFor(() => text().includes("Add to my collection"));
+      assert.deepEqual(seen.identified[1].lines, [...FRONT.lines, "2026-27 TOPPS CHROME"]);
+      assert.equal(searches, 1, "the picked card's own sales are looked up");
+      await tapAdd();
+      assert.deepEqual(seen.confirmed, [], "a set picked with the set open is not filed for the next collector");
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("a card with no set over a row that names one is never listed: the named rows to pick from, nothing preselected", async () => {
+    const seen = { identified: [] as ScanCapture[], misses: [] as { closest: number; matches: number }[], confirmed: [] as string[] };
+    const wrongNumber: ScanMatch = { ...setOpen, cardNumber: "1" };
+    const fromTitles: ScanMatch = { ...philon, setBrand: "Hoops", cardNumber: "" };
+    const view = await mount("add", {
+      ...closestDeps(seen),
+      identify: async (capture) => {
+        seen.identified.push(capture);
+        return result(capture.pickedLines?.length ? [{ ...fromTitles }] : [wrongNumber, fromTitles]);
+      },
+      closest: async () => null,
+    });
+    try {
+      await until(() => text().includes("Is it one of these?"));
+      assert.ok(text().includes("We read Labaron Philon Jr., #1, but not the set."), text().slice(0, 400));
+      assert.ok(!text().includes("Most likely"));
+      assert.ok(!text().includes("Pick your card"));
+      const rows = listRows();
+      assert.equal(rows.length, 1);
+      assert.match(rows[0], /2026-27 Hoops/);
+      assert.ok(!rows.some((row) => /2026-27 #1/.test(row)), "the card with no set is not a row");
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("Pick your card: a row with no set under a card that names its set is left out, and a Hoops row kept last says Other brand", async () => {
+    const seen = { identified: [] as ScanCapture[], misses: [] as { closest: number; matches: number }[], confirmed: [] as string[] };
+    const view = await mount("add", {
+      ...closestDeps(seen),
+      identify: async (capture) => {
+        seen.identified.push(capture);
+        return result([philon, { ...setOpen, cardNumber: "1" }, hoops]);
+      },
+      closest: async () => null,
+    });
+    try {
+      // A sure card opens on the card itself: the list is one tap away.
+      await until(() => text().includes("Not this one? Pick another"));
+      await act(async () => button("Not this one? Pick another").click());
+      await until(() => listRows().length > 0);
+      const rows = listRows();
+      assert.equal(rows.length, 2, rows.join(" | "));
+      assert.match(rows[0], /Most likely.*2026-27 Topps #277/);
+      assert.ok(!rows[0].includes("Other brand"));
+      assert.match(rows[1], /Other brand.*2026-27 Hoops/);
+      const note = win.document.querySelector<HTMLElement>('[data-pick="quiet-note"]');
+      assert.equal(note?.textContent, "Other brand");
+      assert.ok(!/violet|A78BFA/.test(note?.className ?? ""), "a muted label: the accent stays on Most likely");
+    } finally {
+      view.unmount();
+    }
+  });
 });
 
 describe("every scan ends with a card added: the miss path", () => {

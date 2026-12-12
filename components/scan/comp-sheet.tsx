@@ -878,7 +878,7 @@ export function ScanSteps({
     return (
       <div className={`space-y-6 ${arrived ? `${SHEET_RISE_REST} ${SCENE_HEIGHT}` : ""}`}>
         <RevealSpinCard photo={photo} backPhoto={backPhoto} motion="rest" size="small" />
-        <PickCard matches={ready.matches} onPick={steps.pick} photo={photo} />
+        <PickCard matches={ready.matches} onPick={steps.pick} photo={photo} quiet={ready.matches.map((match) => (match.otherBrand ? CONFIRM_COPY.otherBrand : null))} />
         <div className="flex justify-center">
           <QuietButton onClick={onSearch}>{CONFIRM_COPY.noneOfThese}</QuietButton>
         </div>

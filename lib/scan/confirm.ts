@@ -55,6 +55,11 @@ export const CONFIRM_COPY = {
   /** The year and set were read too: only the card # is open. */
   closestNumberBody: "but not the card number. Tap your card, or add it yourself.",
   closestList: "Cards we know for this player",
+  /** The card # (when it read) is known but the set is not: one row per set that fits. */
+  closestSetBody: "but not the set. Tap your card, or add it yourself.",
+  closestSetList: "Sets this card could be from",
+  /** A Hoops or Bowman row under a card a Topps checklist placed: kept, shown last. */
+  otherBrand: "Other brand",
   /** A choice other collectors picked for a scan that read the same. */
   closestConfirmed: "Picked by other collectors",
   stepByStep: "Add it step by step",

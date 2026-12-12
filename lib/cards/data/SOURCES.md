@@ -28,6 +28,17 @@ Notes on 2026-27 Topps Basketball:
   like the base set; the 1981-82 Topps cards start with digits), and so are the base variations,
   autographs and relics that reuse base numbers. Their parallel stays open.
 - The page's slips "Orange 25" and "FoilFractor 1/" are read as Orange /25 and FoilFractor /1.
+- Not in the file: a black base parallel numbered /50, sold as a Target Black Friday exclusive (a
+  collector scanned one on 2026-12-11; the list's Black is /75). Checked on 2026-12-11 against the
+  sources this file allows: Cardboard Connection has no 2026-27 Topps Basketball page yet, and
+  topps.com, ripped.topps.com and beckett.com could not be read from the build machine, so no Topps
+  odds sheet was found. Nothing was added, and Checklist Insider is not a source any more (below).
+  The scanner leaves that card's version open ("Which version?").
+  - Its likely name: **Blackout Flash Drop /50**. The team read Beckett on 2026-12-11: it lists the
+    Blackout Flash Drop set but gives no print run. That reading was not checked from the build
+    machine (beckett.com could not be read from it), so the name is a note here, not a row.
+  - Add the row only when a listed source gives the print run (/50), with that page in the row,
+    then update `lib/scan/draft-pick-number.test.ts` ("the store's list still has no black /50").
 
 ## Print runs filled from the hobby lists
 

@@ -223,11 +223,14 @@ describe("3. LeBron Gold 0295/2026", () => {
     assert.equal(top?.sureness.number, "sure");
   });
 
-  it("a # the back prints with No. is the card's own: the checklist never overrules it", async () => {
+  it("a # the back prints with No. that is not his: never his base #57 on the run alone, and never shown with no set", async () => {
+    // Was "2026-27 #1622" with no set. A # with no set names no card (the Dec 11 "2026-27 #1"), so it
+    // is now the one Topps set that lists him, the # open, his cards to pick (draft-pick-number.test.ts).
     const back = LEBRON.back!.map((line) => (line === "1622" ? "No. 1622" : line));
     const { top } = await phone({ ...captureOf(LEBRON), backLines: back });
-    assert.equal(top?.cardNumber, "1622");
-    assert.equal(top?.setBrand, "", "no Topps product lists him there: the set stays open");
+    assert.equal(top?.cardNumber, "", "1622 is not his card, and the /2026 run never overrules a printed #");
+    assert.equal(top?.setBrand, "Topps");
+    assert.ok(top?.cardChoices?.length);
   });
 });
 
