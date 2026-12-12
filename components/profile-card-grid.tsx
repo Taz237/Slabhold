@@ -28,7 +28,6 @@ export function ProfileCardGrid({
         const priceRead = resolvePriceRead({
           value: stored,
           createdAt: card.createdAt ?? null,
-          similar: stored?.similar,
           ebayHref,
           card,
         });

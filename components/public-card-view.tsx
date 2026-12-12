@@ -59,7 +59,6 @@ import { shouldCollapseEmptyPrices } from "@/lib/value/empty-price";
 import {
   NO_SALES_FOUND_LABEL,
   cardPagePrice,
-  SIMILAR_CARDS_LABEL,
   type PriceRead,
 } from "@/lib/value/price-fallback";
 import { useCardValue } from "@/lib/value/use-card-values";
@@ -123,7 +122,6 @@ type CardValueView = ComponentType<{
   fetchedAt?: string | null;
   live?: boolean;
   sample?: boolean;
-  similarLabel?: string;
 }>;
 
 export function PublicCardView({
@@ -381,7 +379,7 @@ function PublicCardAnalytics({
   const chartShowsAttribution =
     chartCard && Boolean(CardValueView) && !chartFailed && !valueLoading && shownValue?.status !== "sample";
 
-  const headline = valueHeadline(priceRead, SIMILAR_CARDS_LABEL);
+  const headline = valueHeadline(priceRead);
   const storedSales = shownValue?.nSales ?? 0;
   const storedLine =
     displayEst != null && shownValue?.status === "sample"
@@ -497,7 +495,6 @@ function PublicCardAnalytics({
           fetchedAt={sold.data?.fetchedAt ?? null}
           live={usingLive}
           sample={shownValue?.status === "sample"}
-          similarLabel={SIMILAR_CARDS_LABEL}
         />
       ) : showChart && chartFailed ? (
         <ValuePending

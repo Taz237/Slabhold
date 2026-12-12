@@ -32,7 +32,7 @@ export type ValueHeadline = {
   label: string;
   /** A dollar figure, set big. */
   price?: string;
-  /** Words instead of a figure ("No sales found yet"). */
+  /** Words instead of a figure ("No sales yet"). */
   text?: ReactNode;
   /** A short fact for the line under it ("Oct 2"). */
   note?: string;
@@ -54,10 +54,9 @@ export function headlineFromLabel(text: string): ValueHeadline {
 }
 
 /** A price read as the head shows it. Only an estimate gets the big dollar. */
-export function valueHeadline(read: PriceRead | null | undefined, similarLabel = "Similar cards"): ValueHeadline | null {
+export function valueHeadline(read: PriceRead | null | undefined): ValueHeadline | null {
   if (!read) return null;
   if (read.kind === "estimate") return { label: "Estimated value", price: read.text, estimate: true };
-  if (read.kind === "similar") return { label: similarLabel, text: read.detail, note: read.priceText };
   return headlineFromLabel(read.text);
 }
 

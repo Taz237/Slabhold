@@ -19,7 +19,7 @@ export const NORMAL_ESTIMATE_MIN_SALES = 3;
  */
 export const PREMIUM_SINGLE_SALE_FLOOR = 10;
 
-export const NO_SALES_FOUND_LABEL = "No sales found yet";
+export const NO_SALES_FOUND_LABEL = "No sales yet";
 export const SIMILAR_CARDS_LABEL = "Similar cards";
 
 /** One year either side counts as a nearby release. Two years does not. */
@@ -34,15 +34,6 @@ export type PriceRead =
   | { kind: "estimate"; text: string; isEstimate: true; showEbaySold: false }
   | { kind: "last_sale"; text: string; isEstimate: false; showEbaySold: false }
   | { kind: "range"; text: string; isEstimate: false; showEbaySold: false }
-  | {
-      kind: "similar";
-      text: typeof SIMILAR_CARDS_LABEL;
-      detail: string;
-      priceText: string;
-      href: string;
-      isEstimate: false;
-      showEbaySold: false;
-    }
   | {
       kind: "none";
       text: typeof NO_SALES_FOUND_LABEL;
@@ -333,18 +324,6 @@ export function pickSimilarOffer(
   };
 }
 
-function similarRead(offer: CardValueSimilar): PriceRead {
-  return {
-    kind: "similar",
-    text: SIMILAR_CARDS_LABEL,
-    detail: offer.detail,
-    priceText: offer.priceText,
-    href: offer.href,
-    isEstimate: false,
-    showEbaySold: false,
-  };
-}
-
 /** An offer saved before other parallels were ruled out is dropped here. */
 function similarIsUsable(similar: CardValueSimilar | null | undefined): similar is CardValueSimilar {
   return Boolean(similar?.href && similar.detail && similar.reason !== "parallel");
@@ -406,7 +385,8 @@ export function splitFallbackLabel(text: string): string[] {
 /**
  * What to show when the normal estimate is not available.
  * Order: last sale (one dated sale), then a range from the few sales we have,
- * then similar cards, then "No sales found yet".
+ * then "No sales yet". A similar card is never a price: tiles, chips and previews
+ * say "No sales yet", and the card page shows it beside the value (cardPagePrice).
  * A lone cheap sale on a premium card is skipped (see singleSaleTrusted).
  * A fallback is never `isEstimate`.
  */
@@ -416,11 +396,8 @@ export function resolvePriceRead(input: {
   now?: number | Date;
   /** Pass the on-screen comps when they have loaded. Omit while they are still loading. */
   exactSales?: readonly PriceSale[] | null;
-  similar?: CardValueSimilar | null;
   ebayHref?: string | null;
   card?: (EbaySoldCard & PremiumCardFields) | null;
-  /** False on card pages, where a similar card sits beside the value, never in it. */
-  withSimilar?: boolean;
 }): PriceRead {
   const value = input.value ?? null;
   if (value?.status === "unavailable" || value?.status === "stale") {
@@ -445,8 +422,6 @@ export function resolvePriceRead(input: {
       : storedPriced && storedPriced.length > 0
         ? storedPriced
         : undefined;
-
-  const similar = input.similar ?? value?.similar ?? null;
 
   if (list && list.length === 1 && singleSaleTrusted(input.card, value, list)) {
     const day = saleDayLabel(list[0].soldAt);
@@ -481,8 +456,6 @@ export function resolvePriceRead(input: {
     if (stored) return stored;
   }
 
-  if (input.withSimilar !== false && similarIsUsable(similar)) return similarRead(similar);
-
   if (value?.status === "sample") return status(NOT_ENOUGH_SALES_LABEL);
   return none(input.card, input.ebayHref);
 }
@@ -494,12 +467,11 @@ type PriceReadInput = Parameters<typeof resolvePriceRead>[0];
  * so they always describe the same sales. A similar card is never the value:
  * it comes back as `aside`, and only once this card's own list is in and empty.
  */
-export function cardPagePrice(input: Omit<PriceReadInput, "withSimilar">): {
-  read: Exclude<PriceRead, { kind: "similar" }>;
+export function cardPagePrice(input: PriceReadInput & { similar?: CardValueSimilar | null }): {
+  read: PriceRead;
   aside: CardValueSimilar | null;
 } {
-  const read = resolvePriceRead({ ...input, withSimilar: false });
-  if (read.kind === "similar") throw new Error("a similar card is never the card page's value");
+  const read = resolvePriceRead(input);
   const similar = input.similar ?? input.value?.similar ?? null;
   const aside = read.kind === "none" && input.exactSales != null && similarIsUsable(similar) ? similar : null;
   return { read, aside };
@@ -507,12 +479,6 @@ export function cardPagePrice(input: Omit<PriceReadInput, "withSimilar">): {
 
 /** One compact line for a feed chip or a collection tile. */
 export function feedChipPrice(read: PriceRead): { text: string; showEbaySold: boolean } {
-  if (read.kind === "similar") {
-    return {
-      text: `${SIMILAR_CARDS_LABEL} · ${read.detail} · ${read.priceText}`,
-      showEbaySold: false,
-    };
-  }
   return { text: read.text, showEbaySold: read.showEbaySold };
 }
 

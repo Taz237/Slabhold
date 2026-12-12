@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { SalePlot } from "@/components/card-page/sale-plot";
 import { PriceInfo } from "@/components/card-page/price-info";
@@ -62,7 +61,6 @@ export function CardValue({
   live = false,
   sample = false,
   rough,
-  similarLabel,
   children,
 }: {
   /** The page's price read (resolvePriceRead). */
@@ -82,7 +80,6 @@ export function CardValue({
   sample?: boolean;
   /** The caller's call on thin data. Defaults to 1 to 4 sales. */
   rough?: boolean;
-  similarLabel?: string;
   /** Under an empty plot: the sold-search link, when it helps. */
   children?: ReactNode;
 }) {
@@ -110,19 +107,7 @@ export function CardValue({
   const vs = estimateShown && median != null ? vsDaysAgo(trend, median, 30, today) : null;
   const isRough = rough ?? (n > 0 && n < 5);
 
-  const plain = valueHeadline(read, similarLabel);
-  // A similar card reads as a link to that card, as it does on the pages' own paths.
-  const base =
-    read?.kind === "similar" && plain
-      ? {
-          ...plain,
-          text: (
-            <Link href={read.href} className="text-violet-700 underline-offset-2 hover:underline dark:text-violet-300">
-              {read.detail}
-            </Link>
-          ),
-        }
-      : plain;
+  const base = valueHeadline(read);
   const phrase = COMP_RANGES.find((item) => item.id === range)?.phrase ?? "";
   const line = sample
     ? "Sample estimate"

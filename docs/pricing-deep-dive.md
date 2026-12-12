@@ -48,7 +48,7 @@ A saved card has a player, year, set, number, parallel and a grade (or raw).
 
 **Outliers and junk.** Titles with lot, reprint, custom, "you pick", bundle, set, x2 and similar words are dropped (`TITLE_JUNK`). Serial numbers, autos, relics and qualifiers are checked. Prices under 0.4x or over 2.5x the median are dropped when most sales sit in that band. This price pass only runs on a fresh Trawl answer, not when saved sales are matched again.
 
-**What gets shown.** 3 or more sales: the median as "Estimated value". 2 sales: a range. 1 sale: "Last sold". None: "No sales found yet".
+**What gets shown.** 3 or more sales: the median as "Estimated value". 2 sales: a range. 1 sale: "Last sold". None: "No sales yet".
 
 **Caching.** Stored value: about 5 minutes in the browser. Sold list result: 45 minutes. Sold batch: 6 hours. Similar-cards context: 45 minutes.
 
@@ -178,10 +178,10 @@ Still dropped: Black Sandglitter, Black, plain Sand Glitter, Orange Sand Glitter
 
 ## Fixes, biggest trust win first
 
-Rules for all of them: never show another parallel's sales as this card's; similar-card sales are labelled and kept out of the main value; the value box and Recent sales use the same sales; say "No sales found yet" instead of guessing.
+Rules for all of them: never show another parallel's sales as this card's; similar-card sales are labelled and kept out of the main value; the value box and Recent sales use the same sales; say "No sales yet" instead of guessing.
 
 1. **Done in this PR.** Another parallel is never a similar card. A similar card is never the card page's value. The value box and Recent sales read one shared result (`cardPagePrice`). A same-parallel card in another grade or year shows as a small labelled line under the empty box.
-2. **Move similar cards out of the price slot on tiles, chips and previews.** Show "No sales yet" there, same as the page.
+2. **Done in #431: similar cards are out of the price slot on tiles, chips and previews.** They show "No sales yet", same as the page.
 3. **Clear the stored median when a refresh finds 0 sales**, so tiles and the page agree. May need a look at the `card_values` write. No schema change expected.
 4. **Stop the vintage leak.** Reject Tiffany, Glossy, O-Pee-Chee, Traded and Update titles unless the card is that version. Open beats wrong.
 5. **Stop dropping real sales for parallels with common word names** (Stars, Holo, and so on) when the title's extra word is just the product's finish.
@@ -190,9 +190,9 @@ Rules for all of them: never show another parallel's sales as this card's; simil
 8. **One matcher and one cache for the scanner sheet and the card page.** Bigger job. Do it after 2 to 7.
 9. **Narrow the "set" junk word** to "complete set", "team set" and "set of".
 10. **Show the date range and count beside every value** ("5 sales, Sep 12 to Dec 1"), so people can judge it themselves.
-11. **Fail closed on sample data in production**: if the Trawl setting is missing, show "No sales found yet", never sample listings.
+11. **Fail closed on sample data in production**: if the Trawl setting is missing, show "No sales yet", never sample listings.
 
 ## Questions for the team
 
-- For fix 2, should tiles show nothing at all for a card with no sales, or "No sales yet"?
+- Answered: tiles, chips and previews show "No sales yet" for a card with no sales (done in #431).
 - Should a same-parallel card one year away still count as similar? It is kept for now, labelled with its year.

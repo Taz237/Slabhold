@@ -104,8 +104,6 @@ describe("a parallel never borrows another color's sales", () => {
     assert.equal(read.text, NO_SALES_FOUND_LABEL);
     assert.doesNotMatch(feedChipPrice(read).text, /Black|\$/);
 
-    const passed = resolvePriceRead({ value: noSales(null), similar: BLACK_OFFER, exactSales: [] });
-    assert.equal(passed.kind, "none");
   });
 });
 
@@ -146,7 +144,7 @@ describe("the card page: one set of sales for the value box and Recent sales", (
 
   it("holds the aside back while the sales are still loading", () => {
     const { read, aside } = cardPagePrice({ value: noSales(GRADE_OFFER), similar: GRADE_OFFER });
-    assert.notEqual(read.kind, "similar");
+    assert.equal(read.kind, "none");
     assert.equal(aside, null);
   });
 });
