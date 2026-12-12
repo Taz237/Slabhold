@@ -199,8 +199,7 @@ export function messagePreviewPriceLabel(
     resolvePriceRead({
       value,
       createdAt,
-      similar: value?.similar,
-    }),
+      }),
     true,
   );
 }

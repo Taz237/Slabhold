@@ -90,7 +90,6 @@ import { confidenceCopy, matchConfidence } from "@/lib/value/match-confidence";
 import {
   NO_SALES_FOUND_LABEL,
   cardPagePrice,
-  SIMILAR_CARDS_LABEL,
   type PriceRead,
 } from "@/lib/value/price-fallback";
 import { useCardValue } from "@/lib/value/use-card-values";
@@ -117,7 +116,6 @@ type CardValueView = ComponentType<{
   live?: boolean;
   sample?: boolean;
   rough?: boolean;
-  similarLabel?: string;
 }>;
 
 type CardFormView = ComponentType<{
@@ -671,7 +669,6 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
           live={usingLive}
           sample={shownValue?.status === "sample"}
           rough={roughShown}
-          similarLabel={SIMILAR_CARDS_LABEL}
         />
       ) : collapsePrices ? (
         <section data-slot="sales-chart" data-comp-empty="" className={cardSection}>
@@ -690,7 +687,7 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
         <ValuePending
           slot="sales-chart"
           busy={false}
-          headline={pendingLabel ? valueHeadline(priceRead, SIMILAR_CARDS_LABEL) : null}
+          headline={pendingLabel ? valueHeadline(priceRead) : null}
           line=""
           note={
             <>

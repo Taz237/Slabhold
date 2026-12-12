@@ -243,7 +243,7 @@ describe("card page value: one price, one pill, one line", () => {
   });
 
   it("draws a calm empty state for no sales, never $0", () => {
-    const none: PriceRead = { kind: "none", text: "No sales found yet", isEstimate: false, showEbaySold: false };
+    const none: PriceRead = { kind: "none", text: "No sales yet", isEstimate: false, showEbaySold: false };
     const html = value({ read: none, count: 0, sales: [], live: true });
     assert.match(html, /data-plot-empty/);
     assert.match(html, /No sales yet/);
@@ -257,22 +257,6 @@ describe("card page value: one price, one pill, one line", () => {
     assert.match(html, /data-value-price=""[^>]*>\$195\.00</);
     const src = read("components/card-page/card-value.tsx");
     assert.doesNotMatch(src, /CountUp|requestAnimationFrame|COUNT_UP|useLayoutEffect/);
-  });
-
-  it("makes a similar card's headline a link to that card", () => {
-    const similar: PriceRead = {
-      kind: "similar",
-      text: "Similar cards",
-      detail: "Silver · PSA 10",
-      priceText: "$20.00–$30.00 from 2 sales",
-      href: "/u/maya/cards/abc",
-      isEstimate: false,
-      showEbaySold: false,
-    };
-    const html = value({ read: similar, count: 0, sales: [], live: true });
-    assert.match(html, /<a[^>]*href="\/u\/maya\/cards\/abc"[^>]*>Silver · PSA 10<\/a>/);
-    assert.match(html, /Similar cards/);
-    assert.match(html, /\$20\.00–\$30\.00 from 2 sales/);
   });
 
   it("shows range buttons only when there are two or more ranges", () => {

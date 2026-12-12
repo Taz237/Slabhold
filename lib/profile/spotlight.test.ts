@@ -228,7 +228,7 @@ describe("spotlight label", () => {
   it("shows a value only when it is real", () => {
     const raw = card("a", { conditionType: "raw" });
     assert.equal(spotLabel(raw).price, null);
-    assert.equal(spotLabel(raw, { kind: "none", text: "No sales found yet", isEstimate: false, showEbaySold: false }).price, null);
+    assert.equal(spotLabel(raw, { kind: "none", text: "No sales yet", isEstimate: false, showEbaySold: false }).price, null);
     assert.equal(spotLabel(raw, { kind: "status", text: "Value updating", isEstimate: false, showEbaySold: false }).price, null);
     assert.equal(spotLabel(raw, { kind: "estimate", text: "$0.00", isEstimate: true, showEbaySold: false }).price, null);
     assert.equal(spotLabel(raw, { kind: "estimate", text: "$NaN", isEstimate: true, showEbaySold: false }).price, null);
