@@ -514,9 +514,9 @@ describe("fallback is not drawn as the estimate", () => {
     assert.match(lastSale, /min-h-11/);
 
     const none = renderToStaticMarkup(
-      createElement(SalesChartPending, { priceLabel: "No sales found yet" }),
+      createElement(SalesChartPending, { priceLabel: "No sales yet" }),
     );
-    assert.match(none, /No sales found yet/);
+    assert.match(none, /No sales yet/);
     assert.doesNotMatch(none, /text-\[2\.25rem\]/);
   });
 });

@@ -32,7 +32,7 @@ export type ValueHeadline = {
   label: string;
   /** A dollar figure, set big. */
   price?: string;
-  /** Words instead of a figure ("No sales found yet"). */
+  /** Words instead of a figure ("No sales yet"). */
   text?: ReactNode;
   /** A short fact for the line under it ("Oct 2"). */
   note?: string;
