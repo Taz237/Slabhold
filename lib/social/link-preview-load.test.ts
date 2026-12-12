@@ -117,13 +117,14 @@ let loadPublicCardPreview: (id: string) => Promise<{
 }>;
 let sharePriceText: (
   value: {
-    status: "ok";
+    status: "ok" | "no_sales";
     median: number | null;
     low: number | null;
     high: number | null;
     nSales: number;
     matchedAt: string | null;
     sales?: { price: number; soldAt?: string | null }[];
+    similar?: { href: string; detail: string; priceText: string; reason: "grade" | "year" } | null;
   } | null,
   createdAt?: string | null,
 ) => string;
@@ -173,6 +174,25 @@ describe("public share price labels", () => {
       }),
       "Last sold $31.00 on Oct 2",
     );
+  });
+
+  it("says No sales yet, never a similar card's price, when the card has no sales of its own", () => {
+    const text = sharePriceText({
+      status: "no_sales",
+      median: null,
+      low: null,
+      high: null,
+      nSales: 0,
+      matchedAt: null,
+      sales: [],
+      similar: {
+        href: "/u/maya/cards/psa10",
+        detail: "Silver · PSA 10",
+        priceText: "$90.00\u2013$120.00 from 3 sales",
+        reason: "grade",
+      },
+    });
+    assert.equal(text, "No sales yet");
   });
 
   it("uses the median when the sale list did not load", () => {

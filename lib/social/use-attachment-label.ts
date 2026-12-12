@@ -61,7 +61,6 @@ export function useAttachedChip(
   const read: PriceRead = resolvePriceRead({
     value,
     createdAt,
-    similar: value?.similar,
     ebayHref,
     card,
   });

@@ -104,8 +104,9 @@ describe("a parallel never borrows another color's sales", () => {
     assert.equal(read.text, NO_SALES_FOUND_LABEL);
     assert.doesNotMatch(feedChipPrice(read).text, /Black|\$/);
 
-    const passed = resolvePriceRead({ value: noSales(null), similar: BLACK_OFFER, exactSales: [] });
-    assert.equal(passed.kind, "none");
+    const grade = resolvePriceRead({ value: noSales(GRADE_OFFER), exactSales: [] });
+    assert.equal(grade.kind, "none");
+    assert.doesNotMatch(feedChipPrice(grade).text, /PSA 10|\$/);
   });
 });
 
