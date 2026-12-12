@@ -103,7 +103,7 @@ describe("no card #: the wider insert search", () => {
   });
 
   it("searches player, year, brand and the insert words", () => {
-    assert.equal(buildSoldSearchQuery(brooksNoNumber), "2024 Panini Prizm Jonathon Brooks Color Blast");
+    assert.equal(buildSoldSearchQuery(brooksNoNumber), "2024 Prizm Jonathon Brooks Color Blast");
   });
 
   it("keeps titles that name the same player and insert and agree on one card", () => {

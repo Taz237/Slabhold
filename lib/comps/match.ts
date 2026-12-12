@@ -36,6 +36,18 @@ export type MatchCard = {
    * that prints a different run never does. An owner-saved run keeps the strict rule.
    */
   runFromChecklist?: boolean;
+  /**
+   * The checklist has no other parallel of this card with one of its color words and its print run
+   * (lib/comps/known-run.ts): a title's color word plus that run names this parallel, even with
+   * the rest of the name missing ("Blue /500" for Blue Sandglitter /500).
+   */
+  colorRunUnique?: boolean;
+  /**
+   * The checklist prints this parallel in this card's range only (lib/comps/known-run.ts): a title
+   * with no card number counts when the whole name, the parallel and the print run all match and
+   * no other card number is in it.
+   */
+  numberOptional?: boolean;
   gradeQualifier?: string | null;
   isRookie?: boolean;
   /** Used so a WNBA Prizm card can keep WNBA titles. */
@@ -346,13 +358,15 @@ const PARALLEL_KEYWORDS = [
 /**
  * One spelling for parallels sellers write three ways: "X-Fractor", "X Fractor" and "XFractor"
  * are "xfractor" (so "#306 X-Fractor" is not read as a "306 x" lot), "Ray Wave" is "raywave"
- * (so it is not the Wave parallel), and "Tri Color" is "tri-color".
+ * (so it is not the Wave parallel), "Tri Color" is "tri-color", and "Sand Glitter" and
+ * "Sand-Glitter" are "sandglitter".
  */
 export function joinParallelSpellings(text: string): string {
   return text
     .replace(/\bx[\s-]*fractor(s?)\b/gi, "xfractor$1")
     .replace(/\bray[\s-]*wave\b/gi, "raywave")
-    .replace(/\btri[\s-]*colou?r\b/gi, "tri-color");
+    .replace(/\btri[\s-]*colou?r\b/gi, "tri-color")
+    .replace(/\bsand[\s-]+glitter\b/gi, "sandglitter");
 }
 
 /** Team names that carry a color word. "Green Bay" and "Red Sox" are not the Green or Red parallel. */
@@ -456,29 +470,65 @@ export function buildCompsQuery(card: MatchCard): string {
   return [head, tail].filter(Boolean).join(", ").replace(/\s+/g, " ").trim();
 }
 
-/** Trawl search string (space-joined, no commas). */
-export function buildSoldSearchQuery(card: MatchCard): string {
-  const year = yearLabelOf(card);
-  const set = card.setBrand.trim();
-  const player = card.playerName.trim();
+/** Plain color words sellers spell one way. A parallel that has one is searched by it alone. */
+export const SEARCH_COLOR_WORDS = new Set(["gold", "silver", "black", "red", "blue", "green", "orange", "purple", "pink", "yellow", "white", "bronze"]);
+
+/** "Panini Prizm" sells as "Prizm". Other makers' names are part of the set ("Topps Chrome"). */
+function searchSetName(setBrand: string): string {
+  const words = setBrand.trim().split(/\s+/).filter(Boolean);
+  const kept = words.filter((word) => !(SET_MANUFACTURER_WORDS as readonly string[]).includes(word.toLowerCase()));
+  return (kept.length > 0 ? kept : words).join(" ");
+}
+
+export type SoldSearchPlan = {
+  /** The one search every refresh makes. */
+  primary: string;
+  /**
+   * One wider search, or null when it cannot help: without the card number for a parallel a title
+   * can name with no number (numberOptional), else without the parallel's name when that name has
+   * no color word and sellers may split or respell it.
+   */
+  looser: string | null;
+  /** The looser search runs when the first found fewer exact sales than this. */
+  looserBelow?: number;
+};
+
+/**
+ * The Trawl searches for a card. eBay only returns titles that carry every search word, so the
+ * search uses the few words every seller writes: the first year, the set, the last name, the card
+ * number with no "#", and the parallel's plain color word. "Jr.", the first name, "/50" and
+ * "Sandglitter" (also sold as "Sand Glitter") are left out. The search finds more than the card;
+ * titleMatchesCard still decides what counts as it.
+ */
+export function buildSoldSearchPlan(card: MatchCard): SoldSearchPlan {
+  const year = startYearOf(card);
+  const set = searchSetName(card.setBrand);
   const num = normalizeCardNumber(card.cardNumber);
-  const numberPart = !card.noNumber && num ? `#${num}` : "";
+  const numbered = !card.noNumber && Boolean(num);
+  // With no card number the whole name has to carry the search.
+  const player = numbered ? lastNameOf(card.playerName) : nameWithoutSuffix(card.playerName);
   const parallel = (card.parallel ?? "").trim();
-  const parallelPart =
-    parallel && !parallelIsBase(parallel) ? parallel : "";
-  const serial =
-    card.serialRun != null && card.serialRun > 0
-      ? `/${card.serialRun}`
-      : "";
+  const named = parallel && !parallelIsBase(parallel) ? parallel : "";
+  const colors = numbered ? parallelNameWords(named).filter((word) => SEARCH_COLOR_WORDS.has(word)) : [];
+  const parallelPart = colors.length > 0
+    ? named.split(/\s+/).filter((word) => SEARCH_COLOR_WORDS.has(word.toLowerCase())).join(" ")
+    : named;
   const gradePart = isRawCard(card)
     ? ""
     : (card.grade ?? "").trim().replace(/^raw.*/i, "");
+  const join = (...parts: string[]) => parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 
-  return [year, set, player, numberPart, parallelPart, serial, gradePart]
-    .filter(Boolean)
-    .join(" ")
-    .replace(/\s+/g, " ")
-    .trim();
+  const primary = join(year, set, player, numbered ? num : "", parallelPart, gradePart);
+  // A name with no color word ("Sandglitter") is searched as written. One looser search drops it.
+  if (numbered && named && colors.length === 0) return { primary, looser: join(year, set, player, num, gradePart), looserBelow: 1 };
+  // Some sellers print only the serial ("#50/50"), never the card number: search without it.
+  if (numbered && named && card.numberOptional) return { primary, looser: join(year, set, player, parallelPart, gradePart), looserBelow: 3 };
+  return { primary, looser: null };
+}
+
+/** Trawl search string (space-joined, no commas, no "#"). */
+export function buildSoldSearchQuery(card: MatchCard): string {
+  return buildSoldSearchPlan(card).primary;
 }
 
 export function titleHashCardNumbers(title: string): string[] {
@@ -491,6 +541,26 @@ export function titleHashCardNumbers(title: string): string[] {
   return out;
 }
 
+/** "#" numbers that are not a serial ("#50/50"): the ones that can name a card. "#136 /10" is card 136. */
+function titleCardHashNumbers(title: string): string[] {
+  return titleHashCardNumbers(title.replace(/#\s*\d+\/\d+/g, " "));
+}
+
+/**
+ * A number in the title that could be a card number, with no "#": a bare 3-digit number ("278") or
+ * a checklist code ("RC-19", "81BR-19"). Print runs ("12/50", "/500") are taken out first, and a
+ * year is 4 digits. Only asked of a title that carries no card number of the card's own.
+ */
+function titleHasLooseCardNumber(title: string): boolean {
+  const rest = title
+    // "12/50" is a serial. "140 /50" is not: no copy is numbered past its run.
+    .replace(/#?\s*(\d+)\s*\/\s*(\d+)/g, (_all, left: string, right: string) => (Number(left) <= Number(right) ? " " : ` ${left} `))
+    .replace(/\/\s*\d+/g, " ")
+    .replace(SERIAL_WORDS_RE, " ");
+  if (/(?<![\w.-])\d{3}(?![\w.-])/.test(rest)) return true;
+  return /(?<![\w-])(?=[a-z0-9]*[a-z])[a-z0-9]+-\d+[a-z]?(?![\w-])/i.test(rest);
+}
+
 export function titleHasCardNumber(
   title: string,
   cardNumber?: string,
@@ -498,7 +568,7 @@ export function titleHasCardNumber(
   const num = normalizeCardNumber(cardNumber);
   if (!num) return false;
 
-  const hashTokens = titleHashCardNumbers(title);
+  const hashTokens = titleCardHashNumbers(title);
   if (hashTokens.length > 0) {
     return hashTokens.some((token) => token === num);
   }
@@ -520,14 +590,29 @@ function lettersAlignWithWords(title: string, name: string): boolean {
   return new RegExp(`(?<![a-z0-9])${body}(?![a-z0-9])`, "i").test(title);
 }
 
+const NAME_SUFFIX = /^(?:jr|sr|ii|iii|iv|v)\.?$/i;
+
+/** "Labaron Philon Jr." → "Philon". Sellers often leave Jr. or III off, so it is never the last name. */
+export function lastNameOf(playerName: string): string {
+  const parts = playerName.trim().split(/\s+/).filter(Boolean);
+  while (parts.length > 1 && NAME_SUFFIX.test(parts[parts.length - 1])) parts.pop();
+  return parts[parts.length - 1] ?? "";
+}
+
+/** "Labaron Philon Jr." → "Labaron Philon". */
+function nameWithoutSuffix(playerName: string): string {
+  const parts = playerName.trim().split(/\s+/).filter(Boolean);
+  while (parts.length > 1 && NAME_SUFFIX.test(parts[parts.length - 1])) parts.pop();
+  return parts.join(" ");
+}
+
 export function titleHasPlayer(title: string, playerName: string): boolean {
   const name = playerName.trim();
   if (!name) return true;
   const exact = new RegExp(`(?<![a-z0-9])${escapeRegExp(name)}(?![a-z0-9])`, "i");
   if (exact.test(title)) return true;
   if (lettersAlignWithWords(title, name)) return true;
-  const parts = name.split(/\s+/).filter(Boolean);
-  const last = parts[parts.length - 1];
+  const last = lastNameOf(name);
   if (!last || last.length < 2) return false;
   const re = new RegExp(`\\b${escapeRegExp(last)}\\b`, "i");
   return re.test(title);
@@ -889,9 +974,19 @@ function titleHasWord(title: string, word: string): boolean {
   return new RegExp(`\\b${escapeRegExp(word)}\\b`, "i").test(title);
 }
 
+/** "sandglitttter" → "sandgliter": a stuck key repeats a letter, it never changes one. */
+function collapseRepeats(word: string): string {
+  return word.replace(/(.)\1+/g, "$1");
+}
+
 function titleHasParallelWord(title: string, word: string): boolean {
   if (word === "lazer") return titleHasWord(title, "lazer") || titleHasWord(title, "laser");
-  return titleHasWord(title, word);
+  if (titleHasWord(title, word)) return true;
+  // A long name typed with a repeated letter ("Sandglitttter") is still that name. Short words
+  // and color words are exact: "Gold" is never "Good".
+  if (word.length < 8) return false;
+  const target = collapseRepeats(word);
+  return (title.toLowerCase().match(/[a-z]+/g) ?? []).some((item) => item.length >= 8 && collapseRepeats(item) === target);
 }
 
 function wordAfterCardNumber(
@@ -911,7 +1006,7 @@ function wordAfterCardNumber(
 export function titleHasDisallowedParallel(
   title: string,
   parallel?: string,
-  identity?: { setBrand?: string; playerName?: string; cardNumber?: string },
+  identity?: { setBrand?: string; playerName?: string; cardNumber?: string; colorWordsOnly?: boolean },
 ): boolean {
   const lower = joinParallelSpellings(title.toLowerCase());
   const scan = stripSetAndPlayer(lower, identity);
@@ -963,6 +1058,8 @@ export function titleHasDisallowedParallel(
     let words = parallelNameWords(allowed);
     if (pinkSameAsPinkPrizm) words = words.filter((word) => word !== "prizm");
     if (words.length > 1) words = words.filter((word) => word !== OPTIONAL_PARALLEL_WORD);
+    // The color word and the print run already name the parallel: the rest of the name may be missing.
+    if (identity?.colorWordsOnly) words = words.filter((word) => SEARCH_COLOR_WORDS.has(word));
     // The team name is not the parallel: "Red Sox" alone does not make it the Red.
     const named = stripTeamNames(lower);
     if (words.length > 0 && words.some((word) => !titleHasParallelWord(named, word))) {
@@ -1238,13 +1335,24 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
   }
 
   const num = normalizeCardNumber(card.cardNumber);
+  const titleRuns = titleSerialRuns(title);
+  const ownRun = card.serialRun;
+  const printsOwnRun = typeof ownRun === "number" && ownRun > 0 && titleRuns.length > 0 && titleRuns.every((run) => run === ownRun);
+  let numberless = false;
   if (isWideInsertCard(card)) {
     // No number to check: the full name has to be there, and matchComps then
     // keeps the titles only if they agree on one card.
     if (!titleHasFullPlayer(title, card.playerName)) return false;
   } else if (!card.noNumber) {
     if (!num) return false;
-    if (!titleHasCardNumber(title, num)) return false;
+    if (!titleHasCardNumber(title, num)) {
+      // No card number: the whole name, the parallel and its print run have to carry it, and no
+      // other card number may be in the title.
+      if (!card.numberOptional || !printsOwnRun) return false;
+      if (titleCardHashNumbers(title).length > 0 || titleHasLooseCardNumber(title)) return false;
+      if (!titleHasFullPlayer(title, nameWithoutSuffix(card.playerName))) return false;
+      numberless = true;
+    }
   }
 
   if (
@@ -1252,6 +1360,7 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
       setBrand: card.setBrand,
       playerName: card.playerName,
       cardNumber: card.cardNumber,
+      colorWordsOnly: card.colorRunUnique === true && printsOwnRun && !numberless,
     })
   ) {
     return false;
