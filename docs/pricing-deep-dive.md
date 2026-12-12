@@ -48,7 +48,7 @@ A saved card has a player, year, set, number, parallel and a grade (or raw).
 
 **Outliers and junk.** Titles with lot, reprint, custom, "you pick", bundle, set, x2 and similar words are dropped (`TITLE_JUNK`). Serial numbers, autos, relics and qualifiers are checked. Prices under 0.4x or over 2.5x the median are dropped when most sales sit in that band. This price pass only runs on a fresh Trawl answer, not when saved sales are matched again.
 
-**What gets shown.** 3 or more sales: the median as "Estimated value". 2 sales: a range. 1 sale: "Last sold". None: "No sales found yet".
+**What gets shown.** 3 or more sales: the median as "Estimated value". 2 sales: a range. 1 sale: "Last sold". None: "No sales found yet". Tiles and small previews cut a dated last sale short so it fits at 390px: "Last sold $38.00 on Dec 2" shows as "$38 · Dec 2" (`shortLastSold`). The card page, share text and screen readers keep the full wording.
 
 **Caching.** Stored value: about 5 minutes in the browser. Sold list result: 45 minutes. Sold batch: 6 hours. Similar-cards context: 45 minutes.
 
