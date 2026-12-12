@@ -7,6 +7,7 @@ import { amountFromStoredCompValue } from "@/lib/comps/shared-value";
 import { cardTitle, hasPaid, isSold, pct, signedMoney } from "@/lib/format";
 import { cardProfit, cardProfitPct } from "@/lib/portfolio";
 import type { SportsCard } from "@/lib/types";
+import { NO_SALES_YET_LABEL } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
 import { setWithInsertName } from "@/lib/cards/insert-name";
 
@@ -157,13 +158,14 @@ export const NO_VALUE_LABEL = "No value yet";
 /**
  * What a tile shows in its price slot. A missing, $0 or NaN price reads "No
  * value yet", muted, so the slot is never blank and never a fake number.
+ * "No sales yet" is muted too: it is not a price and is never set like one.
  */
 export function tilePriceSlot(label: string | null | undefined): { text: string; muted: boolean } {
   const text = typeof label === "string" ? label.trim() : "";
   if (!text || /NaN|Infinity/.test(text) || /^[^\d-]*0(?:\.0+)?$/.test(text)) {
     return { text: NO_VALUE_LABEL, muted: true };
   }
-  return { text, muted: false };
+  return { text, muted: text === NO_SALES_YET_LABEL };
 }
 
 /** "Luka Dončić 2018 Prizm, PSA 10, $412.00" */

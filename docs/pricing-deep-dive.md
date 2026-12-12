@@ -29,7 +29,7 @@ A saved card has a player, year, set, number, parallel and a grade (or raw).
 
 ### The "Similar cards" fallback
 
-`attachPriceContext` in `lib/value/price-context.ts` runs when a card has no estimate. It reads other collectors' **public** cards for the same player (year plus or minus one, up to 60), reads their newest saved sold batches, and calls `pickSimilarOffer`. The result travels to the page as `value.similar`. It is also used on collection tiles, the profile grid, spotlight, open-to-offers, feed chips and link previews.
+`attachPriceContext` in `lib/value/price-context.ts` runs when a card has no estimate. It reads other collectors' **public** cards for the same player (year plus or minus one, up to 60), reads their newest saved sold batches, and calls `pickSimilarOffer`. The result travels to the page as `value.similar`. Only the card page shows it, as a small labelled line under an empty value box. Tiles, the profile grid, spotlight, open-to-offers, feed chips and link previews never read it (fix 2).
 
 ### Data sources
 
@@ -64,7 +64,7 @@ The value box used the similar-card offer. The list used only the card's own sal
 
 ### Other ways the numbers can drift (not fixed here)
 
-1. **Tiles and feed chips still put a similar card in the price slot.** After this PR it can only be the same parallel in another grade or year, but it still sits where a price goes.
+1. **Fixed (fix 2).** Tiles and feed chips put a similar card in the price slot. They now say "No sales yet", the same as the card page.
 2. **A stale median can outlive its sales.** When a refresh finds 0 sales, the `card_values` row can keep the old median, so a tile may show a number the card page no longer backs.
 3. **Old vintage versions leak in.** A 1987 Topps base card kept titles for Tiffany, Glossy, O-Pee-Chee and Traded. Those are different cards.
 4. **Some real sales are thrown out.** A Donruss Optic "Stars" parallel dropped real titles written as "Stars Prizm" and "Rated Rookie Stars". That reads as "no sales" when there are some.
@@ -181,7 +181,7 @@ Still dropped: Black Sandglitter, Black, plain Sand Glitter, Orange Sand Glitter
 Rules for all of them: never show another parallel's sales as this card's; similar-card sales are labelled and kept out of the main value; the value box and Recent sales use the same sales; say "No sales found yet" instead of guessing.
 
 1. **Done in this PR.** Another parallel is never a similar card. A similar card is never the card page's value. The value box and Recent sales read one shared result (`cardPagePrice`). A same-parallel card in another grade or year shows as a small labelled line under the empty box.
-2. **Move similar cards out of the price slot on tiles, chips and previews.** Show "No sales yet" there, same as the page.
+2. **Done.** Similar cards are out of the price slot on tiles, chips and previews. They show "No sales yet", same as the page. `resolvePriceRead` no longer takes a similar card at all, so no screen can show one as the value. Totals already counted only a card's own sales; a test now pins that.
 3. **Clear the stored median when a refresh finds 0 sales**, so tiles and the page agree. May need a look at the `card_values` write. No schema change expected.
 4. **Stop the vintage leak.** Reject Tiffany, Glossy, O-Pee-Chee, Traded and Update titles unless the card is that version. Open beats wrong.
 5. **Stop dropping real sales for parallels with common word names** (Stars, Holo, and so on) when the title's extra word is just the product's finish.
@@ -194,5 +194,5 @@ Rules for all of them: never show another parallel's sales as this card's; simil
 
 ## Questions for the team
 
-- For fix 2, should tiles show nothing at all for a card with no sales, or "No sales yet"?
+- Answered: for fix 2, tiles show "No sales yet" for a card with no sales.
 - Should a same-parallel card one year away still count as similar? It is kept for now, labelled with its year.

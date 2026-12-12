@@ -17,7 +17,6 @@ import {
   rangeLabel,
   resolvePriceRead,
   saleDayLabel,
-  SIMILAR_CARDS_LABEL,
   similarRelation,
   tilePriceText,
   type SimilarCandidate,
@@ -96,8 +95,7 @@ describe("price fallback labels", () => {
 
   it("shows the median as the estimate only when there are enough sales", () => {
     const read = resolvePriceRead({
-      value: value({ status: "ok", median: 120, low: 90, high: 150, nSales: NORMAL_ESTIMATE_MIN_SALES }),
-      similar: similarOffer(),
+      value: value({ status: "ok", median: 120, low: 90, high: 150, nSales: NORMAL_ESTIMATE_MIN_SALES, similar: similarOffer() }),
       ebayHref: EBAY,
       card: USEFUL,
     });
@@ -115,8 +113,8 @@ describe("price fallback labels", () => {
         median: 12,
         nSales: 1,
         sales: [{ price: 12, soldAt: "2026-10-02T18:00:00.000Z" }],
+        similar: similarOffer(),
       }),
-      similar: similarOffer(),
       ebayHref: EBAY,
       card: USEFUL,
     });
@@ -154,8 +152,7 @@ describe("price fallback labels", () => {
         { price: 10, soldAt: "2026-09-01T00:00:00.000Z" },
         { price: 25, soldAt: "2026-10-02T00:00:00.000Z" },
       ],
-      value: value({ status: "ok", median: 17.5, low: 10, high: 25, nSales: 2 }),
-      similar: similarOffer(),
+      value: value({ status: "ok", median: 17.5, low: 10, high: 25, nSales: 2, similar: similarOffer() }),
       ebayHref: EBAY,
       card: USEFUL,
     });
@@ -179,31 +176,19 @@ describe("price fallback labels", () => {
     assert.equal(read.text, "$11.00\u2013$22.00 from 2 sales");
   });
 
-  it("labels similar cards and links through without calling it the estimate", () => {
-    const offer = similarOffer("Silver · PSA 10");
+  it("never reads a similar card as the price: a card with none of its own sales says so", () => {
     const read = resolvePriceRead({
-      value: value({ status: "no_sales" }),
+      value: value({ status: "no_sales", similar: similarOffer("Silver · PSA 10") }),
       exactSales: [],
-      similar: offer,
       ebayHref: EBAY,
       card: USEFUL,
     });
-    assert.equal(read.kind, "similar");
+    assert.equal(read.kind, "none");
     assert.equal(read.isEstimate, false);
-    assert.equal(read.showEbaySold, false);
-    assert.equal(read.text, SIMILAR_CARDS_LABEL);
-    assert.equal(read.text, "Similar cards");
-    if (read.kind !== "similar") return;
-    assert.equal(read.detail, "Silver · PSA 10");
-    assert.equal(read.href, offer.href);
-    assert.match(read.detail, /Silver/);
-    assert.match(read.detail, /PSA 10/);
-    assert.equal(
-      feedChipPrice(read).text,
-      `Similar cards · Silver · PSA 10 · ${offer.priceText}`,
-    );
-    assert.doesNotMatch(feedChipPrice(read).text, /^Est\./);
-    assert.equal(tilePriceText(read, true), feedChipPrice(read).text);
+    assert.equal(read.text, "No sales found yet");
+    assert.equal(feedChipPrice(read).text, "No sales yet");
+    assert.equal(tilePriceText(read, true), "No sales yet");
+    assert.doesNotMatch(feedChipPrice(read).text, /Similar|Silver|PSA 10|\$/);
   });
 
   it("says no sales found, and shows eBay sold only when that search is a real card", () => {
@@ -243,10 +228,10 @@ describe("price fallback labels", () => {
     assert.equal(noHref.showEbaySold, false);
   });
 
-  it("keeps the fallback order: one dated sale, then a range, then similar, then none", () => {
+  it("keeps the fallback order: one dated sale, then a range, then none", () => {
     const dated = resolvePriceRead({
       exactSales: [{ price: 12, soldAt: "2026-10-02T00:00:00.000Z" }],
-      similar: similarOffer(),
+      value: value({ status: "no_sales", similar: similarOffer() }),
       ebayHref: EBAY,
       card: USEFUL,
     });
@@ -257,20 +242,19 @@ describe("price fallback labels", () => {
         { price: 8, soldAt: "2026-09-01T00:00:00.000Z" },
         { price: 9, soldAt: "2026-10-01T00:00:00.000Z" },
       ],
-      similar: similarOffer(),
+      value: value({ status: "no_sales", similar: similarOffer() }),
       ebayHref: EBAY,
       card: USEFUL,
     });
     assert.equal(range.kind, "range");
 
-    const similar = resolvePriceRead({
+    const borrowed = resolvePriceRead({
       exactSales: [],
-      similar: similarOffer(),
+      value: value({ status: "no_sales", similar: similarOffer() }),
       ebayHref: EBAY,
       card: USEFUL,
     });
-    assert.equal(similar.kind, "similar");
-    assert.equal(similar.showEbaySold, false);
+    assert.equal(borrowed.kind, "none");
 
     const none = resolvePriceRead({
       exactSales: [],

@@ -196,11 +196,7 @@ export function messagePreviewPriceLabel(
   createdAt?: string | null,
 ): string {
   return tilePriceText(
-    resolvePriceRead({
-      value,
-      createdAt,
-      similar: value?.similar,
-    }),
+    resolvePriceRead({ value, createdAt }),
     true,
   );
 }

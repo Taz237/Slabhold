@@ -170,7 +170,10 @@ describe("390px layout", () => {
   it("keeps long names and prices inside the tile", () => {
     const long = "Giannis Antetokounmpo Milwaukee Signature Rookie Patch Auto";
     for (const html of [
-      profileGrid([card({ playerName: long, setBrand: long })]),
+      profileGrid(
+        [card({ playerName: long, setBrand: long })],
+        new Map([["c1", ok(1234567)]]),
+      ),
       postTile({ playerName: long, setBrand: long }, { priceText: `${long} · $1,234,567.00` }),
     ]) {
       const name = html.match(/<p class="([^"]*)">Giannis/)?.[1] ?? "";
@@ -180,6 +183,9 @@ describe("390px layout", () => {
       assert.match(html, /<p class="min-w-0 truncate text-(sm|15) font-semibold[^"]*" title=/);
       assert.doesNotMatch(html, /(?<![\w-])(?:w|min-w)-\[\d+px\]/);
     }
+    // A card with no sales: "No sales yet" stays inside the tile too, and is not set like a price.
+    const none = profileGrid([card({ playerName: long, setBrand: long })]);
+    assert.match(none, /<p data-no-value="" class="min-w-0 truncate text-sm font-medium[^"]*">No sales yet<\/p>/);
   });
 
   it("the collection tile's year and set wrap to 2 lines instead of cutting off (Topps Rookie Code)", () => {

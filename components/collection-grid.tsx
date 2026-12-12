@@ -149,7 +149,6 @@ function tileValue(
     : resolvePriceRead({
         value,
         createdAt: card.createdAt,
-        similar: value?.similar,
         ebayHref: ebaySoldSearchUrlForCard(card),
         card,
       });

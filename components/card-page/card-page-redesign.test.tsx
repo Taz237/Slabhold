@@ -259,20 +259,11 @@ describe("card page value: one price, one pill, one line", () => {
     assert.doesNotMatch(src, /CountUp|requestAnimationFrame|COUNT_UP|useLayoutEffect/);
   });
 
-  it("makes a similar card's headline a link to that card", () => {
-    const similar: PriceRead = {
-      kind: "similar",
-      text: "Similar cards",
-      detail: "Silver · PSA 10",
-      priceText: "$20.00–$30.00 from 2 sales",
-      href: "/u/maya/cards/abc",
-      isEstimate: false,
-      showEbaySold: false,
-    };
-    const html = value({ read: similar, count: 0, sales: [], live: true });
-    assert.match(html, /<a[^>]*href="\/u\/maya\/cards\/abc"[^>]*>Silver · PSA 10<\/a>/);
-    assert.match(html, /Similar cards/);
-    assert.match(html, /\$20\.00–\$30\.00 from 2 sales/);
+  it("never puts a similar card in the value headline", () => {
+    const none: PriceRead = { kind: "none", text: "No sales found yet", isEstimate: false, showEbaySold: false };
+    assert.deepEqual(valueHeadline(none), { label: "Recent sales", text: "No sales found yet" });
+    const src = read("components/card-page/card-value.tsx");
+    assert.doesNotMatch(src, /similar/i);
   });
 
   it("shows range buttons only when there are two or more ranges", () => {

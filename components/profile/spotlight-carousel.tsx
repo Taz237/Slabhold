@@ -84,7 +84,6 @@ function cardRead(card: PublicCard, value: CardValueResult | undefined) {
   return resolvePriceRead({
     value,
     createdAt: card.createdAt ?? null,
-    similar: value?.similar,
     ebayHref: ebaySoldSearchUrlForCard(card),
     card,
   });
