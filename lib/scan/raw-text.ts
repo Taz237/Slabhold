@@ -1064,8 +1064,12 @@ const DRAFT_WORD_BEFORE = /\b(?:drafted|draft\s*:|draft|pick|round|overall)\b[^#
 /** A draft word right after the #: "#32 OVERALL", "#4 PICK". */
 const DRAFT_WORD_AFTER = /^\s*[,)]?\s*(?:overall|pick|round|in\s+the\s+draft)\b/i;
 
-/** The pick and its draft year, and nothing after: "#1, 2026", "#1-2026", "#22 2026". A card # is never followed by a year alone. */
-const DRAFT_YEAR_AFTER = /^\s*[,\-–—]?\s*(?:19|20)\d{2}\s*[.)]?\s*$/;
+/**
+ * The pick and its draft year, then nothing, or the next vitals label: "#1, 2026", "#1-2026",
+ * "#1, 2026 ACQUIRED: VIA DRAFT" (the line as 2026-27 Topps prints it). A card # is never followed
+ * by a year alone; a year and a product ("#12 2024 PANINI - PRIZM") is not this.
+ */
+const DRAFT_YEAR_AFTER = /^\s*[,\-–—]?\s*(?:19|20)\d{2}\s*(?:[.)]?\s*$|\s+(?:acq\w*\b|[a-z]{3,}\s*:))/i;
 /**
  * A draft label that stops before its pick and year ("DRAFTED:", "DRAFT: 76ERS"): they wrapped to
  * the next line. Only the label ("DRAFTED", or "DRAFT:"): "2023 BOWMAN DRAFT" is a set's name.

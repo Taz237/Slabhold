@@ -424,7 +424,7 @@ describe("the scanner bake-off", () => {
     assert.equal(tally(toppsMark).wrong, 0);
   });
 
-  it("the draft-pick set: with the store's own files, 2026-27 Topps every time, never #1, never Hoops, and black /50 is asked, never a gold", async () => {
+  it("the draft-pick set: with the store's own files, 2026-27 Topps every time, never #1, never Hoops on top, and black /50 is asked, never a gold", async () => {
     const products = await loadProductData();
     assert.equal(tally(draftPick).wrong, 0);
     for (const scan of DRAFT_PICK_BAKEOFF_CASES) {

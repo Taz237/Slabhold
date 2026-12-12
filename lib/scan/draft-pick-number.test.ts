@@ -22,7 +22,10 @@ import { scanReadFrom, type ScanCapture } from "./session";
  * Nothing here reaches Trawl or eBay.
  */
 
-const [SPLIT, GARBLED, LOGO_ONLY, NO_277] = DRAFT_PICK_BAKEOFF_CASES;
+const [SPLIT, GARBLED, LOGO_ONLY, NO_277, PRINTED, PRINTED_SPLIT, PRINTED_GARBLED, PRINTED_CUT] = DRAFT_PICK_BAKEOFF_CASES;
+/** Every read with the 277 on it: the modeled ones, and the back as the collector read it off the card. */
+const WITH_277 = [SPLIT, GARBLED, LOGO_ONLY, PRINTED, PRINTED_SPLIT, PRINTED_GARBLED, PRINTED_CUT];
+const hoopsOrBowman = (match: ScanMatch) => /^(?:nba )?(?:hoops|bowman)\b/i.test(match.setBrand);
 const [PHILON_BASE, , LEBRON] = TOPPS_MARK_BAKEOFF_CASES;
 
 const captureOf = (scan: BakeoffCase): ScanCapture => ({ lines: scan.front, backLines: scan.back, image: null, kind: "card" });
@@ -84,6 +87,17 @@ describe("1. where he was drafted is never the card #", () => {
     assert.equal(back(["277", "76ERS #1-2026", "© 2026 THE TOPPS COMPANY, INC."]).cardNumber, "277");
   });
 
+  it("the line as the card prints it (DRAFTED: 76ERS #1, 2026 ACQUIRED: VIA DRAFT), whole, split, garbled or cut off", () => {
+    for (const scan of [PRINTED, PRINTED_SPLIT, PRINTED_GARBLED, PRINTED_CUT]) assert.equal(back(scan.back!).cardNumber, "277", scan.name);
+    // The pick, its year, then the next label: never a card #, with or without the 277 read.
+    assert.equal(back(["76ERS #1, 2026 ACQUIRED: VIA DRAFT", "© 2026 The Topps Company, Inc."]).cardNumber, "");
+    assert.equal(back(["#1, 2026 ACQ: VIA DRAFT", "© 2026 The Topps Company, Inc."]).cardNumber, "");
+    // His weight, his games, the points in his bio and the season in it are not the card # either.
+    const read = back(PRINTED.back!);
+    for (const not of ["177", "33", "35", "16", "50", "1"]) assert.notEqual(read.cardNumber, not);
+    assert.deepEqual(read.serial, { number: "50", run: "50" });
+  });
+
   it("the 50/50 serial and the stat row are never the card # either", () => {
     const read = back(SPLIT.back!);
     assert.deepEqual(read.serial, { number: "50", run: "50" });
@@ -107,7 +121,7 @@ describe("1. where he was drafted is never the card #", () => {
 });
 
 describe("2. the Philon black 50/50: 2026-27 Topps #277, every time", () => {
-  for (const scan of [SPLIT, GARBLED, LOGO_ONLY]) {
+  for (const scan of WITH_277) {
     it(`${scan.name}`, async () => {
       const { top, matches } = await phone(captureOf(scan), scan.titles);
       assert.equal(shown(top), "Labaron Philon Jr. · 2026-27 Topps #277", all(matches));
@@ -128,10 +142,11 @@ describe("2. the Philon black 50/50: 2026-27 Topps #277, every time", () => {
   });
 
   it("the server reads it the same way, and never prices it from Hoops sales", async () => {
-    for (const scan of [SPLIT, GARBLED, LOGO_ONLY]) {
+    for (const scan of WITH_277) {
       const live = await server(scan);
       assert.equal(shown(live.matches[0]), "Labaron Philon Jr. · 2026-27 Topps #277", `${scan.name}: ${all(live.matches)}`);
-      assert.ok(!live.matches.some((match) => /hoops/i.test(match.setBrand)), `${scan.name}: ${all(live.matches)}`);
+      // A Hoops row may stay, last and marked. Its sales never price the Topps card.
+      for (const match of live.matches.filter(hoopsOrBowman)) assert.equal(match.otherBrand, true, `${scan.name}: ${all(live.matches)}`);
       assert.notEqual(live.comp.status, "ok", "none of those sales is #277");
     }
   });
@@ -142,23 +157,38 @@ describe("2. the Philon black 50/50: 2026-27 Topps #277, every time", () => {
   });
 });
 
-describe("3. a card that reads Topps is never offered another brand", () => {
-  it("Hoops sold titles never put a Hoops row under a Topps back", async () => {
-    for (const scan of DRAFT_PICK_BAKEOFF_CASES) {
+describe("3. a Topps checklist lists him at the # and year read: Hoops and Bowman last, marked, never on top", () => {
+  it("Hoops sold titles never put a Hoops row over the Topps card: it is kept, last, and marked", async () => {
+    for (const scan of WITH_277) {
       const { matches } = await phone(captureOf(scan), scan.titles);
-      assert.ok(!matches.some((match) => /hoops/i.test(match.setBrand)), `${scan.name}: ${all(matches)}`);
+      assert.equal(shown(matches[0]), "Labaron Philon Jr. · 2026-27 Topps #277", `${scan.name}: ${all(matches)}`);
+      assert.equal(matches[0].otherBrand, undefined);
+      const others = matches.filter(hoopsOrBowman);
+      for (const match of others) assert.equal(match.otherBrand, true, `${scan.name}: ${all(matches)}`);
+      // Last: no Topps row under a Hoops or Bowman one.
+      assert.deepEqual(matches.slice(matches.length - others.length), others, `${scan.name}: ${all(matches)}`);
+      for (const match of matches) assert.ok(match.setBrand, `${scan.name}: a row with no set: ${all(matches)}`);
     }
   });
 
-  it("the same with only the Topps logo read, garbled (no © line): no Hoops, no Panini, no Bowman", async () => {
+  it("the same with only the Topps logo read, garbled (no © line): Hoops and Bowman last and marked, a Panini card never", async () => {
     const titles: SoldTitle[] = [
       ...PHILON_HOOPS_TITLES,
       { title: "2025-26 Panini Prizm Labaron Philon Jr. Silver /50", price: 30, soldAt: "2026-12-01" },
       { title: "2025-26 Bowman U Chrome Labaron Philon Jr /50 Gold", price: 25, soldAt: "2026-12-01" },
     ];
     const { matches } = await phone({ ...captureOf(LOGO_ONLY), backLines: LOGO_ONLY.back!.map((line) => (line === "XM @TOPPS" ? "Lopps" : line)) }, titles);
-    assert.ok(matches.length > 0);
-    for (const match of matches) assert.ok(/^topps\b/i.test(match.setBrand), all(matches));
+    assert.equal(shown(matches[0]), "Labaron Philon Jr. · 2026-27 Topps #277", all(matches));
+    assert.ok(!matches.some((match) => /panini|prizm/i.test(match.setBrand)), all(matches));
+    for (const match of matches) assert.equal(Boolean(match.otherBrand), hoopsOrBowman(match), all(matches));
+    const firstOther = matches.findIndex(hoopsOrBowman);
+    assert.ok(firstOther === -1 || matches.slice(firstOther).every(hoopsOrBowman), all(matches));
+  });
+
+  it("no stricter rule: a real Hoops card (#232 on the Hoops list, a Topps © line, no set read) is not turned into Topps", async () => {
+    const { top, matches } = await phone({ lines: ["LABARON PHILON JR.", "PHILADELPHIA 76ERS", "RC"], backLines: ["232", "LABARON PHILON JR.", "GUARD", "© 2026 THE TOPPS COMPANY, INC."], image: null, kind: "card" }, PHILON_HOOPS_TITLES);
+    assert.ok(!/^topps\b/i.test(top?.setBrand ?? ""), all(matches));
+    assert.ok(!matches.some((match) => match.otherBrand), `nothing is marked when no Topps list has him at the #: ${all(matches)}`);
   });
 
   it("TOPPS read on the front (the set as printed): Hoops is still never offered", async () => {
