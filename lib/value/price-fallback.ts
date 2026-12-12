@@ -492,9 +492,30 @@ export function feedChipPrice(read: PriceRead): { text: string; showEbaySold: bo
   };
 }
 
-/** Collection tiles prefix "Est." only on the real estimate. */
-export function tilePriceText(read: PriceRead, prefixEstimate = false): string {
+/**
+ * "Last sold $38.00 on Dec 2" as a tile shows it: "$38 · Dec 2", so it fits a
+ * 2-column tile at 390px. Whole dollars drop the cents. Null for anything
+ * else, and for a sale with no day: a bare price would read as the value.
+ */
+export function shortLastSold(text: string): string | null {
+  const last = text.match(/^Last sold (\$[\d,]+)(\.\d{2})? on (.+)$/);
+  if (!last) return null;
+  const cents = last[2] && last[2] !== ".00" ? last[2] : "";
+  return `${last[1]}${cents} · ${last[3]}`;
+}
+
+/**
+ * The full wording of a tile's price, for its accessible name: "Last sold
+ * $38.00 on Dec 2". "Est." is prefixed only on the real estimate.
+ */
+export function tilePriceName(read: PriceRead, prefixEstimate = false): string {
   const chip = feedChipPrice(read).text;
   if (prefixEstimate && read.kind === "estimate") return `Est. ${chip}`;
   return chip;
+}
+
+/** What a tile or a small preview shows: the same read, with a dated last sale cut short. */
+export function tilePriceText(read: PriceRead, prefixEstimate = false): string {
+  const name = tilePriceName(read, prefixEstimate);
+  return read.kind === "last_sale" ? (shortLastSold(name) ?? name) : name;
 }

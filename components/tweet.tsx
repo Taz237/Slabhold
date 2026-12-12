@@ -854,6 +854,7 @@ function CardMedia({
       card={card}
       href={postCardHref({ cardId: card.id, username, owned })}
       priceText={chip.text}
+      priceName={chip.name}
       soldHref={chip.soldHref}
       eager={eager}
     />

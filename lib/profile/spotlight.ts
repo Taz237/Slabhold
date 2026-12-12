@@ -7,7 +7,7 @@
 import { amountFromStoredCompValue } from "@/lib/comps/shared-value";
 import { slabLabel } from "@/lib/collection/grid";
 import type { PublicCard } from "@/lib/social/types";
-import type { PriceRead } from "@/lib/value/price-fallback";
+import { shortLastSold, type PriceRead } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
 
 /** The centered card is 1 / 0 / 0. A card at the clamp distance or past it is these. */
@@ -211,7 +211,9 @@ function realPrice(read: PriceRead | null | undefined): string | null {
   if (!/\d/.test(text) || /NaN|Infinity/.test(text)) return null;
   // "$0", "$0.00": never a fake number.
   if (/^[^\d-]*0(?:\.0+)?$/.test(text)) return null;
-  return read.kind === "estimate" ? `Est. ${text}` : text;
+  if (read.kind === "estimate") return `Est. ${text}`;
+  // "$38 · Dec 2", so the set line beside it keeps its room.
+  return read.kind === "last_sale" ? (shortLastSold(text) ?? text) : text;
 }
 
 /** The words on the centered card's label. */

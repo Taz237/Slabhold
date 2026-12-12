@@ -7,7 +7,7 @@ import { GRID_CLASS, tileAccessibleName } from "@/lib/collection/grid";
 import type { PublicCard } from "@/lib/social/types";
 import { userHref } from "@/lib/social/user-href";
 import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
-import { resolvePriceRead, tilePriceText } from "@/lib/value/price-fallback";
+import { resolvePriceRead, tilePriceName, tilePriceText } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
 
 /** Profile Cards tab: the Collection slab tiles, linking to the profile card page. */
@@ -38,7 +38,7 @@ export function ProfileCardGrid({
             card={card}
             href={`${userHref(username)}/cards/${encodeURIComponent(card.id)}`}
             index={index}
-            ariaLabel={tileAccessibleName(card, priceText)}
+            ariaLabel={tileAccessibleName(card, tilePriceName(priceRead, true))}
             priceLabel={priceText}
             badge={card.openToOffers === true ? <OpenToOffersBadge className="mb-1" /> : null}
           >
