@@ -1,7 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { BLOCKED_INTERACTION } from "@/lib/safety/block";
 import { contentProblem } from "@/lib/safety/content-filter";
-import { supabaseSafety } from "@/lib/safety/can-notify";
+import { confirmedBlock, isPermissionError, permissionErrorMessage } from "@/lib/safety/permission-error";
 import { offerSendError, offersColumnMissing, parseCardPreview } from "@/lib/offers/open-to-offers";
 import type { LocalDb } from "./local-db";
 import type { AuthResult, CardMessagePreview, DirectMessage } from "./types";
@@ -23,10 +22,6 @@ function missingTable(error: { code?: string; message?: string } | null) {
   return error.code === "PGRST205" || error.code === "42P01" || /schema cache/i.test(error.message ?? "");
 }
 
-function rlsBlocked(error: { message?: string } | null) {
-  return /row-level security|violates row-level/i.test(error?.message ?? "");
-}
-
 export async function remoteSendMessage(
   supabase: SupabaseClient,
   senderId: string,
@@ -40,7 +35,7 @@ export async function remoteSendMessage(
   const textProblem = contentProblem(text);
   if (textProblem) return { error: textProblem };
   const muted = cardPreview ? await senderMuted(supabase, senderId, receiverId) : false;
-  const blocked = await supabaseSafety(supabase).isBlocked(senderId, receiverId);
+  const blocked = await confirmedBlock(supabase, senderId, receiverId);
   const refused = offerSendError({
     senderId,
     receiverId,
@@ -64,7 +59,11 @@ export async function remoteSendMessage(
     if (cardPreview && offersColumnMissing(error)) {
       return { error: "Card previews aren't available yet." };
     }
-    return { error: rlsBlocked(error) ? BLOCKED_INTERACTION : error.message };
+    return {
+      error: isPermissionError(error)
+        ? await permissionErrorMessage(supabase, senderId, receiverId)
+        : error.message,
+    };
   }
   return {};
 }

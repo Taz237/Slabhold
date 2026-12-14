@@ -70,6 +70,7 @@ import {
   threadSlots,
 } from "./threads";
 import { BLOCKED_INTERACTION } from "@/lib/safety/block";
+import { confirmedBlock, isPermissionError, permissionErrorMessage, TRY_AGAIN } from "@/lib/safety/permission-error";
 import { contentProblem, usernameProblem } from "@/lib/safety/content-filter";
 import { canNotify, supabaseSafety } from "@/lib/safety/can-notify";
 import { applyAuthorSafety, loadHiddenAuthorIds, withAuthorSafety } from "@/lib/safety/filters";
@@ -190,8 +191,19 @@ function missingTable(error: { code?: string; message?: string } | null) {
   return error.code === "PGRST205" || error.code === "42P01" || /schema cache/i.test(error.message ?? "");
 }
 
-function rlsBlocked(error: { message?: string } | null) {
-  return /row-level security|violates row-level/i.test(error?.message ?? "");
+/**
+ * Words for a post the database refused on a policy. Only a quote can be
+ * refused for a block, and only the quoted author can be the one blocking.
+ */
+async function postRefusal(
+  supabase: SupabaseClient,
+  authorId: string,
+  quotedPostId: string | null | undefined,
+): Promise<string> {
+  if (!quotedPostId) return TRY_AGAIN;
+  const { data } = await supabase.from("posts").select("user_id").eq("id", quotedPostId).maybeSingle();
+  const quotedAuthor = (data as { user_id?: string } | null)?.user_id ?? null;
+  return permissionErrorMessage(supabase, authorId, quotedAuthor);
 }
 
 async function allowNotice(
@@ -746,14 +758,20 @@ export async function remoteToggleFollow(
     if (noteError && !missingTable(noteError)) return { error: noteError.message };
     return {};
   }
-  if (await supabaseSafety(supabase).isBlocked(followerId, followingId)) {
+  if (await confirmedBlock(supabase, followerId, followingId)) {
     return { error: BLOCKED_INTERACTION };
   }
   const { error } = await supabase.from("follows").insert({
     follower_id: followerId,
     following_id: followingId,
   });
-  if (error) return { error: rlsBlocked(error) ? BLOCKED_INTERACTION : error.message };
+  if (error) {
+    return {
+      error: isPermissionError(error)
+        ? await permissionErrorMessage(supabase, followerId, followingId)
+        : error.message,
+    };
+  }
   if (!(await allowNotice(supabase, followerId, followingId))) return {};
   const { error: noteError } = await supabase.from("notifications").insert({
     recipient_id: followingId,
@@ -775,9 +793,8 @@ export async function remoteFollowAll(
 ): Promise<AuthResult> {
   const ids = [...new Set(followingIds.filter((id) => id && id !== followerId))];
   if (ids.length === 0) return {};
-  const safety = supabaseSafety(supabase);
   const checks = await Promise.all(
-    ids.map(async (id) => ({ id, blocked: await safety.isBlocked(followerId, id) })),
+    ids.map(async (id) => ({ id, blocked: await confirmedBlock(supabase, followerId, id) })),
   );
   const allowed = checks.filter((row) => !row.blocked).map((row) => row.id);
   if (allowed.length === 0) return { error: BLOCKED_INTERACTION };
@@ -785,7 +802,8 @@ export async function remoteFollowAll(
     allowed.map((id) => ({ follower_id: followerId, following_id: id })),
     { onConflict: "follower_id,following_id", ignoreDuplicates: true },
   );
-  if (error) return { error: rlsBlocked(error) ? BLOCKED_INTERACTION : error.message };
+  // Blocked accounts were already left out, so a refusal here is not a block.
+  if (error) return { error: isPermissionError(error) ? TRY_AGAIN : error.message };
   const notes: {
     recipient_id: string;
     actor_id: string;
@@ -856,7 +874,11 @@ export async function remoteToggleRepost(
       return { error: SETUP_FAILED };
     }
     if (error.code === "23505") return {};
-    return { error: rlsBlocked(error) ? BLOCKED_INTERACTION : error.message };
+    return {
+      error: isPermissionError(error)
+        ? await permissionErrorMessage(supabase, input.userId, input.authorId)
+        : error.message,
+    };
   }
 
   if (!input.authorId || input.authorId === input.userId) return {};
@@ -897,7 +919,7 @@ export async function remoteAddComment(
   if (
     postAuthorId &&
     postAuthorId !== authorId &&
-    (await supabaseSafety(supabase).isBlocked(authorId, postAuthorId))
+    (await confirmedBlock(supabase, authorId, postAuthorId))
   ) {
     return { error: BLOCKED_INTERACTION };
   }
@@ -936,7 +958,11 @@ export async function remoteAddComment(
       return { error: REPLY_PHOTOS_UNAVAILABLE };
     }
     if (missingTable(error)) return { error: SETUP_FAILED };
-    return { error: rlsBlocked(error) ? BLOCKED_INTERACTION : error.message };
+    return {
+      error: isPermissionError(error)
+        ? await permissionErrorMessage(supabase, authorId, postAuthorId)
+        : error.message,
+    };
   }
 
   const noticeImages = replyNotificationImages(uploaded.urls);
@@ -1183,7 +1209,9 @@ export async function remoteCreatePost(
       return { error: VIDEOS_UNAVAILABLE, ...removed };
     }
     return {
-      error: rlsBlocked(error) ? BLOCKED_INTERACTION : (error?.message ?? "Could not save that post."),
+      error: isPermissionError(error)
+        ? await postRefusal(supabase, authorId, post.row.quoted_post_id)
+        : (error?.message ?? "Could not save that post."),
       ...removed,
     };
   }
@@ -1212,7 +1240,8 @@ async function remoteCreatePoll(
   if (problem) return { error: problem };
   const created = await remoteCreatePollPost(supabase, body, poll);
   if (created.error || !created.postId) {
-    return { error: rlsBlocked({ message: created.error }) ? BLOCKED_INTERACTION : (created.error ?? "Could not save that post.") };
+    // A poll never quotes a post, so a refusal here is not a block.
+    return { error: isPermissionError({ message: created.error }) ? TRY_AGAIN : (created.error ?? "Could not save that post.") };
   }
   const mentionProblem = await syncMentionNotifications(supabase, authorId, created.postId, body);
   if (mentionProblem) return { notice: mentionProblem, postId: created.postId };
@@ -1272,7 +1301,9 @@ export async function remoteCreateThread(
       return { error: THREADS_UNAVAILABLE };
     }
     return {
-      error: rlsBlocked(error) ? BLOCKED_INTERACTION : (error?.message ?? "Could not save that thread."),
+      error: isPermissionError(error)
+        ? await postRefusal(supabase, authorId, prepared.find((post) => post.row.quoted_post_id)?.row.quoted_post_id)
+        : (error?.message ?? "Could not save that thread."),
     };
   }
   const saved = [...(data as { id: string; thread_position: number | null }[])].sort(
@@ -1732,7 +1763,7 @@ export async function remoteDeleteComment(
   }
   if (error) {
     return {
-      error: rlsBlocked(error) ? "You can only delete your own replies." : error.message,
+      error: isPermissionError(error) ? "You can only delete your own replies." : error.message,
     };
   }
   // PostgREST returns zero rows, not an error, when RLS hides the delete.
