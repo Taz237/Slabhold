@@ -608,7 +608,7 @@ describe("base cards ignore set and player words", () => {
   });
 });
 
-describe("refreshCardValue keeps a good median", () => {
+describe("refreshCardValue saves a real answer and ignores sample data", () => {
   const previous = {
     status: "ok" as const,
     median: 50,
@@ -628,17 +628,16 @@ describe("refreshCardValue keeps a good median", () => {
     queryKey: previous.queryKey,
   };
 
-  it("keeps $50 and stamps matched_at when the query key is unchanged", () => {
+  it("clears $50 and stamps matched_at when a run for the same card finds 0 sales", () => {
     const decision = refreshCardValueResult(previous, emptyRun);
     const next = decision.value;
-    assert.equal(decision.keptPreviousMedian, true);
-    assert.equal(next.median, 50);
-    assert.equal(next.low, 40);
-    assert.equal(next.high, 60);
-    assert.equal(next.nSales, 4);
-    assert.equal(next.status, "ok");
+    assert.equal(decision.keptPreviousMedian, false);
+    assert.equal(next.median, null);
+    assert.equal(next.low, null);
+    assert.equal(next.high, null);
+    assert.equal(next.nSales, 0);
+    assert.equal(next.status, "no_sales");
     assert.equal(next.matchedAt, "2026-10-18T00:00:00.000Z");
-    assert.notEqual(next.matchedAt, previous.matchedAt);
     assert.equal(
       amountFromStoredCompValue({
         status: next.status,
@@ -648,8 +647,24 @@ describe("refreshCardValue keeps a good median", () => {
         nSales: next.nSales,
         matchedAt: next.matchedAt,
       }),
-      50,
+      null,
     );
+  });
+
+  it("keeps $50 when the run was sample data, with or without sample sales", () => {
+    for (const sampleRun of [
+      { ...emptyRun, status: "sample" as const },
+      { ...emptyRun, status: "sample" as const, median: 120, low: 100, high: 140, nSales: 6 },
+    ]) {
+      const decision = refreshCardValueResult(previous, sampleRun);
+      assert.equal(decision.keptPreviousMedian, true);
+      assert.equal(decision.value.status, "ok");
+      assert.equal(decision.value.median, 50);
+      assert.equal(decision.value.low, 40);
+      assert.equal(decision.value.high, 60);
+      assert.equal(decision.value.nSales, 4);
+      assert.equal(decision.value.matchedAt, "2026-10-18T00:00:00.000Z");
+    }
   });
 
   it("writes no_sales when the query key changed", () => {
