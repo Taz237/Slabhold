@@ -101,3 +101,28 @@ describe("an Optic base card does not pick up parallel sales", () => {
   drops("Base", "2023 Donruss Optic Puka Nacua #238 Stars Prizm Rated Rookie RC PSA 10");
   drops("Base", "2023 Donruss Optic Puka Nacua #238 Rated Rookie Holo RC PSA 10");
 });
+
+/** Kept with the product list and with none. */
+const keepsBoth = (parallel: string, title: string) =>
+  it(`${parallel} keeps "${title}" (with or without the list)`, async () => {
+    assert.equal(titleMatchesCard(title, await listed(parallel)), true, "with the product list");
+    assert.equal(titleMatchesCard(title, nacua(parallel)), true, "with no product list");
+  });
+
+describe("on Optic, \"Silver Holo\" is the Holo and no other parallel", () => {
+  keepsBoth("Holo", "2023 Donruss Optic Puka Nacua #238 Silver Holo RC PSA 10");
+  keepsBoth("Holo", "2023 Donruss Optic Puka Nacua #238 Holo Silver Prizm RC PSA 10");
+  keepsBoth("Holo", "2023 Donruss Optic Rated Rookie Silver Holo Prizm Puka Nacua #238 PSA 10");
+
+  // "Silver" away from "Holo", or with another color, is not the Holo.
+  drops("Holo", "2023 Donruss Optic Puka Nacua #238 Silver Prizm RC PSA 10");
+  drops("Holo", "2023 Donruss Optic Puka Nacua #238 Silver Holo Gold /10 RC PSA 10");
+  drops("Holo", "2023 Donruss Optic Puka Nacua #238 Holo RC Silver Pink PSA 10");
+
+  // Every other parallel still drops "Silver".
+  drops("Stars", "2023 Donruss Optic Puka Nacua #238 Stars Silver Holo RC PSA 10");
+  drops("Stars", "2023 Donruss Optic Puka Nacua #238 Stars Silver Prizm RC PSA 10");
+  drops("Wave", "2023 Donruss Optic Puka Nacua #238 Silver Wave Prizm /300 RC PSA 10");
+  drops("Base", "2023 Donruss Optic Puka Nacua #238 Silver Holo RC PSA 10");
+  drops("Base", "2023 Donruss Optic Puka Nacua #238 Rated Rookie Silver Prizm PSA 10");
+});

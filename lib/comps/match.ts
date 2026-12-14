@@ -455,27 +455,41 @@ const OPTIONAL_PARALLEL_WORD = "refractor";
  * Optic Stars sells as "Stars Prizm" or "Stars Holo". On a named card these words are the finish,
  * not the Prizm set or the Holo parallel. Chrome's "Refractor" is OPTIONAL_PARALLEL_WORD.
  */
-const PRODUCT_FINISH_WORDS: { sets: readonly string[]; words: readonly string[] }[] = [
-  { sets: ["donruss optic", "optic"], words: ["prizm", "prizms", "holo"] },
+const PRODUCT_FINISH_WORDS: {
+  sets: readonly string[];
+  words: readonly string[];
+  /** A word that sits right beside the parallel's one-word name and means the same card: Optic's Holo sells as "Silver Holo". */
+  sameCard?: { parallel: string; word: string };
+}[] = [
+  { sets: ["donruss optic", "optic"], words: ["prizm", "prizms", "holo"], sameCard: { parallel: "holo", word: "silver" } },
 ];
 
 /**
  * The title with the product's finish words taken out (fix 5), for a named parallel only. A word of
  * the card's own parallel stays (a Holo keeps its "Holo"), and a base card is left as it is, so a
  * bare "Prizm" or "Holo" still names a parallel there. Colors and other parallel names stay too,
- * so "Stars Pink Prizm" is still the Pink. Only with the card's product list loaded: "Stars" or
- * "Ice" is not on the general parallel word list, so without the list another parallel's name
- * could pass. Open beats wrong.
+ * so "Stars Pink Prizm" is still the Pink. Finish words only with the card's product list loaded:
+ * "Stars" or "Ice" is not on the general parallel word list, so without the list another parallel's
+ * name could pass. Open beats wrong.
  */
 function withoutProductFinish(title: string, card: Pick<MatchCard, "setBrand" | "otherParallels">, parallel?: string): string {
-  if (parallelIsBase(parallel) || !card.otherParallels?.length) return title;
+  if (parallelIsBase(parallel)) return title;
   const set = normalizeSetToken(card.setBrand ?? "");
-  const own = new Set(parallelNameWords(parallel ?? ""));
-  const words = PRODUCT_FINISH_WORDS.filter((group) => group.sets.includes(set))
-    .flatMap((group) => group.words)
-    .filter((word) => !own.has(word));
-  if (words.length === 0) return title;
-  return title.replace(new RegExp(`\\b(?:${words.join("|")})\\b`, "gi"), " ");
+  const groups = PRODUCT_FINISH_WORDS.filter((group) => group.sets.includes(set));
+  const ownWords = parallelNameWords(parallel ?? "");
+  let text = title;
+  // "Silver Holo" and "Holo Silver" are the Holo itself, with or without the list. Only right beside
+  // "Holo", and only on the Holo: "Silver" alone, or on any other parallel, is still the Silver.
+  for (const { sameCard } of groups) {
+    if (!sameCard || ownWords.join(" ") !== sameCard.parallel) continue;
+    const [name, word] = [escapeRegExp(sameCard.parallel), escapeRegExp(sameCard.word)];
+    text = text.replace(new RegExp(`\\b${word}[\\s-]+(?=${name}\\b)|(?<=\\b${name})[\\s-]+${word}\\b`, "gi"), " ");
+  }
+  if (!card.otherParallels?.length) return text;
+  const own = new Set(ownWords);
+  const words = groups.flatMap((group) => group.words).filter((word) => !own.has(word));
+  if (words.length === 0) return text;
+  return text.replace(new RegExp(`\\b(?:${words.join("|")})\\b`, "gi"), " ");
 }
 
 /** Counted only as their own word after the card number, and only if the set name did not already use them. */
