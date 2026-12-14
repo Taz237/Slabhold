@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import { buildQueryKey } from "@/lib/comps/query-key";
 import type { SoldCompCard } from "@/lib/comps/types";
 import { pickSimilarOffer } from "@/lib/value/price-fallback";
-import type { CachedCompRow } from "@/lib/value/price-batch";
+import { BORROWED_SALE_MAX_AGE_DAYS, type CachedCompRow } from "@/lib/value/price-batch";
 import type { PriceContext } from "@/lib/value/price-context";
 
 /**
@@ -122,14 +122,12 @@ function cacheRow(
   };
 }
 
-type ReadPriceContext = (
-  card: SoldCompCard,
-  ownerId: string,
-  db: { from(table: string): unknown },
-  now?: Date,
-) => Promise<PriceContext>;
-
-function fakeDb(publicRows: readonly PublicRow[], cacheRows: readonly CacheRow[], profiles: readonly { id: string; username: string }[]) {
+function fakeDb(
+  publicRows: readonly PublicRow[],
+  cacheRows: readonly CacheRow[],
+  profiles: readonly { id: string; username: string }[] = [],
+  flags: readonly { card_id: string; user_id: string; item_id: string }[] = [],
+) {
   return {
     from(table: string) {
       let keys: string[] | null = null;
@@ -167,8 +165,10 @@ function fakeDb(publicRows: readonly PublicRow[], cacheRows: readonly CacheRow[]
           if (table === "public_cards") data = [...publicRows];
           else if (table === "sold_comps_cache") {
             data = cacheRows.filter((row) => !keys || keys.includes(row.query_key));
-          } else if (table === "profiles") {
+          }           else if (table === "profiles") {
             data = profiles.filter((row) => !keys || keys.includes(row.id));
+          } else if (table === "comp_flags") {
+            data = flags.filter((row) => !keys || keys.includes(row.card_id));
           }
           return Promise.resolve({ data, error: null }).then(resolve, reject);
         },
@@ -187,10 +187,10 @@ async function read(
   publicRows: readonly PublicRow[],
   cacheRows: readonly CacheRow[],
   profiles: readonly { id: string; username: string }[] = [],
+  flags: readonly { card_id: string; user_id: string; item_id: string }[] = [],
 ): Promise<PriceContext> {
   const { readPriceContext } = await import("@/lib/value/price-context");
-  const run = readPriceContext as ReadPriceContext;
-  return run(CARD, "user-1", fakeDb(publicRows, cacheRows, profiles), NOW);
+  return readPriceContext(CARD, "user-1", fakeDb(publicRows, cacheRows, profiles, flags), NOW);
 }
 
 function prices(context: PriceContext): number[] {
@@ -226,6 +226,7 @@ describe("borrowed sales older than 90 days", () => {
         cacheRow(key, "over", 77, PAST_90),
       ],
     );
+    assert.equal(BORROWED_SALE_MAX_AGE_DAYS, 90);
     const got = prices(context);
     assert.equal(got.includes(55), true, "a sale exactly 90 days old still counts");
     assert.equal(got.includes(77), false, "a sale 90 days and 1 millisecond old does not count");
@@ -260,6 +261,24 @@ describe("borrowed sales older than 90 days", () => {
         cacheRow(key, "copy-old", 99, OLD),
         cacheRow(key, "copy-missing", 33, null),
       ],
+    );
+    assert.deepEqual(prices(context), [42]);
+  });
+
+  it("still drops a flagged fresh copy sale and still keeps one row when the item id matches", async () => {
+    const ownKey = buildQueryKey(CARD);
+    const copy = publicRow({ id: "card-copy", user_id: "user-2", condition_type: "raw" });
+    const key = await copyKey(copy);
+    const context = await read(
+      [copy],
+      [
+        cacheRow(ownKey, "same", 42, FRESH),
+        cacheRow(key, "same", 42, FRESH),
+        cacheRow(key, "flagged", 44, FRESH),
+        cacheRow(key, "copy-old", 99, OLD),
+      ],
+      [],
+      [{ card_id: "card-own", user_id: "user-1", item_id: "flagged" }],
     );
     assert.deepEqual(prices(context), [42]);
   });

@@ -44,7 +44,7 @@ A saved card has a player, year, set, number, parallel and a grade (or raw).
 
 **Raw vs graded.** `gradesMatchCard` keeps them apart. A raw card rejects any title with a grading company and grade. A PSA 10 only takes PSA 10 titles.
 
-**How old sales can be.** Trawl is asked for the last 90 days. The saved batch is reused for 6 hours. But the similar-cards fallback and the "other copies of this card" merge read the newest saved batch **with no age limit**, so those can be older than 90 days.
+**How old sales can be.** Trawl is asked for the last 90 days. The saved batch is reused for 6 hours. The card's own batch is used as saved, including a sale older than 90 days. A sale borrowed from another card (an identical public copy merged in, or a similar card) counts only when it sold within the last 90 days, and a borrowed sale with no readable sold date is left out.
 
 **Outliers and junk.** Titles with lot, reprint, custom, "you pick", bundle, set, x2 and similar words are dropped (`TITLE_JUNK`). Serial numbers, autos, relics and qualifiers are checked. Prices under 0.4x or over 2.5x the median are dropped when most sales sit in that band. This price pass only runs on a fresh Trawl answer, not when saved sales are matched again.
 
@@ -68,7 +68,7 @@ The value box used the similar-card offer. The list used only the card's own sal
 2. **Fixed (fix 3).** A stale median could outlive its sales: a refresh that found 0 sales kept the old median in `card_values`, so a tile could show a number the card page no longer backed. A real 0-sales answer now clears it.
 3. **Fixed (fix 4).** Old vintage versions leaked in: a 1987 Topps base card kept titles for Tiffany, Glossy, O-Pee-Chee and Traded. Those are different cards, and they are now left out.
 4. **Some real sales are thrown out.** A Donruss Optic "Stars" parallel dropped real titles written as "Stars Prizm" and "Rated Rookie Stars". That reads as "no sales" when there are some.
-5. **Borrowed batches are never re-aged.** Similar cards and merged copies can use sales older than 90 days.
+5. **Fixed (fix 6).** Borrowed batches were never re-aged. Similar cards and merged copies could use sales older than 90 days. Those sales are now left out, and a borrowed sale with no sold date is left out too.
 6. **No price-outlier pass on saved sales** when they are matched again.
 7. **The scanner sheet and the card page use different filters and caches**, so the same card can read differently in each.
 8. **The bare word "set" rejects a title**, which can drop real sales ("from the base set").
@@ -185,7 +185,7 @@ Rules for all of them: never show another parallel's sales as this card's; simil
 3. **Done.** A refresh that finds 0 sales clears the stored median, low, high and count and saves "no_sales" (`valueFromRefresh` in `lib/value/refresh-result.ts`). Tiles, chips, previews and the spotlight then say "No sales yet", the same as the card page. A refresh with sales saves as before. A failed lookup (network error, timeout, Trawl down, or the daily budget spent) still keeps the last good value. Sample listings are saved as "sample", never as real sales. No schema change. Tests: `lib/value/zero-sales-refresh.test.ts`.
 4. **Done.** The vintage leak is stopped. The title matcher (`titleNamesOtherVersion` in `lib/comps/match.ts`, called from `titleMatchesCard`) drops a title that says Tiffany, Glossy (or Glossy Send-In), O-Pee-Chee (also "O Pee Chee" and "OPC"), Traded (also "Rookies & Traded") or Update when the card's set and parallel don't say so. A card that is one of those keeps only titles that say it. The player's and team names come out first, so a player named Tiffany is not the Tiffany. "Update" counts only beside a set name, a year, "Series" or a "US" card number, so "will update with photos" is not the Update set; this also stops plain Topps from dropping that title. An O-Pee-Chee card now keeps "OPC" and "O Pee Chee" titles. Every price path (card page, refresh, tiles, scanner sheet) goes through this one matcher. No schema change. Tests: `lib/comps/vintage-version.test.ts`.
 5. **Stop dropping real sales for parallels with common word names** (Stars, Holo, and so on) when the title's extra word is just the product's finish.
-6. **Age-limit borrowed batches to 90 days** for similar cards and merged copies.
+6. **Done.** Borrowed sales are limited to 90 days. A sale taken from another collector's saved batch (an identical public copy merged into this card, or a similar card) counts only when its sold date is within 90 days of now, including a sale that is exactly 90 days old. A borrowed sale with no sold date, or a date that cannot be read, is left out. The card's own saved batch is unchanged, so an older sale of this card still counts. A copy that has only old sales adds nothing and does not clear this card's sales. `limitBorrowedBatch` in `lib/value/price-batch.ts` (`BORROWED_SALE_MAX_AGE_DAYS`), called from `readPriceContext` in `lib/value/price-context.ts` for every batch except the card's own. No schema change. Tests: `lib/value/borrowed-sale-age.test.ts`.
 7. **Run the price-outlier pass on saved sales too.**
 8. **One matcher and one cache for the scanner sheet and the card page.** Bigger job. Do it after 2 to 7.
 9. **Narrow the "set" junk word** to "complete set", "team set" and "set of".
