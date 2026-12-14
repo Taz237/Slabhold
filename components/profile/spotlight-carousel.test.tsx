@@ -258,7 +258,7 @@ describe("SpotlightCarousel: the label", () => {
     assert.equal(label.querySelector("p")?.textContent, "Luka Dončić");
     assert.match(label.textContent ?? "", /2018 · Prizm · Silver · PSA 10/);
     const price = label.querySelector("[data-spot-price]")!;
-    assert.equal(price.textContent, "Est. $412.00");
+    assert.equal(price.textContent, "Est. $412");
     assert.match(price.className, /font-mono/);
     // Names are 600 at most, never bold.
     assert.match(label.querySelector("p")!.className, /font-semibold/);

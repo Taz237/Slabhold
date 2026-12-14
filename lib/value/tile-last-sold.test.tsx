@@ -18,6 +18,7 @@ import {
   feedChipPrice,
   resolvePriceRead,
   shortLastSold,
+  shortRange,
   tilePriceName,
   tilePriceText,
 } from "@/lib/value/price-fallback";
@@ -130,7 +131,6 @@ describe("a last sale, short enough for a tile", () => {
     assert.equal(tilePriceText(last), SHORT);
     assert.equal(tilePriceText(last, true), SHORT);
     assert.doesNotMatch(tilePriceText(last, true), /Est\./);
-    assert.equal(tilePriceText(read(oneSale(38, null))), "Last sold $38.00");
   });
 
   it("keeps the full wording for the accessible name", () => {
@@ -139,11 +139,72 @@ describe("a last sale, short enough for a tile", () => {
     assert.equal(tilePriceName(read(NO_SALES)), "No sales yet");
   });
 
-  it("does not change an estimate, a range or No sales yet", () => {
-    assert.equal(tilePriceText(read(ESTIMATE)), "$412.00");
-    assert.equal(tilePriceText(read(ESTIMATE), true), "Est. $412.00");
-    assert.equal(tilePriceText(read(TWO_SALES)), "$10.00–$25.00 from 2 sales");
+  it("does not change No sales yet", () => {
     assert.equal(tilePriceText(read(NO_SALES)), "No sales yet");
+  });
+});
+
+describe("an estimate and a range, short enough for a tile", () => {
+  it("drops .00 on an estimate, and keeps real cents", () => {
+    assert.equal(tilePriceText(read(ESTIMATE)), "$412");
+    assert.equal(tilePriceText(read(ESTIMATE), true), "Est. $412");
+    assert.equal(tilePriceText(read({ ...ESTIMATE, median: 1234.5 }), true), "Est. $1,234.50");
+    assert.equal(tilePriceText(read({ ...ESTIMATE, median: 1000 })), "$1,000");
+  });
+
+  it("shows a range as its two prices", () => {
+    assert.equal(tilePriceText(read(TWO_SALES)), "$10–$25");
+    assert.equal(shortRange("$31.00–$80.00 from 2 sales"), "$31–$80");
+    assert.equal(shortRange("$31.50–$1,080.00 from 4 sales"), "$31.50–$1,080");
+    // Two sales at one price, or a stored count with no list: the rough price.
+    assert.equal(shortRange("~$55.50 from 2 sales"), "~$55.50");
+    assert.equal(shortRange("~$40.00 from 3 sales"), "~$40");
+  });
+
+  it("leaves everything that is not a range alone", () => {
+    assert.equal(shortRange("$412.00"), null);
+    assert.equal(shortRange("Last sold $38.00 on Dec 2"), null);
+    assert.equal(shortRange("No sales found yet"), null);
+  });
+
+  it("drops .00 on a last sale with no day, and keeps the words", () => {
+    assert.equal(tilePriceText(read(oneSale(38, null))), "Last sold $38");
+  });
+
+  it("keeps the full wording for the accessible name", () => {
+    assert.equal(tilePriceName(read(TWO_SALES)), "$10.00–$25.00 from 2 sales");
+    assert.equal(tilePriceName(read(ESTIMATE), true), "Est. $412.00");
+  });
+
+  it("keeps the full wording on the card page and in share text", () => {
+    const page = cardPagePrice({ value: TWO_SALES, createdAt: CREATED, exactSales: TWO_SALES.sales });
+    assert.equal(page.read.text, "$10.00–$25.00 from 2 sales");
+    assert.equal(feedChipPrice(read(TWO_SALES)).text, "$10.00–$25.00 from 2 sales");
+    assert.equal(cardPagePrice({ value: ESTIMATE, createdAt: CREATED }).read.text, "$412.00");
+    assert.equal(feedChipPrice(read(ESTIMATE)).text, "$412.00");
+  });
+
+  it("shows the short forms on tiles, and reads the full ones aloud", () => {
+    const html = withImages(
+      createElement(ProfileCardGrid, {
+        cards: [shared("est"), shared("range")],
+        username: "maya",
+        values: new Map([
+          ["est", ESTIMATE],
+          ["range", TWO_SALES],
+        ]),
+      }),
+    );
+    assert.match(html, /data-price="">Est\. \$412</);
+    assert.match(html, /data-price="">\$10–\$25</);
+    assert.match(html, /aria-label="Sample Player 2018 Prizm, Raw, Est\. \$412\.00"/);
+    assert.match(html, /aria-label="Sample Player 2018 Prizm, Raw, \$10\.00–\$25\.00 from 2 sales"/);
+  });
+
+  it("uses them in a message preview and on the spotlight", () => {
+    assert.equal(messagePreviewPriceLabel(TWO_SALES, CREATED), "$10–$25");
+    assert.equal(spotLabel(shared("c1"), read(TWO_SALES)).price, "$10–$25");
+    assert.equal(spotLabel(shared("c1"), read(ESTIMATE)).price, "Est. $412");
   });
 });
 
@@ -202,15 +263,38 @@ describe("tiles at 390px", () => {
   });
 });
 
+describe("a sold card's tile", () => {
+  function soldTile(sellPrice: number): string {
+    return withImages(
+      createElement(CollectionGrid, {
+        cards: [{ ...owned("c1"), sellPrice, sellDate: "2026-03-01" }],
+        values: new Map(),
+        valuesLoading: false,
+        valuesFailed: false,
+      }),
+    );
+  }
+
+  it("drops .00 on the sold price, and reads the full price aloud", () => {
+    const html = soldTile(50);
+    assert.match(html, /data-price="">\$50</);
+    assert.match(html, /aria-label="Sample Player 2018 Prizm, Raw, sold for \$50\.00"/);
+  });
+
+  it("keeps real cents", () => {
+    assert.match(soldTile(50.5), /data-price="">\$50\.50</);
+    assert.match(soldTile(1250), /data-price="">\$1,250</);
+  });
+});
+
 describe("previews", () => {
   it("uses the short line in a message preview", () => {
     assert.equal(messagePreviewPriceLabel(oneSale(38), CREATED), SHORT);
-    assert.equal(messagePreviewPriceLabel(ESTIMATE, CREATED), "Est. $412.00");
+    assert.equal(messagePreviewPriceLabel(ESTIMATE, CREATED), "Est. $412");
   });
 
   it("uses the short line on the profile spotlight", () => {
     assert.equal(spotLabel(shared("c1"), read(oneSale(38))).price, SHORT);
-    assert.equal(spotLabel(shared("c1"), read(oneSale(38, null))).price, "Last sold $38.00");
-    assert.equal(spotLabel(shared("c1"), read(ESTIMATE)).price, "Est. $412.00");
+    assert.equal(spotLabel(shared("c1"), read(oneSale(38, null))).price, "Last sold $38");
   });
 });

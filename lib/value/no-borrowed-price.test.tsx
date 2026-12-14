@@ -143,7 +143,7 @@ describe("a tile, chip or preview never shows a similar card's sales as the valu
   it("shows the card's own value as before", () => {
     const { read, tile, chip } = small(OWN_SALES);
     assert.equal(read.kind, "estimate");
-    assert.equal(tile, "Est. $120.00");
+    assert.equal(tile, "Est. $120");
     assert.equal(chip, "$120.00");
 
     const one = small(ONE_SALE);
@@ -208,7 +208,7 @@ describe("collection tiles", () => {
   const [own, borrowed, none] = tiles(html);
 
   it("shows a value on the card with its own sales", () => {
-    assert.match(own, /data-price="">\$120\.00</);
+    assert.match(own, /data-price="">\$120</);
   });
 
   it("shows No sales yet, with no dollar, on the card with only similar sales", () => {
@@ -239,7 +239,7 @@ describe("profile tiles", () => {
   const [own, borrowed, none] = tiles(html);
 
   it("shows the estimate, and No sales yet where a similar card is all there is", () => {
-    assert.match(own, /data-price="">Est\. \$120\.00</);
+    assert.match(own, /data-price="">Est\. \$120</);
     assert.match(borrowed, /data-no-value=""[^>]*>No sales yet</);
     assert.doesNotMatch(borrowed, BORROWED);
     assert.match(none, /data-no-value=""[^>]*>No sales yet</);
@@ -248,14 +248,14 @@ describe("profile tiles", () => {
 
 describe("previews", () => {
   it("says No sales yet in a message preview", () => {
-    assert.equal(messagePreviewPriceLabel(OWN_SALES, CREATED), "Est. $120.00");
+    assert.equal(messagePreviewPriceLabel(OWN_SALES, CREATED), "Est. $120");
     assert.equal(messagePreviewPriceLabel(SIMILAR_ONLY, CREATED), "No sales yet");
     assert.equal(messagePreviewPriceLabel(NO_SALES, CREATED), "No sales yet");
   });
 
   it("puts no price on the profile spotlight for a card with only similar sales", () => {
     const card = shared("borrowed");
-    assert.equal(spotLabel(card, resolvePriceRead({ value: OWN_SALES })).price, "Est. $120.00");
+    assert.equal(spotLabel(card, resolvePriceRead({ value: OWN_SALES })).price, "Est. $120");
     assert.equal(spotLabel(card, resolvePriceRead({ value: SIMILAR_ONLY })).price, null);
   });
 });
