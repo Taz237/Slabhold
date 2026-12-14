@@ -10,7 +10,6 @@ export type CardRefreshResult = "re-priced" | "kept" | "skipped";
 
 export type CardRefreshReason =
   | "re-priced"
-  | "kept_old_price"
   | "no_matches"
   | "trawl_error"
   | "budget_exhausted"

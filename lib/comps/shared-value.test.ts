@@ -7,8 +7,8 @@ import type { CompListing } from "@/lib/types";
 import type { CardValueResult } from "@/lib/value/types";
 import {
   preserveValueOnFailedAttempt,
-  refreshCardValueResult,
   valueAfterRefreshError,
+  valueFromRefresh,
 } from "@/lib/value/refresh-result";
 import { middleFifty } from "./stats";
 import {
@@ -608,7 +608,7 @@ describe("base cards ignore set and player words", () => {
   });
 });
 
-describe("refreshCardValue keeps a good median", () => {
+describe("refreshCardValue clears the median on a real 0-sales answer", () => {
   const previous = {
     status: "ok" as const,
     median: 50,
@@ -618,58 +618,44 @@ describe("refreshCardValue keeps a good median", () => {
     matchedAt: "2026-09-01T00:00:00.000Z",
     queryKey: "card|2025|prizm|332|Raw||Base|||",
   };
-  const emptyRun = {
-    status: "no_sales" as const,
-    median: null,
-    low: null,
-    high: null,
-    nSales: 0,
-    matchedAt: "2026-10-18T00:00:00.000Z",
-    queryKey: previous.queryKey,
-  };
+  const noSales = { median: null, low: null, high: null, nSales: 0 };
 
-  it("keeps $50 and stamps matched_at when the query key is unchanged", () => {
-    const decision = refreshCardValueResult(previous, emptyRun);
-    const next = decision.value;
-    assert.equal(decision.keptPreviousMedian, true);
-    assert.equal(next.median, 50);
-    assert.equal(next.low, 40);
-    assert.equal(next.high, 60);
-    assert.equal(next.nSales, 4);
-    assert.equal(next.status, "ok");
-    assert.equal(next.matchedAt, "2026-10-18T00:00:00.000Z");
-    assert.notEqual(next.matchedAt, previous.matchedAt);
-    assert.equal(
-      amountFromStoredCompValue({
-        status: next.status,
-        median: next.median,
-        low: next.low,
-        high: next.high,
-        nSales: next.nSales,
-        matchedAt: next.matchedAt,
-      }),
-      50,
-    );
-  });
-
-  it("writes no_sales when the query key changed", () => {
-    const decision = refreshCardValueResult(previous, {
-      ...emptyRun,
-      queryKey: "card|2025|prizm|332|PSA|10|Silver|||",
+  it("writes no_sales with no price when a run finds 0 sales", () => {
+    const next = valueFromRefresh({
+      isSample: false,
+      shown: noSales,
+      matchedAt: "2026-10-18T00:00:00.000Z",
+      queryKey: previous.queryKey,
     });
-    assert.equal(decision.keptPreviousMedian, false);
-    assert.equal(decision.value.status, "no_sales");
-    assert.equal(decision.value.median, null);
-    assert.equal(decision.value.nSales, 0);
+    assert.equal(next.status, "no_sales");
+    assert.equal(next.median, null);
+    assert.equal(next.low, null);
+    assert.equal(next.high, null);
+    assert.equal(next.nSales, 0);
+    assert.equal(next.matchedAt, "2026-10-18T00:00:00.000Z");
+    assert.equal(amountFromStoredCompValue(next), null);
   });
 
-  it("writes no_sales when the card has no previous row", () => {
-    const decision = refreshCardValueResult(null, emptyRun);
-    assert.equal(decision.keptPreviousMedian, false);
-    assert.equal(decision.value.status, "no_sales");
-    assert.equal(decision.value.median, null);
-    assert.equal(decision.value.nSales, 0);
-    assert.equal(decision.value.matchedAt, emptyRun.matchedAt);
+  it("writes ok with the run's price when it finds sales", () => {
+    const next = valueFromRefresh({
+      isSample: false,
+      shown: { median: 30, low: 20, high: 40, nSales: 3 },
+      matchedAt: "2026-10-18T00:00:00.000Z",
+      queryKey: previous.queryKey,
+    });
+    assert.equal(next.status, "ok");
+    assert.equal(next.median, 30);
+    assert.equal(next.nSales, 3);
+  });
+
+  it("never saves sample listings as ok", () => {
+    const next = valueFromRefresh({
+      isSample: true,
+      shown: { median: 30, low: 20, high: 40, nSales: 3 },
+      matchedAt: "2026-10-18T00:00:00.000Z",
+      queryKey: previous.queryKey,
+    });
+    assert.equal(next.status, "sample");
   });
 
   it("stamps matched_at when a failed attempt keeps the old price", () => {
@@ -886,16 +872,20 @@ describe("one price for Jaxson Dart", () => {
   };
 
   it("persists 112.50 and formats it the same on the page and grid", () => {
-    const decision = refreshCardValueResult(null, halfDollar);
-    assert.equal(decision.keptPreviousMedian, false);
-    assert.equal(decision.value.median, 112.5);
+    const value = valueFromRefresh({
+      isSample: false,
+      shown: halfDollar,
+      matchedAt: halfDollar.matchedAt,
+      queryKey,
+    });
+    assert.equal(value.median, 112.5);
     const stored = {
-      status: decision.value.status,
-      median: decision.value.median,
-      low: decision.value.low,
-      high: decision.value.high,
-      nSales: decision.value.nSales,
-      matchedAt: decision.value.matchedAt,
+      status: value.status,
+      median: value.median,
+      low: value.low,
+      high: value.high,
+      nSales: value.nSales,
+      matchedAt: value.matchedAt,
     };
     const page = formatCardValueLabel(stored);
     const grid = formatCardValueLabel(stored);
@@ -903,6 +893,6 @@ describe("one price for Jaxson Dart", () => {
     assert.equal(page, "$112.50");
     assert.equal(grid, page);
     assert.equal(attachment, page);
-    assert.equal(money(decision.value.median!), page);
+    assert.equal(money(value.median!), page);
   });
 });
