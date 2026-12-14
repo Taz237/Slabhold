@@ -5,7 +5,13 @@ import { attachmentValueLabel } from "@/lib/social/post-card-value";
 import type { PublicCard } from "@/lib/social/types";
 import { usePublicCards } from "@/lib/social/use-public-cards";
 import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
-import { feedChipPrice, resolvePriceRead, type PriceRead } from "@/lib/value/price-fallback";
+import {
+  feedChipPrice,
+  resolvePriceRead,
+  tilePriceName,
+  tilePriceText,
+  type PriceRead,
+} from "@/lib/value/price-fallback";
 import { cardValueHasAmount } from "@/lib/value/format";
 import type { CardValueResult } from "@/lib/value/types";
 
@@ -39,22 +45,25 @@ export function useAttachmentLabel(
   return attachmentValueLabel(value, { createdAt });
 }
 
-/** Estimate or a labeled fallback for a feed card chip. Loading is "…". */
+/**
+ * Estimate or a labeled fallback for a feed card chip. Loading is "…".
+ * `text` is the tile's short form ("$38 · Dec 2"); `name` is the full wording to read aloud.
+ */
 export function useAttachedChip(
   card: PublicCard | null | undefined,
   extra?: {
     values?: Map<string, CardValueResult>;
     loading?: boolean;
   },
-): { text: string | null; soldHref: string | null } {
+): { text: string | null; name: string | null; soldHref: string | null } {
   const { postCardValues, postCardValuesLoading, publicCards } = useSocial();
   const value = card ? (extra?.values?.get(card.id) ?? postCardValues.get(card.id) ?? null) : null;
   const known = Boolean(card && (extra?.values?.has(card.id) || postCardValues.has(card.id)));
   useCardAge(card, value, known);
-  if (!card) return { text: null, soldHref: null };
+  if (!card) return { text: null, name: null, soldHref: null };
 
   const loading = !known && Boolean(extra?.loading || postCardValuesLoading);
-  if (loading) return { text: "…", soldHref: null };
+  if (loading) return { text: "…", name: null, soldHref: null };
 
   const createdAt = card.createdAt ?? publicCards.find((item) => item.id === card.id)?.createdAt;
   const ebayHref = ebaySoldSearchUrlForCard(card);
@@ -66,7 +75,8 @@ export function useAttachedChip(
   });
   const chip = feedChipPrice(read);
   return {
-    text: chip.text,
+    text: tilePriceText(read),
+    name: tilePriceName(read),
     soldHref: chip.showEbaySold ? ebayHref : null,
   };
 }

@@ -31,6 +31,7 @@ export function PostCardTile({
   card,
   href,
   priceText,
+  priceName,
   soldHref,
   eager = false,
 }: {
@@ -38,6 +39,8 @@ export function PostCardTile({
   href: string;
   /** "…" while the value loads. */
   priceText: string | null;
+  /** The price in full, for the accessible name, when the tile shows a short form. */
+  priceName?: string | null;
   soldHref: string | null;
   /** On the first screen: drawn from the server HTML and fetched at once. */
   eager?: boolean;
@@ -63,7 +66,7 @@ export function PostCardTile({
       artFit="hug"
       // A step up from the grid's text, on posts only.
       density="post"
-      ariaLabel={tileAccessibleName(card, label)}
+      ariaLabel={tileAccessibleName(card, pending ? null : (priceName ?? label))}
       priceLabel={label}
       pricePending={pending}
       className={POST_TILE_FRAME}

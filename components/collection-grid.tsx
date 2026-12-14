@@ -15,7 +15,7 @@ import {
 import { isSold, money } from "@/lib/format";
 import { needsDetails, needsDetailsLabel, type SportsCard } from "@/lib/types";
 import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
-import { resolvePriceRead, tilePriceText } from "@/lib/value/price-fallback";
+import { resolvePriceRead, tilePriceName, tilePriceText } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
 import { pressTick } from "@/lib/ui/press-tick";
 
@@ -167,7 +167,10 @@ function tileValue(
     valuePending,
     estimate: !valuesFailed && priceRead?.kind === "estimate",
   });
-  return { sold, valuePending, label, gain };
+  // Read aloud in full: "Last sold $38.00 on Dec 2", where the tile shows "$38 · Dec 2".
+  const spoken =
+    sold && label ? `sold for ${label}` : !valuePending && !valuesFailed && priceRead ? tilePriceName(priceRead) : label;
+  return { sold, valuePending, label, spoken, gain };
 }
 
 export function CollectionTile({
@@ -187,7 +190,7 @@ export function CollectionTile({
   onVisibility?: (card: SportsCard, isPublic: boolean) => VisibilitySave | void;
   onActions?: (card: SportsCard) => void;
 }) {
-  const { sold, valuePending, label, gain } = tileValue(
+  const { sold, valuePending, label, spoken, gain } = tileValue(
     card,
     values,
     valuesLoading,
@@ -199,7 +202,7 @@ export function CollectionTile({
       card={card}
       href={`/cards/${card.id}`}
       index={index}
-      ariaLabel={tileAccessibleName(card, sold && label ? `sold for ${label}` : label)}
+      ariaLabel={tileAccessibleName(card, spoken)}
       priceLabel={label}
       pricePending={valuePending}
       gain={gain}

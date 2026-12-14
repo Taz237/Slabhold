@@ -334,7 +334,7 @@ describe("message owner", () => {
       },
       "2026-01-01T00:00:00.000Z",
     );
-    assert.match(oneSale, /^Last sold \$40\.00/);
+    assert.equal(oneSale, "$40 · Oct 2");
     assert.doesNotMatch(oneSale, /Est\./);
     const twoSales = messagePreviewPriceLabel({
       status: "ok",

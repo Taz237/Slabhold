@@ -43,7 +43,7 @@ import type { PublicCard } from "@/lib/social/types";
 import { userHref } from "@/lib/social/user-href";
 import { startPendingNav } from "@/lib/ui/tap-feedback";
 import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
-import { resolvePriceRead, tilePriceText } from "@/lib/value/price-fallback";
+import { resolvePriceRead, tilePriceName } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
 
 /** The real rendered width of a slide: 62vw on a phone, 248px from 400px up. */
@@ -92,7 +92,7 @@ function cardRead(card: PublicCard, value: CardValueResult | undefined) {
 /** The same words the grid tile is read as: "Luka Dončić 2018 Prizm, PSA 10, Est. $412.00". */
 function cardName(card: PublicCard, value: CardValueResult | undefined): string {
   const read = cardRead(card, value);
-  return tileAccessibleName(card, spotLabel(card, read).price ? tilePriceText(read, true) : null);
+  return tileAccessibleName(card, spotLabel(card, read).price ? tilePriceName(read, true) : null);
 }
 
 type SlideProps = {

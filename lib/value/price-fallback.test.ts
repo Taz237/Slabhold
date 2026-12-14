@@ -124,7 +124,9 @@ describe("price fallback labels", () => {
     assert.equal(read.text, "Last sold $12.00 on Oct 2");
     assert.notEqual(read.text, money(12));
     assert.doesNotMatch(read.text, /^Est\./);
-    assert.equal(tilePriceText(read, true), read.text);
+    // A tile cuts it short. Share text and the accessible name keep the full wording.
+    assert.equal(tilePriceText(read, true), "$12 · Oct 2");
+    assert.equal(feedChipPrice(read).text, read.text);
     assert.equal(feedChipPrice(read).showEbaySold, false);
   });
 
