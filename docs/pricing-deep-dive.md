@@ -66,7 +66,7 @@ The value box used the similar-card offer. The list used only the card's own sal
 
 1. **Fixed (fix 2).** Tiles and feed chips put a similar card in the price slot. They now say "No sales yet", the same as the card page.
 2. **Fixed (fix 3).** A stale median could outlive its sales: a refresh that found 0 sales kept the old median in `card_values`, so a tile could show a number the card page no longer backed. A real 0-sales answer now clears it.
-3. **Old vintage versions leak in.** A 1987 Topps base card kept titles for Tiffany, Glossy, O-Pee-Chee and Traded. Those are different cards.
+3. **Fixed (fix 4).** Old vintage versions leaked in: a 1987 Topps base card kept titles for Tiffany, Glossy, O-Pee-Chee and Traded. Those are different cards, and they are now left out.
 4. **Some real sales are thrown out.** A Donruss Optic "Stars" parallel dropped real titles written as "Stars Prizm" and "Rated Rookie Stars". That reads as "no sales" when there are some.
 5. **Borrowed batches are never re-aged.** Similar cards and merged copies can use sales older than 90 days.
 6. **No price-outlier pass on saved sales** when they are matched again.
@@ -89,7 +89,7 @@ Trawl calls cost money, so this was done offline: ten card identities from the s
 | 6 | Herbert 2020 Prizm #325 Silver, raw | Correct |
 | 7 | Miller Bowman Chrome BCP-27 Fuchsia /299, raw | Correct |
 | 8 | Burrow Contenders #103 auto, PSA 8 | Correct |
-| 9 | Strawberry 1987 Topps #460 base, PSA 8 | **Wrong sales kept**: Tiffany, Glossy, O-Pee-Chee, Traded |
+| 9 | Strawberry 1987 Topps #460 base, PSA 8 | **Wrong sales kept**: Tiffany, Glossy, O-Pee-Chee, Traded. Fixed in fix 4 |
 | 10 | Nacua 2023 Donruss Optic #238 Stars, PSA 10 | **Real sales dropped**: "Stars Prizm" and "Rated Rookie Stars" titles |
 
 8 of 10 exact. One leak (wrong version counted) and one false "no sales". Note on card 1: the right answer depends on the product's parallel list being loaded. Without it both exact titles were dropped.
@@ -183,7 +183,7 @@ Rules for all of them: never show another parallel's sales as this card's; simil
 1. **Done in this PR.** Another parallel is never a similar card. A similar card is never the card page's value. The value box and Recent sales read one shared result (`cardPagePrice`). A same-parallel card in another grade or year shows as a small labelled line under the empty box.
 2. **Done.** Similar cards are out of the price slot on tiles, chips and previews. They show "No sales yet", same as the page. `resolvePriceRead` no longer takes a similar card at all, so no screen can show one as the value. Totals already counted only a card's own sales; a test now pins that.
 3. **Done.** A refresh that finds 0 sales clears the stored median, low, high and count and saves "no_sales" (`valueFromRefresh` in `lib/value/refresh-result.ts`). Tiles, chips, previews and the spotlight then say "No sales yet", the same as the card page. A refresh with sales saves as before. A failed lookup (network error, timeout, Trawl down, or the daily budget spent) still keeps the last good value. Sample listings are saved as "sample", never as real sales. No schema change. Tests: `lib/value/zero-sales-refresh.test.ts`.
-4. **Stop the vintage leak.** Reject Tiffany, Glossy, O-Pee-Chee, Traded and Update titles unless the card is that version. Open beats wrong.
+4. **Done.** The vintage leak is stopped. The title matcher (`titleNamesOtherVersion` in `lib/comps/match.ts`, called from `titleMatchesCard`) drops a title that says Tiffany, Glossy (or Glossy Send-In), O-Pee-Chee (also "O Pee Chee" and "OPC"), Traded (also "Rookies & Traded") or Update when the card's set and parallel don't say so. A card that is one of those keeps only titles that say it. The player's and team names come out first, so a player named Tiffany is not the Tiffany. "Update" counts only beside a set name, a year, "Series" or a "US" card number, so "will update with photos" is not the Update set; this also stops plain Topps from dropping that title. An O-Pee-Chee card now keeps "OPC" and "O Pee Chee" titles. Every price path (card page, refresh, tiles, scanner sheet) goes through this one matcher. No schema change. Tests: `lib/comps/vintage-version.test.ts`.
 5. **Stop dropping real sales for parallels with common word names** (Stars, Holo, and so on) when the title's extra word is just the product's finish.
 6. **Age-limit borrowed batches to 90 days** for similar cards and merged copies.
 7. **Run the price-outlier pass on saved sales too.**

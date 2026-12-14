@@ -391,6 +391,62 @@ function stripTeamNames(text: string): string {
   return out;
 }
 
+/** "O-Pee-Chee", "O Pee Chee", "O.Pee.Chee" and "OPC" are one set name. */
+const OPC_SPELLINGS = /\b(?:o[\s.-]*pee[\s.-]*chee|opc)\b/gi;
+
+export function joinVersionSpellings(text: string): string {
+  return text.replace(OPC_SPELLINGS, "o-pee-chee");
+}
+
+/**
+ * Words that make "update" the Update set: a set name, a year or "Series" beside it, or an Update
+ * card number ("US44"). "will update with photos" is the seller talking, not the set.
+ */
+const UPDATE_NEIGHBOR = /^(?:topps|chrome|fleer|bowman|donruss|score|leaf|deck|series|edition|set|traded|rookies?|highlights|\d{4}(?:-\d{2,4})?|us\d+[a-z]?)$/;
+
+/** True when an "update" in the title names the Update set. */
+export function titleNamesUpdateSet(title: string): boolean {
+  const words = title.toLowerCase().split(/[^a-z0-9-]+/).map((word) => word.replace(/^-+|-+$/g, "")).filter(Boolean);
+  return words.some((word, index) => word === "update" && (UPDATE_NEIGHBOR.test(words[index - 1] ?? "") || UPDATE_NEIGHBOR.test(words[index + 1] ?? "")));
+}
+
+/** The title with every "update" that is not the Update set taken out. */
+function withoutStrayUpdate(title: string): string {
+  return titleNamesUpdateSet(title) ? title : title.replace(/\bupdate\b/gi, " ");
+}
+
+/**
+ * Old cards printed again as their own version: same photo, often the same number, a very
+ * different price. A Tiffany can sell for many times the regular card. Each one is its own card.
+ */
+const VERSION_MARKERS: { name: string; inTitle: (text: string) => boolean }[] = [
+  { name: "tiffany", inTitle: (text) => /\btiffany\b/i.test(text) },
+  // "Glossy Send-In" and the Glossy tin sets.
+  { name: "glossy", inTitle: (text) => /\bglossy\b/i.test(text) },
+  { name: "o-pee-chee", inTitle: (text) => /\bo-pee-chee\b/i.test(joinVersionSpellings(text)) },
+  // "Traded" and "Rookies & Traded".
+  { name: "traded", inTitle: (text) => /\btraded\b/i.test(text) },
+  { name: "update", inTitle: titleNamesUpdateSet },
+];
+
+/**
+ * The title and the card disagree on a version: the title says Tiffany, Glossy, O-Pee-Chee,
+ * Traded or Update and the card isn't that, or the card is one and the title doesn't say so.
+ * The card's version comes from its set and parallel. The player's and team names come out of
+ * the title first, so "Tiffany Hayes" is not the Tiffany.
+ */
+export function titleNamesOtherVersion(
+  title: string,
+  card: Pick<MatchCard, "setBrand" | "parallel" | "playerName">,
+): boolean {
+  const text = stripSetAndPlayer(title.toLowerCase(), { playerName: card.playerName });
+  const own = joinVersionSpellings(`${card.setBrand ?? ""} ${card.parallel ?? ""}`.toLowerCase());
+  return VERSION_MARKERS.some(({ name, inTitle }) => {
+    const cardIs = new RegExp(`\\b${escapeRegExp(name)}\\b`, "i").test(own);
+    return inTitle(text) !== cardIs;
+  });
+}
+
 /** "Gold Refractor" sells as "Gold" and "Gold" as "Gold Refractor". Never the bare Refractor. */
 const OPTIONAL_PARALLEL_WORD = "refractor";
 
@@ -693,11 +749,11 @@ function titleHasSubBrand(title: string, sub: string): boolean {
 }
 
 export function titleHasSetName(title: string, setBrand?: string): boolean {
-  const phrase = setMatchPhrase(setBrand);
+  const phrase = setMatchPhrase(joinVersionSpellings(setBrand ?? ""));
   if (!phrase) return true;
   const tokens = setNameTokens(phrase);
   if (!tokens.length) return true;
-  return tokensInOrder(title, tokens);
+  return tokensInOrder(joinVersionSpellings(title), tokens);
 }
 
 function sportIsWnba(sport?: string): boolean {
@@ -739,7 +795,8 @@ export function titleNamesWrongSet(
   parallel?: string,
 ): boolean {
   const cardSet = normalizeSetToken(setBrand ?? "");
-  const lower = title.toLowerCase();
+  // "will update with photos" is the seller talking, not Topps Update.
+  const lower = withoutStrayUpdate(title.toLowerCase());
   // "Prizm Draft Picks" on a Prizm Color Blast is the same insert, not another set.
   const related = insertRelatedSets(lower, setBrand, parallel);
   const isRelated = (name: string) => related.includes(normalizeSetToken(name));
@@ -1333,6 +1390,8 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
   if (titleNamesWrongSet(title, card.setBrand, card.sport, parallelName)) {
     return false;
   }
+  // Tiffany, Glossy, O-Pee-Chee, Traded and Update are their own cards (fix 4). Open beats wrong.
+  if (titleNamesOtherVersion(title, { ...card, parallel: parallelName })) return false;
 
   const num = normalizeCardNumber(card.cardNumber);
   const titleRuns = titleSerialRuns(title);
