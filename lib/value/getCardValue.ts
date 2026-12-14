@@ -422,7 +422,7 @@ export async function refreshCardValue(
   const merged = decision.value;
   if (decision.keptPreviousMedian) {
     console.log(
-      `[card_values] kept previous median for ${cardId}: new run had 0 sales`,
+      `[card_values] kept stored value for ${cardId}: sample data is not sales`,
     );
   }
 

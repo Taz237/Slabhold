@@ -12,15 +12,21 @@ export type RefreshCardValueDraft = {
 
 export type RefreshCardValueDecision = {
   value: RefreshCardValueDraft;
+  /** True only when sample data was not allowed to replace a real stored value. */
   keptPreviousMedian: boolean;
 };
 
 /**
- * Keep a good "ok" median only when this run found no sales and the card
- * identity (query_key) did not change. Status stays "ok" so totals still
- * count it. matched_at moves to now so the daily refresh does not pick the
- * same card first on every run. An edit that changes the key writes the new
- * result, including no_sales.
+ * What a finished refresh saves.
+ *
+ * A real answer is saved as it is. That includes "0 sales found": the stored
+ * median, low and high are cleared and the status becomes "no_sales", so a
+ * tile, a chip or a preview never shows a price the card page no longer backs.
+ *
+ * Sample data is not a real answer. It never replaces or clears a real "ok"
+ * value for the same card (query_key). matched_at still moves to now.
+ *
+ * A failed lookup never reaches here: see valueAfterRefreshError.
  */
 export function refreshCardValueResult(
   previous: (Pick<
@@ -35,12 +41,11 @@ export function refreshCardValueResult(
     previous.queryKey === next.queryKey;
   const keepPrevious =
     sameCard &&
+    next.status === "sample" &&
     previous.status === "ok" &&
     previous.median != null &&
     Number.isFinite(previous.median) &&
-    previous.nSales >= 1 &&
-    next.nSales < 1 &&
-    next.status !== "unavailable";
+    previous.nSales >= 1;
 
   if (!keepPrevious || previous == null || previous.median == null) {
     return { value: next, keptPreviousMedian: false };

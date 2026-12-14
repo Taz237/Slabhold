@@ -77,7 +77,11 @@ export async function fetchTrawlSold(
     console.info("[trawl] X-RateLimit-Remaining:", rateLimitRemaining);
   }
 
-  const body = (await response.json().catch(() => ({}))) as TrawlSoldResponse & {
+  let unreadable = false;
+  const body = (await response.json().catch(() => {
+    unreadable = true;
+    return {};
+  })) as TrawlSoldResponse & {
     error?: string;
   };
 
@@ -92,6 +96,20 @@ export async function fetchTrawlSold(
       status: response.status,
       error,
       outOfCredits,
+      rateLimitRemaining,
+    };
+  }
+
+  // A 200 we cannot read is a failed lookup, not "0 sales found". Treating it
+  // as empty would clear a good stored value.
+  if (unreadable) {
+    const error = "Trawl answer could not be read";
+    console.warn("[trawl] failed", response.status, error);
+    return {
+      ok: false,
+      status: response.status,
+      error,
+      outOfCredits: false,
       rateLimitRemaining,
     };
   }
