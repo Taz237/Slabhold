@@ -524,7 +524,7 @@ export function shortRange(text: string): string | null {
 }
 
 /** "$412.00" is "$412" on a tile. Real cents stay: "$38.50". */
-function wholeDollars(text: string): string {
+export function wholeDollars(text: string): string {
   return text.replace(/(\$[\d,]+)\.00(?!\d)/g, "$1");
 }
 

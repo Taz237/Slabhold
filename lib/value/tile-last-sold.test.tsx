@@ -263,6 +263,30 @@ describe("tiles at 390px", () => {
   });
 });
 
+describe("a sold card's tile", () => {
+  function soldTile(sellPrice: number): string {
+    return withImages(
+      createElement(CollectionGrid, {
+        cards: [{ ...owned("c1"), sellPrice, sellDate: "2026-03-01" }],
+        values: new Map(),
+        valuesLoading: false,
+        valuesFailed: false,
+      }),
+    );
+  }
+
+  it("drops .00 on the sold price, and reads the full price aloud", () => {
+    const html = soldTile(50);
+    assert.match(html, /data-price="">\$50</);
+    assert.match(html, /aria-label="Sample Player 2018 Prizm, Raw, sold for \$50\.00"/);
+  });
+
+  it("keeps real cents", () => {
+    assert.match(soldTile(50.5), /data-price="">\$50\.50</);
+    assert.match(soldTile(1250), /data-price="">\$1,250</);
+  });
+});
+
 describe("previews", () => {
   it("uses the short line in a message preview", () => {
     assert.equal(messagePreviewPriceLabel(oneSale(38), CREATED), SHORT);

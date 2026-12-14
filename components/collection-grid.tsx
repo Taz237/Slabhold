@@ -15,7 +15,7 @@ import {
 import { isSold, money } from "@/lib/format";
 import { needsDetails, needsDetailsLabel, type SportsCard } from "@/lib/types";
 import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
-import { resolvePriceRead, tilePriceName, tilePriceText } from "@/lib/value/price-fallback";
+import { resolvePriceRead, tilePriceName, tilePriceText, wholeDollars } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
 import { pressTick } from "@/lib/ui/press-tick";
 
@@ -154,7 +154,7 @@ function tileValue(
       });
   const label = sold
     ? card.sellPrice != null
-      ? money(card.sellPrice)
+      ? wholeDollars(money(card.sellPrice))
       : "—"
     : valuePending
       ? null
@@ -169,7 +169,7 @@ function tileValue(
   });
   // Read aloud in full: "Last sold $38.00 on Dec 2", where the tile shows "$38 · Dec 2".
   const spoken =
-    sold && label ? `sold for ${label}` : !valuePending && !valuesFailed && priceRead ? tilePriceName(priceRead) : label;
+    sold && label ? `sold for ${card.sellPrice != null ? money(card.sellPrice) : label}` : !valuePending && !valuesFailed && priceRead ? tilePriceName(priceRead) : label;
   return { sold, valuePending, label, spoken, gain };
 }
 
