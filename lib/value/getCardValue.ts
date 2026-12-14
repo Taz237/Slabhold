@@ -16,8 +16,8 @@ import { pricePayloadWithoutFlags, valueFromShownSales } from "@/lib/comps/share
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import {
   preserveValueOnFailedAttempt,
-  refreshCardValueResult,
   valueAfterRefreshError,
+  valueFromRefresh,
 } from "./refresh-result";
 import type { CardRefreshReason, CardRefreshResult, RefreshQueueCard } from "./refresh-queue";
 import type { CardValueResult, CardValueStatus } from "./types";
@@ -229,8 +229,8 @@ export type RefreshCardValueOptions = {
   /** Price from sold_comps_cache only. Does not call Trawl. */
   cacheOnly?: boolean;
   /**
-   * Write the filtered result even when it has no sales.
-   * Flag reprices use this so hiding the last sale clears the stored price.
+   * Write the filtered result even when it has no sales. Every real answer
+   * does this now (fix 3), so this changes nothing. Flag reprices still pass it.
    */
   replaceValue?: boolean;
   /** False when a public viewer may see comps but must not write card_values. */
@@ -365,65 +365,19 @@ export async function refreshCardValue(
   );
   const shown = valueFromShownSales(payload.comps);
   const isSample = source === "sample" || source === "off" || payload.sample;
-  const nSales = shown.nSales;
-  const hasSales = nSales >= 1 && shown.median != null;
-
-  let status: CardValueStatus;
-  if (isSample) status = "sample";
-  else if (!hasSales) status = "no_sales";
-  else status = "ok";
-
   const matchedAt = new Date().toISOString();
+  // A real answer is saved as it is. 0 sales clears the stored median, so a
+  // tile never shows a price the card page no longer backs (fix 3). A failed
+  // lookup returned above and kept the old price. The previous row is read
+  // only to report whether the price changed.
+  const merged = valueFromRefresh({ isSample, shown, matchedAt, queryKey });
   const { data: previousRow, error: previousError } = await client
     .from("card_values")
-    .select("median, low, high, n_sales, status, matched_at, query_key")
+    .select("median")
     .eq("card_id", cardId)
     .maybeSingle();
-
   if (previousError) {
     console.warn("[card_values] previous read failed:", previousError.message);
-    if (!hasSales) {
-      if (save) await markCardChecked(cardId, matchedAt);
-      return finish(
-        emptyResult(isSample ? "sample" : "no_sales"),
-        emptyAttempt("kept", "no_matches", titles),
-      );
-    }
-  }
-
-  const nextDraft = {
-    status,
-    median: hasSales ? shown.median : null,
-    low: hasSales ? shown.low : null,
-    high: hasSales ? shown.high : null,
-    nSales,
-    matchedAt,
-    queryKey,
-  };
-  const decision = options?.replaceValue
-    ? { value: nextDraft, keptPreviousMedian: false }
-    : refreshCardValueResult(
-        previousRow
-          ? {
-              status: ((previousRow.status as CardValueStatus) || "unavailable"),
-              median: previousRow.median != null ? Number(previousRow.median) : null,
-              low: previousRow.low != null ? Number(previousRow.low) : null,
-              high: previousRow.high != null ? Number(previousRow.high) : null,
-              nSales:
-                previousRow.n_sales == null || Number.isNaN(Number(previousRow.n_sales))
-                  ? 0
-                  : Number(previousRow.n_sales),
-              matchedAt: (previousRow.matched_at as string | null) ?? null,
-              queryKey: (previousRow.query_key as string | null) ?? null,
-            }
-          : null,
-        nextDraft,
-      );
-  const merged = decision.value;
-  if (decision.keptPreviousMedian) {
-    console.log(
-      `[card_values] kept previous median for ${cardId}: new run had 0 sales`,
-    );
   }
 
   const row: CardValueRow = {
@@ -452,13 +406,10 @@ export async function refreshCardValue(
 
   const previousMedian =
     previousRow && previousRow.median != null ? Number(previousRow.median) : null;
-  const samePrice = previousMedian === merged.median;
+  const samePrice = !previousError && previousMedian === row.median;
   let action: CardRefreshResult = "re-priced";
   let reason: CardRefreshReason = "re-priced";
-  if (decision.keptPreviousMedian) {
-    action = "kept";
-    reason = "kept_old_price";
-  } else if (merged.nSales < 1) {
+  if (merged.nSales < 1) {
     reason = "no_matches";
     action = samePrice ? "kept" : "re-priced";
   }

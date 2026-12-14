@@ -10,53 +10,31 @@ export type RefreshCardValueDraft = {
   queryKey: string;
 };
 
-export type RefreshCardValueDecision = {
-  value: RefreshCardValueDraft;
-  keptPreviousMedian: boolean;
-};
-
 /**
- * Keep a good "ok" median only when this run found no sales and the card
- * identity (query_key) did not change. Status stays "ok" so totals still
- * count it. matched_at moves to now so the daily refresh does not pick the
- * same card first on every run. An edit that changes the key writes the new
- * result, including no_sales.
+ * What a refresh that got a real answer saves. A real "0 sales found" clears
+ * the median, low, high and count, so a tile or chip reads "No sales yet",
+ * the same as the card page. Only a failed lookup keeps the old price (see
+ * valueAfterRefreshError). Sample listings are never real sales: they are
+ * saved as "sample", never "ok".
  */
-export function refreshCardValueResult(
-  previous: (Pick<
-    CardValueResult,
-    "status" | "median" | "low" | "high" | "nSales" | "matchedAt"
-  > & { queryKey: string | null }) | null,
-  next: RefreshCardValueDraft,
-): RefreshCardValueDecision {
-  const sameCard =
-    previous != null &&
-    previous.queryKey != null &&
-    previous.queryKey === next.queryKey;
-  const keepPrevious =
-    sameCard &&
-    previous.status === "ok" &&
-    previous.median != null &&
-    Number.isFinite(previous.median) &&
-    previous.nSales >= 1 &&
-    next.nSales < 1 &&
-    next.status !== "unavailable";
-
-  if (!keepPrevious || previous == null || previous.median == null) {
-    return { value: next, keptPreviousMedian: false };
-  }
-
+export function valueFromRefresh(input: {
+  isSample: boolean;
+  shown: Pick<CardValueResult, "median" | "low" | "high" | "nSales">;
+  matchedAt: string;
+  queryKey: string;
+}): RefreshCardValueDraft {
+  const { shown } = input;
+  const hasSales =
+    shown.nSales >= 1 && shown.median != null && Number.isFinite(shown.median);
+  const status: CardValueStatus = input.isSample ? "sample" : hasSales ? "ok" : "no_sales";
   return {
-    keptPreviousMedian: true,
-    value: {
-      status: "ok",
-      median: previous.median,
-      low: previous.low,
-      high: previous.high,
-      nSales: previous.nSales,
-      matchedAt: next.matchedAt,
-      queryKey: next.queryKey,
-    },
+    status,
+    median: hasSales ? shown.median : null,
+    low: hasSales ? shown.low : null,
+    high: hasSales ? shown.high : null,
+    nSales: hasSales ? shown.nSales : 0,
+    matchedAt: input.matchedAt,
+    queryKey: input.queryKey,
   };
 }
 

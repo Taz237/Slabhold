@@ -65,7 +65,7 @@ The value box used the similar-card offer. The list used only the card's own sal
 ### Other ways the numbers can drift (not fixed here)
 
 1. **Fixed (fix 2).** Tiles and feed chips put a similar card in the price slot. They now say "No sales yet", the same as the card page.
-2. **A stale median can outlive its sales.** When a refresh finds 0 sales, the `card_values` row can keep the old median, so a tile may show a number the card page no longer backs.
+2. **Fixed (fix 3).** A stale median could outlive its sales: a refresh that found 0 sales kept the old median in `card_values`, so a tile could show a number the card page no longer backed. A real 0-sales answer now clears it.
 3. **Old vintage versions leak in.** A 1987 Topps base card kept titles for Tiffany, Glossy, O-Pee-Chee and Traded. Those are different cards.
 4. **Some real sales are thrown out.** A Donruss Optic "Stars" parallel dropped real titles written as "Stars Prizm" and "Rated Rookie Stars". That reads as "no sales" when there are some.
 5. **Borrowed batches are never re-aged.** Similar cards and merged copies can use sales older than 90 days.
@@ -182,7 +182,7 @@ Rules for all of them: never show another parallel's sales as this card's; simil
 
 1. **Done in this PR.** Another parallel is never a similar card. A similar card is never the card page's value. The value box and Recent sales read one shared result (`cardPagePrice`). A same-parallel card in another grade or year shows as a small labelled line under the empty box.
 2. **Done.** Similar cards are out of the price slot on tiles, chips and previews. They show "No sales yet", same as the page. `resolvePriceRead` no longer takes a similar card at all, so no screen can show one as the value. Totals already counted only a card's own sales; a test now pins that.
-3. **Clear the stored median when a refresh finds 0 sales**, so tiles and the page agree. May need a look at the `card_values` write. No schema change expected.
+3. **Done.** A refresh that finds 0 sales clears the stored median, low, high and count and saves "no_sales" (`valueFromRefresh` in `lib/value/refresh-result.ts`). Tiles, chips, previews and the spotlight then say "No sales yet", the same as the card page. A refresh with sales saves as before. A failed lookup (network error, timeout, Trawl down, or the daily budget spent) still keeps the last good value. Sample listings are saved as "sample", never as real sales. No schema change. Tests: `lib/value/zero-sales-refresh.test.ts`.
 4. **Stop the vintage leak.** Reject Tiffany, Glossy, O-Pee-Chee, Traded and Update titles unless the card is that version. Open beats wrong.
 5. **Stop dropping real sales for parallels with common word names** (Stars, Holo, and so on) when the title's extra word is just the product's finish.
 6. **Age-limit borrowed batches to 90 days** for similar cards and merged copies.
