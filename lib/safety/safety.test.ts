@@ -309,7 +309,9 @@ describe("notification inserts ignore mutes", () => {
     // preparePost builds the row that remoteCreatePost and remoteCreateThread insert.
     const fn = source.slice(source.indexOf("async function preparePost"));
     assert.match(fn, /quoted_post_id: quotedPostId/);
-    assert.match(fn, /rlsBlocked\(error\) \? BLOCKED_INTERACTION/);
+    // A refusal names a block only after the quoted author is checked for one.
+    assert.match(fn, /isPermissionError\(error\)\s+\? await postRefusal\(supabase, authorId, post\.row\.quoted_post_id\)/);
+    assert.doesNotMatch(source, /rlsBlocked/);
   });
 });
 

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { makeTeamCheck } from "@/lib/social/team-check-server";
+import { LIKE_LIMIT_MESSAGE } from "@/lib/social/like-write";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { anonymousSubject } from "./anon-subject";
 import { consumeBucketWithStore, failsClosedOnError, type BucketStore } from "./rate-limit-loop";
@@ -243,8 +244,7 @@ const LIKES_BUCKET = "likes";
 export const LIKES_LIMIT = 300;
 export const LIKES_WINDOW_MS = 60 * 60 * 1000;
 
-export const LIKE_LIMIT_MESSAGE =
-  "You're liking posts too quickly. Please wait a bit and try again.";
+export { LIKE_LIMIT_MESSAGE };
 
 export async function consumeLikeLimit(userId: string): Promise<boolean> {
   return consumeRateLimit(userId, LIKES_BUCKET, LIKES_WINDOW_MS, LIKES_LIMIT);

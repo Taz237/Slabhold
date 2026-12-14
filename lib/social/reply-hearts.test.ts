@@ -156,7 +156,7 @@ describe("reply heart wiring", () => {
 
   it("sends the tap's own state, so a second tap is an unlike", () => {
     assert.match(reply, /replyLikeTap\(current\.likes, postId, userId\)/);
-    assert.match(reply, /syncReplyLike\(\{ commentId: postId, liked: nextLiked \}\)/);
+    assert.match(reply, /syncReplyLike\(\{ commentId: postId, liked: nextLiked, authorId: reply\.authorId \}\)/);
     assert.match(reply, /remoteSyncLikeNotification\([\s\S]*liked: nextLiked/);
     assert.match(reply, /withDeviceLike\(/);
     assert.equal(reply.includes("localToggleLike"), false, "the device heart is set, not flipped");
@@ -164,7 +164,7 @@ describe("reply heart wiring", () => {
 
   it("keeps post likes on syncPostLike", () => {
     const post = toggle.slice(toggle.indexOf("const wasLiked =\n"));
-    assert.match(post, /syncPostLike\(\{ postId, liked: nextLiked \}\)/);
+    assert.match(post, /syncPostLike\(\{ postId, liked: nextLiked, authorId: knownPost\.authorId \}\)/);
     assert.equal(post.includes("syncReplyLike"), false);
   });
 
@@ -174,8 +174,10 @@ describe("reply heart wiring", () => {
   });
 
   it("writes reply likes to comment_likes, never to likes", () => {
-    const action = read("lib/social/like-action.ts");
-    const replyAction = action.slice(action.indexOf("export async function syncReplyLike"));
+    // The server action checks the login and the hourly bucket; like-write does the writing.
+    assert.match(read("lib/social/like-action.ts"), /writeReplyLike\(supabase, userId, input\)/);
+    const action = read("lib/social/like-write.ts");
+    const replyAction = action.slice(action.indexOf("export async function writeReplyLike"));
     assert.match(replyAction, /from\("comment_likes"\)/);
     assert.equal(replyAction.includes('from("likes")'), false);
     assert.match(replyAction, /missingLikesRelation/);

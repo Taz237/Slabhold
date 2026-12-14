@@ -2065,7 +2065,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
             .then(async () => {
               try {
                 const { syncReplyLike } = await import("@/lib/social/like-action");
-                const result = await syncReplyLike({ commentId: postId, liked: nextLiked });
+                const result = await syncReplyLike({ commentId: postId, liked: nextLiked, authorId: reply.authorId });
                 if (!result.ok) {
                   setStatus(result.error);
                   setReplyHeart(wasLiked);
@@ -2138,7 +2138,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
           .then(async () => {
             try {
               const { syncPostLike } = await import("@/lib/social/like-action");
-              const result = await syncPostLike({ postId, liked: nextLiked });
+              const result = await syncPostLike({ postId, liked: nextLiked, authorId: knownPost.authorId });
               if (likeGeneration.current.get(postId) !== generation) return;
               pendingLikes.current.delete(postId);
               if (!result.ok) {

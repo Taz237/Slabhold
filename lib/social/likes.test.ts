@@ -92,7 +92,8 @@ describe("like migration helpers", () => {
 
 describe("like wiring", () => {
   it("rates post likes and leaves reply notices on the old path", () => {
-    const action = read("lib/social/like-action.ts");
+    // The action checks the login and the bucket; like-write does the writing.
+    const action = read("lib/social/like-action.ts") + read("lib/social/like-write.ts");
     const rate = read("lib/comps/rate-limit.ts");
     const provider = read("components/social-provider.tsx");
     assert.match(rate, /const LIKES_BUCKET = "likes"/);
