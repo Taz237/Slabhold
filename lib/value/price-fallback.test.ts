@@ -103,7 +103,8 @@ describe("price fallback labels", () => {
     assert.equal(read.isEstimate, true);
     assert.equal(read.text, money(120));
     assert.equal(read.showEbaySold, false);
-    assert.equal(tilePriceText(read, true), `Est. ${money(120)}`);
+    // A tile drops ".00". The card page keeps it.
+    assert.equal(tilePriceText(read, true), "Est. $120");
   });
 
   it("labels one dated sale as the last sale and not as the estimate", () => {

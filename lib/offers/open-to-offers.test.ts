@@ -344,7 +344,7 @@ describe("message owner", () => {
       nSales: 2,
       matchedAt: null,
     });
-    assert.match(twoSales, /from 2 sales/);
+    assert.equal(twoSales, "$20–$40");
     assert.doesNotMatch(twoSales, /Est\./);
     assert.equal(
       messagePreviewPriceLabel({
@@ -355,7 +355,7 @@ describe("message owner", () => {
         nSales: 3,
         matchedAt: null,
       }),
-      "Est. $40.00",
+      "Est. $40",
     );
     const html = renderToStaticMarkup(
       createElement(CardMessagePreviewBody, {

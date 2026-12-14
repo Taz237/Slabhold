@@ -514,8 +514,35 @@ export function tilePriceName(read: PriceRead, prefixEstimate = false): string {
   return chip;
 }
 
-/** What a tile or a small preview shows: the same read, with a dated last sale cut short. */
+/**
+ * "$31.00–$80.00 from 2 sales" as a tile shows it: "$31–$80". The same price
+ * twice, "~$55.50 from 2 sales", is "~$55.50". Null for anything else.
+ */
+export function shortRange(text: string): string | null {
+  const range = text.match(/^(~?\$[\d,.]+(?:\u2013\$[\d,.]+)?) from \d+ sales?$/);
+  return range ? wholeDollars(range[1]) : null;
+}
+
+/** "$412.00" is "$412" on a tile. Real cents stay: "$38.50". */
+function wholeDollars(text: string): string {
+  return text.replace(/(\$[\d,]+)\.00(?!\d)/g, "$1");
+}
+
+/**
+ * A read's text as a tile or a small preview shows it, so it fits a 2-column
+ * tile at 390px: a dated last sale and a range cut short, and no ".00".
+ * The card page, share text and accessible names keep the full wording.
+ */
+export function shortPriceText(kind: PriceRead["kind"], text: string): string {
+  if (kind === "last_sale") return shortLastSold(text) ?? wholeDollars(text);
+  if (kind === "range") return shortRange(text) ?? text;
+  if (kind === "estimate") return wholeDollars(text);
+  return text;
+}
+
+/** What a tile or a small preview shows. "Est." is prefixed only on the real estimate. */
 export function tilePriceText(read: PriceRead, prefixEstimate = false): string {
-  const name = tilePriceName(read, prefixEstimate);
-  return read.kind === "last_sale" ? (shortLastSold(name) ?? name) : name;
+  const short = shortPriceText(read.kind, feedChipPrice(read).text);
+  if (prefixEstimate && read.kind === "estimate") return `Est. ${short}`;
+  return short;
 }
