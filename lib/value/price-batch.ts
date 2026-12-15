@@ -6,6 +6,14 @@ import type { CardValueSale } from "@/lib/value/types";
 /** A cent. Anything smaller is not a price. */
 export const MIN_SALE_PRICE = 0.01;
 
+/**
+ * How long a sale borrowed from another card's saved batch can count.
+ * A sale exactly this old still counts. The card's own batch is not limited.
+ */
+export const BORROWED_SALE_MAX_AGE_DAYS = 90;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 /** A fallback sale still carrying its item id, so flags and dedupe can see it. */
 export type FallbackSale = CardValueSale & { itemId?: string | null };
 
@@ -262,6 +270,25 @@ export function newestBatchRows<T extends { fetched_at?: string | null; item_id?
   }
   if (!newest) return [];
   return rows.filter((row) => row.fetched_at === newest && row.item_id !== "__empty__");
+}
+
+/**
+ * True when a borrowed sale's sold date is within 90 days of now, including
+ * exactly 90 days. A missing or unreadable date does not count. Do not use
+ * this on the card's own batch.
+ */
+export function borrowedSaleCounts(soldAt: string | null | undefined, now: Date): boolean {
+  if (typeof soldAt !== "string") return false;
+  const text = soldAt.trim();
+  if (!text) return false;
+  const soldMs = Date.parse(text);
+  if (!Number.isFinite(soldMs)) return false;
+  return now.getTime() - soldMs <= BORROWED_SALE_MAX_AGE_DAYS * DAY_MS;
+}
+
+/** The rows of a borrowed batch that are still recent enough to use. */
+export function limitBorrowedBatch(rows: readonly CachedCompRow[], now: Date): CachedCompRow[] {
+  return rows.filter((row) => borrowedSaleCounts(row.sold_at, now));
 }
 
 export function cleanedFromCacheRows(rows: readonly CachedCompRow[]): CleanedSale[] {

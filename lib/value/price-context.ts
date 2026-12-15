@@ -20,6 +20,7 @@ import { isUuid } from "@/lib/value/card-value-access";
 import { cardCacheTag } from "@/lib/value/card-cache";
 import {
   fallbackSales,
+  limitBorrowedBatch,
   mergeExactSales,
   readNewestBatches,
   type FallbackSale,
@@ -180,6 +181,7 @@ export async function readPriceContext(
   card: SoldCompCard,
   ownerId: string,
   db?: { from(table: string): unknown },
+  now: Date = new Date(),
 ): Promise<PriceContext> {
   const client = (db ?? createSupabaseAdmin()) as Admin | null;
   if (!client || !ownerId) throw new CompsResultError("comps unavailable");
@@ -246,9 +248,10 @@ export async function readPriceContext(
     const copyOwner = String(row.user_id ?? "");
     if (!copyOwner) continue;
     const copy = soldCardFromPublic(row);
+    // Another card's batch. This card's own batch is matched above and is not aged.
     const sales = fallbackSales(
       withProductList(copy, products),
-      batches.get(publicCardQueryKey(row)) ?? [],
+      limitBorrowedBatch(batches.get(publicCardQueryKey(row)) ?? [], now),
       flagged(row.id, copyOwner),
     );
     if (!sales.length) continue;
