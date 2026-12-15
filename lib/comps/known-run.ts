@@ -129,15 +129,19 @@ export function withProductList<
     numberOptional?: boolean;
     runUnique?: boolean;
     borderRivalRuns?: readonly (number | null)[];
+    borderListChecked?: boolean;
   },
 >(card: T, products: readonly ProductRecord[] | null): T {
   const known = withKnownRun(card, products);
+  // A "Border" parallel's own list was found and read for rivals: only then may a title skip "Border" (fix 11).
+  const borderChecked = /\bborder\b/i.test(card.parallel ?? "") && listsFor(products, card).length > 0 ? { borderListChecked: true } : {};
   const others = otherListedParallels(products, card);
-  if (others.length === 0) return known;
+  if (others.length === 0) return { ...known, ...borderChecked };
   const facts = checklistFacts(products, known);
   const rivals = borderRivalRuns(products, known);
   return {
     ...known,
+    ...borderChecked,
     otherParallels: others,
     ...(facts.colorRunUnique ? { colorRunUnique: true } : {}),
     ...(facts.numberOptional ? { numberOptional: true } : {}),
@@ -148,12 +152,15 @@ export function withProductList<
 
 /**
  * The checklist prints no other parallel of this card at its print run (onlyParallelAtRun): a title
- * that prints that run is this parallel's sale whatever it calls the color (pricing fix 8).
+ * that prints that run is this parallel's sale whatever it calls the color (pricing fix 8). Never
+ * for a /1: a 1/1 title that names another color is another card.
  */
 function runIsUnique(products: readonly ProductRecord[] | null, card: RunCard & { serialRun?: number | null }): boolean {
   const run = card.serialRun;
   const parallel = (card.parallel ?? "").trim();
   if (!products?.length || typeof run !== "number" || run <= 0 || !parallel || parallelMatchKey(parallel) === "base") return false;
+  // A 1/1 is never named by its run: every color has its own one (fix 11).
+  if (run === 1) return false;
   const yearLabel = (card.yearLabel ?? "").trim() || (card.year > 0 ? String(card.year) : "");
   return onlyParallelAtRun(products, { yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber ?? "", parallel }, run);
 }

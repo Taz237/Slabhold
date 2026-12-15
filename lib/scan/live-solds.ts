@@ -449,7 +449,7 @@ async function lookupSolds(
     if (priced.status !== "ok") return { matches, comp: { status: "none", searched: true }, query: usedQuery, queries: answered };
     return {
       matches,
-      comp: { ...priced, parallel: base.label, groups: groups.map((item) => ({ label: item.label, nSales: item.sales.length })) },
+      comp: { ...priced, parallel: base.label, groups: groupCounts(groups, base, priced.nSales) },
       query: usedQuery,
       queries: answered,
     };
@@ -493,7 +493,7 @@ async function lookupSolds(
   }
   return {
     matches,
-    comp: { ...comp, parallel: group.label, groups: groups.map((item) => ({ label: item.label, nSales: item.sales.length })) },
+    comp: { ...comp, parallel: group.label, groups: groupCounts(groups, group, comp.nSales) },
     query: usedQuery,
       queries: answered,
   };
@@ -551,6 +551,14 @@ export function withSalesParallel(match: ScanMatch, label: string): ScanMatch {
 }
 
 /** A parallel's sales in one line: how many, and the newest price. */
+/**
+ * Each version's sale count for the "Which version?" list. The priced one shows the count its price
+ * stands on (the shared matcher's, pricing fix 11), so its chip and the price never disagree.
+ */
+export function groupCounts(groups: readonly ParallelGroup[], priced: ParallelGroup, nSales: number): { label: string; nSales: number }[] {
+  return groups.map((item) => ({ label: item.label, nSales: item === priced ? nSales : item.sales.length }));
+}
+
 function groupSummary(group: ParallelGroup) {
   const newest = [...group.sales].sort((a, b) => (b.soldAt ?? "").localeCompare(a.soldAt ?? ""))[0];
   return {

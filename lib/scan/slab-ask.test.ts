@@ -248,8 +248,8 @@ describe("a slab whose grader or grade didn't read is asked, never priced or sav
     assert.ok(queries.length >= 1);
     assert.match(queries[0], /PSA 10/);
     assert.ok(result.comp.status === "ok");
-    // Pricing fix 8: "Puka Nacua 2023 Optic …" leaves out "Donruss", so the card page's matcher drops the $430 sale.
-    assert.deepEqual(result.comp.sales.map((sale) => sale.priceCents).sort((a, b) => a - b), [41000, 42000]);
+    // Pricing fix 11: "Puka Nacua 2023 Optic …" leaves out only "Donruss" and prints #238, so the $430 sale counts again.
+    assert.deepEqual(result.comp.sales.map((sale) => sale.priceCents).sort((a, b) => a - b), [41000, 42000, 43000]);
   });
 
   it("a second pick replaces the first, and an empty pick takes the line back off", () => {
@@ -340,8 +340,8 @@ describe("the four ways the Nacua Stars PSA 10 went wrong now end right, or ask"
     assert.equal(queries[0], "2023 Donruss Optic Puka Nacua 238 Stars PSA 10");
     assert.ok(!queries.some((query) => /rookie|rams/i.test(query)), queries.join(" | "));
     assert.ok(result.comp.status === "ok");
-    // Pricing fix 8: the "2023 Optic" title (no "Donruss") is dropped by the card page's matcher.
-    assert.equal(result.comp.nSales, 2);
+    // Pricing fix 11: the "2023 Optic" title (no "Donruss") prints #238, so it counts again.
+    assert.equal(result.comp.nSales, 3);
   });
 
   it("1b. the same on an older build (lines only): 'Which version?' with Stars first, nothing searched or priced", async () => {

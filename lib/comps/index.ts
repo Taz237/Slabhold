@@ -48,6 +48,12 @@ export type CompClassification = {
   keptTitles: string[];
   droppedTitles: string[];
   matched: number;
+  /**
+   * How many listings the match ran on (pricing fix 11): the raw sold listings Trawl sent back on
+   * a fresh lookup, or the saved sales on a cached read (cached: true). Missing when no match ran.
+   */
+  listings?: number;
+  cached?: boolean;
 };
 
 export type GetSoldCompsOptions = {
@@ -65,10 +71,12 @@ function reportClassification(
   options: GetSoldCompsOptions | undefined,
   input: ReadonlyArray<{ title?: string | null; itemId?: string | null; item_id?: string | null }>,
   kept: CleanedSale[],
+  cached: boolean,
 ) {
   if (!options?.onClassified) return;
   const titles = keptAndDroppedTitles(input, kept);
-  options.onClassified({ ...titles, matched: kept.length });
+  const listings = input.filter((row) => (("itemId" in row && row.itemId) || ("item_id" in row && row.item_id)) !== "__empty__").length;
+  options.onClassified({ ...titles, matched: kept.length, listings, cached });
 }
 
 export type GetSoldCompsResult =
@@ -229,7 +237,7 @@ export async function getSoldComps(
   if (cached) {
     // Re-match saved rows with the current rules, then the outlier pass.
     const sales = sharedCompValue(matchCard, cached.sales).sales;
-    reportClassification(options, cached.sales, sales);
+    reportClassification(options, cached.sales, sales, true);
     return {
       ok: true,
       payload: payloadFromSales(sales, {
@@ -249,7 +257,7 @@ export async function getSoldComps(
       return skipped ? { ok: false, unavailable: true, skipped } : { ok: false, unavailable: true };
     }
     const sales = sharedCompValue(matchCard, stale.sales).sales;
-    reportClassification(options, stale.sales, sales);
+    reportClassification(options, stale.sales, sales, true);
     return {
       ok: true,
       payload: payloadFromSales(sales, {
@@ -289,7 +297,7 @@ export async function getSoldComps(
     const saved = sharedCompValue(matchCard, results).sales;
     // Price what was saved the way every saved read does, so fresh equals saved.
     const sales = sharedCompValue(matchCard, saved).sales;
-    reportClassification(options, results, sales);
+    reportClassification(options, results, sales, false);
     const previousIds = await listCachedItemIds(queryKey);
     const writtenAt = await writeSoldCompsCache(card.id, queryKey, saved);
     const fetchedAt = writtenAt ?? new Date().toISOString();

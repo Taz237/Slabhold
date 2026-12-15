@@ -156,7 +156,7 @@ const PSA10_BASE: Card = { parallel: "Base", grade: "PSA 10" };
 const RAW_BASE: Card = { parallel: "Base", grade: "Raw" };
 
 describe("pricing fix 8: the scanner sheet and the card page agree", () => {
-  it("a. titles that skip the year or the set: no sales on both", async () => {
+  it("a. titles that skip the year or the set (not both): the same 3 sales on both (pricing fix 11)", async () => {
     const listings = [
       psa10("Prizm PJ Washington #258 PSA 10 Gem Mint", 40, "2026-11-01"),
       psa10("2019 PJ Washington RC 258 PSA 10 Hornets", 42, "2026-11-02"),
@@ -167,7 +167,34 @@ describe("pricing fix 8: the scanner sheet and the card page agree", () => {
       sold(`${T} BGS 10`, 60, "2026-11-06", ["BGS", "10"]),
       psa10(`Lot of 2 ${T} PSA 10`, 80, "2026-11-07"),
     ];
-    const { looked } = await bothScreens(PSA10_BASE, listings, "skipped year or set");
+    const { looked, page } = await bothScreens(PSA10_BASE, listings, "skipped year or set");
+    // Each prints #258 (or a bare 258), the player and PSA 10, and names no other set or year.
+    assert.equal(page.valued.count, 3);
+    assert.ok(looked.status === "ok");
+    assert.deepEqual(looked.sales.map((sale) => sale.priceCents).sort((a, b) => a - b), [4000, 4200, 4400]);
+  });
+
+  it("a2. pricing fix 11: a title that skips the year or the set never lets another card in, on either screen", async () => {
+    const wrong = [
+      // Another card number, player, grade and parallel: each skips the year, so only the card is new.
+      psa10("Prizm PJ Washington #259 PSA 10", 40, "2026-11-01"),
+      psa10("Prizm Rui Hachimura #258 PSA 10", 41, "2026-11-02"),
+      psa9("Prizm PJ Washington #258 PSA 9", 20, "2026-11-03"),
+      psa10("Prizm PJ Washington #258 Silver PSA 10", 120, "2026-11-04"),
+      // Both the year and the set missing.
+      psa10("PJ Washington #258 Rookie PSA 10", 42, "2026-11-05"),
+      // The year or set missing, and no card number.
+      psa10("Prizm PJ Washington Rookie PSA 10", 43, "2026-11-06"),
+      psa10("2019 PJ Washington Rookie PSA 10", 44, "2026-11-07"),
+      // No "Prizm", and another set named.
+      psa10("2019 Hoops PJ Washington #258 PSA 10", 45, "2026-11-08"),
+      psa10("2019 Panini Mosaic PJ Washington #258 PSA 10", 46, "2026-11-09"),
+      // No year in the card's form, but another year printed: that year's card.
+      psa10("2021 Prizm PJ Washington #258 PSA 10", 47, "2026-11-10"),
+      psa10("Prizm '21 PJ Washington #258 PSA 10", 48, "2026-11-11"),
+    ];
+    const { looked, page } = await bothScreens(PSA10_BASE, wrong, "other cards");
+    assert.equal(page.valued.count, 0);
     assert.deepEqual(looked, { status: "none", searched: true });
   });
 

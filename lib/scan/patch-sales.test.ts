@@ -98,10 +98,12 @@ describe("the same card with its serial read (hc-115)", () => {
     assert.equal(matches[0].parallel, "", "no list names the /10: open, never a guess");
     assert.equal(comp.status, "ok");
     if (comp.status !== "ok") return;
-    // Pricing fix 8: "Sam LaPorta 2023 Illusions …" leaves out "Panini", so the card page's matcher drops it.
+    // "Sam LaPorta 2023 Illusions First Impressions RPA 03/10 RC #131" says "RPA", never "patch" or "auto" in words,
+    // so the card page's matcher drops it for this patch auto. Its year and set are both there (fix 11 doesn't apply).
     assert.equal(comp.nSales, 1);
     assert.equal(comp.parallel, "/10, parallel not named");
-    assert.deepEqual(comp.groups, [{ label: "/10, parallel not named", nSales: 2 }]);
+    // Pricing fix 11: the picked version's count is the count its price stands on.
+    assert.deepEqual(comp.groups, [{ label: "/10, parallel not named", nSales: 1 }]);
     // Nothing to offer but the run itself: no chip for another run's color.
     assert.deepEqual(withSoldGroups([], { status: "done", comp, query: null }, 10, false), []);
   });

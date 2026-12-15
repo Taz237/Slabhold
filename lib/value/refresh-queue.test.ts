@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { preserveValueOnFailedAttempt } from "./refresh-result";
 import {
   cardRefreshLog,
+  emptyRefreshLog,
   takeRefreshBatch,
   trawlCronBudget,
 } from "./refresh-queue";
@@ -108,5 +109,28 @@ describe("daily refresh cron", () => {
     assert.match(refresh, /preserveValueOnFailedAttempt/);
     assert.match(read("app/api/card-values/refresh/route.ts"), /consumeTrawlLimit\(userId\)/);
     assert.match(read("app/api/comps/sold/route.ts"), /consumeTrawlLimit\(userId\)/);
+  });
+});
+
+describe("emptyRefreshLog (pricing fix 11)", () => {
+  it("carries counts only: the card id, the listings and how many matched", () => {
+    const line = emptyRefreshLog({ cardId: "card-1", listings: 14, matched: 0, cached: false });
+    assert.deepEqual(line, { msg: "card_refresh_empty", card_id: "card-1", listings: 14, matched: 0, cached: false });
+    assert.deepEqual(Object.keys(line).sort(), ["cached", "card_id", "listings", "matched", "msg"]);
+  });
+
+  it("never carries a title, even if one is passed in", () => {
+    const input = { cardId: "card-2", listings: 3, matched: 0, cached: true, keptTitles: ["2022 Prizm Jane Example #77"], droppedTitles: ["Jane Example #77 lot"] };
+    const text = JSON.stringify(emptyRefreshLog(input));
+    assert.doesNotMatch(text, /Jane|Prizm|lot/);
+    assert.equal(text, '{"msg":"card_refresh_empty","card_id":"card-2","listings":3,"matched":0,"cached":true}');
+  });
+
+  it("refreshCardValue logs it only on an empty answer, from the counts the refresh already reports", () => {
+    const source = read("lib/value/getCardValue.ts");
+    const at = source.indexOf("emptyRefreshLog({");
+    assert.ok(at > 0);
+    assert.ok(source.lastIndexOf("if (merged.nSales < 1) {", at) > 0);
+    assert.match(source.slice(at, at + 200), /cardId, listings: titles\.listings, matched: titles\.matched/);
   });
 });

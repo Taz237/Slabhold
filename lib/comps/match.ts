@@ -57,10 +57,15 @@ export type MatchCard = {
   /**
    * The print runs of other parallels on the card's own list that a title could mean once it leaves
    * "Border" out (Blue Pattern /150 beside Blue Border /150; null for a run that varies or none).
-   * Empty or missing: a title may skip "Border" (pricing fix 8). Otherwise only a title that prints
+   * Empty or missing, once the list was read (borderListChecked): a title may skip "Border" (pricing fix 8). Otherwise only a title that prints
    * the card's run, with no such parallel at that run, may skip it.
    */
   borderRivalRuns?: readonly (number | null)[];
+  /**
+   * The card's own product list was found and read for borderRivalRuns (pricing fix 11). With no
+   * list, an empty borderRivalRuns says nothing, so a title may not skip "Border".
+   */
+  borderListChecked?: boolean;
   gradeQualifier?: string | null;
   isRookie?: boolean;
   /** Used so a WNBA Prizm card can keep WNBA titles. */
@@ -75,8 +80,11 @@ const AUTO_RE = /\b(?:auto|autograph|autographed|signed)\b/i;
 const RELIC_RE = /\b(?:patch|relic)\b/i;
 /** "/99", "#/99", "23/99", "23 / 99". The left number is kept to spot seasons and grades. */
 const SERIAL_RE = /(?:(\d+(?:\.\d+)?)\s*)?\/\s*(\d+)\b/g;
-/** "#'d to 99", "#d /99", "numbered to 99", "numbered /99". */
-const SERIAL_WORDS_RE = /(?:#\s*['’]?\s*d\b|\bnumbered)\s*(?:to|out\s+of|of)?\s*\/?\s*#?(\d+)\b/gi;
+/**
+ * "#'d to 99", "#d /99", "numbered to 99", "numbered /99". In "#'d 232/299" the number after the
+ * words is the copy, not the run: SERIAL_RE reads that run (pricing fix 11).
+ */
+const SERIAL_WORDS_RE = /(?:#\s*['’]?\s*d\b|\bnumbered)\s*(?:to|out\s+of|of)?\s*\/?\s*#?(\d+)\b(?!\s*\/\s*\d)/gi;
 const ONE_OF_ONE_RE = /\b(?:1\s*of\s*1|one\s+of\s+one)\b/i;
 /** Graders / slab brands that disqualify a listing from raw comps. */
 const GRADER_NAMES = SLAB_TITLE_GRADER_PATTERN;
@@ -84,6 +92,11 @@ const TITLE_GRADE_RE = new RegExp(
   `\\b(${GRADER_NAMES})\\s*(\\d+(?:\\.\\d+)?)\\b`,
   "i",
 );
+/**
+ * PSA's own label wording between the grader and the grade: "PSA GEM MT 10", "PSA Gem Mint 10",
+ * "PSA GEM-MT 10" (pricing fix 11). PSA only; every other grader reads as TITLE_GRADE_RE does.
+ */
+const PSA_GEM_MINT_RE = /\b(PSA)\s*gem[\s-]*(?:mt|mint)\s*(10)\b/i;
 const GRADED_CUE_RE = new RegExp(
   `\\b(?:${GRADER_NAMES}|graded|slab)\\b|\\bGem\\s*Mint\\b`,
   "i",
@@ -1251,7 +1264,7 @@ export function titleLooksExcluded(title: string): boolean {
 export function parseGradeFromTitle(
   title: string,
 ): { grader: string; grade: string } | null {
-  const match = title.match(TITLE_GRADE_RE);
+  const match = title.match(TITLE_GRADE_RE) ?? title.match(PSA_GEM_MINT_RE);
   if (!match) return null;
   return { grader: match[1].toUpperCase(), grade: match[2] };
 }
@@ -1432,20 +1445,14 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
   if (card.playerName.trim() && !titleHasPlayer(title, card.playerName)) {
     return false;
   }
-  if (
-    (card.yearLabel?.trim() || card.year > 0) &&
-    !titleHasYear(title, card)
-  ) {
-    return false;
-  }
+  const hasYear = !(card.yearLabel?.trim() || card.year > 0) || titleHasYear(title, card);
   const parallelName =
     canonicalParallelName(card.setBrand, card.parallel ?? "") || card.parallel;
-  if (
-    !titleHasSetName(title, card.setBrand) &&
-    !insertRelatedSets(title, card.setBrand, parallelName).some((name) => titleHasSetName(title, name))
-  ) {
-    return false;
-  }
+  const hasSet =
+    titleHasSetName(title, card.setBrand) ||
+    insertRelatedSets(title, card.setBrand, parallelName).some((name) => titleHasSetName(title, name));
+  // A title may skip the year or the set, never both, and only on the card's own number (fix 11).
+  if (!yearOrSetMaySkip(title, card, hasYear, hasSet)) return false;
   // "Stars Prizm" on an Optic Stars is the Optic finish, not the Prizm set or another parallel (fix 5).
   const finishFree = withoutProductFinish(title, card, parallelName);
   // Optic Preview and a color sitting in front of Prizm are parallels, not other sets.
@@ -1521,12 +1528,72 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
 }
 
 /**
- * A title may leave "Border" out of the card's parallel unless another listed parallel reads the
- * same without it. Then only a title that prints the card's own run, with none of those at that run.
+ * Sellers often leave the year ("Bowman 1st Paper Pink/Red #'d /299") or the set ("2023 Optic …"
+ * for Donruss Optic) out of a title (pricing fix 11). Such a title can still be this card's sale
+ * when it prints the card's own number; the player, grade, parallel and run checks in
+ * titleMatchesCard then run as for any title, and so do the other-set and other-version checks.
+ * Never both missing, never on a title with no card number, and a title that prints another year
+ * is that year's card, not one missing its year.
  */
-function borderMayBeSkipped(card: Pick<MatchCard, "borderRivalRuns" | "serialRun">, printsOwnRun: boolean): boolean {
+function yearOrSetMaySkip(title: string, card: MatchCard, hasYear: boolean, hasSet: boolean): boolean {
+  if (hasYear && hasSet) return true;
+  if (!hasYear && !hasSet) return false;
+  if (card.noNumber || isWideInsertCard(card)) return false;
+  const num = normalizeCardNumber(card.cardNumber);
+  if (!num || !titleHasCardNumber(title, num)) return false;
+  if (!hasYear) return !titleNamesOtherYear(title, card);
+  // No set named: every set word in the title is another set's. The product's finish word
+  // ("Prizm" on an Optic) only reads as the finish beside the set's own name, so it is not taken
+  // out here, and a near spelling of the set ("Fleers") could be any set.
+  const parallel = canonicalParallelName(card.setBrand, card.parallel ?? "") || card.parallel;
+  return !titleNamesWrongSet(title, card.setBrand, card.sport, parallel) && !titleHasSetNearMiss(title, card.setBrand);
+}
+
+/** A title word that starts with one of the set's words but is longer ("Fleers" for Fleer). */
+function titleHasSetNearMiss(title: string, setBrand?: string): boolean {
+  const tokens = setNameTokens(joinVersionSpellings(setBrand ?? "")).filter((token) => token.length >= 4);
+  if (!tokens.length) return false;
+  const words = joinVersionSpellings(title).toLowerCase().split(/[^a-z0-9']+/).filter(Boolean);
+  return words.some((word) => tokens.some((token) => word !== token && word.startsWith(token)));
+}
+
+/** A 4-digit year 1940-2049, never part of a serial ("/2024"), a card number ("#2024") or a longer number. */
+const TITLE_YEAR_RE = /(?<![\w#\/.])(19[4-9]\d|20[0-4]\d)(?![\w\/])/g;
+/** A season written "2023-24" or "2023-2024": its first year is the one that names the card. */
+const TITLE_SEASON_RE = /(?<![\w#\/.])(19[4-9]\d|20[0-4]\d)\s*[-/]\s*(\d{2}|\d{4})(?![\w\/])/g;
+/** "'23" or "’23": a year written short. */
+const TITLE_SHORT_YEAR_RE = /(?<![\w])['’](\d{2})(?![\w\/])/g;
+
+/**
+ * The title prints a year that is not the card's: "2024 Bowman" on a 2023 Bowman card, "'24", or
+ * "2023-24" on a 2022-23 card. A season card is named by its first year: "2023" alone on a 2022-23
+ * card could be the 2023-24 card, so it counts as another year.
+ */
+export function titleNamesOtherYear(title: string, card: MatchCard): boolean {
+  const start = Number(startYearOf(card));
+  if (!Number.isFinite(start) || start <= 0) return false;
+  let rest = title;
+  for (const match of title.matchAll(TITLE_SEASON_RE)) {
+    if (Number(match[1]) !== start) return true;
+    rest = rest.replace(match[0], " ");
+  }
+  for (const match of rest.matchAll(TITLE_YEAR_RE)) {
+    if (Number(match[1]) !== start) return true;
+  }
+  for (const match of rest.matchAll(TITLE_SHORT_YEAR_RE)) {
+    if (Number(match[1]) !== start % 100) return true;
+  }
+  return false;
+}
+
+/**
+ * A title may leave "Border" out of the card's parallel when its product list was read and no other
+ * listed parallel reads the same without it. Then only a title that prints the card's own run, with none of those at that run.
+ */
+function borderMayBeSkipped(card: Pick<MatchCard, "borderRivalRuns" | "borderListChecked" | "serialRun">, printsOwnRun: boolean): boolean {
   const rivals = card.borderRivalRuns ?? [];
-  if (rivals.length === 0) return true;
+  // No list found: nothing says no other parallel reads the same without "Border" (fix 11).
+  if (rivals.length === 0) return card.borderListChecked === true;
   const own = card.serialRun;
   return printsOwnRun && typeof own === "number" && !rivals.some((run) => run == null || run === own);
 }
