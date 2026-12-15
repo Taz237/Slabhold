@@ -295,8 +295,49 @@ describe("2b. the player's name comes from the front (fix 14b, miss #82)", () =>
     }
   });
 
+  it("the real miss #82 lines: a garbled front, EMBIID then JOEL on the back, and a bio line ending \"Hakeem Olajuwon.\": Joel Embiid #15", async () => {
+    const match = await draftPicks(
+      ["ON CAMPUS", "AMAI", "TOELEMBIID"],
+      ["No. 15", "PRIZM", "EMBIID", "JOEL", "Embiid began playing basketball at 16 years old.", "skill set that conjured images of NBA legend", "Hakeem Olajuwon."],
+    );
+    assert.deepEqual(card(match), ["Joel Embiid", "2021-22", "Prizm Draft Picks", "15"]);
+    assert.notEqual(match.cardNumber, "265");
+  });
+
+  it("two name lines on the back (EMBIID JOEL, and HAKEEM OLAJUWON on its own line): the one the garbled front holds wins", async () => {
+    const match = await draftPicks(["ON CAMPUS", "AMAI", "TOELEMBIID"], ["No. 15", "PRIZM", "HAKEEM OLAJUWON", "EMBIID", "JOEL"]);
+    assert.deepEqual(card(match), ["Joel Embiid", "2021-22", "Prizm Draft Picks", "15"]);
+  });
+
+  it("the front names one player and the back's bio names another the front doesn't support: the front's player stays", async () => {
+    const match = await top(["PRIZM", "JOE BURROW", "BENGALS", "QB"], ["No. 62", "Burrow grew up watching", "Peyton Manning.", "PEYTON MANNING", "2025 PANINI - PRIZM FOOTBALL", PANINI(2025)]);
+    assert.equal(match.playerName, "Joe Burrow");
+    assert.equal(match.cardNumber, "62");
+  });
+
   it("the front has no readable name: the back's name is used", async () => {
     const match = await top(["PRIZM", "RC"], ["No. 332", "JAXSON DART", "QUARTERBACK", "2025 PANINI - PRIZM FOOTBALL", PANINI(2025)]);
     assert.deepEqual(card(match), ["Jaxson Dart", "2025", "Panini Prizm", "332"]);
+  });
+});
+
+describe("2c. the back confirms a close front name (fix 14c, misses #8, #26 and #46)", () => {
+  // Made up from the real lines: the front's nameplate is a letter or two off, the back prints the name exactly.
+  it("front OXAVIER LEGETTE, back XAVIER LEGETTE: Xavier Legette, sure", async () => {
+    const match = await top(["SCORE", "OXAVIER LEGETTE", "PANTHERS", "RC"], ["XAVIER LEGETTE •", "NO. IGG-XLE", "WIDE RECEIVER", "2025 PANINI - SCORE FOOTBALL", PANINI(2025)]);
+    assert.equal(match.playerName, "Xavier Legette");
+    assert.equal(match.sureness.player, "sure");
+  });
+
+  it("front IVJ EDCECOMBE, back VJ then EDGECOMBE: VJ Edgecombe, sure", async () => {
+    const match = await top(["IMMACULATE", "IVJ EDCECOMBE", "76ERS"], ["VJ", "EDGECOMBE", "GUARD", "2025-26 PANINI - IMMACULATE BASKETBALL", PANINI(2025)]);
+    assert.equal(match.playerName, "VJ Edgecombe");
+    assert.equal(match.sureness.player, "sure");
+  });
+
+  it("front HEENAN ALLEN, back KEENAN ALLEN: Keenan Allen, sure", async () => {
+    const match = await top(["BOWMAN", "HEENAN ALLEN", "CHARGERS", "WR"], ["KEENAN ALLEN", "WIDE RECEIVER", "SAN DIEGO CHARGERS", TOPPS(2014)]);
+    assert.equal(match.playerName, "Keenan Allen");
+    assert.equal(match.sureness.player, "sure");
   });
 });

@@ -516,10 +516,20 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   // (a bio, a stat line, a quote) never overrules it. The back's name counts only when the front has none.
   const frontNamed = read.front.players.some((hit) => hit.nameplate) || (Boolean(read.front.printedName) && read.front.printedNameAnchored);
   const nameSides = frontNamed ? [read.front] : sides;
+  // Fix 14c: the back confirms, it isn't thrown away. With a name on the front, a back hit for that same
+  // player is kept, so an exact back name firms up a front name read a letter off (OXAVIER LEGETTE). A
+  // back hit for anyone else is ignored. With no name on the front, the back's name lines are read as such.
+  const frontBacked = new Set<string>();
+  const backHits = !read.back
+    ? []
+    : frontNamed
+      ? read.back.players.filter((hit) => sameAsFront(read.front, hit))
+      : backNameHits(read.front, read.back, frontBacked, directory);
+  const nameHits = [...read.front.players, ...backHits];
   // A near name (one or two letters off) from a sport the card rules out is nobody: a Bills card
   // reading "JAMES COOK" is never the Nationals' James Wood.
   const otherSport = (hit: RawPlayerHit) => hit.score < 1 && cardSports.length > 0 && !cardSports.includes(hit.sport);
-  for (const hit of nameSides.flatMap((side) => side.players).filter((item) => !otherSport(item))) {
+  for (const hit of nameHits.filter((item) => !otherSport(item))) {
     const seen = players.find((item) => item.name === hit.name && item.sport === hit.sport);
     if (!seen) players.push({ ...hit });
     else {
@@ -539,8 +549,9 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   let playerText = "";
   let playerLocked = false;
   const plate = players.filter((hit) => hit.nameplate && !hit.more).sort((a, b) => {
+    const backed = Number(frontBacked.has(b.name)) - Number(frontBacked.has(a.name));
     const both = Number(onBoth(compactName(b.name))) - Number(onBoth(compactName(a.name)));
-    return both || b.score - a.score;
+    return backed || both || b.score - a.score;
   })[0];
   const printed = nameSides.map((side) => side.printedName).find(Boolean) ?? "";
   if (plate) {
@@ -627,6 +638,65 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     ...(sides.some((side) => side.isRelic) ? { isRelic: true } : {}),
     grade: null,
   };
+}
+
+/** A back hit that is the front's own player: one of the front's hits, or the name line the front printed. */
+function sameAsFront(front: RawCardRead, hit: RawPlayerHit): boolean {
+  if (front.players.some((item) => item.sport === hit.sport && (item.name === hit.name || namesAgree(item.name, hit.name)))) return true;
+  return front.players.length === 0 && front.printedNameAnchored && Boolean(front.printedName) && namesAgree(hit.name, front.printedName);
+}
+
+const NAME_END_WORDS = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
+
+/**
+ * A name at the end of a wrapped sentence ("...images of NBA legend" then "Hakeem Olajuwon."): the
+ * line before it is mixed-case prose, or the line ends a sentence. A "JR." or an initial is no sentence end.
+ */
+function endsWrappedSentence(lines: readonly string[], at: number): boolean {
+  const line = lines[at].trim();
+  const last = line.split(/\s+/).pop()?.replace(/\.$/, "").toLowerCase() ?? "";
+  if (/\.$/.test(line) && last.length > 1 && !NAME_END_WORDS.has(last)) return true;
+  const before = lines[at - 1]?.trim() ?? "";
+  return /[a-z]/.test(before) && before.split(/\s+/).length >= 3;
+}
+
+/**
+ * The name split over standalone short caps lines, either order: "EMBIID" then "JOEL", or "VJ" then
+ * "EDGECOMBE". Each line holds one word of the name and nothing else.
+ */
+function splitNameLines(lines: readonly string[], name: string): boolean {
+  const parts = normInterest(name).split(" ").filter(Boolean);
+  if (parts.length !== 2) return false;
+  const caps = lines.map((line) => line.trim()).map((line) => (line && line === line.toUpperCase() && !/\s/.test(line) ? normInterest(line) : ""));
+  return caps.some((word, index) => {
+    const next = caps[index + 1];
+    return Boolean(word) && Boolean(next) && ((word === parts[0] && next === parts[1]) || (word === parts[1] && next === parts[0]));
+  });
+}
+
+/**
+ * The back's player hits when the front names nobody. A name that ends a wrapped bio sentence is not
+ * the name line; a name on standalone short caps lines is. Among the back's name lines, one whose last
+ * name the front's garbled text holds ("TOELEMBIID" holds EMBIID) goes in frontBacked and wins.
+ */
+function backNameHits(front: RawCardRead, back: RawCardRead, frontBacked: Set<string>, directory: readonly IndexedDirectoryPlayer[]): RawPlayerHit[] {
+  const frontText = compactNorm(normInterest(front.lines.join(" ")));
+  // Last name, then first name, each alone on a caps line ("EMBIID" then "JOEL"): looked up first name first.
+  const caps = back.lines.map((line) => line.trim()).map((line) => (/^[A-Z][A-Z'.-]+$/.test(line) ? line : ""));
+  const flipped = caps.flatMap((word, index) =>
+    word && caps[index + 1]
+      ? findPlayers([`${caps[index + 1]} ${word}`], directory).filter((hit) => hit.score === 1 && !hit.more && !back.players.some((item) => item.name === hit.name && item.sport === hit.sport))
+      : [],
+  );
+  return [...back.players, ...flipped].map((hit) => {
+    const out: RawPlayerHit = { ...hit };
+    const at = back.lines.indexOf(hit.line);
+    if (out.nameplate && at >= 0 && endsWrappedSentence(back.lines, at)) delete out.nameplate;
+    if (hit.score === 1 && !hit.more && splitNameLines(back.lines, hit.name)) out.nameplate = true;
+    const lastName = compactNorm(normInterest(withoutSuffix(hit.name)).split(" ").slice(-1)[0] ?? "");
+    if (out.nameplate && lastName.length >= 5 && frontText.includes(lastName)) frontBacked.add(hit.name);
+    return out;
+  });
 }
 
 /**
