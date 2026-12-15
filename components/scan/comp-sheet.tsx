@@ -52,7 +52,7 @@ import { haptic } from "@/lib/ios/haptics";
 import { HIT_COPY, hitFor, hitPlan, type Hit, type HitPlan } from "@/lib/scan/hit";
 import { firstHitPending, hitRevealsOn, markFirstHit, recordLateHit, recordScan, reducedMotion, webglAvailable } from "@/lib/scan/hit-store";
 import { HitReplay, HitReveal, HitRow } from "@/components/scan/hit-reveal";
-import { matchWithChosenGrade, QUICK_ADD_COPY } from "@/lib/scan/quick-add";
+import { matchWithChosenGrade, notSureVersion, QUICK_ADD_COPY } from "@/lib/scan/quick-add";
 import { PickCard } from "@/components/scan/pick-card";
 import { RevealFields, RevealSpinCard, type RevealLanding } from "@/components/scan/scan-reveal";
 
@@ -372,11 +372,12 @@ export function CardPrice({
       setAddError(graderKnown ? QUICK_ADD_COPY.pickGradeFirst : QUICK_ADD_COPY.pickGraderFirst);
       return;
     }
-    if (!pick && !deferred) {
+    if (!pick && !deferred && !nothingToPick) {
       setAddError(QUICK_ADD_COPY.pickFirst);
       return;
     }
-    const result = confirmMatch(top, pick, top.serialNo);
+    // Nothing to pick: added as "Parallel (not sure)" with its run kept, never blocked and never Base.
+    const result = nothingToPick ? { match: notSureVersion(top) } : confirmMatch(top, pick, top.serialNo);
     // A numbered card whose own number didn't read still adds: the number can be filled in later.
     const read = "match" in result ? result.match : pick ? { ...top, parallel: pick.name, serialRun: pick.serialRun, serialNo: "", sureness: { ...top.sureness, parallel: "sure" as const } } : top;
     // The grade the Grade chip shows is the grade saved: a slab set to Raw saves raw, and the reverse.
@@ -409,6 +410,17 @@ export function CardPrice({
   const versionList = versionOpen && target ? versionRows(versionChoices, top, solds) : null;
   // "Something else" keeps the chips up (Base beside it), never a list of Base alone.
   const pickFromList = versionList != null && versionList.rows.length > 0 && !deferred;
+  const stripOptions = withSoldGroups(versionChoices, solds, top.serialRun, assumedBase);
+  // Nothing to pick: no list of ours for the set, and its sales name no version. Said plainly, and
+  // Add still works (as "Parallel (not sure)"), never a blank row and a button that can't go on.
+  const nothingToPick =
+    versionOpen && !gradeAsk && !deferred && versionChoices.length === 0 && (versionList?.rows.length ?? 0) === 0 && stripOptions.length === 0;
+  // "Type the version": Add card opens with the parallel open, the serial as read.
+  const typeVersion = () => {
+    if (added) return;
+    const open = confirmMatch(top, null, top.serialNo);
+    if ("match" in open) onAdd(matchWithChosenGrade(open.match, grade), { save: false });
+  };
   const choose = (next: ParallelPick) => {
     setElsewhere(next === null);
     setPicked(next !== null);
@@ -459,6 +471,10 @@ export function CardPrice({
           insertName={top.insertName}
           onChoose={choose}
         />
+      ) : nothingToPick && target && result?.status === "version" ? (
+        <ValueCard state="no-list" role="status" data-slot="no-version-list-value">
+          <p className="text-sm font-medium">{COMP_COPY.noVersionList}</p>
+        </ValueCard>
       ) : target ? (
         <ValuePanel
           result={result}
@@ -478,9 +494,17 @@ export function CardPrice({
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{top.playerName ? COMP_COPY.needYear : COMP_COPY.needPlayer}</p>
       )}
 
-      {pickFromList || gradeAsk ? null : (
+      {pickFromList || gradeAsk ? null : nothingToPick ? (
+        <div data-slot="no-version-list">
+          <SectionLabel>{CONFIRM_COPY.parallel}</SectionLabel>
+          <p className="text-sm leading-5 text-zinc-600 text-pretty dark:text-zinc-400">{CONFIRM_COPY.noVersionList}</p>
+          <QuietButton onClick={typeVersion} className="-ml-3 mt-1">
+            {QUICK_ADD_COPY.typeVersion}
+          </QuietButton>
+        </div>
+      ) : (
         <ParallelStrip
-        options={pickedInView(withSoldGroups(versionChoices, solds, top.serialRun, assumedBase), pick)}
+        options={pickedInView(stripOptions, pick)}
         pick={pick}
         somethingElse={eraBase}
         deferred={deferred}

@@ -49,9 +49,11 @@ import {
   PREVIEW_HIT_ONE_OF_ONE,
   PREVIEW_HIT_AUTO,
   PREVIEW_HIT_NUMBERED,
+  PREVIEW_NO_LIST,
   PREVIEW_PLAIN,
   PREVIEW_SOLDS_SMALL,
   PREVIEW_SERIAL,
+  PREVIEW_SOLDS_NO_VERSION,
   PREVIEW_SOLDS_SERIAL,
   PREVIEW_SOLDS_FEW,
   previewCompLookup,
@@ -106,6 +108,7 @@ export type PreviewKind =
   | "comp-unnumbered"
   | "comp-no-base"
   | "comp-rookie-code"
+  | "comp-no-list"
   | "unclean"
   | "flip"
   | "comp-flip"
@@ -129,6 +132,7 @@ const STATES: Record<Exclude<PreviewKind, "hub" | "hub-comp" | "door">, ConfirmS
   "comp-unnumbered": { kind: "ready", matches: [PREVIEW_UNNUMBERED], solds: PREVIEW_SOLDS_BASE_OFFERS },
   "comp-no-base": { kind: "ready", matches: [PREVIEW_UNNUMBERED], solds: PREVIEW_SOLDS_NO_BASE },
   "comp-rookie-code": { kind: "ready", matches: PREVIEW_ROOKIE_CODE, solds: PREVIEW_SOLDS_ROOKIE_CODE },
+  "comp-no-list": { kind: "ready", matches: [PREVIEW_NO_LIST], solds: PREVIEW_SOLDS_NO_VERSION },
   unclean: { kind: "ready", matches: [PREVIEW_UNNUMBERED], solds: PREVIEW_SOLDS_UNCLEAN },
   raw: { kind: "ready", matches: PREVIEW_RAW, solds: PREVIEW_SOLDS_NONE },
   numbered: { kind: "ready", matches: [PREVIEW_NUMBERED, ...PREVIEW_RAW.slice(1)] },
@@ -280,6 +284,7 @@ const LABELS: Record<PreviewKind, string> = {
   "comp-unnumbered": "Comp, unnumbered base",
   "comp-no-base": "Comp, no Base sales",
   "comp-rookie-code": "Comp, Rookie Code insert, version open",
+  "comp-no-list": "Comp, no version list",
   unclean: "Sales too far apart",
   flip: "Flip it over",
   "comp-flip": "Comp, flip it over",

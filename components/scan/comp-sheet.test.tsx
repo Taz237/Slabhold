@@ -673,3 +673,121 @@ describe("Aidan Miller after #245: a bio 'for-4' on the back, empty catalog", ()
     }
   });
 });
+
+describe("CompSheet: a card with no versions to pick (fix 13)", () => {
+  const NOT_SURE = "Parallel (not sure)";
+  const LINE = "We don't have this set's versions yet. You can add it now and name the version later.";
+  const BOX = "No version list for this set yet, so there's no price to show.";
+
+  /** A raw 2025 Panini Revolution #16, 4/10: no list of ours, nothing offered, sales that name no version. */
+  function noList(overrides: Partial<ScanMatch> = {}) {
+    return { kind: "ready" as const, matches: [{ ...fixtures.PREVIEW_NO_LIST, ...overrides }], solds: fixtures.PREVIEW_SOLDS_NO_VERSION };
+  }
+
+  function parallelRow(): Element | null {
+    return win.document.querySelector('[role="group"][aria-label="Parallel"]');
+  }
+
+  for (const [name, overrides] of [
+    ["a numbered card (4/10)", {}],
+    ["an autograph with no serial", { serialRun: null, serialNo: "", isAuto: true }],
+    ["an insert card", { serialRun: null, serialNo: "", subset: "Fireworks" }],
+  ] as const) {
+    it(`${name}: says plainly there's no version list, with "Type the version", and no empty Parallel row`, async () => {
+      const view = await mount(noList(overrides));
+      try {
+        assert.ok(text().includes(LINE));
+        assert.ok(button("Type the version"));
+        assert.equal(parallelRow(), null, "no empty Parallel row");
+        assert.ok(!text().includes("Which version?"));
+      } finally {
+        view.unmount();
+      }
+    });
+
+    it(`${name}: the sold box says so, with no dollar figure and no lookup`, async () => {
+      const view = await mount(noList(overrides));
+      try {
+        assert.ok(text().includes(BOX));
+        assert.ok(!text().includes("Pick the version to see its sold prices"));
+        assert.equal(/\$\d/.test(text()), false, "no dollar figure anywhere");
+        await act(async () => new Promise((resolve) => setTimeout(resolve, 60)));
+        assert.equal(view.calls.lookups.length, 0);
+      } finally {
+        view.unmount();
+      }
+    });
+
+    it(`${name}: Add goes on, as "Parallel (not sure)", with the serial kept as read`, async () => {
+      const view = await mount(noList(overrides));
+      try {
+        await tapAdd();
+        assert.ok(!text().includes("Pick your version first"));
+        assert.equal(view.calls.added.length, 1);
+        const added = view.calls.added[0];
+        assert.equal(added.parallel, NOT_SURE);
+        assert.equal(added.sureness.parallel, "unsure");
+        assert.equal(added.serialRun, overrides.serialRun === undefined ? 10 : null);
+        assert.equal(added.serialNo, overrides.serialNo === undefined ? "4" : "");
+        assert.deepEqual(view.calls.saves, [true], "everything else read: saved in one tap");
+        assert.equal(view.calls.lookups.length, 0);
+      } finally {
+        view.unmount();
+      }
+    });
+
+    it(`${name}: "Type the version" opens Add card with the parallel open and the serial kept`, async () => {
+      const view = await mount(noList(overrides));
+      try {
+        await click(button("Type the version"));
+        assert.equal(view.calls.added.length, 1);
+        assert.equal(view.calls.added[0].parallel, "");
+        assert.equal(view.calls.added[0].serialRun, overrides.serialRun === undefined ? 10 : null);
+        assert.equal(view.calls.added[0].serialNo, overrides.serialNo === undefined ? "4" : "");
+        assert.deepEqual(view.calls.saves, [false]);
+      } finally {
+        view.unmount();
+      }
+    });
+  }
+
+  it("the Josh Allen card saves as a card input with its run, and no price", async () => {
+    const view = await mount(noList());
+    try {
+      await tapAdd();
+      const card = cardInputFromScan(view.calls.added[0], ADD_OPTIONS);
+      assert.ok(card);
+      assert.equal(card.parallel, NOT_SURE);
+      assert.equal(card.parallelIsCustom, true);
+      assert.equal(card.serialRun, 10);
+      assert.equal(card.serialNo, 4);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("a card whose set has versions still shows them, and Add before a pick still says so", async () => {
+    const view = await mount({ kind: "ready", matches: fixtures.PREVIEW_RAW });
+    try {
+      assert.ok(!text().includes(LINE));
+      await tapAdd();
+      assert.equal(view.calls.added.length, 0);
+      assert.ok(text().includes("Pick your version first"));
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("a slab whose grader is open is still blocked on the grader, nothing else changes", async () => {
+    const grade = { company: "", number: "", qualifier: "", certNumber: "", authentic: false, autoGrade: "" };
+    const view = await mount({ kind: "ready", matches: [{ ...fixtures.PREVIEW_NO_LIST, grade }], solds: { status: "done", comp: { status: "grade" }, query: null } });
+    try {
+      assert.ok(!text().includes(LINE), "one question at a time: the grader first");
+      await tapAdd();
+      assert.equal(view.calls.added.length, 0);
+      assert.ok(text().includes("Pick the grader first"));
+    } finally {
+      view.unmount();
+    }
+  });
+});

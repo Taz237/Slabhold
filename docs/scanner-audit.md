@@ -68,6 +68,8 @@ The real misses:
 | Sold titles | Yes, limited | Can name a parallel for numbered, auto or subset cards. Never flips an unnumbered card, and never on a slab. |
 | The picture (refractor shine, pattern) | No | Nothing looks at the image. |
 
+A card with no version list (and sales that name no version) never blocks Add on the scan sheet: it says we don't have the set's versions yet and offers "Type the version". Added in one tap, it saves as "Parallel (not sure)" with its print run as read, and shows no price until its version is named.
+
 ## 4. Checklists: what's missing
 
 Checklists are bundled files (400). Parallels are in `topps-parallels.json` (10 products) and `panini-parallels.json` (33 products), each row a name and a print run.

@@ -22,6 +22,7 @@ const KINDS: readonly PreviewKind[] = [
   "comp-unnumbered",
   "comp-no-base",
   "comp-rookie-code",
+  "comp-no-list",
   "unclean",
   "flip",
   "comp-flip",

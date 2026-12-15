@@ -177,6 +177,27 @@ export const PREVIEW_NUMBERED: ScanMatch = {
   parallelOptions: [{ name: "Gold", serialRun: 10 }],
 };
 
+/**
+ * A numbered card (4/10) in a set we have no version list for, whose sales name no version: there
+ * is nothing to pick, so the sheet says so and Add still works ("Parallel (not sure)", run kept).
+ */
+export const PREVIEW_NO_LIST: ScanMatch = {
+  ...PREVIEW_NUMBERED,
+  catalogId: null,
+  playerName: "Josh Allen",
+  sport: "Football",
+  yearLabel: "2025",
+  setBrand: "Panini Revolution",
+  cardNumber: "16",
+  parallel: "",
+  serialRun: 10,
+  serialNo: "4",
+  isRookie: false,
+  sureness: { ...SURE, parallel: "unsure" },
+  parallelOptions: [],
+  versions: undefined,
+};
+
 /** A raw card from before parallels existed: Base, settled by its era, with nothing asked. */
 export const PREVIEW_ERA: ScanMatch = {
   ...PREVIEW_RAW[0],
@@ -583,6 +604,16 @@ export const PREVIEW_SOLDS_FEW: SoldsState = {
   status: "done",
   comp: summarizeSales(
     [64, 71].map((price, index) => ({ price, soldAt: `2026-11-${String(index + 4).padStart(2, "0")}T12:00:00Z` })),
+    { asOf: "2026-11-08T12:00:00Z", source: "live" },
+  ),
+  query: "preview",
+};
+
+/** Sales for PREVIEW_NO_LIST whose titles name no version: never a price while the version is open. */
+export const PREVIEW_SOLDS_NO_VERSION: SoldsState = {
+  status: "done",
+  comp: summarizeSales(
+    [120, 135, 150].map((price, index) => ({ price, soldAt: `2026-11-${String(index + 3).padStart(2, "0")}T12:00:00Z` })),
     { asOf: "2026-11-08T12:00:00Z", source: "live" },
   ),
   query: "preview",

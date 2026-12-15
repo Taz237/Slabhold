@@ -141,3 +141,38 @@ describe("the list's rules", () => {
     assert.equal(rows[0].lastPriceCents, 1200);
   });
 });
+
+describe("versionChoicesFor with no list and no offers (fix 13)", () => {
+  const card: ScanMatch = {
+    catalogId: null,
+    playerName: "Josh Allen",
+    sport: "Football",
+    yearLabel: "2025",
+    setBrand: "Panini Revolution",
+    cardNumber: "16",
+    parallel: "",
+    serialRun: 10,
+    serialNo: "4",
+    isRookie: false,
+    isAuto: false,
+    grade: null,
+    score: 120,
+    sureness: { player: "sure", year: "sure", set: "sure", number: "sure", parallel: "unsure" },
+    parallelOptions: [],
+  };
+
+  it("returns nothing: the sheet says so and Add still works", () => {
+    assert.deepEqual(versionChoicesFor(card), []);
+    assert.deepEqual(versionChoicesFor({ ...card, serialRun: null, serialNo: "", isAuto: true }), []);
+    assert.deepEqual(versionChoicesFor({ ...card, serialRun: null, serialNo: "", subset: "Fireworks" }), []);
+  });
+
+  it("a read run that fits no listed version, with nothing offered, returns nothing too (not changed here)", () => {
+    const versions = [
+      { name: "Base", serialRun: null },
+      { name: "Gold", serialRun: 25 },
+    ];
+    assert.deepEqual(versionChoicesFor({ ...card, versions }), []);
+    assert.equal(versionFromSerial({ ...card, versions }), null);
+  });
+});

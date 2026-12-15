@@ -28,6 +28,8 @@ export const CONFIRM_COPY = {
   pickParallel: "Pick the parallel",
   /** A slab whose label named no parallel: Base and the versions that look like it. */
   whichVersion: "Which version?",
+  /** No version list for the card's set, and its sales named none: nothing to pick, and Add still works. */
+  noVersionList: "We don't have this set's versions yet. You can add it now and name the version later.",
   /** A slab whose grader wasn't read (the logo is a picture): asked, never priced as raw. */
   whichGrader: "Which grader?",
   /** The grader is known and the grade number isn't (a label cut off). */
