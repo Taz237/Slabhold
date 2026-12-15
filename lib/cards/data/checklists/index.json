@@ -4032,6 +4032,186 @@
   "cards": 640
  },
  {
+  "file": "2023-24-hockey-o-pee-chee",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "O-Pee-Chee",
+  "source": "https://upperdeck.com/checklist/2023-24-o-pee-chee-checklist/",
+  "read": "2026-12-15",
+  "cards": 1674
+ },
+ {
+  "file": "2023-24-hockey-o-pee-chee-platinum",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "O-Pee-Chee Platinum",
+  "source": "https://upperdeck.com/checklist/2023-24-nhl-o-pee-chee-platinum-checklist/",
+  "read": "2026-12-15",
+  "cards": 1138
+ },
+ {
+  "file": "2023-24-hockey-skybox-metal-universe",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Skybox Metal Universe",
+  "source": "https://upperdeck.com/checklist/2023-24-skybox-metal-universe-checklist/",
+  "read": "2026-12-15",
+  "cards": 1164
+ },
+ {
+  "file": "2023-24-hockey-upper-deck",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck",
+  "source": "https://upperdeck.com/checklist/2023-24-upper-deck-series-1-checklist/ + https://upperdeck.com/checklist/2023-24-upper-deck-series-2-checklist/ + https://upperdeck.com/checklist/2023-24-upper-deck-extended-series-checklist/",
+  "read": "2026-12-15",
+  "cards": 3737
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-allure",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Allure",
+  "source": "https://upperdeck.com/checklist/2023-24-allure-checklist/",
+  "read": "2026-12-15",
+  "cards": 486
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-artifacts",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Artifacts",
+  "source": "https://upperdeck.com/checklist/2023-24-artifacts-checklist/",
+  "read": "2026-12-15",
+  "cards": 1060
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-black-diamond",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Black Diamond",
+  "source": "https://upperdeck.com/checklist/2023-24-black-diamond-checklist/",
+  "read": "2026-12-15",
+  "cards": 1168
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-clear-cut",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Clear Cut",
+  "source": "https://upperdeck.com/checklist/2023-24-clear-cut-checklist/",
+  "read": "2026-12-15",
+  "cards": 1247
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-credentials",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Credentials",
+  "source": "https://upperdeck.com/checklist/2023-24-credentials-checklist/",
+  "read": "2026-12-15",
+  "cards": 2770
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-ice",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Ice",
+  "source": "https://upperdeck.com/checklist/2023-24-ice-checklist/",
+  "read": "2026-12-15",
+  "cards": 1528
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-mvp",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck MVP",
+  "source": "https://upperdeck.com/checklist/2023-24-mvp-checklist/",
+  "read": "2026-12-15",
+  "cards": 484
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-parkhurst",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Parkhurst",
+  "source": "https://upperdeck.com/checklist/2023-24-parkhurst-checklist/",
+  "read": "2026-12-15",
+  "cards": 2170
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-premier",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Premier",
+  "source": "https://upperdeck.com/checklist/2023-24-ud-premier-checklist/",
+  "read": "2026-12-15",
+  "cards": 1298
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-sp",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck SP",
+  "source": "https://upperdeck.com/checklist/2023-24-sp-retail-checklist/",
+  "read": "2026-12-15",
+  "cards": 179
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-sp-game-used",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck SP Game Used",
+  "source": "https://upperdeck.com/checklist/2023-24-sp-game-used-checklist/",
+  "read": "2026-12-15",
+  "cards": 1459
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-spx",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck SPx",
+  "source": "https://upperdeck.com/checklist/2023-24-spx-checklist/",
+  "read": "2026-12-15",
+  "cards": 1320
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-synergy",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Synergy",
+  "source": "https://upperdeck.com/checklist/2023-24-synergy-checklist/",
+  "read": "2026-12-15",
+  "cards": 901
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-the-cup",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck The Cup",
+  "source": "https://upperdeck.com/checklist/2023-24-the-cup-checklist/",
+  "read": "2026-12-15",
+  "cards": 3719
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-trilogy",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Trilogy",
+  "source": "https://upperdeck.com/checklist/2023-24-trilogy-checklist/",
+  "read": "2026-12-15",
+  "cards": 615
+ },
+ {
+  "file": "2023-24-hockey-upper-deck-ultimate-collection",
+  "sport": "Hockey",
+  "yearLabel": "2023-24",
+  "product": "Upper Deck Ultimate Collection",
+  "source": "https://upperdeck.com/checklist/2023-24-ultimate-collection-checklist/",
+  "read": "2026-12-15",
+  "cards": 1631
+ },
+ {
   "file": "2023-baseball-bowman",
   "sport": "Baseball",
   "yearLabel": "2023",
@@ -4320,13 +4500,175 @@
   "cards": 734
  },
  {
+  "file": "2024-25-hockey-o-pee-chee",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "O-Pee-Chee",
+  "source": "https://upperdeck.com/checklist/2024-25-o-pee-chee-checklist/",
+  "read": "2026-12-15",
+  "cards": 1501
+ },
+ {
+  "file": "2024-25-hockey-o-pee-chee-platinum",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "O-Pee-Chee Platinum",
+  "source": "https://upperdeck.com/checklist/2024-25-o-pee-chee-platinum-checklist/",
+  "read": "2026-12-15",
+  "cards": 1382
+ },
+ {
+  "file": "2024-25-hockey-skybox-metal-universe",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Skybox Metal Universe",
+  "source": "https://upperdeck.com/checklist/2024-25-skybox-metal-universe-checklist/",
+  "read": "2026-12-15",
+  "cards": 445
+ },
+ {
+  "file": "2024-25-hockey-tim-hortons",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Tim Hortons",
+  "source": "https://upperdeck.com/checklist/2024-25-tim-hortons-hockey-checklist/",
+  "read": "2026-12-15",
+  "cards": 269
+ },
+ {
   "file": "2024-25-hockey-upper-deck",
   "sport": "Hockey",
   "yearLabel": "2024-25",
   "product": "Upper Deck",
-  "source": "https://www.checklistinsider.com/2024-25-upper-deck-series-1-hockey + https://www.checklistinsider.com/2024-25-upper-deck-series-2-hockey",
-  "read": "2026-11-13",
-  "cards": 1679
+  "source": "https://www.checklistinsider.com/2024-25-upper-deck-series-1-hockey + https://www.checklistinsider.com/2024-25-upper-deck-series-2-hockey + https://upperdeck.com/checklist/2024-25-upper-deck-extended-series-checklist/",
+  "read": "2026-12-15",
+  "cards": 2743
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-allure",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck Allure",
+  "source": "https://upperdeck.com/checklist/2024-25-allure-checklist/",
+  "read": "2026-12-15",
+  "cards": 477
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-artifacts",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck Artifacts",
+  "source": "https://upperdeck.com/checklist/2024-25-artifacts-checklist/ + https://upperdeck.com/checklist/2024-25-artifacts-hockey-redeemed-rookie-checklist/",
+  "read": "2026-12-15",
+  "cards": 739
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-black-diamond",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck Black Diamond",
+  "source": "https://upperdeck.com/checklist/2024-25-black-diamond-checklist/",
+  "read": "2026-12-15",
+  "cards": 1591
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-clear-cut",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck Clear Cut",
+  "source": "https://upperdeck.com/checklist/2024-25-clear-cut-hockey-checklist/",
+  "read": "2026-12-15",
+  "cards": 966
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-credentials",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck Credentials",
+  "source": "https://upperdeck.com/checklist/2024-25-credentials-checklist/",
+  "read": "2026-12-15",
+  "cards": 944
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-ice",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck Ice",
+  "source": "https://upperdeck.com/checklist/2024-25-upper-deck-ice/",
+  "read": "2026-12-15",
+  "cards": 1576
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-mvp",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck MVP",
+  "source": "https://upperdeck.com/checklist/2024-25-nhl-mvp-checklist/",
+  "read": "2026-12-15",
+  "cards": 428
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-sp",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck SP",
+  "source": "https://upperdeck.com/checklist/2024-25-sp-hockey-checklist-final/",
+  "read": "2026-12-15",
+  "cards": 179
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-sp-authentic",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck SP Authentic",
+  "source": "https://upperdeck.com/checklist/2024-25-sp-authentic-checklist/",
+  "read": "2026-12-15",
+  "cards": 2208
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-sp-game-used",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck SP Game Used",
+  "source": "https://upperdeck.com/checklist/2024-25-sp-game-used-checklist/",
+  "read": "2026-12-15",
+  "cards": 1291
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-spx",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck SPx",
+  "source": "https://upperdeck.com/checklist/2024-25-spx-checklist/",
+  "read": "2026-12-15",
+  "cards": 563
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-stature",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck Stature",
+  "source": "https://upperdeck.com/checklist/2024-25-stature-checklist/",
+  "read": "2026-12-15",
+  "cards": 1051
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-synergy",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck Synergy",
+  "source": "https://upperdeck.com/checklist/2024-25-synergy-checklist/",
+  "read": "2026-12-15",
+  "cards": 916
+ },
+ {
+  "file": "2024-25-hockey-upper-deck-the-cup",
+  "sport": "Hockey",
+  "yearLabel": "2024-25",
+  "product": "Upper Deck The Cup",
+  "source": "https://upperdeck.com/checklist/2024-2025-the-cup-checklist/",
+  "read": "2026-12-15",
+  "cards": 3415
  },
  {
   "file": "2024-baseball-bowman",
@@ -4968,13 +5310,130 @@
   "cards": 244
  },
  {
+  "file": "2025-26-hockey-o-pee-chee",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "O-Pee-Chee",
+  "source": "https://upperdeck.com/checklist/2025-26-o-pee-chee-checklist/",
+  "read": "2026-12-15",
+  "cards": 1493
+ },
+ {
   "file": "2025-26-hockey-upper-deck",
   "sport": "Hockey",
   "yearLabel": "2025-26",
   "product": "Upper Deck",
-  "source": "https://www.checklistinsider.com/2025-26-upper-deck-series-1-hockey + https://www.checklistinsider.com/2025-26-upper-deck-series-2-hockey",
-  "read": "2026-11-13",
-  "cards": 1862
+  "source": "https://www.checklistinsider.com/2025-26-upper-deck-series-1-hockey + https://www.checklistinsider.com/2025-26-upper-deck-series-2-hockey + https://upperdeck.com/checklist/2025-26-ud-extended-series-checklist/",
+  "read": "2026-12-15",
+  "cards": 3263
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-clear-cut",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck Clear Cut",
+  "source": "https://upperdeck.com/checklist/2025-26-clear-cut-checklist/",
+  "read": "2026-12-15",
+  "cards": 918
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-flair",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck Flair",
+  "source": "https://upperdeck.com/checklist/2025-26-flair-hockey-checklist/",
+  "read": "2026-12-15",
+  "cards": 1170
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-mvp",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck MVP",
+  "source": "https://upperdeck.com/checklist/2025-26-mvp-hockey-checklist/",
+  "read": "2026-12-15",
+  "cards": 1501
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-parkhurst",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck Parkhurst",
+  "source": "https://upperdeck.com/checklist/2025-26-parkhurst-checklist/",
+  "read": "2026-12-15",
+  "cards": 890
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-premier",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck Premier",
+  "source": "https://upperdeck.com/checklist/2025-26-premier-checklist/",
+  "read": "2026-12-15",
+  "cards": 1371
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-sp-authentic",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck SP Authentic",
+  "source": "https://upperdeck.com/checklist/2025-26-sp-authentic-checklist/",
+  "read": "2026-12-15",
+  "cards": 2113
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-sp-game-used",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck SP Game Used",
+  "source": "https://upperdeck.com/checklist/2025-26-sp-game-used-hockey-checklist/",
+  "read": "2026-12-15",
+  "cards": 1198
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-splendor",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck Splendor",
+  "source": "https://upperdeck.com/checklist/2025-26-splendor-checklist/",
+  "read": "2026-12-15",
+  "cards": 1346
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-stature",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck Stature",
+  "source": "https://upperdeck.com/checklist/2025-26-stature-checklist/",
+  "read": "2026-12-15",
+  "cards": 495
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-tableau",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck Tableau",
+  "source": "https://upperdeck.com/checklist/2025-26-tableau-checklist/",
+  "read": "2026-12-15",
+  "cards": 1559
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-the-cup",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck The Cup",
+  "source": "https://upperdeck.com/checklist/2025-26-the-cup-checklist/",
+  "read": "2026-12-15",
+  "cards": 2911
+ },
+ {
+  "file": "2025-26-hockey-upper-deck-ultimate-collection",
+  "sport": "Hockey",
+  "yearLabel": "2025-26",
+  "product": "Upper Deck Ultimate Collection",
+  "source": "https://upperdeck.com/checklist/2025-26-nhl-ultimate-collection-checklist/",
+  "read": "2026-12-15",
+  "cards": 1650
  },
  {
   "file": "2025-baseball-bowman",

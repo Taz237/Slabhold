@@ -316,9 +316,12 @@ describe("the checklist store", () => {
       assert.equal(entry.read, "2026-11-29", entry.file);
     }
     // Upper Deck Series 1 and Series 2 are one product, with both pages logged.
+    // Extended (#501 on) is the same product, read from Upper Deck's own checklist.
     for (const year of ["2024-25", "2025-26"]) {
       const deck = CHECKLIST_INDEX.find((entry) => entry.product === "Upper Deck" && entry.yearLabel === year);
-      assert.match(deck?.source ?? "", /series-1-hockey \+ https:\/\/www\.checklistinsider\.com\/.*series-2-hockey$/, year);
+      assert.match(deck?.source ?? "", new RegExp(`checklistinsider\\.com/${year}-upper-deck-series-1-hockey`), year);
+      assert.match(deck?.source ?? "", new RegExp(`checklistinsider\\.com/${year}-upper-deck-series-2-hockey`), year);
+      assert.match(deck?.source ?? "", /upperdeck\.com\/checklist\/[^\s]*extended/, year);
     }
     const at = async (sport: string, yearLabel: string, setBrand: string, cardNumber: string) =>
       playersAt(await loadChecklistsFor({ years: [yearLabel], setBrand, sport }), { yearLabel, setBrand, cardNumber, sport });

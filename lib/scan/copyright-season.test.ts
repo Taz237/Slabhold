@@ -91,12 +91,13 @@ test("unchanged: Doncic Prizm #280, © 2018 is 2018-19", async () => {
   assert.equal(served?.yearLabel, "2018-19");
 });
 
-test("unchanged: hockey, Celebrini Upper Deck #201, © 2024 is 2024-25, the same as with the season printed", async () => {
-  const back = ["#201", "MACKLIN CELEBRINI", "CENTER", "UPPER DECK SERIES 1 HOCKEY", "© 2024 The Upper Deck Company."];
-  const { top } = await scan(raw(back));
-  const printed = await scan(raw(["2024-25", ...back]));
-  assert.equal(top.yearLabel, "2024-25");
-  assert.deepEqual([top.playerName, top.yearLabel, top.setBrand, top.cardNumber], [printed.top.playerName, printed.top.yearLabel, printed.top.setBrand, printed.top.cardNumber]);
+test("hockey, Celebrini Upper Deck #201, © 2024 stays open: both seasons have a different player at #201", async () => {
+  // 2023-24 Upper Deck #201 is Matthew Coronato. 2024-25 #201 is Zachary Bolduc.
+  // Celebrini's Young Gun in that file is #451, so a © 2024 back with #201 names nobody's season.
+  const { top } = await scan(raw(["#201", "MACKLIN CELEBRINI", "CENTER", "UPPER DECK SERIES 1 HOCKEY", "© 2024 The Upper Deck Company."]));
+  assert.equal(top.playerName, "Macklin Celebrini");
+  assert.equal(top.yearLabel, "");
+  assert.equal(top.sureness.year, "unsure");
 });
 
 test("unchanged: WNBA, Caitlin Clark Prizm WNBA, © 2024 is 2024, not a two-year season", async () => {
