@@ -10,9 +10,8 @@ import { scanReadFrom, type ScanCapture } from "./session";
 
 /**
  * A6: the set logo didn't read, but the back prints a BCP- prospect code, the player and a © year.
- * Bowman and Bowman Chrome both print BCP- codes and never share one in a year, so the set is the
- * one Bowman checklist with this player at that code. Two that fit, none, or a code that is someone
- * else's: the set stays open. Typed lines, real checklist files.
+ * Bowman products print BCP- codes. The set is the one checklist with this player at that code.
+ * Two that fit, none, or a code that is someone else's: the set stays open. Typed lines, real checklist files.
  */
 
 type Lines = { kind?: "card" | "slab"; lines: string[]; backLines?: string[] | null };
@@ -38,10 +37,10 @@ test("no logo read, BCP-220 and © 2023: only 2023 Bowman Chrome has Roman Antho
   assert.deepEqual(top?.sureness, { player: "sure", year: "likely", set: "likely", number: "sure", parallel: "unsure" });
 });
 
-test("no logo read, BCP-71 and © 2023: only 2023 Bowman has him there, so the set is Bowman", async () => {
+test("no logo read, BCP-71 and © 2023: Bowman and Bowman Sapphire both list him, so the set stays open", async () => {
   const top = await scan(anthony("BCP-71"));
-  assert.deepEqual(card(top), ["Roman Anthony", "2023", "Bowman", "BCP-71"]);
-  assert.equal(top?.sureness.set, "likely");
+  assert.deepEqual(card(top), ["Roman Anthony", "2023", "", "BCP-71"]);
+  assert.equal(top?.sureness.set, "unsure");
 });
 
 test("glare on the logo (1ST B0WMAN) with his real code: the set is Bowman Chrome", async () => {
@@ -111,11 +110,19 @@ test("the Bowman family load: every Bowman product for the years, in the card's 
   assert.deepEqual([...files].sort(), [
     "2022-baseball-bowman",
     "2022-baseball-bowman-chrome",
+    "2022-baseball-bowman-chrome-sapphire",
     "2022-baseball-bowman-draft",
+    "2022-baseball-bowman-draft-sapphire",
+    "2022-baseball-bowman-s-best",
+    "2022-baseball-bowman-sapphire",
+    "2022-baseball-bowman-sterling",
     "2023-baseball-bowman",
     "2023-baseball-bowman-chrome",
+    "2023-baseball-bowman-chrome-sapphire",
     "2023-baseball-bowman-draft",
     "2023-baseball-bowman-s-best",
+    "2023-baseball-bowman-sapphire",
+    "2023-baseball-bowman-sterling",
   ]);
   assert.deepEqual(checklistFilesFor({ years: [], setBrand: "Bowman", sport: "Baseball", family: "bowman" }), []);
 });
