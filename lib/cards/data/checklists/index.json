@@ -4473,6 +4473,24 @@
   "cards": 952
  },
  {
+  "file": "2024-baseball-topps-inception",
+  "sport": "Baseball",
+  "yearLabel": "2024",
+  "product": "Topps Inception",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/MLB2449CheckList-24TIBB.pdf",
+  "read": "2026-12-15",
+  "cards": 621
+ },
+ {
+  "file": "2024-baseball-topps-stadium-club",
+  "sport": "Baseball",
+  "yearLabel": "2024",
+  "product": "Topps Stadium Club",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/MLB2468-2024ToppsStadiumClubBBChecklist.pdf",
+  "read": "2026-12-15",
+  "cards": 913
+ },
+ {
   "file": "2024-baseball-topps-update",
   "sport": "Baseball",
   "yearLabel": "2024",
@@ -4833,6 +4851,15 @@
   "cards": 4249
  },
  {
+  "file": "2025-baseball-topps-allen-ginter-x",
+  "sport": "Baseball",
+  "yearLabel": "2025",
+  "product": "Topps Allen & Ginter X",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2025-Allen-and-Ginter-X-Checklist.pdf",
+  "read": "2026-12-15",
+  "cards": 638
+ },
+ {
   "file": "2025-baseball-topps-chrome",
   "sport": "Baseball",
   "yearLabel": "2025",
@@ -4885,6 +4912,33 @@
   "source": "https://www.checklistinsider.com/2025-topps-heritage-baseball",
   "read": "2026-11-17",
   "cards": 957
+ },
+ {
+  "file": "2025-baseball-topps-inception",
+  "sport": "Baseball",
+  "yearLabel": "2025",
+  "product": "Topps Inception",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2025-Topps-Inception-Baseball-25TIBB---Checklist-5-18--1-.pdf",
+  "read": "2026-12-15",
+  "cards": 702
+ },
+ {
+  "file": "2025-baseball-topps-stadium-club",
+  "sport": "Baseball",
+  "yearLabel": "2025",
+  "product": "Topps Stadium Club",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2025-Topps-Stadium-Club-Baseball-Checklist.pdf",
+  "read": "2026-12-15",
+  "cards": 649
+ },
+ {
+  "file": "2025-baseball-topps-sterling",
+  "sport": "Baseball",
+  "yearLabel": "2025",
+  "product": "Topps Sterling",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/MLB2522-2025sterlingbaseball.pdf",
+  "read": "2026-12-15",
+  "cards": 1101
  },
  {
   "file": "2025-baseball-topps-update",
@@ -5103,6 +5157,15 @@
   "cards": 3125
  },
  {
+  "file": "2026-baseball-topps-allen-ginter",
+  "sport": "Baseball",
+  "yearLabel": "2026",
+  "product": "Topps Allen & Ginter",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2026-Allen-and-Ginter.pdf",
+  "read": "2026-12-15",
+  "cards": 1896
+ },
+ {
   "file": "2026-baseball-topps-chrome",
   "sport": "Baseball",
   "yearLabel": "2026",
@@ -5110,6 +5173,15 @@
   "source": "https://www.checklistinsider.com/2026-topps-chrome-baseball",
   "read": "2026-11-17",
   "cards": 1197
+ },
+ {
+  "file": "2026-baseball-topps-chrome-black",
+  "sport": "Baseball",
+  "yearLabel": "2026",
+  "product": "Topps Chrome Black",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2026-Topps-Chrome-Black-Baseball-Checklist---Subject-to-Change.pdf",
+  "read": "2026-12-15",
+  "cards": 526
  },
  {
   "file": "2026-baseball-topps-chrome-sapphire",
@@ -5130,6 +5202,15 @@
   "cards": 1424
  },
  {
+  "file": "2026-baseball-topps-cosmic-chrome",
+  "sport": "Baseball",
+  "yearLabel": "2026",
+  "product": "Topps Cosmic Chrome",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2026-Cosmic-Chrome-Baseball---Checklist.pdf",
+  "read": "2026-12-15",
+  "cards": 915
+ },
+ {
   "file": "2026-baseball-topps-finest",
   "sport": "Baseball",
   "yearLabel": "2026",
@@ -5146,6 +5227,42 @@
   "source": "https://www.checklistinsider.com/2026-topps-heritage-baseball",
   "read": "2026-11-17",
   "cards": 779
+ },
+ {
+  "file": "2026-baseball-topps-holiday",
+  "sport": "Baseball",
+  "yearLabel": "2026",
+  "product": "Topps Holiday",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2026-Topps-Holiday-Baseball-26THBW---Checklist.pdf",
+  "read": "2026-12-15",
+  "cards": 539
+ },
+ {
+  "file": "2026-baseball-topps-museum-collection",
+  "sport": "Baseball",
+  "yearLabel": "2026",
+  "product": "Topps Museum Collection",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2026-Topps-Museum-Baseball-Checklist.pdf",
+  "read": "2026-12-15",
+  "cards": 1438
+ },
+ {
+  "file": "2026-baseball-topps-stadium-club",
+  "sport": "Baseball",
+  "yearLabel": "2026",
+  "product": "Topps Stadium Club",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2026-Topps-Stadium-Club-Baseball-Checklist.pdf",
+  "read": "2026-12-15",
+  "cards": 906
+ },
+ {
+  "file": "2026-baseball-topps-tribute",
+  "sport": "Baseball",
+  "yearLabel": "2026",
+  "product": "Topps Tribute",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2026-Topps-Tribute-Baseball-Checklist-1.pdf",
+  "read": "2026-12-15",
+  "cards": 782
  },
  {
   "file": "2026-baseball-topps-update",
