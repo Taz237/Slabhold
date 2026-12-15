@@ -3654,6 +3654,24 @@
   "cards": 682
  },
  {
+  "file": "2022-23-basketball-bowman-u-best",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Bowman U Best",
+  "source": "https://www.cardboardconnection.com/2022-23-bowman-university-best-basketball-cards",
+  "read": "2026-12-15",
+  "cards": 363
+ },
+ {
+  "file": "2022-23-basketball-donruss-elite",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Donruss Elite",
+  "source": "https://www.cardboardconnection.com/2022-23-donruss-elite-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 763
+ },
+ {
   "file": "2022-23-basketball-donruss-optic",
   "sport": "Basketball",
   "yearLabel": "2022-23",
@@ -3661,6 +3679,24 @@
   "source": "https://www.cardboardconnection.com/2022-23-donruss-optic-basketball-nba-cards",
   "read": "2026-11-14",
   "cards": 1045
+ },
+ {
+  "file": "2022-23-basketball-hoops",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Hoops",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-nba-hoops-basketball-cards",
+  "read": "2026-12-15",
+  "cards": 1196
+ },
+ {
+  "file": "2022-23-basketball-panini-black",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Black",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-black-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 195
  },
  {
   "file": "2022-23-basketball-panini-chronicles",
@@ -3672,6 +3708,42 @@
   "cards": 1038
  },
  {
+  "file": "2022-23-basketball-panini-contenders",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Contenders",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-contenders-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 688
+ },
+ {
+  "file": "2022-23-basketball-panini-contenders-optic",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Contenders Optic",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-contenders-optic-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 490
+ },
+ {
+  "file": "2022-23-basketball-panini-court-kings",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Court Kings",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-court-kings-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 786
+ },
+ {
+  "file": "2022-23-basketball-panini-crown-royale",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Crown Royale",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-crown-royale-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 606
+ },
+ {
   "file": "2022-23-basketball-panini-donruss",
   "sport": "Basketball",
   "yearLabel": "2022-23",
@@ -3679,6 +3751,15 @@
   "source": "https://www.cardboardconnection.com/2022-23-donruss-basketball-nba-cards",
   "read": "2026-11-14",
   "cards": 671
+ },
+ {
+  "file": "2022-23-basketball-panini-impeccable",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Impeccable",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-impeccable-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 749
  },
  {
   "file": "2022-23-basketball-panini-mosaic",
@@ -3699,6 +3780,51 @@
   "cards": 1608
  },
  {
+  "file": "2022-23-basketball-panini-noir",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Noir",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-noir-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 1039
+ },
+ {
+  "file": "2022-23-basketball-panini-obsidian",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Obsidian",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-obsidian-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 664
+ },
+ {
+  "file": "2022-23-basketball-panini-one-and-one",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini One and One",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-one-and-one-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 388
+ },
+ {
+  "file": "2022-23-basketball-panini-origins",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Origins",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-origins-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 540
+ },
+ {
+  "file": "2022-23-basketball-panini-photogenic",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Photogenic",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-photogenic-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 364
+ },
+ {
   "file": "2022-23-basketball-panini-prizm",
   "sport": "Basketball",
   "yearLabel": "2022-23",
@@ -3706,6 +3832,24 @@
   "source": "https://www.cardboardconnection.com/2022-23-panini-prizm-basketball-nba-cards",
   "read": "2026-11-14",
   "cards": 914
+ },
+ {
+  "file": "2022-23-basketball-panini-recon",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Recon",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-recon-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 750
+ },
+ {
+  "file": "2022-23-basketball-panini-revolution",
+  "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Revolution",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-revolution-basketball-nba-cards",
+  "read": "2026-12-15",
+  "cards": 340
  },
  {
   "file": "2022-23-basketball-panini-select",
@@ -3780,6 +3924,15 @@
   "cards": 578
  },
  {
+  "file": "2022-baseball-bowman-chrome-sapphire",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Bowman Chrome Sapphire",
+  "source": "https://www.cardboardconnection.com/2022-bowman-chrome-sapphire-edition-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 215
+ },
+ {
   "file": "2022-baseball-bowman-draft",
   "sport": "Baseball",
   "yearLabel": "2022",
@@ -3787,6 +3940,132 @@
   "source": "https://www.cardboardconnection.com/2022-bowman-draft-baseball-cards",
   "read": "2026-11-14",
   "cards": 677
+ },
+ {
+  "file": "2022-baseball-bowman-draft-sapphire",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Bowman Draft Sapphire",
+  "source": "https://www.cardboardconnection.com/2022-bowman-draft-sapphire-edition-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 200
+ },
+ {
+  "file": "2022-baseball-bowman-s-best",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Bowman's Best",
+  "source": "https://www.cardboardconnection.com/2022-bowmans-best-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 326
+ },
+ {
+  "file": "2022-baseball-bowman-sapphire",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Bowman Sapphire",
+  "source": "https://www.cardboardconnection.com/2022-bowman-sapphire-edition-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 204
+ },
+ {
+  "file": "2022-baseball-bowman-sterling",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Bowman Sterling",
+  "source": "https://www.cardboardconnection.com/2022-bowman-sterling-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 302
+ },
+ {
+  "file": "2022-baseball-donruss-optic",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Donruss Optic",
+  "source": "https://www.cardboardconnection.com/2022-donruss-optic-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 590
+ },
+ {
+  "file": "2022-baseball-panini-absolute",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Panini Absolute",
+  "source": "https://www.cardboardconnection.com/2022-panini-absolute-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 908
+ },
+ {
+  "file": "2022-baseball-panini-chronicles",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Panini Chronicles",
+  "source": "https://www.cardboardconnection.com/2022-panini-chronicles-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 1876
+ },
+ {
+  "file": "2022-baseball-panini-donruss",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Panini Donruss",
+  "source": "https://www.cardboardconnection.com/2022-donruss-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 715
+ },
+ {
+  "file": "2022-baseball-panini-flawless",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Panini Flawless",
+  "source": "https://www.cardboardconnection.com/2022-panini-flawless-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 784
+ },
+ {
+  "file": "2022-baseball-panini-immaculate",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Panini Immaculate",
+  "source": "https://www.cardboardconnection.com/2022-panini-immaculate-collection-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 1100
+ },
+ {
+  "file": "2022-baseball-panini-mosaic",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Panini Mosaic",
+  "source": "https://www.cardboardconnection.com/2022-panini-mosaic-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 862
+ },
+ {
+  "file": "2022-baseball-panini-national-treasures",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Panini National Treasures",
+  "source": "https://www.cardboardconnection.com/2022-panini-national-treasures-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 1828
+ },
+ {
+  "file": "2022-baseball-panini-prizm",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Panini Prizm",
+  "source": "https://www.cardboardconnection.com/2022-panini-prizm-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 617
+ },
+ {
+  "file": "2022-baseball-panini-select",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Panini Select",
+  "source": "https://www.cardboardconnection.com/2022-panini-select-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 797
  },
  {
   "file": "2022-baseball-topps",
@@ -3798,6 +4077,24 @@
   "cards": 3507
  },
  {
+  "file": "2022-baseball-topps-allen-ginter",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Allen & Ginter",
+  "source": "https://www.cardboardconnection.com/2022-topps-allen-ginter-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 2132
+ },
+ {
+  "file": "2022-baseball-topps-archives",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Archives",
+  "source": "https://www.cardboardconnection.com/2022-topps-archives-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 764
+ },
+ {
   "file": "2022-baseball-topps-chrome",
   "sport": "Baseball",
   "yearLabel": "2022",
@@ -3807,6 +4104,51 @@
   "cards": 580
  },
  {
+  "file": "2022-baseball-topps-chrome-black",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Chrome Black",
+  "source": "https://www.cardboardconnection.com/2022-topps-chrome-black-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 236
+ },
+ {
+  "file": "2022-baseball-topps-chrome-sapphire",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Chrome Sapphire",
+  "source": "https://www.cardboardconnection.com/2022-topps-chrome-sapphire-edition-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 725
+ },
+ {
+  "file": "2022-baseball-topps-chrome-update",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Chrome Update",
+  "source": "https://www.cardboardconnection.com/2022-topps-chrome-update-series-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 556
+ },
+ {
+  "file": "2022-baseball-topps-chrome-update-sapphire",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Chrome Update Sapphire",
+  "source": "https://www.cardboardconnection.com/2022-topps-chrome-update-series-sapphire-edition-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 343
+ },
+ {
+  "file": "2022-baseball-topps-cosmic-chrome",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Cosmic Chrome",
+  "source": "https://www.cardboardconnection.com/2022-topps-cosmic-chrome-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 349
+ },
+ {
   "file": "2022-baseball-topps-finest",
   "sport": "Baseball",
   "yearLabel": "2022",
@@ -3814,6 +4156,42 @@
   "source": "https://www.cardboardconnection.com/2022-topps-finest-baseball-cards",
   "read": "2026-11-14",
   "cards": 364
+ },
+ {
+  "file": "2022-baseball-topps-gypsy-queen",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Gypsy Queen",
+  "source": "https://www.cardboardconnection.com/2022-topps-gypsy-queen-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 709
+ },
+ {
+  "file": "2022-baseball-topps-heritage",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Heritage",
+  "source": "https://www.cardboardconnection.com/2022-topps-heritage-baseball-cards + https://www.cardboardconnection.com/2022-topps-heritage-high-number-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 2584
+ },
+ {
+  "file": "2022-baseball-topps-inception",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Inception",
+  "source": "https://www.cardboardconnection.com/2022-topps-inception-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 471
+ },
+ {
+  "file": "2022-baseball-topps-opening-day",
+  "sport": "Baseball",
+  "yearLabel": "2022",
+  "product": "Topps Opening Day",
+  "source": "https://www.cardboardconnection.com/2022-topps-opening-day-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 541
  },
  {
   "file": "2022-baseball-topps-stadium-club",
@@ -3834,6 +4212,24 @@
   "cards": 1597
  },
  {
+  "file": "2022-football-clearly-donruss",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Clearly Donruss",
+  "source": "https://www.cardboardconnection.com/2022-clearly-donruss-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 408
+ },
+ {
+  "file": "2022-football-donruss-elite",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Donruss Elite",
+  "source": "https://www.cardboardconnection.com/2022-donruss-elite-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 913
+ },
+ {
   "file": "2022-football-donruss-optic",
   "sport": "Football",
   "yearLabel": "2022",
@@ -3843,6 +4239,24 @@
   "cards": 978
  },
  {
+  "file": "2022-football-panini-absolute",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Absolute",
+  "source": "https://www.cardboardconnection.com/2022-panini-absolute-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 1230
+ },
+ {
+  "file": "2022-football-panini-certified",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Certified",
+  "source": "https://www.cardboardconnection.com/2022-panini-certified-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 857
+ },
+ {
   "file": "2022-football-panini-chronicles",
   "sport": "Football",
   "yearLabel": "2022",
@@ -3850,6 +4264,24 @@
   "source": "https://www.cardboardconnection.com/2022-panini-chronicles-football-nfl-cards",
   "read": "2026-12-11",
   "cards": 1061
+ },
+ {
+  "file": "2022-football-panini-contenders",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Contenders",
+  "source": "https://www.cardboardconnection.com/2022-panini-contenders-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 955
+ },
+ {
+  "file": "2022-football-panini-contenders-optic",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Contenders Optic",
+  "source": "https://www.cardboardconnection.com/2022-panini-contenders-optic-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 683
  },
  {
   "file": "2022-football-panini-donruss",
@@ -3906,6 +4338,42 @@
   "cards": 1515
  },
  {
+  "file": "2022-football-panini-obsidian",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Obsidian",
+  "source": "https://www.cardboardconnection.com/2022-panini-obsidian-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 810
+ },
+ {
+  "file": "2022-football-panini-origins",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Origins",
+  "source": "https://www.cardboardconnection.com/2022-panini-origins-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 642
+ },
+ {
+  "file": "2022-football-panini-phoenix",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Phoenix",
+  "source": "https://www.cardboardconnection.com/2022-panini-phoenix-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 778
+ },
+ {
+  "file": "2022-football-panini-prestige",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Prestige",
+  "source": "https://www.cardboardconnection.com/2022-panini-prestige-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 1292
+ },
+ {
   "file": "2022-football-panini-prizm",
   "sport": "Football",
   "yearLabel": "2022",
@@ -3913,6 +4381,15 @@
   "source": "https://www.cardboardconnection.com/2022-panini-prizm-football-nfl-cards",
   "read": "2026-11-14",
   "cards": 1275
+ },
+ {
+  "file": "2022-football-panini-rookies-and-stars",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Panini Rookies and Stars",
+  "source": "https://www.cardboardconnection.com/2022-panini-rookies-stars-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 896
  },
  {
   "file": "2022-football-panini-select",
@@ -3931,6 +4408,15 @@
   "source": "https://www.cardboardconnection.com/2022-panini-spectra-football-nfl-cards",
   "read": "2026-12-11",
   "cards": 939
+ },
+ {
+  "file": "2022-football-score",
+  "sport": "Football",
+  "yearLabel": "2022",
+  "product": "Score",
+  "source": "https://www.cardboardconnection.com/2022-score-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 1309
  },
  {
   "file": "2023-24-basketball-bowman-u-best",
@@ -4275,6 +4761,15 @@
   "cards": 662
  },
  {
+  "file": "2023-baseball-bowman-chrome-sapphire",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Bowman Chrome Sapphire",
+  "source": "https://www.cardboardconnection.com/2023-bowman-chrome-sapphire-edition-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 255
+ },
+ {
   "file": "2023-baseball-bowman-draft",
   "sport": "Baseball",
   "yearLabel": "2023",
@@ -4293,6 +4788,78 @@
   "cards": 427
  },
  {
+  "file": "2023-baseball-bowman-sapphire",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Bowman Sapphire",
+  "source": "https://www.cardboardconnection.com/2023-bowman-sapphire-edition-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 179
+ },
+ {
+  "file": "2023-baseball-bowman-sterling",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Bowman Sterling",
+  "source": "https://www.cardboardconnection.com/2023-bowman-sterling-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 228
+ },
+ {
+  "file": "2023-baseball-panini-chronicles",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Panini Chronicles",
+  "source": "https://www.cardboardconnection.com/2023-panini-chronicles-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 1486
+ },
+ {
+  "file": "2023-baseball-panini-donruss",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Panini Donruss",
+  "source": "https://www.cardboardconnection.com/2023-donruss-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 854
+ },
+ {
+  "file": "2023-baseball-panini-immaculate",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Panini Immaculate",
+  "source": "https://www.cardboardconnection.com/2023-panini-immaculate-collection-baseball-card",
+  "read": "2026-12-15",
+  "cards": 1322
+ },
+ {
+  "file": "2023-baseball-panini-national-treasures",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Panini National Treasures",
+  "source": "https://www.cardboardconnection.com/2023-panini-national-treasures-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 1484
+ },
+ {
+  "file": "2023-baseball-panini-prizm",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Panini Prizm",
+  "source": "https://www.cardboardconnection.com/2023-panini-prizm-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 677
+ },
+ {
+  "file": "2023-baseball-panini-select",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Panini Select",
+  "source": "https://www.cardboardconnection.com/2023-panini-select-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 694
+ },
+ {
   "file": "2023-baseball-topps",
   "sport": "Baseball",
   "yearLabel": "2023",
@@ -4300,6 +4867,33 @@
   "source": "https://www.cardboardconnection.com/2023-topps-series-1-baseball-cards + https://www.cardboardconnection.com/2023-topps-series-2-baseball-cards",
   "read": "2026-11-14",
   "cards": 3567
+ },
+ {
+  "file": "2023-baseball-topps-allen-ginter",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Topps Allen & Ginter",
+  "source": "https://www.cardboardconnection.com/2023-topps-allen-ginter-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 2197
+ },
+ {
+  "file": "2023-baseball-topps-archives",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Topps Archives",
+  "source": "https://www.cardboardconnection.com/2023-topps-archives-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 798
+ },
+ {
+  "file": "2023-baseball-topps-big-league",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Topps Big League",
+  "source": "https://www.cardboardconnection.com/2023-topps-big-league-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 725
  },
  {
   "file": "2023-baseball-topps-chrome",
@@ -4311,6 +4905,24 @@
   "cards": 901
  },
  {
+  "file": "2023-baseball-topps-chrome-black",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Topps Chrome Black",
+  "source": "https://www.cardboardconnection.com/2023-topps-chrome-black-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 243
+ },
+ {
+  "file": "2023-baseball-topps-chrome-sapphire",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Topps Chrome Sapphire",
+  "source": "https://www.cardboardconnection.com/2023-topps-chrome-sapphire-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 631
+ },
+ {
   "file": "2023-baseball-topps-chrome-update",
   "sport": "Baseball",
   "yearLabel": "2023",
@@ -4318,6 +4930,24 @@
   "source": "https://www.cardboardconnection.com/2023-topps-chrome-update-series-baseball-cards",
   "read": "2026-11-17",
   "cards": 881
+ },
+ {
+  "file": "2023-baseball-topps-chrome-update-sapphire",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Topps Chrome Update Sapphire",
+  "source": "https://www.cardboardconnection.com/2023-topps-chrome-update-sapphire-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 351
+ },
+ {
+  "file": "2023-baseball-topps-cosmic-chrome",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Topps Cosmic Chrome",
+  "source": "https://www.cardboardconnection.com/2023-topps-cosmic-chrome-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 579
  },
  {
   "file": "2023-baseball-topps-finest",
@@ -4336,6 +4966,15 @@
   "source": "https://www.cardboardconnection.com/2023-topps-heritage-baseball-cards",
   "read": "2026-11-17",
   "cards": 1388
+ },
+ {
+  "file": "2023-baseball-topps-inception",
+  "sport": "Baseball",
+  "yearLabel": "2023",
+  "product": "Topps Inception",
+  "source": "https://www.cardboardconnection.com/2023-topps-inception-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 532
  },
  {
   "file": "2023-baseball-topps-stadium-club",
@@ -4365,6 +5004,15 @@
   "cards": 545
  },
  {
+  "file": "2023-football-donruss-elite",
+  "sport": "Football",
+  "yearLabel": "2023",
+  "product": "Donruss Elite",
+  "source": "https://www.cardboardconnection.com/2023-donruss-elite-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 904
+ },
+ {
   "file": "2023-football-donruss-optic",
   "sport": "Football",
   "yearLabel": "2023",
@@ -4372,6 +5020,15 @@
   "source": "https://www.checklistinsider.com/2023-donruss-optic-football",
   "read": "2026-11-17",
   "cards": 772
+ },
+ {
+  "file": "2023-football-panini-certified",
+  "sport": "Football",
+  "yearLabel": "2023",
+  "product": "Panini Certified",
+  "source": "https://www.cardboardconnection.com/2023-panini-certified-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 751
  },
  {
   "file": "2023-football-panini-contenders",
@@ -4401,6 +5058,15 @@
   "cards": 629
  },
  {
+  "file": "2023-football-panini-luminance",
+  "sport": "Football",
+  "yearLabel": "2023",
+  "product": "Panini Luminance",
+  "source": "https://www.cardboardconnection.com/2023-panini-luminance-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 789
+ },
+ {
   "file": "2023-football-panini-mosaic",
   "sport": "Football",
   "yearLabel": "2023",
@@ -4408,6 +5074,24 @@
   "source": "https://www.cardboardconnection.com/2023-panini-mosaic-football-nfl-cards",
   "read": "2026-11-14",
   "cards": 1421
+ },
+ {
+  "file": "2023-football-panini-origins",
+  "sport": "Football",
+  "yearLabel": "2023",
+  "product": "Panini Origins",
+  "source": "https://www.cardboardconnection.com/2023-panini-origins-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 590
+ },
+ {
+  "file": "2023-football-panini-prestige",
+  "sport": "Football",
+  "yearLabel": "2023",
+  "product": "Panini Prestige",
+  "source": "https://www.cardboardconnection.com/2023-panini-prestige-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 1123
  },
  {
   "file": "2023-football-panini-prizm",
@@ -4435,6 +5119,15 @@
   "source": "https://www.cardboardconnection.com/2023-panini-prizm-draft-picks-football-cards",
   "read": "2026-11-15",
   "cards": 872
+ },
+ {
+  "file": "2023-football-score",
+  "sport": "Football",
+  "yearLabel": "2023",
+  "product": "Score",
+  "source": "https://www.cardboardconnection.com/2023-score-football-nfl-cards",
+  "read": "2026-12-15",
+  "cards": 1056
  },
  {
   "file": "2024-25-basketball-bowman-u-best",

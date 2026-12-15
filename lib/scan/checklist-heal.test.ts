@@ -193,7 +193,7 @@ describe("loadChecklistsFor also reads the cache", () => {
 
   it("a cache that answers late is not waited for", async () => {
     const started = Date.now();
-    const lists = await loadChecklistsFor({ ...ABSOLUTE_KEY, years: ["2022"] }, { cache: () => sleep(400).then(() => [cachedAbsolute()]), cacheWaitMs: 30 });
+    const lists = await loadChecklistsFor({ ...ABSOLUTE_KEY, years: ["2021"] }, { cache: () => sleep(400).then(() => [cachedAbsolute()]), cacheWaitMs: 30 });
     assert.deepEqual(lists, []);
     assert.ok(Date.now() - started < 300);
   });
