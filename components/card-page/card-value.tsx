@@ -27,6 +27,7 @@ import { soldFreshnessLabel } from "@/lib/comps/freshness";
 import { middleFifty } from "@/lib/comps/stats";
 import { money } from "@/lib/format";
 import type { PriceRead } from "@/lib/value/price-fallback";
+import { saleSpan, saleSpanLabel, type SaleSpan } from "@/lib/value/sale-span";
 
 /** "▲ 4.2% · 30d": the change and what it compares to, in one pill. */
 export function ChangePill({ pct }: { pct: number }) {
@@ -61,6 +62,7 @@ export function CardValue({
   live = false,
   sample = false,
   rough,
+  span = null,
   children,
 }: {
   /** The page's price read (resolvePriceRead). */
@@ -80,6 +82,11 @@ export function CardValue({
   sample?: boolean;
   /** The caller's call on thin data. Defaults to 1 to 4 sales. */
   rough?: boolean;
+  /**
+   * The count and dates of the sales the read stands on (priceReadSpan). Left
+   * out, the live sales are dated when they are exactly the `count` priced.
+   */
+  span?: SaleSpan | null;
   /** Under an empty plot: the sold-search link, when it helps. */
   children?: ReactNode;
 }) {
@@ -109,9 +116,18 @@ export function CardValue({
 
   const base = valueHeadline(read);
   const phrase = COMP_RANGES.find((item) => item.id === range)?.phrase ?? "";
+  // "5 sales, Sep 12 to Dec 1" (fix 10): a shorter range dates its own sales; All dates the sales priced.
+  const shownSpan: SaleSpan | null = zoomed
+    ? saleSpan(sales.map((sale) => ({ soldAt: sale.date })))
+    : (span ?? (allSales.length > 0 && allSales.length === count ? saleSpan(allSales.map((sale) => ({ soldAt: sale.date }))) : null));
+  const spanText = shownSpan && shownSpan.count === n ? saleSpanLabel(shownSpan) : "";
   const line = sample
     ? "Sample estimate"
-    : recentSalesLine(n, { rough: isRough && (isEstimate || read?.kind === "range"), note: zoomed ? phrase : base?.note });
+    : recentSalesLine(n, {
+        rough: isRough && (isEstimate || read?.kind === "range"),
+        note: zoomed ? phrase : base?.note,
+        span: spanText,
+      });
   // "Newest sale Sep 30 · checked 7 hours ago", the same words the sold list used to carry.
   const freshness = live ? soldFreshnessLabel(allSales.map((sale) => ({ soldDate: sale.date })), fetchedAt) : "";
   const info = live

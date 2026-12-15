@@ -15,7 +15,7 @@ import {
 import { isSold, money } from "@/lib/format";
 import { needsDetails, needsDetailsLabel, type SportsCard } from "@/lib/types";
 import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
-import { resolvePriceRead, tilePriceName, tilePriceText, wholeDollars } from "@/lib/value/price-fallback";
+import { resolvePriceRead, tileNameWithSales, tilePriceName, tilePriceText, tileSalesText, wholeDollars } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
 import { pressTick } from "@/lib/ui/press-tick";
 
@@ -144,14 +144,15 @@ function tileValue(
   const sold = isSold(card);
   const value = values.get(card.id);
   const valuePending = !sold && valuesLoading;
-  const priceRead = sold
-    ? null
-    : resolvePriceRead({
-        value,
-        createdAt: card.createdAt,
-        ebayHref: ebaySoldSearchUrlForCard(card),
-        card,
-      });
+  const priceInput = {
+    value,
+    createdAt: card.createdAt,
+    ebayHref: ebaySoldSearchUrlForCard(card),
+    card,
+  };
+  const priceRead = sold ? null : resolvePriceRead(priceInput);
+  // "5 sales" under the price, from the same sales (fix 10).
+  const salesLine = sold || valuePending || valuesFailed || !priceRead ? "" : tileSalesText(priceInput, priceRead);
   const label = sold
     ? card.sellPrice != null
       ? wholeDollars(money(card.sellPrice))
@@ -169,8 +170,8 @@ function tileValue(
   });
   // Read aloud in full: "Last sold $38.00 on Dec 2", where the tile shows "$38 · Dec 2".
   const spoken =
-    sold && label ? `sold for ${card.sellPrice != null ? money(card.sellPrice) : label}` : !valuePending && !valuesFailed && priceRead ? tilePriceName(priceRead) : label;
-  return { sold, valuePending, label, spoken, gain };
+    sold && label ? `sold for ${card.sellPrice != null ? money(card.sellPrice) : label}` : !valuePending && !valuesFailed && priceRead ? tileNameWithSales(tilePriceName(priceRead), priceRead, salesLine) : label;
+  return { sold, valuePending, label, spoken, gain, salesLine };
 }
 
 export function CollectionTile({
@@ -190,7 +191,7 @@ export function CollectionTile({
   onVisibility?: (card: SportsCard, isPublic: boolean) => VisibilitySave | void;
   onActions?: (card: SportsCard) => void;
 }) {
-  const { sold, valuePending, label, spoken, gain } = tileValue(
+  const { sold, valuePending, label, spoken, gain, salesLine } = tileValue(
     card,
     values,
     valuesLoading,
@@ -205,6 +206,7 @@ export function CollectionTile({
       ariaLabel={tileAccessibleName(card, spoken)}
       priceLabel={label}
       pricePending={valuePending}
+      salesLine={salesLine}
       gain={gain}
       sold={sold}
       needsDetailsLabel={needsDetails(card) ? needsDetailsLabel(card) : null}

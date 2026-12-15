@@ -37,6 +37,7 @@ import {
   compIdentityFromMatch,
   compQueryString,
   scanCompGrade,
+  scanSaleSpanLabel,
   type ScanCompResult,
   type SoldsState,
 } from "@/lib/scan/comp";
@@ -1119,7 +1120,7 @@ function ValuePanel({
             {result.lowCents != null && result.highCents != null && result.lowCents !== result.highCents
               ? `${COMP_COPY.range} ${dollars(result.lowCents)} and ${dollars(result.highCents)} · `
               : ""}
-            {COMP_COPY.basedOn} {result.nSales} {result.nSales === 1 ? "sale" : "sales"}
+            {COMP_COPY.basedOn} {scanSaleSpanLabel(result)}
           </p>
         </>
       ) : (

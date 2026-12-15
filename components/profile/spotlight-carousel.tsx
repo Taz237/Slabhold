@@ -43,7 +43,7 @@ import type { PublicCard } from "@/lib/social/types";
 import { userHref } from "@/lib/social/user-href";
 import { startPendingNav } from "@/lib/ui/tap-feedback";
 import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
-import { resolvePriceRead, tilePriceName } from "@/lib/value/price-fallback";
+import { resolvePriceRead, tileNameWithSales, tilePriceName, tileSalesText } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
 
 /** The real rendered width of a slide: 62vw on a phone, 248px from 400px up. */
@@ -80,19 +80,30 @@ function cardHref(username: string, id: string): string {
   return `${userHref(username)}/cards/${encodeURIComponent(id)}`;
 }
 
-function cardRead(card: PublicCard, value: CardValueResult | undefined) {
-  return resolvePriceRead({
+function cardPriceInput(card: PublicCard, value: CardValueResult | undefined) {
+  return {
     value,
     createdAt: card.createdAt ?? null,
     ebayHref: ebaySoldSearchUrlForCard(card),
     card,
-  });
+  };
+}
+
+function cardRead(card: PublicCard, value: CardValueResult | undefined) {
+  return resolvePriceRead(cardPriceInput(card, value));
+}
+
+/** "5 sales" beside a real price (fix 10). Empty with no price. */
+function cardSales(card: PublicCard, value: CardValueResult | undefined): string {
+  const read = cardRead(card, value);
+  return spotLabel(card, read).price ? tileSalesText(cardPriceInput(card, value), read) : "";
 }
 
 /** The same words the grid tile is read as: "Luka Dončić 2018 Prizm, PSA 10, Est. $412.00". */
 function cardName(card: PublicCard, value: CardValueResult | undefined): string {
   const read = cardRead(card, value);
-  return tileAccessibleName(card, spotLabel(card, read).price ? tilePriceName(read, true) : null);
+  const sales = cardSales(card, value);
+  return tileAccessibleName(card, spotLabel(card, read).price ? tileNameWithSales(tilePriceName(read, true), read, sales) : null);
 }
 
 type SlideProps = {
@@ -149,6 +160,7 @@ const Slide = memo(function Slide({
   const slab = tileKind(card) === "slab";
   const name = cardName(card, value);
   const label = labelled ? spotLabel(card, cardRead(card, value)) : null;
+  const salesText = labelled ? cardSales(card, value) : "";
 
   return (
     <li data-slide={index} data-tile={card.id} data-center={centered ? "" : undefined} className="spot-slide spot-live">
@@ -187,6 +199,7 @@ const Slide = memo(function Slide({
                   {label.price ? (
                     <p data-spot-price="" className="shrink-0 font-mono text-11 leading-4 font-medium text-white tabular-nums">
                       {label.price}
+                      {salesText ? <span className="text-white/70"> · {salesText}</span> : null}
                     </p>
                   ) : null}
                 </div>

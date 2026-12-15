@@ -205,7 +205,8 @@ describe("card page value: one price, one pill, one line", () => {
     const html = value({ amount: 34, count: 12, sales: sales(12), live: true });
     assert.equal(count(html, "data-value-price"), 1);
     assert.match(html, /\$34\.00/);
-    assert.match(html, /12 recent sales/);
+    // Fix 10: the count and the dates of the sales priced.
+    assert.match(html, /12 sales, Oct 2 to Oct 24/);
     assert.doesNotMatch(html, /Based on|Median|Low \$|High \$|data-range-bar/);
   });
 

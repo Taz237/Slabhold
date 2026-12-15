@@ -70,6 +70,7 @@ export function CardTile({
   ariaLabel,
   priceLabel,
   pricePending = false,
+  salesLine,
   noValue = true,
   gain = null,
   chip = null,
@@ -95,6 +96,12 @@ export function CardTile({
   ariaLabel?: string;
   priceLabel: string | null;
   pricePending?: boolean;
+  /**
+   * "5 sales" under the price: how many sales it stands on (fix 10). Pass it
+   * (empty for none) to keep the line's room, so tiles line up and nothing
+   * jumps when values load. Left out, there is no line.
+   */
+  salesLine?: string | null;
   /**
    * With no price, show a muted "No value yet" in the slot. False leaves it
    * empty, for a tile whose price is shown beside it.
@@ -239,6 +246,11 @@ export function CardTile({
             )}
             {gain ? <GainChip gain={gain} compact={compact} countUp={countUp} /> : chip}
           </div>
+          {salesLine !== undefined ? (
+            <p data-tile-sales="" className={`h-4 truncate ${captionText} leading-4 text-zinc-500 tabular-nums dark:text-zinc-400`}>
+              {pricePending || sold ? "" : (salesLine ?? "")}
+            </p>
+          ) : null}
         </div>
       </Link>
       {placeholder && addPhotoHref ? (

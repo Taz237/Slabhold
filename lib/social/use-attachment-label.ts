@@ -8,11 +8,14 @@ import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
 import {
   feedChipPrice,
   resolvePriceRead,
+  tileNameWithSales,
   tilePriceName,
   tilePriceText,
+  tileSalesText,
   type PriceRead,
 } from "@/lib/value/price-fallback";
 import { cardValueHasAmount } from "@/lib/value/format";
+import { salesCountLabel } from "@/lib/value/sale-span";
 import type { CardValueResult } from "@/lib/value/types";
 
 /**
@@ -46,6 +49,22 @@ export function useAttachmentLabel(
 }
 
 /**
+ * "5 sales" beside a pickup's value (fix 10): the stored count behind the
+ * dollar useAttachmentLabel shows. Empty while loading or with no amount.
+ */
+export function useAttachmentSales(
+  card: PublicCard | null | undefined,
+  extra?: {
+    values?: Map<string, CardValueResult>;
+    loading?: boolean;
+  },
+): string {
+  const { postCardValues } = useSocial();
+  const value = card ? (extra?.values?.get(card.id) ?? postCardValues.get(card.id) ?? null) : null;
+  return cardValueHasAmount(value) ? salesCountLabel(value.nSales) : "";
+}
+
+/**
  * Estimate or a labeled fallback for a feed card chip. Loading is "…".
  * `text` is the tile's short form ("$38 · Dec 2"); `name` is the full wording to read aloud.
  */
@@ -55,28 +74,27 @@ export function useAttachedChip(
     values?: Map<string, CardValueResult>;
     loading?: boolean;
   },
-): { text: string | null; name: string | null; soldHref: string | null } {
+): { text: string | null; name: string | null; soldHref: string | null; sales: string } {
   const { postCardValues, postCardValuesLoading, publicCards } = useSocial();
   const value = card ? (extra?.values?.get(card.id) ?? postCardValues.get(card.id) ?? null) : null;
   const known = Boolean(card && (extra?.values?.has(card.id) || postCardValues.has(card.id)));
   useCardAge(card, value, known);
-  if (!card) return { text: null, name: null, soldHref: null };
+  if (!card) return { text: null, name: null, soldHref: null, sales: "" };
 
   const loading = !known && Boolean(extra?.loading || postCardValuesLoading);
-  if (loading) return { text: "…", name: null, soldHref: null };
+  if (loading) return { text: "…", name: null, soldHref: null, sales: "" };
 
   const createdAt = card.createdAt ?? publicCards.find((item) => item.id === card.id)?.createdAt;
   const ebayHref = ebaySoldSearchUrlForCard(card);
-  const read: PriceRead = resolvePriceRead({
-    value,
-    createdAt,
-    ebayHref,
-    card,
-  });
+  const input = { value, createdAt, ebayHref, card };
+  const read: PriceRead = resolvePriceRead(input);
   const chip = feedChipPrice(read);
+  // "5 sales": how many sales the price stands on (fix 10).
+  const sales = tileSalesText(input, read);
   return {
     text: tilePriceText(read),
-    name: tilePriceName(read),
+    name: tileNameWithSales(tilePriceName(read), read, sales),
     soldHref: chip.showEbaySold ? ebayHref : null,
+    sales,
   };
 }

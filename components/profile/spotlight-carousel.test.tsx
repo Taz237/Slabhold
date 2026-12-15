@@ -221,7 +221,7 @@ describe("SpotlightCarousel: taps and links", () => {
     const el = spotlight([card("a", { playerName: "Luka Dončić", grade: "PSA 10", conditionType: "graded" }), card("b")], {
       values: new Map([["a", ok(412)]]),
     });
-    assert.equal(el.querySelector("[data-center] a")?.getAttribute("aria-label"), "Luka Dončić 2018 Prizm, PSA 10, Est. $412.00");
+    assert.equal(el.querySelector("[data-center] a")?.getAttribute("aria-label"), "Luka Dončić 2018 Prizm, PSA 10, Est. $412.00, 5 sales");
   });
 
   it("is a labelled carousel that keys can drive", () => {
@@ -258,7 +258,7 @@ describe("SpotlightCarousel: the label", () => {
     assert.equal(label.querySelector("p")?.textContent, "Luka Dončić");
     assert.match(label.textContent ?? "", /2018 · Prizm · Silver · PSA 10/);
     const price = label.querySelector("[data-spot-price]")!;
-    assert.equal(price.textContent, "Est. $412");
+    assert.equal(price.textContent, "Est. $412 · 5 sales");
     assert.match(price.className, /font-mono/);
     // Names are 600 at most, never bold.
     assert.match(label.querySelector("p")!.className, /font-semibold/);
@@ -289,7 +289,7 @@ describe("SpotlightCarousel: the label", () => {
     assert.equal(name.parentElement, label);
     const price = label.querySelector("[data-spot-price]")!;
     const line = label.querySelector("[data-spot-line]")!;
-    assert.equal(price.textContent, "Est. $124,812.50");
+    assert.equal(price.textContent, "Est. $124,812.50 · 5 sales");
     assert.equal(price.parentElement, line.parentElement, "the value is on the set line");
     assert.match(line.className, /truncate/);
     assert.match(line.className, /flex-1/);

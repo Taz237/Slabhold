@@ -11,7 +11,7 @@ import {
   mailDayPlayerLine,
   mailDayTileLayout,
 } from "@/lib/social/mail-day-copy";
-import { useAttachmentLabel } from "@/lib/social/use-attachment-label";
+import { useAttachmentLabel, useAttachmentSales } from "@/lib/social/use-attachment-label";
 import type { MailDayCardView, Post } from "@/lib/social/types";
 import {
   attachmentPriceText,
@@ -118,7 +118,10 @@ function MailDayTile({
     viewerIsOwner,
     username,
   });
-  const priceLabel = view.showValue ? attachmentPriceText(valueLabel) : null;
+  const salesText = useAttachmentSales(view.showValue ? view.card : null, { values: cardValues });
+  const priceText = view.showValue ? attachmentPriceText(valueLabel) : null;
+  // "$412 · 5 sales": how many sales the value stands on (fix 10). Only beside a dollar.
+  const priceLabel = priceText && salesText && priceText.startsWith("$") ? `${priceText} · ${salesText}` : priceText;
   const soldHref =
     view.showValue && !priceLabel ? ebaySoldSearchUrlForCard(view.card) : null;
 

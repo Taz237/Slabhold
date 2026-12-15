@@ -32,6 +32,7 @@ export function PostCardTile({
   href,
   priceText,
   priceName,
+  salesLine,
   soldHref,
   eager = false,
 }: {
@@ -41,6 +42,8 @@ export function PostCardTile({
   priceText: string | null;
   /** The price in full, for the accessible name, when the tile shows a short form. */
   priceName?: string | null;
+  /** "5 sales" under the price (fix 10). Left out, no line. */
+  salesLine?: string | null;
   soldHref: string | null;
   /** On the first screen: drawn from the server HTML and fetched at once. */
   eager?: boolean;
@@ -69,6 +72,7 @@ export function PostCardTile({
       ariaLabel={tileAccessibleName(card, pending ? null : (priceName ?? label))}
       priceLabel={label}
       pricePending={pending}
+      salesLine={salesLine}
       className={POST_TILE_FRAME}
     >
       {soldHref ? (
