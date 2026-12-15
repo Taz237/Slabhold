@@ -2,6 +2,7 @@ import { RAW_GRADE, parseYearLabel } from "@/lib/card-options";
 import { dollarsToCents, filterPriceOutliers, median, middleFifty } from "@/lib/comps/stats";
 import type { QuickCompIdentity } from "@/lib/quick-comp/identity";
 import { NORMAL_ESTIMATE_MIN_SALES } from "@/lib/value/price-fallback";
+import { saleSpan, saleSpanLabel } from "@/lib/value/sale-span";
 import { gradeLabel } from "./confirm";
 import type { ScanEstimateResult } from "./estimate";
 import type { ScanMatch } from "./match";
@@ -84,6 +85,9 @@ export type ScanCompResult =
       /** Newest first, at most 10. */
       sales: ScanCompSale[];
       nSales: number;
+      /** Oldest and newest dated sale of all nSales (not just the 10 shown), YYYY-MM-DD. */
+      firstSoldAt?: string | null;
+      lastSoldAt?: string | null;
       /** Null under 3 sales: a value from one or two sales would mislead. */
       medianCents: number | null;
       lowCents: number | null;
@@ -140,6 +144,19 @@ export type SoldsState =
       /** A slab read again as the version the collector picked: the version these sales are for. */
       version?: string;
     };
+
+/**
+ * "5 sales, Sep 12 to Dec 1" for the sheet's price line (fix 10): every sale the value was
+ * worked out from, after matching and the outlier pass, not just the 10 listed.
+ * An older result without the range dates only the listed sales when they are all of them.
+ */
+export function scanSaleSpanLabel(result: Extract<ScanCompResult, { status: "ok" }>): string {
+  if (result.firstSoldAt !== undefined || result.lastSoldAt !== undefined) {
+    return saleSpanLabel({ count: result.nSales, first: result.firstSoldAt ?? null, last: result.lastSoldAt ?? null });
+  }
+  if (result.sales.length === result.nSales) return saleSpanLabel(saleSpan(result.sales));
+  return saleSpanLabel({ count: result.nSales, first: null, last: null });
+}
 
 /** How many sales a price stands on, the way the price line says it: "1 sold", "3 sold". */
 export function soldCount(nSales: number): string {
@@ -270,10 +287,13 @@ export function summarizeSales(
   // The stats helpers work in dollars and round to the cent.
   const middle = enough ? middleFifty(kept.map((sale) => sale.price)) : null;
   const cents = (dollars: number | null | undefined) => (dollars == null ? null : dollarsToCents(dollars));
+  const span = saleSpan(sales);
   return {
     status: "ok",
     sales: sales.slice(0, MAX_SALES),
     nSales: sales.length,
+    firstSoldAt: span.first,
+    lastSoldAt: span.last,
     medianCents: cents(middle?.median),
     lowCents: cents(middle?.p25),
     highCents: cents(middle?.p75),

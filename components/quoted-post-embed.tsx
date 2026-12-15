@@ -136,6 +136,7 @@ export function QuotedPostEmbed({
                 className="font-semibold text-zinc-800 hover:underline dark:text-zinc-100"
               />
               {price ? ` · ${price}` : ""}
+              {price && chip.sales ? ` · ${chip.sales}` : ""}
               {soldHref ? (
                 <>
                   {" · "}

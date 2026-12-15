@@ -60,9 +60,11 @@ import {
   NO_SALES_FOUND_LABEL,
   NO_SALES_YET_LABEL,
   cardPagePrice,
+  priceReadSpan,
   type PriceRead,
 } from "@/lib/value/price-fallback";
 import { useCardValue } from "@/lib/value/use-card-values";
+import { saleSpanLabel, type SaleSpan } from "@/lib/value/sale-span";
 import { usePublicCards } from "@/lib/social/use-public-cards";
 import { useProfiles } from "@/lib/social/use-profiles";
 import { ReadRetry } from "@/components/read-retry";
@@ -123,6 +125,7 @@ type CardValueView = ComponentType<{
   fetchedAt?: string | null;
   live?: boolean;
   sample?: boolean;
+  span?: SaleSpan | null;
 }>;
 
 export function PublicCardView({
@@ -365,6 +368,10 @@ function PublicCardAnalytics({
   // One read for the value box and the Recent sales list. A similar card is never the value.
   const priceRead = pagePrice?.read ?? null;
   const similarAside = pagePrice?.aside ?? null;
+  // "5 sales, Sep 12 to Dec 1" (fix 10): the same sales the read was worked out from.
+  const priceSpan = priceRead
+    ? priceReadSpan({ value: shownValue, createdAt: card.createdAt, exactSales, ebayHref, card }, priceRead)
+    : null;
   const displayEst = priceRead?.kind === "estimate" ? storedAmount : null;
   const collapsePrices = shouldCollapseEmptyPrices({
     loading: valueLoading || compsLoading,
@@ -386,9 +393,10 @@ function PublicCardAnalytics({
     displayEst != null && shownValue?.status === "sample"
       ? "Sample estimate"
       : priceRead?.kind === "estimate" || priceRead?.kind === "range" || priceRead?.kind === "last_sale"
-        ? recentSalesLine(storedSales, {
+        ? recentSalesLine(priceSpan?.count ?? storedSales, {
             rough: priceRead.kind !== "last_sale" && isLowConfidenceValue(shownValue),
             note: headline?.note,
+            span: saleSpanLabel(priceSpan),
           })
         : (headline?.note ?? "");
   const retryChart = () => {
@@ -491,6 +499,7 @@ function PublicCardAnalytics({
           amount={priceRead?.kind === "estimate" ? storedAmount : null}
           count={priceRead?.kind === "estimate" ? (shownValue?.nSales ?? 0) : onScreenComps.length}
           sales={sold.status === "ready" && usingLive ? chartSales : null}
+          span={priceSpan}
           selectedSaleId={saleId}
           onSelectSale={setSaleId}
           fetchedAt={sold.data?.fetchedAt ?? null}

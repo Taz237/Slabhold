@@ -103,7 +103,7 @@ describe("CollectionGrid", () => {
       new Map([["c1", ok(412)]]),
     );
     assert.match(html, /href="\/cards\/c1"/);
-    assert.match(html, /aria-label="Luka Dončić 2018 Prizm, PSA 10, \$412.00"/);
+    assert.match(html, /aria-label="Luka Dončić 2018 Prizm, PSA 10, \$412.00, 5 sales"/);
   });
 
   it("dresses graded cards as slabs with a label strip", () => {

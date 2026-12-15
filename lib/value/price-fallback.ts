@@ -8,6 +8,7 @@ import {
   NOT_ENOUGH_SALES_LABEL,
   VALUE_UNAVAILABLE_LABEL,
 } from "@/lib/value/format";
+import { saleSpan, salesCountLabel, type SaleSpan } from "@/lib/value/sale-span";
 import type { CardValueResult, CardValueSale, CardValueSimilar } from "@/lib/value/types";
 
 /** Below this, the median is not shown as the estimate. Matches the fair-price minimum. */
@@ -418,13 +419,7 @@ export function resolvePriceRead(input: {
     if (early === "Value updating") return status(early);
   }
 
-  const storedPriced = input.value?.sales ? pricedSales(input.value.sales) : undefined;
-  const list =
-    input.exactSales !== undefined && input.exactSales !== null
-      ? pricedSales(input.exactSales)
-      : storedPriced && storedPriced.length > 0
-        ? storedPriced
-        : undefined;
+  const list = readSaleList(input);
 
   if (list && list.length === 1 && singleSaleTrusted(input.card, value, list)) {
     const day = saleDayLabel(list[0].soldAt);
@@ -466,6 +461,43 @@ export function resolvePriceRead(input: {
 type PriceReadInput = Parameters<typeof resolvePriceRead>[0];
 
 /**
+ * The sales a fallback read (a last sale or a range) is built from: the
+ * on-screen list when it has loaded, otherwise the stored exact sales.
+ * resolvePriceRead and priceReadSpan both use it, so the count always matches.
+ */
+function readSaleList(input: PriceReadInput): PriceSale[] | undefined {
+  if (input.exactSales !== undefined && input.exactSales !== null) return pricedSales(input.exactSales);
+  const stored = input.value?.sales ? pricedSales(input.value.sales) : undefined;
+  return stored && stored.length > 0 ? stored : undefined;
+}
+
+/**
+ * How many sales a read stands on and when they sold (fix 10), from the same
+ * sales the read was worked out from. Null when there is no price: the
+ * no-sales words stand alone.
+ *
+ * An estimate is the stored count. Its dates come from the on-screen list
+ * only when that list is exactly the sales priced (the card page prices the
+ * list it shows); otherwise just the count, since the stored row keeps no dates.
+ */
+export function priceReadSpan(input: PriceReadInput, read: PriceRead = resolvePriceRead(input)): SaleSpan | null {
+  if (read.kind === "estimate") {
+    const count = input.value?.nSales ?? 0;
+    if (count < 1) return null;
+    const exact = input.exactSales;
+    if (exact && exact.length === count) return saleSpan(exact);
+    const stored = input.value?.sales;
+    if (exact == null && stored && stored.length === count) return saleSpan(stored);
+    return { count, first: null, last: null };
+  }
+  if (read.kind !== "last_sale" && read.kind !== "range") return null;
+  const list = readSaleList(input);
+  if (list && list.length > 0) return saleSpan(list);
+  const count = input.value?.nSales ?? 0;
+  return count >= 1 ? { count, first: null, last: null } : null;
+}
+
+/**
  * The card page's read. The value box and the Recent sales list both use it,
  * so they always describe the same sales. A similar card is never the value:
  * it comes back as `aside`, and only once this card's own list is in and empty.
@@ -479,6 +511,23 @@ export function cardPagePrice(input: PriceReadInput & { similar?: CardValueSimil
   const similar = offered ?? input.value?.similar ?? null;
   const aside = read.kind === "none" && input.exactSales != null && similarIsUsable(similar) ? similar : null;
   return { read, aside };
+}
+
+/**
+ * The short count a tile or chip shows under its price ("5 sales"), from the
+ * same sales as the read. Empty with no price. The card page and the scanner
+ * sheet show the full "5 sales, Sep 12 to Dec 1".
+ */
+export function tileSalesText(input: PriceReadInput, read: PriceRead = resolvePriceRead(input)): string {
+  return salesCountLabel(priceReadSpan(input, read)?.count ?? 0);
+}
+
+/**
+ * A tile's accessible name with its count: "Est. $412.00, 5 sales". Only an
+ * estimate adds it; a last sale or a range already says how many sales.
+ */
+export function tileNameWithSales(name: string | null, read: PriceRead | null | undefined, sales: string): string | null {
+  return name && sales && read?.kind === "estimate" ? `${name}, ${sales}` : name;
 }
 
 /**

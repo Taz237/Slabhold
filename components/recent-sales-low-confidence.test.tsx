@@ -31,7 +31,7 @@ function value(count: number, rough?: boolean) {
 describe("thin data: honest, calm, once", () => {
   it("says a 3-sale value is rough in the value line, in soft words", () => {
     const html = value(3);
-    assert.match(html, /3 recent sales, rough value/);
+    assert.match(html, /3 sales, Oct 10 to Oct 12, rough value/);
     assert.equal(html.split("rough value").length - 1, 1);
   });
 

@@ -197,7 +197,10 @@ describe("an estimate and a range, short enough for a tile", () => {
     );
     assert.match(html, /data-price="">Est\. \$412</);
     assert.match(html, /data-price="">\$10–\$25</);
-    assert.match(html, /aria-label="Sample Player 2018 Prizm, Raw, Est\. \$412\.00"/);
+    // Fix 10: the short count under each price, and the estimate reads it aloud.
+    assert.match(html, /aria-label="Sample Player 2018 Prizm, Raw, Est\. \$412\.00, 6 sales"/);
+    assert.match(html, /data-tile-sales="[^"]*"[^>]*>6 sales</);
+    assert.match(html, /data-tile-sales="[^"]*"[^>]*>2 sales</);
     assert.match(html, /aria-label="Sample Player 2018 Prizm, Raw, \$10\.00–\$25\.00 from 2 sales"/);
   });
 

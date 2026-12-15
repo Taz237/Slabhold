@@ -60,9 +60,17 @@ export function valueHeadline(read: PriceRead | null | undefined): ValueHeadline
   return headlineFromLabel(read.text);
 }
 
-/** "3 recent sales", and "rough value" when there are only a few. */
-export function recentSalesLine(count: number, { rough = false, note }: { rough?: boolean; note?: string | null } = {}): string {
+/**
+ * "3 recent sales", and "rough value" when there are only a few. With `span`
+ * ("5 sales, Sep 12 to Dec 1", fix 10) the count and dates replace "N recent
+ * sales"; a last sale's day is already in it, so `note` is left off then.
+ */
+export function recentSalesLine(
+  count: number,
+  { rough = false, note, span }: { rough?: boolean; note?: string | null; span?: string | null } = {},
+): string {
   if (count < 1) return note ?? "";
+  if (span) return rough ? `${span}, rough value` : span;
   const sales = `${count} recent sale${count === 1 ? "" : "s"}`;
   return [note, rough ? `${sales}, rough value` : sales].filter(Boolean).join(" · ");
 }
@@ -115,7 +123,8 @@ export function ValueHead({
         {info}
       </div>
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <p className={`min-w-0 truncate ${valueLine}`}>{line}</p>
+        {/* Two lines at most, so a long date range ("Nov 30, 2025 to Dec 1") is never cut off. */}
+        <p data-value-line="" className={`min-w-0 line-clamp-2 ${valueLine}`}>{line}</p>
         {aside}
       </div>
     </div>

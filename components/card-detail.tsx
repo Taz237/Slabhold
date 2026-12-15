@@ -91,9 +91,11 @@ import {
   NO_SALES_FOUND_LABEL,
   NO_SALES_YET_LABEL,
   cardPagePrice,
+  priceReadSpan,
   type PriceRead,
 } from "@/lib/value/price-fallback";
 import { useCardValue } from "@/lib/value/use-card-values";
+import { saleSpanLabel, type SaleSpan } from "@/lib/value/sale-span";
 import { MOVE_TEXT } from "@/lib/chart/theme";
 
 /** Only drawn after a tap on the card page, so it is its own chunk. */
@@ -117,6 +119,7 @@ type CardValueView = ComponentType<{
   live?: boolean;
   sample?: boolean;
   rough?: boolean;
+  span?: SaleSpan | null;
 }>;
 
 type CardFormView = ComponentType<{
@@ -317,6 +320,10 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
     ? { kind: "status", text: heldCopy.text, isEstimate: false, showEbaySold: false }
     : pagePrice!.read;
   const similarAside = pagePrice?.aside ?? null;
+  // "5 sales, Sep 12 to Dec 1" (fix 10): the same sales the read was worked out from.
+  const priceSpan = heldCopy
+    ? null
+    : priceReadSpan({ value: shownValue, createdAt: card.createdAt, exactSales, ebayHref, card }, priceRead);
   // A low-confidence estimate is the headline value. The actions menu's Est. sell tile tags it.
   const estimateLowConfidence = priceRead?.kind === "estimate" && isLowConfidenceValue(shownValue);
   const pricePending =
@@ -565,6 +572,7 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
                 }
                 asEstimate={priceRead?.kind === "estimate" || priceRead == null}
                 count={priceRead?.kind === "estimate" ? (shownValue?.nSales ?? 0) : 0}
+                spanText={priceRead?.kind === "estimate" ? saleSpanLabel(priceSpan) : ""}
                 sample={shownValue?.status === "sample"}
                 lowConfidence={estimateLowConfidence}
               />
@@ -670,6 +678,7 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
           live={usingLive}
           sample={shownValue?.status === "sample"}
           rough={roughShown}
+          span={priceSpan}
         />
       ) : collapsePrices ? (
         <section data-slot="sales-chart" data-comp-empty="" className={cardSection}>
@@ -797,6 +806,7 @@ function EstSellMetric({
   loading,
   label,
   count,
+  spanText = "",
   lowConfidence,
   sample = false,
   asEstimate = true,
@@ -806,6 +816,8 @@ function EstSellMetric({
   loading: boolean;
   label: string | null;
   count: number;
+  /** "5 sales, Sep 12 to Dec 1": the count with its dates, when known. */
+  spanText?: string;
   lowConfidence: boolean;
   sample?: boolean;
   asEstimate?: boolean;
@@ -832,7 +844,9 @@ function EstSellMetric({
         {sample ? (
           <p className="mt-0.5 text-11 text-zinc-500">Sample estimate</p>
         ) : null}
-        {count >= 1 ? <p className="mt-1 text-11 text-zinc-500">{basedOnSalesLabel(count)}</p> : null}
+        {count >= 1 ? (
+          <p className="mt-1 text-11 text-zinc-500 tabular-nums">{spanText ? `Based on ${spanText}` : basedOnSalesLabel(count)}</p>
+        ) : null}
         {lowConfidence ? (
           <p className="mt-1 text-11 leading-4 text-zinc-500">{ROUGH_VALUE_NOTE}</p>
         ) : null}
