@@ -67,6 +67,8 @@ export const COMP_COPY = {
   search: "Look it up by name",
   /** A slab with its version open: the sold prices wait for the pick. */
   pickVersion: "Pick the version to see its sold prices",
+  /** The version is open and there is nothing to pick: said plainly, never a price or an estimate. */
+  noVersionList: "No version list for this set yet, so there's no price to show.",
   /** A slab whose grader wasn't read: the sold prices wait for it. Never raw prices on a guess. */
   pickGrader: "Pick the grader to see its sold prices",
   /** A slab whose grade number wasn't read (a label cut off): the sold prices wait for it. */

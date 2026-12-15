@@ -1,5 +1,6 @@
 import { parseGrade, RAW_GRADE } from "@/lib/card-options";
 import { insertNameOf } from "@/lib/cards/insert-name";
+import { isNotSureParallel, NOT_SURE_PARALLEL } from "@/lib/value/match-confidence";
 import type { CardInput } from "@/lib/types";
 import { scanCompGrade } from "./comp";
 import { readyToSave } from "./confirm";
@@ -20,7 +21,18 @@ export const QUICK_ADD_COPY = {
   /** A slab whose grader isn't known yet: the Add button says so instead of saving it as raw. */
   pickGraderFirst: "Pick the grader first",
   pickGradeFirst: "Pick the grade first",
+  /** No version list for the set: Add card opens with the parallel open, to search or type it. */
+  typeVersion: "Type the version",
 } as const;
+
+/**
+ * A card with no versions to pick (no list of ours for its set, and its sales named none): added as
+ * "Parallel (not sure)", the same as Add card's own "Not sure", so it shows no price until the
+ * version is named. The serial stays exactly as read (4/10).
+ */
+export function notSureVersion(match: ScanMatch): ScanMatch {
+  return { ...match, parallel: NOT_SURE_PARALLEL, sureness: { ...match.sureness, parallel: "unsure" } };
+}
 
 /**
  * The match with the grade the sheet's Grade chip shows, so Add saves what the collector picked.
@@ -69,7 +81,8 @@ export function cardInputFromScan(
     noNumber: false,
     grade,
     parallel: match.parallel.trim(),
-    parallelIsCustom: false,
+    // "Parallel (not sure)" is saved as Add card saves it: a typed parallel, not one from a list.
+    parallelIsCustom: isNotSureParallel(match.parallel),
     serialRun: match.serialRun ?? null,
     serialNo,
     isRookie: match.isRookie,

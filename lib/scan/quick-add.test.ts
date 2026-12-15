@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { PREVIEW_RAW, PREVIEW_SLAB } from "./preview-fixtures";
-import { cardInputFromScan, matchWithChosenGrade, QUICK_ADD_COPY } from "./quick-add";
+import { isNotSureParallel, matchConfidence, NOT_SURE_PARALLEL } from "@/lib/value/match-confidence";
+import { COMP_COPY } from "./comp";
+import { CONFIRM_COPY, readyToSave } from "./confirm";
+import { PREVIEW_NO_LIST, PREVIEW_RAW, PREVIEW_SLAB } from "./preview-fixtures";
+import { cardInputFromScan, matchWithChosenGrade, notSureVersion, QUICK_ADD_COPY } from "./quick-add";
 
 const options = { photo: "data:image/jpeg;base64,QUJD", accent: "#7C3AED", isPublic: false, value: 975 };
 
@@ -84,5 +87,49 @@ describe("the grade chip picked on the price sheet is the grade saved", () => {
     const picked = matchWithChosenGrade(PREVIEW_SLAB, "Raw");
     assert.equal(picked.parallel, PREVIEW_SLAB.parallel);
     assert.equal(picked.playerName, PREVIEW_SLAB.playerName);
+  });
+});
+
+describe("a card with no versions to pick: added as \"Parallel (not sure)\" (fix 13)", () => {
+  // A raw 2025 Panini Revolution #16, 4/10: no version list of ours, nothing offered.
+  const match = notSureVersion(PREVIEW_NO_LIST);
+
+  it("keeps the serial exactly as read, and marks the parallel unsure", () => {
+    assert.equal(match.parallel, NOT_SURE_PARALLEL);
+    assert.equal(match.parallel, "Parallel (not sure)");
+    assert.equal(match.serialRun, 10);
+    assert.equal(match.serialNo, "4");
+    assert.equal(match.sureness.parallel, "unsure");
+  });
+
+  it("is ready to save in one tap when everything else was read", () => {
+    assert.equal(readyToSave(match), true);
+  });
+
+  it("saves like Add card's own \"Not sure\", with its run kept", () => {
+    const card = cardInputFromScan(match, options);
+    assert.ok(card);
+    assert.equal(card.parallel, "Parallel (not sure)");
+    assert.equal(card.parallelIsCustom, true);
+    assert.equal(card.serialRun, 10);
+    assert.equal(card.serialNo, 4);
+    assert.equal(card.setBrand, "Panini Revolution");
+  });
+
+  it("the card page shows no price for it", () => {
+    const card = cardInputFromScan(match, options);
+    assert.ok(card);
+    assert.equal(isNotSureParallel(card.parallel), true);
+    assert.equal(matchConfidence(card, null), "none");
+  });
+
+  it("a picked parallel is still saved as a list pick, not a typed one", () => {
+    assert.equal(cardInputFromScan({ ...PREVIEW_RAW[0], parallel: "Base", grade: null }, options)?.parallelIsCustom, false);
+  });
+
+  it("the new words are plain: no \"free\", \"best\", \"AI\" or another app's name", () => {
+    for (const line of [CONFIRM_COPY.noVersionList, COMP_COPY.noVersionList, QUICK_ADD_COPY.typeVersion]) {
+      assert.doesNotMatch(line, /\bfree\b|\bbest\b|\bAI\b|number one|ebay|collx|card ladder|ludex|alt\b/i, line);
+    }
   });
 });
