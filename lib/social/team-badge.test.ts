@@ -4,8 +4,8 @@ import { TEAM_BADGE_USERNAMES, hasTeamBadge } from "@/lib/social/team-badge";
 
 describe("team badge list", () => {
   it("is the listed usernames only", () => {
-    assert.deepEqual([...TEAM_BADGE_USERNAMES], ["donnietaz", "slabhold", "ripsandlots", "kevstuff", "jbills421", "jmastella", "davebecc", "meechscardboard"]);
-    for (const name of ["donnietaz", "slabhold", "ripsandlots", "kevstuff", "jbills421", "jmastella", "davebecc", "meechscardboard"]) {
+    assert.deepEqual([...TEAM_BADGE_USERNAMES], ["donnietaz", "slabhold", "ripsandlots", "kevstuff", "jbills421", "jmastella", "davebecc", "meechscardboard", "blakesportscards"]);
+    for (const name of ["donnietaz", "slabhold", "ripsandlots", "kevstuff", "jbills421", "jmastella", "davebecc", "meechscardboard", "blakesportscards"]) {
       assert.equal(hasTeamBadge(name), true, name);
     }
   });
