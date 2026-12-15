@@ -1,0 +1,518 @@
+CARD SET,CARD NUMBER,ATHLETE,TEAM
+Base,1,Kurt Warner,Arizona
+Base,2,Michael Vick,Atlanta
+Base,3,Andre Rison,Atlanta
+Base,4,Ray Lewis,Baltimore
+Base,5,Jonathan Ogden,Baltimore
+Base,6,Todd Heap,Baltimore
+Base,7,Jim Kelly,Buffalo
+Base,8,Bruce Smith,Buffalo
+Base,9,Thurman Thomas,Buffalo
+Base,10,Doug Flutie,Buffalo
+Base,11,Andre Reed,Buffalo
+Base,12,Eric Moulds,Buffalo
+Base,13,Luke Kuechly,Carolina
+Base,14,Stephen Davis,Carolina
+Base,15,Muhsin Muhammad,Carolina
+Base,16,Bryce Young,Carolina
+Base,17,Devin Hester,Chicago
+Base,18,Jim McMahon,Chicago
+Base,19,Charles Tillman,Chicago
+Base,20,Mike Singletary,Chicago
+Base,21,William Perry,Chicago
+Base,22,Dan Hampton,Chicago
+Base,23,Walter Payton,Chicago
+Base,24,Willie Gault,Chicago
+Base,25,Neal Anderson,Chicago
+Base,26,Archie Griffin,Cincinnati
+Base,27,Boomer Esiason,Cincinnati
+Base,28,Anthony Munoz,Cincinnati
+Base,29,Chad Johnson,Cincinnati
+Base,30,Andrew Whitworth,Cincinnati
+Base,31,Ozzie Newsome,Cleveland
+Base,32,Joe Thomas,Cleveland
+Base,33,Josh Cribbs,Cleveland
+Base,34,Leroy Kelly,Cleveland
+Base,35,Michael Dean Perry,Cleveland
+Base,36,Michael Irvin,Dallas
+Base,37,Troy Aikman,Dallas
+Base,38,Emmitt Smith,Dallas
+Base,39,Roger Staubach,Dallas
+Base,40,Tony Dorsett,Dallas
+Base,41,Calvin Hill,Dallas
+Base,42,Drew Pearson,Dallas
+Base,43,Bob Lilly,Dallas
+Base,44,Danny White,Dallas
+Base,45,Darren Woodson,Dallas
+Base,46,DeMarco Murray,Dallas
+Base,47,Bill Bates,Dallas
+Base,48,Randy White,Dallas
+Base,49,"Ed ""Too Tall"" Jones",Dallas
+Base,50,Jay Novacek,Dallas
+Base,51,Ken Norton Jr.,Dallas
+Base,52,Mel Renfro,Dallas
+Base,53,Terence Newman,Dallas
+Base,54,Terrell Owens,Dallas
+Base,55,Everson Walls,Dallas
+Base,56,Tony Hill,Dallas
+Base,57,Jason Witten,Dallas
+Base,58,Larry Allen,Dallas
+Base,59,John Elway,Denver
+Base,60,Terrell Davis,Denver
+Base,61,Steve Atwater,Denver
+Base,62,Rod Smith,Denver
+Base,63,Ed McCaffrey,Denver
+Base,64,Craig Morton,Denver
+Base,65,Jason Elam,Denver
+Base,66,Tim Tebow,Denver
+Base,67,Barry Sanders,Detroit
+Base,68,Chris Spielman,Detroit
+Base,69,Herman Moore,Detroit
+Base,70,Billy Sims,Detroit
+Base,71,Brett Favre,Green Bay
+Base,72,Charles Woodson,Green Bay
+Base,73,Sterling Sharpe,Green Bay
+Base,74,Antonio Freeman,Green Bay
+Base,75,LeRoy Butler,Green Bay
+Base,76,Dave Robinson,Green Bay
+Base,77,Don Majkowski,Green Bay
+Base,78,Dorsey Levens,Green Bay
+Base,79,George Teague,Green Bay
+Base,80,Tony Mandarich,Green Bay
+Base,81,Ben Roethlisberger,Pittsburgh
+Base,82,J.J. Watt,Houston
+Base,83,CJ Stroud,Houston
+Base,84,Mario Williams,Houston
+Base,85,Anthony Richardson,Indianapolis
+Base,86,Peyton Manning,Indianapolis
+Base,87,Edgerrin James,Indianapolis
+Base,88,Dallas Clark,Indianapolis
+Base,89,Fred Taylor,Jacksonville
+Base,90,Keenan McCardell,Jacksonville
+Base,91,Maurice Jones-Drew,Jacksonville
+Base,92,Tony Boselli,Jacksonville
+Base,93,Neil Smith,Kansas City
+Base,94,Marcus Allen,Kansas City
+Base,95,Jamaal Charles,Kansas City
+Base,96,Christian Okoye,Kansas City
+Base,97,Dante Hall,Kansas City
+Base,98,Jan Stenerud,Kansas City
+Base,99,Larry Johnson,Kansas City
+Base,100,Dwayne Bowe,Kansas City
+Base,101,Marshall Faulk,St. Louis
+Base,102,Torry Holt,St. Louis
+Base,103,Chris Long,St. Louis
+Base,104,Eric Dickerson,Los Angeles
+Base,105,Nolan Cromwell,Los Angeles
+Base,106,Dan Marino,Miami
+Base,107,Bob Griese,Miami
+Base,108,Jason Taylor,Miami
+Base,109,Zach Thomas,Miami
+Base,110,Ricky Williams,Miami
+Base,111,Dwight Stephenson,Miami
+Base,112,Randy Moss,Minnesota
+Base,113,Adrian Peterson,Minnesota
+Base,114,John Randle,Minnesota
+Base,115,Randall Cunningham,Minnesota
+Base,116,Steve Hutchinson,Minnesota
+Base,117,Daunte Culpepper,Minnesota
+Base,118,Paul Krause,Minnesota
+Base,119,Cris Carter,Minnesota
+Base,120,Tom Brady,New England
+Base,121,Rob Gronkowski,New England
+Base,122,Drew Bledsoe,New England
+Base,123,Ty Law,New England
+Base,124,Tedy Bruschi,New England
+Base,125,Mike Vrabel,New England
+Base,126,Danny Amendola,New England
+Base,127,James White,New England
+Base,128,Andre Tippett,New England
+Base,129,John Hannah,New England
+Base,130,Kevin Faulk,New England
+Base,131,Irving Fryar,New England
+Base,132,Steve Grogan,New England
+Base,133,Ben Coates,New England
+Base,134,Julian Edelman,New England
+Base,135,Archie Manning,New Orleans
+Base,136,Deuce McAllister,New Orleans
+Base,137,Dalton Hilliard,New Orleans
+Base,138,Eli Manning,New York
+Base,139,Lawrence Taylor,New York
+Base,140,Phil Simms,New York
+Base,141,Jason Sehorn,New York
+Base,142,Justin Tuck,New York
+Base,143,Ron Dayne,New York
+Base,144,Rodney Hampton,New York
+Base,145,Mario Manningham,New York
+Base,146,Darrelle Revis,New York
+Base,147,Keyshawn Johnson,New York
+Base,148,Santana Moss,New York
+Base,149,Wayne Chrebet,New York
+Base,150,Bo Jackson,Los Angeles
+Base,151,Tim Brown,Oakland
+Base,152,Fred Biletnikoff,Oakland
+Base,153,Howie Long,Oakland
+Base,154,Sebastian Janikowski,Oakland
+Base,155,Brian Dawkins,Philadelphia
+Base,156,Brian Westbrook,Philadelphia
+Base,157,Donovan McNabb,Philadelphia
+Base,158,Ron Jaworski,Philadelphia
+Base,159,Mike Quick,Philadelphia
+Base,160,Jason Kelce,Philadelphia
+Base,161,Terry Bradshaw,Pittsburgh
+Base,162,Troy Polamalu,Pittsburgh
+Base,163,James Harrison,Pittsburgh
+Base,164,Jerome Bettis,Pittsburgh
+Base,165,Hines Ward,Pittsburgh
+Base,166,Rod Woodson,Pittsburgh
+Base,167,Donnie Shell,Pittsburgh
+Base,168,Charlie Batch,Pittsburgh
+Base,169,Joey Porter,Pittsburgh
+Base,170,Dermontti Dawson,Pittsburgh
+Base,171,Joe Greene,Pittsburgh
+Base,172,Dan Fouts,San Diego
+Base,173,Antonio Gates,San Diego
+Base,174,Darren Sproles,San Diego
+Base,175,Kellen Winslow,San Diego
+Base,176,Jerry Rice,San Francisco
+Base,177,Joe Montana,San Francisco
+Base,178,Steve Young,San Francisco
+Base,179,Frank Gore,San Francisco
+Base,180,Patrick Willis,San Francisco
+Base,181,Tom Rathman,San Francisco
+Base,182,Richard Sherman,Seattle
+Base,183,Shaun Alexander,Seattle
+Base,184,Doug Williams,Tampa Bay
+Base,185,Brad Johnson,Tampa Bay
+Base,186,Earl Campbell,Houston
+Base,187,Warren Moon,Houston
+Base,188,Will Levis,Tennessee
+Base,189,Eddie George,Tennessee
+Base,190,Bruce Matthews,Houston
+Base,191,Chris Johnson,Tennessee
+Base,192,Jevon Kearse,Tennessee
+Base,193,Delanie Walker,Tennessee
+Base,194,John Riggins,Washington
+Base,195,DeAngelo Hall,Washington
+Base,196,Joe Theismann,Washington
+Base,197,Russ Grimm,Washington
+Base,198,Mark Rypien,Washington
+Base,199,Dexter Manley,Washington
+Base,200,Champ Bailey,Washington
+Rookies,201,Jayden Daniels,Washington
+Rookies,202,Caleb Williams,Chicago
+Rookies,203,Drake Maye,New England
+Rookies,204,Marvin Harrison Jr.,Arizona
+Rookies,205,Malik Nabers,New York
+Rookies,206,Bo Nix,Denver
+Rookies,207,Brock Bowers,Las Vegas
+Rookies,208,Xavier Worthy,Kansas City
+Rookies,209,Keon Coleman,Buffalo
+Rookies,210,Adonai Mitchell,Indianapolis
+Rookies,211,Xavier Legette,Carolina
+Rookies,212,Ladd McConkey,Los Angeles
+Rookies,213,Spencer Rattler,New Orleans
+Rookies,214,Trey Benson,Arizona
+Rookies,215,Troy Franklin,Denver
+Rookies,216,Jonathon Brooks,Carolina
+Rookies,217,Michael Pratt,Tampa Bay
+Rookies,218,Adisa Isaac,Baltimore
+Rookies,219,Blake Corum,Los Angeles
+Rookies,220,Ja'Lynn Polk,New England
+Rookies,221,Dallas Turner,Minnesota
+Rookies,222,Audric Estimé,Denver
+Rookies,223,Ja'Tavion Sanders,Carolina
+Rookies,224,Malachi Corley,New York
+Rookies,225,Chop Robinson,Miami
+Rookies,226,Bucky Irving,Tampa Bay
+Rookies,227,Nate Wiggins,Baltimore
+Rookies,228,Terrion Arnold,Detroit
+Rookies,229,Quinyon Mitchell,Philadelphia
+Rookies,230,Roman Wilson,Pittsburgh
+Rookies,231,Johnny Wilson,Philadelphia
+Rookies,232,Cooper DeJean,Philadelphia
+Rookies,233,Jer'Zhan Newton,Washington
+Rookies,234,Bralen Trice,Atlanta
+Rookies,235,Sam Hartman,Washington
+Rookies,236,Cade Stover,Houston
+Rookies,237,Joe Alt,Los Angeles
+Rookies,238,Olu Fashanu,New York
+Rookies,239,Jaylen Wright,Miami
+Rookies,240,Jermaine Burton,Cincinnati
+Rookies,241,Brenden Rice,Los Angeles
+Rookies,242,Jalen McMillan,Tampa Bay
+Rookies,243,Ricky Pearsall,San Francisco
+Rookies,244,Luke McCaffrey,Washington
+Rookies,245,Kamari Lassiter,Houston
+Rookies,246,Chris Braswell,Tampa Bay
+Rookies,247,Laiatu Latu,Indianapolis
+Rookies,248,Devin Leary,Baltimore
+Rookies,249,Austin Reed,Chicago
+Rookies,250,Kris Jenkins,Cincinnati
+Rookies,251,MarShawn Lloyd,Green Bay
+Rookies,252,Will Shipley,Philadelphia
+Rookies,253,Ray Davis,Buffalo
+Rookies,254,Malik Washington,Miami
+Rookies,255,T.J. Tampa,Baltimore
+Rookies,256,Kris Abrams-Draine,Denver
+Rookies,257,Theo Johnson,New York
+Rookies,258,Jonah Elliss,Denver
+Rookies,259,Edgerrin Cooper,Green Bay
+Rookies,260,Frank GORE Jr.,Buffalo
+Rookies,261,Anthony Gould,Indianapolis
+Rookies,262,Ben Sinnott,Washington
+Rookies,263,Cole Bishop,Buffalo
+Rookies,264,Ennis Rakestraw Jr.,Detroit
+Rookies,265,Kimani Vidal,Los Angeles
+Rookies,266,T'Vondre Sweat,Tennessee
+Rookies,267,Maason Smith,Jacksonville
+Rookies,268,Michael Hall Jr.,Cleveland
+Rookies,269,Jaylan Ford,New Orleans
+Rookies,270,J.C. Latham,Tennessee
+Rookies,271,Amarius Mims,Cincinnati
+Rookies,272,Carter Bradley,Las Vegas
+Rookies,273,Braden Fiske,Los Angeles
+Rookies,274,Dillon Johnson,Carolina
+Rookies,275,Jabari Small,Tennessee
+Rookies,276,Caelen Carson,Dallas
+Rookies,277,Will Reichard,Minnesota
+Rookies,278,Tykee Smith,Tampa Bay
+Rookies,279,Ruke Orhorhoro,Atlanta
+Rookies,280,Dylan Laube,Las Vegas
+Rookies,281,Jase McClellan,Atlanta
+Rookies,282,Kamren Kinchens,Los Angeles
+Rookies,283,Tyler Nubin,New York
+Rookies,284,Javon Bullard,Green Bay
+Rookies,285,Jacob Cowing,San Francisco
+Rookies,286,Ainias Smith,Philadelphia
+Rookies,287,Devontez Walker,Baltimore
+Rookies,288,Graham Barton,Tampa Bay
+Rookies,289,Darius Robinson,Arizona
+Rookies,290,Tommy Eichenberg,Las Vegas
+Rookies,291,Junior Colson,Los Angeles
+Rookies,292,Erick All,Cincinnati
+Rookies,293,Calen Bullock,Houston
+Rookies,294,Jackson Powers-Johnson,Las Vegas
+Rookies,295,Troy Fautanu,Pittsburgh
+Rookies,296,Taliese Fuaga,New Orleans
+Rookies,297,Byron Murphy II,Seattle
+Rookies,298,Jordan Morgan,Green Bay
+Rookies,299,Tyler Guyton,Dallas
+Rookies,300,Michael Wiley,Washington
+Sapphire Selections,SS-1,Caleb Williams,Chicago
+Sapphire Selections,SS-2,Jayden Daniels,Washington
+Sapphire Selections,SS-3,Drake Maye,New England
+Sapphire Selections,SS-4,Bo Nix,Denver
+Sapphire Selections,SS-5,Brock Bowers,Las Vegas
+Sapphire Selections,SS-6,Marvin Harrison Jr.,Arizona
+Sapphire Selections,SS-7,Malik Nabers,New York
+Sapphire Selections,SS-8,Dallas Turner,Minnesota
+Sapphire Selections,SS-9,Xavier Worthy,Kansas City
+Sapphire Selections,SS-10,Ladd McConkey,Los Angeles
+Sapphire Selections,SS-11,Tom Brady,New England
+Sapphire Selections,SS-12,CJ Stroud,Houston
+Sapphire Selections,SS-13,Barry Sanders,Detroit
+Sapphire Selections,SS-14,Jerry Rice,San Francisco
+Sapphire Selections,SS-15,Michael Irvin,Dallas
+Infinite Sapphire,IS-1,Caleb Williams,Chicago
+Infinite Sapphire,IS-2,Drake Maye,New England
+Infinite Sapphire,IS-3,Jayden Daniels,Washington
+Infinite Sapphire,IS-4,Bo Nix,Denver
+Infinite Sapphire,IS-5,Brock Bowers,Las Vegas
+Infinite Sapphire,IS-6,Marvin Harrison Jr.,Arizona
+Infinite Sapphire,IS-7,Malik Nabers,New York
+Infinite Sapphire,IS-8,CJ Stroud,Houston
+Infinite Sapphire,IS-9,Peyton Manning,Indianapolis
+Infinite Sapphire,IS-10,Emmitt Smith,Dallas
+Base Cards Autograph Variation,BA-AFR,Antonio Freeman,Green Bay
+Base Cards Autograph Variation,BA-AGA,Antonio Gates,San Diego
+Base Cards Autograph Variation,BA-AMA,Archie Manning,New Orleans
+Base Cards Autograph Variation,BA-AMU,Anthony Munoz,Cincinnati
+Base Cards Autograph Variation,BA-ARE,Andre Reed,Buffalo
+Base Cards Autograph Variation,BA-ARI,Anthony Richardson Indianapolis,
+Base Cards Autograph Variation,BA-AW,Andrew Whitworth,Cincinnati
+Base Cards Autograph Variation,BA-BDA,Brian Dawkins,Philadelphia
+Base Cards Autograph Variation,BA-BFA,Brett Favre,Green Bay
+Base Cards Autograph Variation,BA-BJO,Brad Johnson,Tampa Bay
+Base Cards Autograph Variation,BA-BMA,Bruce Matthews,Houston
+Base Cards Autograph Variation,BA-BSA,Barry Sanders,Detroit
+Base Cards Autograph Variation,BA-BSI,Billy Sims,Detroit
+Base Cards Autograph Variation,BA-BSM,Bruce Smith,Buffalo
+Base Cards Autograph Variation,BA-BYO,Bryce Young,Carolina
+Base Cards Autograph Variation,BA-CJ,Chad Johnson,Cincinnati
+Base Cards Autograph Variation,BA-CJO,Chris Johnson,Tennessee
+Base Cards Autograph Variation,BA-CLO,Chris Long,St. Louis
+Base Cards Autograph Variation,BA-CMO,Craig Morton,Denver
+Base Cards Autograph Variation,BA-CSA,Chris Samuels,Washington
+Base Cards Autograph Variation,BA-CST,CJ Stroud,Houston
+Base Cards Autograph Variation,BA-CTI,Charles Tillman,Chicago
+Base Cards Autograph Variation,BA-DAM,Danny Amendola,New England
+Base Cards Autograph Variation,BA-DBO,Dwayne Bowe,Kansas City
+Base Cards Autograph Variation,BA-DCL,Dallas Clark,Indianapolis
+Base Cards Autograph Variation,BA-DFL,Doug Flutie,Buffalo
+Base Cards Autograph Variation,BA-DH,Dan Hampton,Chicago
+Base Cards Autograph Variation,BA-DHA,DeAngelo Hall,Washington
+Base Cards Autograph Variation,BA-DMA,Dan Marino,Miami
+Base Cards Autograph Variation,BA-DMC,Donovan McNabb,Philadelphia
+Base Cards Autograph Variation,BA-DSH,Donnie Shell,Pittsburgh
+Base Cards Autograph Variation,BA-DSP,Darren Sproles,San Diego
+Base Cards Autograph Variation,BA-DST,Dwight Stephenson,Miami
+Base Cards Autograph Variation,BA-DWI,Doug Williams,Tampa Bay
+Base Cards Autograph Variation,BA-EJA,Edgerrin James,Indianapolis
+Base Cards Autograph Variation,BA-ESM,Emmitt Smith,Dallas
+Base Cards Autograph Variation,BA-FBI,Fred Biletnikoff,Oakland
+Base Cards Autograph Variation,BA-FGO,Frank Gore,San Francisco
+Base Cards Autograph Variation,BA-FTA,Fred Taylor,Jacksonville
+Base Cards Autograph Variation,BA-HLO,Howie Long,Oakland
+Base Cards Autograph Variation,BA-HMO,Herman Moore,Detroit
+Base Cards Autograph Variation,BA-HWA,Hines Ward,Pittsburgh
+Base Cards Autograph Variation,BA-JCR,Josh Cribbs,Cleveland
+Base Cards Autograph Variation,BA-JE,Jason Elam,Denver
+Base Cards Autograph Variation,BA-JEL,John Elway,Denver
+Base Cards Autograph Variation,BA-JHA,James Harrison,Pittsburgh
+Base Cards Autograph Variation,BA-JMC,Jim McMahon,Chicago
+Base Cards Autograph Variation,BA-JMO,Joe Montana,San Francisco
+Base Cards Autograph Variation,BA-JOG,Jonathan Ogden,Baltimore
+Base Cards Autograph Variation,BA-JPO,Joey Porter,Pittsburgh
+Base Cards Autograph Variation,BA-JRA,John Randle,Minnesota
+Base Cards Autograph Variation,BA-JRI,Jerry Rice,San Francisco
+Base Cards Autograph Variation,BA-JSE,Jason Sehorn,New York
+Base Cards Autograph Variation,BA-JST,Jan Stenerud,Kansas City
+Base Cards Autograph Variation,BA-JT,Joe Thomas,Cleveland
+Base Cards Autograph Variation,BA-JTH,Joe Theismann,Washington
+Base Cards Autograph Variation,BA-JTU,Justin Tuck,New York
+Base Cards Autograph Variation,BA-JWA,J.J. Watt,Houston
+Base Cards Autograph Variation,BA-KFA,Kevin Faulk,New England
+Base Cards Autograph Variation,BA-KJO,Keyshawn Johnson,New York
+Base Cards Autograph Variation,BA-KWA,Kurt Warner,Arizona
+Base Cards Autograph Variation,BA-KWI,Kellen Winslow,San Diego
+Base Cards Autograph Variation,BA-LAL,Larry Allen,Dallas
+Base Cards Autograph Variation,BA-LKE,Leroy Kelly,Cleveland
+Base Cards Autograph Variation,BA-LTA,Lawrence Taylor,New York
+Base Cards Autograph Variation,BA-MAL,Marcus Allen,Kansas City
+Base Cards Autograph Variation,BA-MFA,Marshall Faulk,St. Louis
+Base Cards Autograph Variation,BA-MJO,Maurice Jones-Drew,Jacksonville
+Base Cards Autograph Variation,BA-MMU,Muhsin Muhammad,Carolina
+Base Cards Autograph Variation,BA-MQU,Mike Quick,Philadelphia
+Base Cards Autograph Variation,BA-MVI,Michael Vick,Atlanta
+Base Cards Autograph Variation,BA-NCR,Nolan Cromwell,Los Angeles
+Base Cards Autograph Variation,BA-ONE,Ozzie Newsome,Cleveland
+Base Cards Autograph Variation,BA-PKR,Paul Krause,Minnesota
+Base Cards Autograph Variation,BA-PM,Peyton Manning,Indianapolis
+Base Cards Autograph Variation,BA-PWI,Patrick Willis,San Francisco
+Base Cards Autograph Variation,BA-RCU,Randall Cunningham,Minnesota
+Base Cards Autograph Variation,BA-RJA,Ron Jaworski,Philadelphia
+Base Cards Autograph Variation,BA-RLE,Ray Lewis,Baltimore
+Base Cards Autograph Variation,BA-RSM,Rod Smith,Denver
+Base Cards Autograph Variation,BA-RWI,Ricky Williams,Miami
+Base Cards Autograph Variation,BA-SAL,Shaun Alexander,Seattle
+Base Cards Autograph Variation,BA-SDA,Stephen Davis,Carolina
+Base Cards Autograph Variation,BA-SJA,Sebastian Janikowski,Oakland
+Base Cards Autograph Variation,BA-SMO,Santana Moss,New York
+Base Cards Autograph Variation,BA-TAI,Troy Aikman,Dallas
+Base Cards Autograph Variation,BA-TBO,Tony Boselli,Jacksonville
+Base Cards Autograph Variation,BA-TBR,Tom Brady,New England
+Base Cards Autograph Variation,BA-THE,Todd Heap,Baltimore
+Base Cards Autograph Variation,BA-THO,Torry Holt,St. Louis
+Base Cards Autograph Variation,BA-TOW,Terrell Owens,Dallas
+Base Cards Autograph Variation,BA-TTH,Thurman Thomas,Buffalo
+Base Cards Autograph Variation,BA-WCH,Wayne Chrebet,New York
+Base Cards Autograph Variation,BA-WLE,Will Levis,Tennessee
+Base Cards Autograph Variation,BA-WMO,Warren Moon,Houston
+Base Cards Autograph Variation,BA-WPE,William Perry,Chicago
+Rookies Autograph Variation,RA-AES,Audric Estimé,Denver
+Rookies Autograph Variation,RA-AGO,Anthony Gould,Indianapolis
+Rookies Autograph Variation,RA-AIS,Adisa Isaac,Baltimore
+Rookies Autograph Variation,RA-AM,Adonai Mitchell,Indianapolis
+Rookies Autograph Variation,RA-AMI,Amarius Mims,Cincinnati
+Rookies Autograph Variation,RA-ARE,Austin Reed,Chicago
+Rookies Autograph Variation,RA-ASM,Ainias Smith,Philadelphia
+Rookies Autograph Variation,RA-BBO,Brock Bowers,Las Vegas
+Rookies Autograph Variation,RA-BCO,Blake Corum,Los Angeles
+Rookies Autograph Variation,RA-BFI,Braden Fiske,Los Angeles
+Rookies Autograph Variation,RA-BIR,Bucky Irving,Tampa Bay
+Rookies Autograph Variation,RA-BNI,Bo Nix,Denver
+Rookies Autograph Variation,RA-BRI,Brenden Rice,Los Angeles
+Rookies Autograph Variation,RA-BSI,Ben Sinnott,Washington
+Rookies Autograph Variation,RA-BTR,Bralen Trice,Atlanta
+Rookies Autograph Variation,RA-CB,Chris Braswell,Tampa Bay
+Rookies Autograph Variation,RA-CBI,Cole Bishop,Buffalo
+Rookies Autograph Variation,RA-CBR,Carter Bradley,Las Vegas
+Rookies Autograph Variation,RA-CC,Caelen Carson,Dallas
+Rookies Autograph Variation,RA-CDE,Cooper DeJean,Philadelphia
+Rookies Autograph Variation,RA-CRO,Chop Robinson,Miami
+Rookies Autograph Variation,RA-CST,Cade Stover,Houston
+Rookies Autograph Variation,RA-CWI,Caleb Williams,Chicago
+Rookies Autograph Variation,RA-DJO,Dillon Johnson,Carolina
+Rookies Autograph Variation,RA-DLA,Dylan Laube,Las Vegas
+Rookies Autograph Variation,RA-DLE,Devin Leary,Baltimore
+Rookies Autograph Variation,RA-DMA,Drake Maye,New England
+Rookies Autograph Variation,RA-DRO,Darius Robinson,Arizona
+Rookies Autograph Variation,RA-DTU,Dallas Turner,Minnesota
+Rookies Autograph Variation,RA-DWA,Devontez Walker,Baltimore
+Rookies Autograph Variation,RA-EAL,Erick All,Cincinnati
+Rookies Autograph Variation,RA-ECO,Edgerrin Cooper,Green Bay
+Rookies Autograph Variation,RA-ERA,Ennis Rakestraw Jr.,Detroit
+Rookies Autograph Variation,RA-FGO,Frank GORE Jr.,Buffalo
+Rookies Autograph Variation,RA-GBA,Graham Barton,Tampa Bay
+Rookies Autograph Variation,RA-JAL,Joe Alt,Los Angeles
+Rookies Autograph Variation,RA-JB,Jermaine Burton,Cincinnati
+Rookies Autograph Variation,RA-JBR,Jonathon Brooks,Carolina
+Rookies Autograph Variation,RA-JBU,Javon Bullard,Green Bay
+Rookies Autograph Variation,RA-JC,Jacob Cowing,San Francisco
+Rookies Autograph Variation,RA-JCO,Junior Colson,Los Angeles
+Rookies Autograph Variation,RA-JDA,Jayden Daniels,Washington
+Rookies Autograph Variation,RA-JEL,Jonah Elliss,Denver
+Rookies Autograph Variation,RA-JFO,Jaylan Ford,New Orleans
+Rookies Autograph Variation,RA-JLA,JC Latham,Tennessee
+Rookies Autograph Variation,RA-JM,Jalen McMillan,Tampa Bay
+Rookies Autograph Variation,RA-JMC,Jase McClellan,Atlanta
+Rookies Autograph Variation,RA-JMO,Jordan Morgan,Green Bay
+Rookies Autograph Variation,RA-JNE,Jer'Zhan Newton,Washington
+Rookies Autograph Variation,RA-JP,Ja'Lynn Polk,New England
+Rookies Autograph Variation,RA-JPO,Jackson Powers-Johnson,Las Vegas
+Rookies Autograph Variation,RA-JSA,Ja'Tavion Sanders,Carolina
+Rookies Autograph Variation,RA-JSM,Jabari Small,Tennessee
+Rookies Autograph Variation,RA-JWI,Johnny Wilson,Philadelphia
+Rookies Autograph Variation,RA-JWR,Jaylen Wright,Miami
+Rookies Autograph Variation,RA-KAB,Kris Abrams-Draine,Denver
+Rookies Autograph Variation,RA-KCO,Keon Coleman,Buffalo
+Rookies Autograph Variation,RA-KJE,Kris Jenkins,Cincinnati
+Rookies Autograph Variation,RA-KKI,Kamren Kinchens,Los Angeles
+Rookies Autograph Variation,RA-KLA,Kamari Lassiter,Houston
+Rookies Autograph Variation,RA-KV,Kimani Vidal,Los Angeles
+Rookies Autograph Variation,RA-LLA,Laiatu Latu,Indianapolis
+Rookies Autograph Variation,RA-LM,Ladd McConkey,Los Angeles
+Rookies Autograph Variation,RA-LMC,Luke McCaffrey,Washington
+Rookies Autograph Variation,RA-MCO,Malachi Corley,New York
+Rookies Autograph Variation,RA-MHA,Michael HALL Jr.,Cleveland
+Rookies Autograph Variation,RA-MLL,MARShawn Lloyd,Green Bay
+Rookies Autograph Variation,RA-MNA,Malik Nabers,New York
+Rookies Autograph Variation,RA-MPR,Michael Pratt,Tampa Bay
+Rookies Autograph Variation,RA-MSM,Maason Smith,Jacksonville
+Rookies Autograph Variation,RA-MWA,Malik Washington,Miami
+Rookies Autograph Variation,RA-MWI,Michael Wiley,Washington
+Rookies Autograph Variation,RA-NWI,Nate Wiggins,Baltimore
+Rookies Autograph Variation,RA-OFA,Olu Fashanu,New York
+Rookies Autograph Variation,RA-RDA,Ray Davis,Buffalo
+Rookies Autograph Variation,RA-ROR,Ruke Orhorhoro,Atlanta
+Rookies Autograph Variation,RA-RPE,Ricky Pearsall,San Francisco
+Rookies Autograph Variation,RA-RWI,Roman Wilson,Pittsburgh
+Rookies Autograph Variation,RA-SHA,Sam Hartman,Washington
+Rookies Autograph Variation,RA-SRA,Spencer Rattler,New Orleans
+Rookies Autograph Variation,RA-TAR,Terrion Arnold,Detroit
+Rookies Autograph Variation,RA-TBE,Trey Benson,Arizona
+Rookies Autograph Variation,RA-TEI,Tommy Eichenberg,Las Vegas
+Rookies Autograph Variation,RA-TFA,Troy Fautanu,Pittsburgh
+Rookies Autograph Variation,RA-TFR,Troy Franklin,Denver
+Rookies Autograph Variation,RA-TFU,Taliese Fuaga,New Orleans
+Rookies Autograph Variation,RA-TGU,Tyler Guyton,Dallas
+Rookies Autograph Variation,RA-TJO,Theo Johnson,New York
+Rookies Autograph Variation,RA-TNU,Tyler Nubin,New York
+Rookies Autograph Variation,RA-TSM,Tykee Smith,Tampa Bay
+Rookies Autograph Variation,RA-TSW,T'Vondre Sweat,Tennessee
+Rookies Autograph Variation,RA-TT,T.J. Tampa,Baltimore
+Rookies Autograph Variation,RA-WRE,Will Reichard,Minnesota
+Rookies Autograph Variation,RA-WSH,Will Shipley,Philadelphia
+Rookies Autograph Variation,RA-XLE,Xavier Legette,Carolina
+Rookies Autograph Variation,RA-XWO,Xavier Worthy,Kansas City

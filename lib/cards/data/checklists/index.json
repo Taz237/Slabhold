@@ -4500,6 +4500,33 @@
   "cards": 626
  },
  {
+  "file": "2024-football-clearly-donruss",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Clearly Donruss",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Donruss&program=1399",
+  "read": "2026-12-15",
+  "cards": 257
+ },
+ {
+  "file": "2024-football-contenders-optic",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Contenders Optic",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Playoff&program=1410",
+  "read": "2026-12-15",
+  "cards": 579
+ },
+ {
+  "file": "2024-football-donruss-elite",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Donruss Elite",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Donruss&program=1339",
+  "read": "2026-12-15",
+  "cards": 975
+ },
+ {
   "file": "2024-football-donruss-optic",
   "sport": "Football",
   "yearLabel": "2024",
@@ -4507,6 +4534,24 @@
   "source": "https://www.checklistinsider.com/2024-donruss-optic-football",
   "read": "2026-11-17",
   "cards": 769
+ },
+ {
+  "file": "2024-football-panini-absolute",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Absolute",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1357",
+  "read": "2026-12-15",
+  "cards": 707
+ },
+ {
+  "file": "2024-football-panini-black",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Black",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1354",
+  "read": "2026-12-15",
+  "cards": 502
  },
  {
   "file": "2024-football-panini-certified",
@@ -4536,6 +4581,78 @@
   "cards": 1290
  },
  {
+  "file": "2024-football-panini-eminence",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Eminence",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1463",
+  "read": "2026-12-15",
+  "cards": 372
+ },
+ {
+  "file": "2024-football-panini-encore",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Encore",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1382",
+  "read": "2026-12-15",
+  "cards": 578
+ },
+ {
+  "file": "2024-football-panini-flawless",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Flawless",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1459",
+  "read": "2026-12-15",
+  "cards": 881
+ },
+ {
+  "file": "2024-football-panini-gold-standard",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Gold Standard",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1334",
+  "read": "2026-12-15",
+  "cards": 814
+ },
+ {
+  "file": "2024-football-panini-illusions",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Illusions",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1373",
+  "read": "2026-12-15",
+  "cards": 678
+ },
+ {
+  "file": "2024-football-panini-immaculate",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Immaculate",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1435",
+  "read": "2026-12-15",
+  "cards": 1027
+ },
+ {
+  "file": "2024-football-panini-impeccable",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Impeccable",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1395",
+  "read": "2026-12-15",
+  "cards": 459
+ },
+ {
+  "file": "2024-football-panini-luminance",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Luminance",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1328",
+  "read": "2026-12-15",
+  "cards": 645
+ },
+ {
   "file": "2024-football-panini-mosaic",
   "sport": "Football",
   "yearLabel": "2024",
@@ -4545,6 +4662,51 @@
   "cards": 946
  },
  {
+  "file": "2024-football-panini-national-treasures",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini National Treasures",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Playoff&program=1429",
+  "read": "2026-12-15",
+  "cards": 1318
+ },
+ {
+  "file": "2024-football-panini-national-treasures-collegiate",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini National Treasures Collegiate",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1349",
+  "read": "2026-12-15",
+  "cards": 484
+ },
+ {
+  "file": "2024-football-panini-obsidian",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Obsidian",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1375",
+  "read": "2026-12-15",
+  "cards": 548
+ },
+ {
+  "file": "2024-football-panini-one",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini One",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1447",
+  "read": "2026-12-15",
+  "cards": 465
+ },
+ {
+  "file": "2024-football-panini-origins",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Origins",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1327",
+  "read": "2026-12-15",
+  "cards": 518
+ },
+ {
   "file": "2024-football-panini-phoenix",
   "sport": "Football",
   "yearLabel": "2024",
@@ -4552,6 +4714,15 @@
   "source": "2024-football-panini-phoenix.csv",
   "read": "2026-11-29",
   "cards": 668
+ },
+ {
+  "file": "2024-football-panini-photogenic",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini PhotoGenic",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1372",
+  "read": "2026-12-15",
+  "cards": 414
  },
  {
   "file": "2024-football-panini-prestige",
@@ -4572,6 +4743,15 @@
   "cards": 890
  },
  {
+  "file": "2024-football-panini-prizm-deca",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Prizm Deca",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1389",
+  "read": "2026-12-15",
+  "cards": 491
+ },
+ {
   "file": "2024-football-panini-rookies-and-stars",
   "sport": "Football",
   "yearLabel": "2024",
@@ -4588,6 +4768,33 @@
   "source": "https://www.checklistinsider.com/2024-panini-select-football",
   "read": "2026-11-17",
   "cards": 1345
+ },
+ {
+  "file": "2024-football-panini-spectra",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Spectra",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1358",
+  "read": "2026-12-15",
+  "cards": 740
+ },
+ {
+  "file": "2024-football-panini-totally-certified",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Totally Certified",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1398",
+  "read": "2026-12-15",
+  "cards": 781
+ },
+ {
+  "file": "2024-football-panini-zenith",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Zenith",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1379",
+  "read": "2026-12-15",
+  "cards": 669
  },
  {
   "file": "2024-football-prizm-draft-picks",
@@ -4608,6 +4815,15 @@
   "cards": 801
  },
  {
+  "file": "2024-football-score-halloween",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Score Halloween",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Score&program=1330",
+  "read": "2026-12-15",
+  "cards": 349
+ },
+ {
   "file": "2024-football-topps-chrome",
   "sport": "Football",
   "yearLabel": "2024",
@@ -4615,6 +4831,15 @@
   "source": "https://www.checklistinsider.com/2024-topps-chrome-football",
   "read": "2026-11-17",
   "cards": 969
+ },
+ {
+  "file": "2024-football-topps-chrome-sapphire",
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Topps Chrome Sapphire",
+  "source": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/NFL2402-CheckList_24CFBL_Sapphire_1.pdf",
+  "read": "2026-12-15",
+  "cards": 517
  },
  {
   "file": "2024-football-topps-finest",
@@ -4914,6 +5139,15 @@
   "cards": 670
  },
  {
+  "file": "2025-football-donruss-elite",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Donruss Elite",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Donruss&program=1420",
+  "read": "2026-12-15",
+  "cards": 948
+ },
+ {
   "file": "2025-football-donruss-optic",
   "sport": "Football",
   "yearLabel": "2025",
@@ -4930,6 +5164,24 @@
   "source": "2025-football-panini-absolute.csv",
   "read": "2026-11-29",
   "cards": 866
+ },
+ {
+  "file": "2025-football-panini-authentically-mahomes",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Authentically Mahomes",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1488",
+  "read": "2026-12-15",
+  "cards": 25
+ },
+ {
+  "file": "2025-football-panini-black",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Black",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1461",
+  "read": "2026-12-15",
+  "cards": 544
  },
  {
   "file": "2025-football-panini-certified",
@@ -4950,6 +5202,51 @@
   "cards": 1338
  },
  {
+  "file": "2025-football-panini-flawless",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Flawless",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1491",
+  "read": "2026-12-15",
+  "cards": 1051
+ },
+ {
+  "file": "2025-football-panini-honors",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Honors",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1490",
+  "read": "2026-12-15",
+  "cards": 409
+ },
+ {
+  "file": "2025-football-panini-immaculate",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Immaculate",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1479",
+  "read": "2026-12-15",
+  "cards": 1148
+ },
+ {
+  "file": "2025-football-panini-impeccable",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Impeccable",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1465",
+  "read": "2026-12-15",
+  "cards": 628
+ },
+ {
+  "file": "2025-football-panini-luminance",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Luminance",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1419",
+  "read": "2026-12-15",
+  "cards": 624
+ },
+ {
   "file": "2025-football-panini-mosaic",
   "sport": "Football",
   "yearLabel": "2025",
@@ -4957,6 +5254,33 @@
   "source": "https://www.checklistinsider.com/2025-panini-mosaic-football",
   "read": "2026-11-16",
   "cards": 907
+ },
+ {
+  "file": "2025-football-panini-national-treasures",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini National Treasures",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Playoff&program=1486",
+  "read": "2026-12-15",
+  "cards": 1691
+ },
+ {
+  "file": "2025-football-panini-national-treasures-collegiate",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini National Treasures Collegiate",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1466",
+  "read": "2026-12-15",
+  "cards": 546
+ },
+ {
+  "file": "2025-football-panini-origins",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Origins",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1434",
+  "read": "2026-12-15",
+  "cards": 525
  },
  {
   "file": "2025-football-panini-phoenix",
@@ -4968,6 +5292,15 @@
   "cards": 843
  },
  {
+  "file": "2025-football-panini-photogenic",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini PhotoGenic",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1484",
+  "read": "2026-12-15",
+  "cards": 427
+ },
+ {
   "file": "2025-football-panini-prizm",
   "sport": "Football",
   "yearLabel": "2025",
@@ -4977,6 +5310,33 @@
   "cards": 1021
  },
  {
+  "file": "2025-football-panini-prizm-black",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Prizm Black",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1492",
+  "read": "2026-12-15",
+  "cards": 529
+ },
+ {
+  "file": "2025-football-panini-revolution",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Revolution",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1436",
+  "read": "2026-12-15",
+  "cards": 743
+ },
+ {
+  "file": "2025-football-panini-rookies-and-stars",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Rookies and Stars",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1474",
+  "read": "2026-12-15",
+  "cards": 568
+ },
+ {
   "file": "2025-football-panini-select",
   "sport": "Football",
   "yearLabel": "2025",
@@ -4984,6 +5344,15 @@
   "source": "https://www.checklistinsider.com/2025-panini-select-football",
   "read": "2026-11-16",
   "cards": 1338
+ },
+ {
+  "file": "2025-football-panini-silhouette",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Silhouette",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1495",
+  "read": "2026-12-15",
+  "cards": 613
  },
  {
   "file": "2025-football-prizm-draft-picks",
@@ -5011,6 +5380,24 @@
   "source": "https://www.checklistinsider.com/2025-topps-chrome-football",
   "read": "2026-11-16",
   "cards": 1426
+ },
+ {
+  "file": "2025-football-topps-chrome-sapphire",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Topps Chrome Sapphire",
+  "source": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025_Chrome_Football_Sapphire_Checklist_042926.pdf",
+  "read": "2026-12-15",
+  "cards": 696
+ },
+ {
+  "file": "2025-football-topps-cosmic-chrome",
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Topps Cosmic Chrome",
+  "source": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025_Topps_Cosmic_Chrome_Checklist_051826.pdf",
+  "read": "2026-12-15",
+  "cards": 878
  },
  {
   "file": "2025-football-topps-finest",

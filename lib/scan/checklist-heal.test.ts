@@ -21,6 +21,8 @@ import { scanReadFrom } from "./session";
 const read = (front: string[], back: string[]) => scanReadFrom({ lines: front, backLines: back, image: null, kind: "card" }, SCAN_DIRECTORY);
 const LEGAL = "© 2024 Panini America, Inc.";
 const ABSOLUTE = read(["JAYDEN DANIELS", "WASHINGTON COMMANDERS"], ["2024 PANINI - ABSOLUTE FOOTBALL", "NO. 105", LEGAL]);
+// Chronicles is still a set the store has no 2024 football file for. Absolute is in the store now.
+const CHRONICLES = read(["JAYDEN DANIELS", "WASHINGTON COMMANDERS"], ["2024 PANINI - CHRONICLES FOOTBALL", "NO. 105", LEGAL]);
 const PRIZM = read(["JAYDEN DANIELS", "WASHINGTON COMMANDERS"], ["2024 PANINI - PRIZM FOOTBALL", "NO. 347", LEGAL]);
 
 const cachedAbsolute = (): ChecklistProduct =>
@@ -29,14 +31,20 @@ const cachedAbsolute = (): ChecklistProduct =>
     [{ name: "Base", cards: [{ number: "105", player: "Tobias Okonkwo", team: "Washington Commanders" }] }],
   );
 
+const cachedChronicles = (): ChecklistProduct =>
+  checklistProductFrom(
+    { sport: "Football", yearLabel: "2024", product: "Panini Chronicles", source: "test fixture", read: "2026-11-29" },
+    [{ name: "Base", cards: [{ number: "105", player: "Tobias Okonkwo", team: "Washington Commanders" }] }],
+  );
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe("which checklist a scan is missing", () => {
   it("a year and set the store has no file for: no_checklist, with the set, year and sport only", () => {
-    const key = scanSetKey(ABSOLUTE, SCAN_DIRECTORY);
-    assert.deepEqual(key, { years: ["2024"], setBrand: "Panini Absolute", sport: "Football", cardNumber: "105" });
+    const key = scanSetKey(CHRONICLES, SCAN_DIRECTORY);
+    assert.deepEqual(key, { years: ["2024"], setBrand: "Panini Chronicles", sport: "Football", cardNumber: "105" });
     assert.deepEqual(checklistFilesFor(key!), []);
-    assert.deepEqual(checklistGapOf(key, []), { sport: "Football", year: "2024", set: "Panini Absolute", reason: "no_checklist" });
+    assert.deepEqual(checklistGapOf(key, []), { sport: "Football", year: "2024", set: "Panini Chronicles", reason: "no_checklist" });
   });
 
   it("a set we have, with the card # on it: no gap", async () => {
@@ -143,15 +151,16 @@ describe("the hub's ask, after a scan has its answer", () => {
   });
 
   it("a set the store doesn't have is asked for once, with four fields", async () => {
-    await askForChecklist(ABSOLUTE, [], send);
-    await askForChecklist(ABSOLUTE, [], send);
+    await askForChecklist(CHRONICLES, [], send);
+    await askForChecklist(CHRONICLES, [], send);
     await sleep(5);
-    assert.deepEqual(sent, [{ sport: "Football", year: "2024", set: "Panini Absolute", reason: "no_checklist" }]);
+    assert.deepEqual(sent, [{ sport: "Football", year: "2024", set: "Panini Chronicles", reason: "no_checklist" }]);
   });
 });
 
 describe("loadChecklistsFor also reads the cache", () => {
   const ABSOLUTE_KEY = { years: ["2024"], setBrand: "Panini Absolute", sport: "Football" };
+  const MISSING_KEY = { years: ["2024"], setBrand: "Panini Chronicles", sport: "Football" };
 
   it("a set the store has a file for never asks the cache", async () => {
     let asked = 0;
@@ -166,9 +175,9 @@ describe("loadChecklistsFor also reads the cache", () => {
   });
 
   it("a set the store has none for is read from the cache, and its player is looked up like any other", async () => {
-    const lists = await loadChecklistsFor(ABSOLUTE_KEY, { cache: async () => [cachedAbsolute()] });
+    const lists = await loadChecklistsFor(MISSING_KEY, { cache: async () => [cachedChronicles()] });
     assert.equal(lists.length, 1);
-    assert.equal(playersAt(lists, { yearLabel: "2024", setBrand: "Panini Absolute", cardNumber: "105", sport: "Football" })[0]?.player, "Tobias Okonkwo");
+    assert.equal(playersAt(lists, { yearLabel: "2024", setBrand: "Panini Chronicles", cardNumber: "105", sport: "Football" })[0]?.player, "Tobias Okonkwo");
   });
 
   it("the cache's other products never ride along: only this year, set and sport", async () => {
@@ -190,7 +199,7 @@ describe("loadChecklistsFor also reads the cache", () => {
   });
 
   it("with no cache reader, the store alone answers, as before", async () => {
-    assert.deepEqual(await loadChecklistsFor(ABSOLUTE_KEY), []);
+    assert.deepEqual(await loadChecklistsFor(MISSING_KEY), []);
   });
 
   it("a cached row is checked field by field", () => {
