@@ -137,6 +137,24 @@ describe("CardSight's answer, mapped to ours", () => {
     assert.deepEqual(pictureAnswerFromCardSight(cardSight("High", { year: "1999", manufacturer: "Wizards of the Coast", releaseName: "Pokemon Base Set", name: "Charizard", number: "4" })), { source: "none" });
   });
 
+  it("keeps a BGS Authentic slab's grader and cert, but not the word as its grade", () => {
+    const answer = pictureAnswerFromCardSight(
+      cardSight("High", NACUA, { grading: { confidence: "High", company: { name: "BGS" }, grade: { value: "Authentic" }, autoGrade: { value: "10" }, certNumber: "00018574573" } }),
+    );
+    assert.deepEqual(answer.source === "cardsight" && answer.grade, { company: "BGS", grade: "", cert: "00018574573" });
+    for (const word of ["A", "AUTH", "Altered", "N/A", "11", "0", "9.7", "10.5"]) {
+      const other = pictureAnswerFromCardSight(cardSight("High", NACUA, { grading: { confidence: "High", company: { name: "PSA" }, grade: { value: word } } }));
+      assert.equal(other.source === "cardsight" && other.grade?.grade, "", word);
+    }
+  });
+
+  it("still keeps a real grade number: whole, half, and a 10", () => {
+    for (const value of ["1", "8.5", "9", "9.5", "10", 9, 8.5]) {
+      const answer = pictureAnswerFromCardSight(cardSight("High", NACUA, { grading: { confidence: "High", company: { name: "BGS" }, grade: { value, condition: "Pristine" } } }));
+      assert.equal(answer.source === "cardsight" && answer.grade?.grade, String(value));
+    }
+  });
+
   it("drops a slab read it calls Low: our own label reader is the backup", () => {
     const answer = pictureAnswerFromCardSight(cardSight("High", EMBIID, { grading: { confidence: "Low", company: { name: "PSA" }, grade: { value: "8" } } }));
     assert.equal(answer.source === "cardsight" && answer.grade, null);
@@ -469,6 +487,21 @@ describe("the scan read as the card it was told", () => {
     // CardSight read the grader only: the label's own grade and cert stay.
     const partial = await topMatch({ lines, backLines: null, image: null, kind: "slab", slabRead: { company: "PSA", grade: "", cert: "" } });
     assert.deepEqual([partial.top?.grade?.company, partial.top?.grade?.number, partial.top?.grade?.certNumber], ["PSA", "10", "12345678"]);
+  });
+
+  it("keeps our own Authentic read when CardSight's grade for the slab is a word", async () => {
+    const lines = ["BECKETT", "2023 DONRUSS OPTIC", "#238 PUKA NACUA", "AUTHENTIC", "AUTOGRAPH 10", "00018574573"];
+    const own = await topMatch({ lines, backLines: null, image: null, kind: "slab" });
+    assert.equal(own.top?.grade?.authentic, true);
+    const answer = pictureAnswerFromCardSight(
+      cardSight("High", NACUA, { grading: { confidence: "High", company: { name: "BGS" }, grade: { value: "Authentic" }, autoGrade: { value: "10" }, certNumber: "00018574573" } }),
+    );
+    const step = await pictureStepFrom(answer, stepDeps);
+    const told = await topMatch({ lines, backLines: null, image: null, kind: "slab", named: step.use, slabRead: step.slab });
+    assert.equal(told.top?.grade?.authentic, true);
+    assert.equal(told.top?.grade?.number, own.top?.grade?.number);
+    assert.notEqual(told.top?.grade?.number, "Authentic");
+    assert.deepEqual([told.top?.grade?.company, told.top?.grade?.certNumber], ["BGS", "00018574573"]);
   });
 
   it("reads a slab the camera took for a card as a slab, and asks its version", async () => {

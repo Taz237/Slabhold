@@ -42,16 +42,24 @@ function cardFrom(value: unknown): PictureCard | null {
   return card;
 }
 
-/** A slab's label. A read they call Low is dropped: our own label reader is the backup. */
+/** A real grade number: 1 to 10, or a half grade such as 8.5. */
+const GRADE_NUMBER = /^(10|[1-9](\.5)?)$/;
+
+/**
+ * A slab's label. A read they call Low is dropped: our own label reader is the backup. A grade
+ * that isn't a number (a word such as "Authentic") is left empty, so our label reader's grade and
+ * Authentic read stand.
+ */
 function gradeFrom(value: unknown): PictureGrade | null {
   if (!value || typeof value !== "object") return null;
   const row = value as Record<string, unknown>;
   if (row.confidence === "Low") return null;
   const company = text((row.company as Record<string, unknown> | undefined)?.name, 24).toUpperCase();
   if (!company) return null;
+  const grade = text((row.grade as Record<string, unknown> | undefined)?.value, 12);
   return {
     company,
-    grade: text((row.grade as Record<string, unknown> | undefined)?.value, 12),
+    grade: GRADE_NUMBER.test(grade) ? grade : "",
     cert: text(row.certNumber, 24).replace(/[^0-9A-Za-z-]/g, ""),
   };
 }
