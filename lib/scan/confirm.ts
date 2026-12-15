@@ -62,6 +62,9 @@ export const CONFIRM_COPY = {
   closestSetList: "Sets this card could be from",
   /** A Hoops or Bowman row under a card a Topps checklist placed: kept, shown last. */
   otherBrand: "Other brand",
+  /** The picture match wasn't sure: its guesses to tap, nothing picked for the collector. */
+  guessBody: "Tap your card, or tap None of these.",
+  guessList: "Cards this could be",
   /** A choice other collectors picked for a scan that read the same. */
   closestConfirmed: "Picked by other collectors",
   stepByStep: "Add it step by step",

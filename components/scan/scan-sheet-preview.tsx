@@ -81,6 +81,7 @@ export type PreviewKind =
   | "closest"
   | "closest-number"
   | "closest-set"
+  | "guess"
   | "pick-other-brand"
   | "unpinned"
   | "offline"
@@ -208,6 +209,21 @@ const STATES: Record<Exclude<PreviewKind, "hub" | "hub-comp" | "door">, ConfirmS
       confirmed: [false, false, false, false, false],
     },
   },
+  guess: {
+    kind: "none",
+    closest: {
+      player: "",
+      guess: true,
+      cards: (
+        [
+          ["Joel Embiid", "2019-20", "Panini Prizm", "199"],
+          ["Joel Embiid", "2019-20", "Donruss Optic", "77"],
+          ["Joel Embiid", "2019-20", "Panini Mosaic", "40"],
+        ] as const
+      ).map(([playerName, yearLabel, setBrand, cardNumber]) => closestMatch({ playerName, sport: "Basketball", yearLabel, setBrand, cardNumber })),
+      confirmed: [false, false, false],
+    },
+  },
   "pick-other-brand": {
     kind: "ready",
     matches: [
@@ -257,6 +273,7 @@ const LABELS: Record<PreviewKind, string> = {
   closest: "Only the player read: closest cards",
   "closest-number": "Card # open: his cards in that set",
   "closest-set": "Set open: one row per set that fits",
+  guess: "Picture match not sure: guesses to tap",
   "pick-other-brand": "Pick your card: a Hoops row kept last",
   unpinned: "Conflicts with the back",
   offline: "Offline",
@@ -441,6 +458,7 @@ export function ScanSheetPreview({ kind }: { kind: PreviewKind }) {
           }}
           onRetake={() => setOpen(false)}
           onPickClosest={noop}
+          onNoneOfThese={noop}
           onFind={previewFind}
           onAddFound={(match) => confirm(match, { save: true })}
           onClose={() => setOpen(false)}

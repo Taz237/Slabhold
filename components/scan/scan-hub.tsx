@@ -34,9 +34,13 @@ import type { ChecklistProduct } from "@/lib/cards/checklists";
 import type { ProductParallel } from "@/lib/cards/product-data";
 import type { ChecklistCacheReader } from "@/lib/cards/checklist-load";
 import type { ScanMatch, ScanMatchResult, ScanRead, SoldTitle } from "@/lib/scan/match";
+import { withParallelHint, type NamedCard } from "@/lib/scan/named-card";
+import type { FeedbackSource, PictureConfidence, ScanFeedback } from "@/lib/scan/picture";
+import { feedbackFor, type PictureStep } from "@/lib/scan/picture-step";
 import { readyToSave } from "@/lib/scan/confirm";
 import { EMPTY_MISS_READ, missReadFromMatch, type MissFinishPath, type MissRead } from "@/lib/scan/miss-finder";
 import { downgradesPin, keepPinned, pinOf } from "@/lib/scan/pin";
+import { nameKey } from "@/lib/scan/player-lookup";
 import type { PhotoLook } from "@/lib/scan/photo-look";
 import { versionRereadSheet } from "@/lib/scan/version-reread";
 import type { RevealRead } from "@/lib/scan/reveal";
@@ -59,6 +63,14 @@ export type ScanHubDeps = {
   peek: (capture: ScanCapture) => Promise<RevealRead | null>;
   /** Fills open fields from the phone's alternate readings, before anything reads the capture. */
   settle: (capture: ScanCapture) => Promise<ScanCapture>;
+  /**
+   * The picture match, once per scan, on the front photo (lib/scan/picture-step.ts): a card to read
+   * the scan as, a short list of guesses to tap, or nothing. Null (no photo, an error, a timeout):
+   * the scan reads the card's text exactly as before.
+   */
+  picture: (image: string, signal: AbortSignal) => Promise<PictureStep | null>;
+  /** The card the collector added for this photo, saved so the next scan of it is recognized. Never awaited, never shown. */
+  feedback: (feedback: ScanFeedback) => void;
   /** Read and match against the catalog. Null when the search failed. */
   identify: (capture: ScanCapture, signal: AbortSignal) => Promise<ScanMatchResult | null>;
   /**
@@ -190,6 +202,52 @@ function defaultConfirm(readKey: string, card: ClosestCard): void {
   void fetch("/api/scan/confirmed", { method: "POST", headers: { "Content-Type": "application/json" }, cache: "no-store", keepalive: true, body: JSON.stringify({ key: readKey, card }) }).catch(() => {});
 }
 
+/** The phone gives the picture match this long. The server gives up on it sooner. */
+const PICTURE_WAIT_MS = 10_000;
+
+/**
+ * POST /api/scan/identify: the front photo, made smaller on the phone, and its fingerprint. Every
+ * failure is "nothing": the scan goes on with the card's text.
+ */
+async function defaultPicture(image: string, signal: AbortSignal): Promise<PictureStep | null> {
+  const [{ prepPhoto }, { pictureAnswerFrom }, { NO_PICTURE, pictureStepFrom }, { SCAN_DIRECTORY }, { loadChecklistsFor }] = await Promise.all([
+    import("@/lib/scan/photo-prep-browser"),
+    import("@/lib/scan/picture"),
+    import("@/lib/scan/picture-step"),
+    import("@/lib/players/scan-directory"),
+    import("@/lib/cards/checklist-load"),
+  ]);
+  const { upload, hash } = await prepPhoto(image);
+  if (!upload) return { ...NO_PICTURE, hash, notice: null };
+  const form = new FormData();
+  form.set("image", upload, "front.jpg");
+  if (hash) form.set("hash", hash);
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  signal.addEventListener("abort", stop);
+  const timer = setTimeout(stop, PICTURE_WAIT_MS);
+  try {
+    const response = await fetch("/api/scan/identify", { method: "POST", cache: "no-store", signal: controller.signal, body: form });
+    if (!response.ok) return { ...NO_PICTURE, hash, notice: null };
+    const body = (await response.json()) as { notice?: unknown } | null;
+    const step = await pictureStepFrom(pictureAnswerFrom(body), {
+      directory: SCAN_DIRECTORY,
+      checklists: (card) => loadChecklistsFor({ years: [card.yearLabel], setBrand: card.setBrand, ...(card.sport ? { sport: card.sport } : {}) }, { cache: cachedChecklists }),
+    });
+    return { ...step, hash, notice: typeof body?.notice === "string" ? body.notice : null };
+  } catch {
+    return { ...NO_PICTURE, hash, notice: null };
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+/** POST /api/scan/feedback. The card's text and the photo's fingerprint: no photo. A failure is silent. */
+function defaultFeedback(feedback: ScanFeedback): void {
+  void postQuietly("/api/scan/feedback", feedback).catch(() => {});
+}
+
 /**
  * A slab is narrowed to its label strip (lib/scan/label-strip.ts) and the phone's alternate
  * readings fill open fields (lib/scan/alternates.ts); the result is plain lines.
@@ -272,6 +330,9 @@ async function defaultSolds(capture: ScanCapture, matches: ScanMatch[], signal: 
       labelOnly: capture.labelOnly === true,
       labelUnsure: capture.labelUnsure === true,
       labelMargin: capture.labelMargin === true,
+      // The card this scan was told (the picture match, a confirmed photo, a tapped guess), so the server reads it as the same card.
+      named: capture.named ?? null,
+      slabRead: capture.slabRead ?? null,
       // The card this read pinned (an insert and its #): the server's re-read never drops it.
       pin: pinOf(matches[0]),
       rows: matches.filter((match) => match.catalogId).map((match) => ({
@@ -324,6 +385,8 @@ const defaultDeps: ScanHubDeps = {
   look: async (image) => (await import("@/lib/scan/photo-look-browser")).readPhotoLook(image),
   peek: defaultPeek,
   settle: defaultSettle,
+  picture: defaultPicture,
+  feedback: defaultFeedback,
   identify: defaultIdentify,
   solds: defaultSolds,
   compLookup: defaultCompLookup,
@@ -404,6 +467,12 @@ export function ScanHub({
   const [copyRead, setCopyRead] = useState<"idle" | "ready" | "copied" | "failed">("idle");
   // The version the photo check picked for the card on the sheet, so its re-read keeps saying where the pick came from.
   const photoPick = useRef<string | null>(null);
+  // The picture match for the scan on the sheet: the photo's fingerprint, where the card came from and what was proposed.
+  const pictured = useRef<{ hash: string | null; source: FeedbackSource; confidence: PictureConfidence | null; proposed: NamedCard | null; hints: string[]; rejected: boolean } | null>(null);
+  // The guesses on the sheet, the scan they are for (as read, and as first scanned) and where it came from.
+  const guesses = useRef<{ cards: NamedCard[]; capture: ScanCapture; scanned: ScanCapture; source: ScanSource | null } | null>(null);
+  // Admins only, and only when the server sends it: the picture match's monthly count is nearly used up.
+  const [notice, setNotice] = useState<string | null>(null);
   const opened = useRef(false);
   const cameraRef = useRef<HTMLInputElement>(null);
   const libraryRef = useRef<HTMLInputElement>(null);
@@ -423,7 +492,7 @@ export function ScanHub({
         // The card is on the sheet from here: an early Add or "None of these" already knows this scan.
         shown.current = { capture, result };
         if (!capture.pickedLines?.length) missed.current = { capture, result, closest: 0 };
-        setSheet({ ...first, matches: pickListRows(first.matches), solds: { status: "looking" } });
+        setSheet({ ...first, matches: withParallelHint(pickListRows(first.matches), pictured.current?.hints ?? []), solds: { status: "looking" } });
       }
       const solds = pickFirst ? null : await deps.solds(capture, result.matches, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
@@ -436,7 +505,8 @@ export function ScanHub({
       // Only the player read keeps its own choices (his cards, and what other collectors picked).
       const pick = pickFirst ?? checklistChoices(ranked) ?? (onlyPlayerRead(ranked) ? null : namedChoices(ranked));
       // "Pick your card" never lists a row with no set.
-      const matches = pick ? ranked : pickListRows(ranked);
+      // A parallel the picture match suggested only moves to the top of an open version's choices.
+      const matches = pick ? ranked : withParallelHint(pickListRows(ranked), pictured.current?.hints ?? []);
       // No card, or only the player read (no year, set or card #): never a dead end, never a bare name.
       if (matches.length === 0 || onlyPlayerRead(matches) || pick) {
         shown.current = null;
@@ -500,13 +570,18 @@ export function ScanHub({
    * or the front and back already together).
    */
   const identify = useCallback(
-    async (scanned: ScanCapture, source: ScanSource | null = null) => {
+    async (scanned: ScanCapture, source: ScanSource | null = null, options: { picture?: boolean } = {}) => {
       run.current?.abort();
       const controller = new AbortController();
       run.current = controller;
       waitingBack.current = null;
       closest.current = null;
       photoPick.current = null;
+      guesses.current = null;
+      // A new scan (not a re-read of the one on the sheet) asks the picture match once, on its front photo.
+      const fresh = source !== null && options.picture !== false && !scanned.named;
+      if (fresh) pictured.current = null;
+      const picturing = fresh && scanned.image ? deps.picture(scanned.image, controller.signal).catch(() => null) : null;
       saveScanMiss(null);
       deps.holdFinish(null);
       if (!scanned.pickedLines?.length) {
@@ -514,7 +589,7 @@ export function ScanHub({
         missed.current = null;
       }
       // The scan's own read, never one a pick was added to.
-      if (!scanned.pickedLines?.length && !scanned.versionLine && !scanned.gradeLine && !scanned.labelOnly) {
+      if (!scanned.pickedLines?.length && !scanned.versionLine && !scanned.gradeLine && !scanned.labelOnly && !scanned.named) {
         scannedRead.current = scanned;
         setCopyRead("ready");
       }
@@ -536,9 +611,40 @@ export function ScanHub({
       // Read once per photo: a front kept for "Flip it over" carries its look (or null) back in.
       const look = settled.look === undefined && settled.image && settled.kind !== "slab" ? await deps.look(settled.image).catch(() => null) : (settled.look ?? null);
       if (controller.signal.aborted) return;
-      const capture: ScanCapture = look ? { ...settled, look } : settled;
+      let capture: ScanCapture = look ? { ...settled, look } : settled;
+      const step = picturing ? await picturing : null;
+      if (controller.signal.aborted) return;
+      let told: NamedCard | null = null;
+      if (step) {
+        pictured.current = { hash: step.hash, source: "ocr", confidence: step.confidence, proposed: null, hints: step.hints, rejected: false };
+        if (step.notice) setNotice(step.notice);
+        // A slab's grader, grade and cert from the picture match win. The label's own read is the backup.
+        if (step.slab) capture = { ...capture, slabRead: step.slab };
+        // Less sure, or it disagrees with our checklist on the card #: the guesses to tap. Nothing is picked for the collector.
+        if (step.choices.length > 0) {
+          guesses.current = { cards: step.choices, capture, scanned: step.slab ? { ...scanned, slabRead: step.slab } : scanned, source };
+          lastCapture.current = { ...capture, versionLine: scanned.versionLine ?? null };
+          shown.current = null;
+          setSheet({ kind: "none", offline: false, closest: { player: "", cards: step.choices.map(closestMatch), confirmed: step.choices.map(() => false), guess: true } });
+          return;
+        }
+        told = step.use;
+      }
+      let result: ScanMatchResult | null = null;
+      if (told) {
+        // The scan is read as the card it was told; our checklist and the printed serial still decide the rest.
+        const named: ScanCapture = { ...capture, named: told };
+        const found = await deps.identify(named, controller.signal).catch(() => null);
+        if (controller.signal.aborted) return;
+        // Nothing we know fits it, or the card's own print rules it out: the text reader, as before.
+        if (found && found.matches.length > 0 && !found.unpinned && nameKey(found.matches[0].playerName) === nameKey(told.playerName)) {
+          capture = named;
+          result = found;
+          if (pictured.current && step) pictured.current = { ...pictured.current, source: step.source === "memory" ? "memory" : "cardsight", proposed: told };
+        }
+      }
       lastCapture.current = { ...capture, versionLine: scanned.versionLine ?? null };
-      const result = await deps.identify(capture, controller.signal).catch(() => null);
+      if (!result) result = await deps.identify(capture, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
       const online = deps.online();
       // The search itself failed (offline): nothing more to look up.
@@ -645,6 +751,15 @@ export function ScanHub({
   /** A card picked from the closest choices: the same scan, read again as that card, with its sold prices. */
   const pickClosest = useCallback(
     (index: number) => {
+      // One of the picture match's guesses: the collector's tap is the answer, and the scan is read as that card.
+      const guessed = guesses.current;
+      if (guessed) {
+        const card = guessed.cards[index];
+        if (!card) return;
+        if (pictured.current) pictured.current = { ...pictured.current, source: "pick_list", proposed: card };
+        void identify({ ...guessed.capture, named: card }, null);
+        return;
+      }
       const found = closest.current;
       const capture = lastCapture.current;
       const card = found?.cards[index];
@@ -655,6 +770,14 @@ export function ScanHub({
     },
     [identify],
   );
+
+  /** "None of these" on the guesses: the same scan goes on the way it always has, from the card's own text. */
+  const noneOfThese = useCallback(() => {
+    const guessed = guesses.current;
+    if (!guessed) return;
+    if (pictured.current) pictured.current = { ...pictured.current, rejected: true };
+    void identify(guessed.scanned, guessed.source, { picture: false });
+  }, [identify]);
 
   const startScan = useCallback(async () => {
     let capture: ScanOutcome = null;
@@ -728,6 +851,11 @@ export function ScanHub({
    * Anything still missing (a year, a card #) goes to Add card, which asks for it.
    */
   function toAddCard(match: ScanMatch, options: { save: boolean; found?: boolean }) {
+    // The collector confirmed this card for this photo: remembered, so the next scan of it needs no picture match.
+    const picture = pictured.current;
+    const confirmed = picture ? feedbackFor({ ...picture, match, found: options.found === true }) : null;
+    if (confirmed) deps.feedback(confirmed);
+    pictured.current = null;
     // The collector confirmed the card they picked from the choices: the next scan that reads the same finds it first.
     const picked = pickedClosest.current;
     const suggested = Boolean(picked && match.yearLabel === picked.card.yearLabel && match.setBrand === picked.card.setBrand && match.cardNumber === picked.card.cardNumber);
@@ -916,6 +1044,12 @@ export function ScanHub({
         <HitRevealsSetting quiet />
       </div>
 
+      {notice ? (
+        <p data-scan-admin-notice role="status" className="mx-auto mt-3 max-w-[22rem] text-center text-13 leading-5 text-pretty text-zinc-500 dark:text-zinc-400">
+          {notice}
+        </p>
+      ) : null}
+
       {copyRead !== "idle" && hasTeamBadge(username) ? (
         <div data-scan-copy-read className="mt-2 flex justify-center">
           <QuietButton onClick={() => void copyThisRead()} className="text-zinc-600 hover:bg-zinc-500/10 dark:text-zinc-400">
@@ -943,6 +1077,7 @@ export function ScanHub({
           onScanBack={() => void scanBack()}
           onSkipBack={skipBack}
           onPickClosest={pickClosest}
+          onNoneOfThese={noneOfThese}
           onClose={closeSheet}
         />
       ) : null}

@@ -103,7 +103,7 @@ export type LiveSoldsDeps = {
 };
 
 export type LiveSoldsInput = {
-  capture: Pick<ScanCapture, "lines" | "backLines" | "kind" | "border" | "look" | "versionLine" | "gradeLine" | "labelOnly" | "labelUnsure" | "labelMargin">;
+  capture: Pick<ScanCapture, "lines" | "backLines" | "kind" | "border" | "look" | "versionLine" | "gradeLine" | "labelOnly" | "labelUnsure" | "labelMargin" | "named" | "slabRead">;
   /** The rows the phone already ranked (catalog cards), so the re-rank keeps them. */
   rows: CatalogCard[];
   /**

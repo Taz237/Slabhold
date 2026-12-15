@@ -1,7 +1,9 @@
 import type { CatalogCard } from "@/lib/card-catalog";
 import { scanCaptureFrom } from "@/lib/ios/scanner";
 import type { LiveSoldsInput, LiveSoldsResult } from "./live-solds";
+import { namedCardFromBody } from "./named-card";
 import { lookFromBody } from "./photo-look";
+import { pictureGradeFrom } from "./picture";
 import { pinFromBody } from "./pin";
 
 export const LIVE_SOLDS_RATE_MESSAGE = "You're scanning quickly. Try again in a few minutes";
@@ -65,7 +67,10 @@ export async function respondLiveSolds(request: Request, deps: LiveSoldsRouteDep
   if (!userId) return Response.json({ error: "Log in to see sold prices" }, { status: 401 });
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   const capture = body ? scanCaptureFrom({ lines: body.lines, backLines: body.backLines, kind: body.kind }) : null;
-  if (!capture || capture.lines.length === 0) return Response.json({ error: "lines are required" }, { status: 400 });
+  // The card the scan was told (the picture match, a confirmed photo, a tapped guess), so this side
+  // reads the scan as the same card. A raw card whose text didn't read at all still has it.
+  const named = namedCardFromBody(body?.named);
+  if (!capture || (capture.lines.length === 0 && !named)) return Response.json({ error: "lines are required" }, { status: 400 });
   if (!(await deps.allow(userId))) {
     return Response.json({ error: LIVE_SOLDS_RATE_MESSAGE }, { status: 429, headers: PRIVATE });
   }
@@ -88,6 +93,8 @@ export async function respondLiveSolds(request: Request, deps: LiveSoldsRouteDep
         labelOnly: body?.labelOnly === true || !(body && "versionLine" in body),
         labelUnsure: body?.labelUnsure === true,
         labelMargin: body?.labelMargin === true,
+        ...(named ? { named } : {}),
+        ...(pictureGradeFrom(body?.slabRead) ? { slabRead: pictureGradeFrom(body?.slabRead) } : {}),
       },
       rows: rowsFromBody(body?.rows),
       // The card the phone's read pinned (an insert and its #), checked field by field.

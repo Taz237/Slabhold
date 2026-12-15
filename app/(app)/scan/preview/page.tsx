@@ -46,6 +46,7 @@ const KINDS: readonly PreviewKind[] = [
   "closest",
   "closest-number",
   "closest-set",
+  "guess",
   "pick-other-brand",
   "unpinned",
   "offline",

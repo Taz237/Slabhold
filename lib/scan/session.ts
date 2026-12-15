@@ -1,6 +1,8 @@
 import type { ConfirmSheetState } from "@/components/scan/confirm-sheet";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import type { ScanMatchResult, ScanRead } from "./match";
+import { readAsNamed, type NamedCard } from "./named-card";
+import type { PictureGrade } from "./picture";
 import { withNativeBorder, type PhotoLook } from "./photo-look";
 import { findPlayers, readRawCardText } from "./raw-text";
 import { looksLikeSlabLabel, readSlabLabel, type SlabLabelRead } from "./slab-label";
@@ -60,6 +62,14 @@ export type ScanCapture = {
   labelMargin?: boolean;
   /** The grader or grade the collector picked ("Which grader?"), as the line it was added as. */
   gradeLine?: string | null;
+  /**
+   * The card this scan was told (lib/scan/named-card.ts): the picture match's answer, a card
+   * collectors already confirmed for this photo, or the guess the collector tapped. The scan is
+   * read as that card; the checklist, the serial number and the color words still decide the rest.
+   */
+  named?: NamedCard | null;
+  /** A slab's grader, grade and cert as the picture match read them. They win over the label's own read, which stays as the backup. */
+  slabRead?: PictureGrade | null;
 };
 
 /**
@@ -91,11 +101,27 @@ export function slabLabelOf(capture: ScanCapture, directory: readonly IndexedDir
   return label;
 }
 
-/** The scanner's slab or card call wins; with no call, a label-looking read is a slab. */
+/**
+ * The scanner's slab or card call wins; with no call, a label-looking read is a slab. A card the
+ * scan was told (the picture match, a confirmed photo, a tapped guess) is then read as that card.
+ */
 export function scanReadFrom(capture: ScanCapture, directory: readonly IndexedDirectoryPlayer[]): ScanRead {
-  const slab = capture.kind === "slab" || (capture.kind === null && looksLikeSlabLabel(capture.lines));
+  const read = textReadFrom(capture, directory);
+  return capture.named || capture.slabRead ? readAsNamed(read, capture, directory) : read;
+}
+
+/** What the card's own text says, with nothing told. */
+function textReadFrom(capture: ScanCapture, directory: readonly IndexedDirectoryPlayer[]): ScanRead {
+  const ownSlab = capture.kind === "slab" || (capture.kind === null && looksLikeSlabLabel(capture.lines));
+  const slab = ownSlab || Boolean(capture.slabRead);
   if (slab) {
     const label = slabLabelOf(capture, directory);
+    // The picture match saw a slab the camera took for a card: the lines are the whole card's, so
+    // no version is read from them. It is asked, never named.
+    if (!ownSlab) {
+      label.varietyText = "";
+      label.varietyUnsure = true;
+    }
     // The barcode's cert fills the cert when the label's own wasn't read. It is never the card #.
     if (!label.certNumber && capture.cert) label.certNumber = capture.cert;
     if (label.certNumber && label.cardNumber.replace(/\D/g, "") === label.certNumber.replace(/\D/g, "")) label.cardNumber = "";
