@@ -3537,6 +3537,15 @@
   "cards": 344
  },
  {
+  "file": "2021-baseball-topps-heritage",
+  "sport": "Baseball",
+  "yearLabel": "2021",
+  "product": "Topps Heritage",
+  "source": "https://www.cardboardconnection.com/2021-topps-heritage-baseball-cards + https://www.cardboardconnection.com/2021-topps-heritage-high-number-baseball-cards",
+  "read": "2026-12-15",
+  "cards": 2505
+ },
+ {
   "file": "2021-baseball-topps-stadium-club",
   "sport": "Baseball",
   "yearLabel": "2021",
@@ -6064,6 +6073,15 @@
   "source": "https://www.checklistinsider.com/2025-26-topps-finest-basketball",
   "read": "2026-11-17",
   "cards": 764
+ },
+ {
+  "file": "2025-26-basketball-topps-inception",
+  "sport": "Basketball",
+  "yearLabel": "2025-26",
+  "product": "Topps Inception",
+  "source": "https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2025-26-Topps-Inception-Basketball-Checklist.pdf + https://ripped.topps.com/2025-26-topps-inception-basketball-cards-collector-guide/",
+  "read": "2026-12-15",
+  "cards": 488
  },
  {
   "file": "2025-26-basketball-topps-x-bob-ross",
