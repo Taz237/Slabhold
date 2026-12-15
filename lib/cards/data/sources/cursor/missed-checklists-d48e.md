@@ -8,7 +8,7 @@ Cards, numbers, teams and print runs are only what the page listed. A parallel w
 
 | Sport | Year | Product | Cards | Source |
 | --- | --- | --- | --- | --- |
-| Baseball | 2021 | Topps Heritage | 2505 | https://www.cardboardconnection.com/2021-topps-heritage-baseball-cards and https://www.cardboardconnection.com/2021-topps-heritage-high-number-baseball-cards |
+| Baseball | 2021 | Topps Heritage | 2512 | https://www.cardboardconnection.com/2021-topps-heritage-baseball-cards and https://www.cardboardconnection.com/2021-topps-heritage-high-number-baseball-cards |
 | Basketball | 2025-26 | Topps Inception | 488 | https://www.steelcitycollectibles.com/storage/pdf/product_checklists/2025-26-Topps-Inception-Basketball-Checklist.pdf |
 
 The Inception PDF says the checklist is provided by Topps. topps.com/pages/checklists lists 2025-26 Topps Inception Basketball. A direct download from topps.com was blocked, so the PDF was read from that copy. Base parallels are from Topps' own collector guide, read the same day: https://ripped.topps.com/2025-26-topps-inception-basketball-cards-collector-guide/ (Purple /150, Pink /99, Red /75, Holo Gold /50, Blue /25, Camo /10, Inception 1/1). The guide's examples of one autograph parallel (Red Electricity /16, a Blue /25) are not the full ladder for those sections, so those sections have no version list.
@@ -34,6 +34,26 @@ Checked Cardboard Connection, Beckett news and set pages, Topps' checklist index
 - 2025-26 Panini Immaculate basketball. Cardboard Connection has no page (the 2025-26 Immaculate URLs are 404). Beckett's set pages for Immaculate Collection subsets (Rookie Patch Autographs Platinum and Pink, read 2026-12-15) give a card count and no players. Panini's checklist search did not return a 2025-26 Immaculate Collection file. Panini's own 2025-26 Select page names an insert, Immaculate Rookie Introductions, and the checklist widget on that page says no data was found, so that insert was not copied into an Immaculate file. The VJ Edgecombe /99 miss stays open until a full Immaculate list is published.
 - 2025-26 Panini One and One basketball. Cardboard Connection URLs are 404. Beckett's subset pages (Rookie Seasons Signatures, Precision Jersey Autographs and others) give a card count and no players. No Panini checklist file was found.
 - 1997-98 Fleer Ultra basketball. Cardboard Connection has the 1996-97 Ultra checklist and the 1997-98 URLs are 404. Beckett news for 1997-98 Ultra is 404. A Beckett marketplace listing describes the set (150 cards, then 125) and does not list the cards.
+
+## Names filled in after the first read
+
+Read 2026-12-15, same pages as the table above. Checklist Insider was not used.
+
+The series-1 Heritage page lists seven base cards the importer leaves out (a digit in the name, the words "World Series", or more than four words). They are in the file now, titled the way that page prints them. A card with one team uses that team's index. A card with no team uses -1, the same as #365 Cy Young Award and #366 MVP Award, which were already in the file.
+
+| # | Name stored | Team |
+| --- | --- | --- |
+| 26 | Game 1 | Los Angeles Dodgers |
+| 27 | Game 2 | Tampa Bay Rays |
+| 28 | Game 4 | Tampa Bay Rays |
+| 29 | Game 5 | Los Angeles Dodgers |
+| 30 | Game 6 | Los Angeles Dodgers |
+| 367 | Willie Mays World Series MVP Award | none |
+| 368 | Rookie of the Year Award | none |
+
+Source: https://www.cardboardconnection.com/2021-topps-heritage-baseball-cards (Base Set Checklist). The High Number page does not list these numbers. Cross-checked https://baseballcardpedia.com/index.php/2021_Topps_Heritage. That page agrees on #365-368. For #26-30 it names the players in the photos (Mookie Betts WS GM1, Brandon Lowe WS GM2, Willy Adames / Brett Phillips / Hunter Renfroe WS GM4, Clayton Kershaw WS GM5, Mookie Betts WS GM6). Those captions were not stored. The Cardboard Connection lines are the titles, and #28 there is one card, not three players.
+
+2025-26 Inception base #40 was "Nikola Jokič" in the Topps PDF. Splashdown S-9 in the same file is "Nikola Jokić". Base #40 now matches S-9. No other Inception row changed.
 
 ## Panini Prizm and Select baseball parallels
 
