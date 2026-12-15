@@ -94,7 +94,7 @@ export const BAKEOFF_BASELINE: readonly (readonly [name: string, marks: string])
   ["Bowman Chrome: Anthony, glare turned O into 0 and cut the logo", "rrorrr"],
   ["Topps Chrome: Skenes, bare number, a factory code and a stat table", "rrrrrr"],
   ["Topps Chrome: Flagg orange /25, saved sales agree", "rrrrrr"],
-  ["Topps Chrome: Acuña, accent in the name, card #1", "rrrrrr"],
+  ["Topps Chrome: Acuña, accent in the name", "rrrrrr"],
   ["Topps Update: Wood, bare code US1 on the back", "rrrrrr"],
   ["Topps flagship: Merrill, a ratio in the bio (21/25 games)", "rrrrrr"],
   ["Topps Now: Ohtani, front only, a sentence with numbers", "rororr"],

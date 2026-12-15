@@ -258,3 +258,45 @@ describe("7. a season stamp is not a print run", () => {
     assert.deepEqual(readRawCardText(["VICTOR WEMBANYAMA", "/26"], SCAN_DIRECTORY, { side: "front" }).serial, { number: "", run: "26" });
   });
 });
+
+describe("2b. the player's name comes from the front (fix 14b, miss #82)", () => {
+  /**
+   * Made up to look like the real miss: a 2021-22 Prizm Draft Picks On Campus card. The store's file
+   * has Joel Embiid at #15 (On Campus). One made-up base row puts Hakeem Olajuwon at #265, so the
+   * trap is real: if his name in the bio became the player, #15 would be dropped for his #265.
+   */
+  const LEGAL = ["2021-22 PANINI - PRIZM DRAFT PICKS BASKETBALL", PANINI(2021)];
+  async function draftPicks(front: string[], back: string[]): Promise<ScanMatch> {
+    const read = scanReadFrom({ lines: front, backLines: [...back, ...LEGAL], image: null, kind: "card" }, SCAN_DIRECTORY);
+    const key = scanChecklistKey(read, SCAN_DIRECTORY);
+    assert.ok(key);
+    const lists = (await loadChecklistsFor(key)).map((product) => ({
+      ...product,
+      teams: [...product.teams, "Houston Rockets"],
+      sections: product.sections.map((section) =>
+        section.name === "Base" ? { ...section, cards: [...section.cards, ["265", "Hakeem Olajuwon", product.teams.length] as [string, string, number]] } : section,
+      ),
+    }));
+    const match = rankScanMatches(read, [], { directory: SCAN_DIRECTORY, products: null, soldTitles: [], checklists: lists }).matches[0];
+    assert.ok(match);
+    return match;
+  }
+
+  it("front JOEL EMBIID (or read a letter off), back No. 15 and a sentence about Hakeem Olajuwon: Joel Embiid #15, nothing filled with #265", async () => {
+    for (const back of [
+      ["No. 15", "HAKEEM OLAJUWON", "Embiid studied tapes of Hakeem Olajuwon as a kid."],
+      ["No. 15", "Embiid studied tapes of Hakeem Olajuwon as a kid."],
+    ]) {
+      for (const name of ["JOEL EMBIID", "JOEL EMBIlD"]) {
+        const match = await draftPicks([name, "KANSAS", "ON CAMPUS"], back);
+        assert.deepEqual(card(match), ["Joel Embiid", "2021-22", "Prizm Draft Picks", "15"], `${name}: ${back.join(" / ")}`);
+        assert.equal(match.sureness.number, "sure");
+      }
+    }
+  });
+
+  it("the front has no readable name: the back's name is used", async () => {
+    const match = await top(["PRIZM", "RC"], ["No. 332", "JAXSON DART", "QUARTERBACK", "2025 PANINI - PRIZM FOOTBALL", PANINI(2025)]);
+    assert.deepEqual(card(match), ["Jaxson Dart", "2025", "Panini Prizm", "332"]);
+  });
+});

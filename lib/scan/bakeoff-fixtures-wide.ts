@@ -210,8 +210,8 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
   {
     name: "Prizm: Jeanty, card read upside down (both sides reversed)",
     front: ["RC", "RB", "RAIDERS", "ASHTON JEANTY", "PRIZM"],
-    back: ["© 2025 Panini America, Inc. Printed in the USA.", "2025 PANINI - PRIZM FOOTBALL", "RUNNING BACK", "ASHTON JEANTY", "No. 310"],
-    truth: { player: "Ashton Jeanty", year: "2025", set: "Panini Prizm", number: "310", parallel: "", run: null },
+    back: ["© 2025 Panini America, Inc. Printed in the USA.", "2025 PANINI - PRIZM FOOTBALL", "RUNNING BACK", "ASHTON JEANTY", "No. 315"],
+    truth: { player: "Ashton Jeanty", year: "2025", set: "Panini Prizm", number: "315", parallel: "", run: null },
   },
   {
     name: "Prizm: Allen, jersey number on the front, front only",
@@ -258,8 +258,8 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
   {
     name: "Mosaic: Nabers base",
     front: ["MOSAIC", "MALIK NABERS", "GIANTS", "RC"],
-    back: ["No. 277", "MALIK NABERS", "WIDE RECEIVER", "2024 PANINI - MOSAIC FOOTBALL", PANINI_2024],
-    truth: { player: "Malik Nabers", year: "2024", set: "Panini Mosaic", number: "277", parallel: "", run: null },
+    back: ["No. 284", "MALIK NABERS", "WIDE RECEIVER", "2024 PANINI - MOSAIC FOOTBALL", PANINI_2024],
+    truth: { player: "Malik Nabers", year: "2024", set: "Panini Mosaic", number: "284", parallel: "", run: null },
   },
   {
     name: "National Treasures: Daniels rookie patch auto 23/99",
@@ -350,10 +350,10 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
     truth: { player: "Cooper Flagg", year: "2025-26", set: "Topps Chrome", number: "201", parallel: "Orange Refractor", parallelAlso: ["Orange"], run: 25 },
   },
   {
-    name: "Topps Chrome: Acuña, accent in the name, card #1",
+    name: "Topps Chrome: Acuña, accent in the name",
     front: ["TOPPS CHROME", "RONALD ACUÑA JR.", "ATLANTA BRAVES", "OF"],
-    back: ["#1", "RONALD ACUÑA JR.", "OUTFIELD", TOPPS_2024],
-    truth: { player: "Ronald Acuna Jr.", year: "2024", set: "Topps Chrome", number: "1", parallel: "", run: null },
+    back: ["#250", "RONALD ACUÑA JR.", "OUTFIELD", TOPPS_2024],
+    truth: { player: "Ronald Acuna Jr.", year: "2024", set: "Topps Chrome", number: "250", parallel: "", run: null },
   },
   {
     name: "Topps Update: Wood, bare code US1 on the back",
@@ -376,28 +376,28 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
   {
     name: "Heritage: Witt Jr., no brand on the front, set named on the back",
     front: ["BOBBY WITT JR.", "ROYALS", "SHORTSTOP"],
-    back: ["147", "BOBBY WITT JR. SS", "KANSAS CITY ROYALS", "HT: 6'1\" WT: 200 BATS: RIGHT THROWS: RIGHT", "COMPLETE MAJOR LEAGUE BATTING RECORD", "2024 TOPPS HERITAGE", TOPPS_2024],
-    truth: { player: "Bobby Witt Jr.", year: "2024", set: "Topps Heritage", number: "147", parallel: "", run: null },
+    back: ["404", "BOBBY WITT JR. SS", "KANSAS CITY ROYALS", "HT: 6'1\" WT: 200 BATS: RIGHT THROWS: RIGHT", "COMPLETE MAJOR LEAGUE BATTING RECORD", "2024 TOPPS HERITAGE", TOPPS_2024],
+    truth: { player: "Bobby Witt Jr.", year: "2024", set: "Topps Heritage", number: "404", parallel: "", run: null },
   },
   {
     name: "Stadium Club: Rodriguez",
     front: ["STADIUM CLUB", "JULIO RODRIGUEZ", "MARINERS"],
-    back: ["#88", "JULIO RODRIGUEZ", "OUTFIELD", "SEATTLE MARINERS", TOPPS_2024],
-    truth: { player: "Julio Rodriguez", year: "2024", set: "Topps Stadium Club", number: "88", parallel: "", run: null },
+    back: ["#227", "JULIO RODRIGUEZ", "OUTFIELD", "SEATTLE MARINERS", TOPPS_2024],
+    truth: { player: "Julio Rodriguez", year: "2024", set: "Topps Stadium Club", number: "227", parallel: "", run: null },
   },
 
   // ── Traps for the fill rules ───────────────────────────────────────────────
   {
     name: "Topps Chrome: Witt Jr., 'GOLD GLOVE' and 'SILVER SLUGGER' on the back",
     front: ["TOPPS CHROME", "BOBBY WITT JR.", "KANSAS CITY ROYALS", "SS"],
-    back: ["#150", "BOBBY WITT JR.", "SHORTSTOP", "2024 GOLD GLOVE WINNER", "SILVER SLUGGER", TOPPS_2024],
-    truth: { player: "Bobby Witt Jr.", year: "2024", set: "Topps Chrome", number: "150", parallel: "", run: null },
+    back: ["#120", "BOBBY WITT JR.", "SHORTSTOP", "2024 GOLD GLOVE WINNER", "SILVER SLUGGER", TOPPS_2024],
+    truth: { player: "Bobby Witt Jr.", year: "2024", set: "Topps Chrome", number: "120", parallel: "", run: null },
   },
   {
     name: "Prizm: Burrow, a stat row with a ratio (CMP/ATT 460/652)",
     front: ["PRIZM", "JOE BURROW", "BENGALS", "QB"],
-    back: ["No. 61", "JOE BURROW", "QUARTERBACK", "YEAR TEAM G CMP/ATT YDS TD", "2024 BENGALS 17 460/652 4918 43", "2025 PANINI - PRIZM FOOTBALL", "© 2025 Panini America, Inc. Printed in the USA."],
-    truth: { player: "Joe Burrow", year: "2025", set: "Panini Prizm", number: "61", parallel: "", run: null },
+    back: ["No. 62", "JOE BURROW", "QUARTERBACK", "YEAR TEAM G CMP/ATT YDS TD", "2024 BENGALS 17 460/652 4918 43", "2025 PANINI - PRIZM FOOTBALL", "© 2025 Panini America, Inc. Printed in the USA."],
+    truth: { player: "Joe Burrow", year: "2025", set: "Panini Prizm", number: "62", parallel: "", run: null },
   },
   {
     name: "Topps Chrome: Judge, a stat table read one cell per line (many lone numbers)",
@@ -408,8 +408,8 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
   {
     name: "Topps Chrome: Henderson, 'No. 1 PROSPECT' in a short line, real number below",
     front: ["TOPPS CHROME", "GUNNAR HENDERSON", "BALTIMORE ORIOLES", "SS"],
-    back: ["GUNNAR HENDERSON", "FORMER NO. 1 PROSPECT", "#27", "SHORTSTOP", TOPPS_2024],
-    truth: { player: "Gunnar Henderson", year: "2024", set: "Topps Chrome", number: "27", parallel: "", run: null },
+    back: ["GUNNAR HENDERSON", "FORMER NO. 1 PROSPECT", "#36", "SHORTSTOP", TOPPS_2024],
+    truth: { player: "Gunnar Henderson", year: "2024", set: "Topps Chrome", number: "36", parallel: "", run: null },
   },
 
   {
@@ -621,7 +621,7 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
   {
     name: "Upper Deck: Celebrini Young Guns, series on the back",
     front: ["UPPER DECK", "YOUNG GUNS", "MACKLIN CELEBRINI", "SHARKS", "C"],
-    back: ["#201", "MACKLIN CELEBRINI", "CENTER", "2024-25 UPPER DECK SERIES 1 HOCKEY", "© 2024 The Upper Deck Company. All rights reserved."],
-    truth: { player: "Macklin Celebrini", year: "2024-25", set: "Upper Deck Series 1", number: "201", parallel: "", run: null },
+    back: ["#451", "MACKLIN CELEBRINI", "CENTER", "2024-25 UPPER DECK SERIES 2 HOCKEY", "© 2024 The Upper Deck Company. All rights reserved."],
+    truth: { player: "Macklin Celebrini", year: "2024-25", set: "Upper Deck Series 2", number: "451", parallel: "", run: null },
   },
 ];

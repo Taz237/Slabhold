@@ -511,10 +511,15 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   // The sport the card itself gives: a team line, a position line, a league mark, the product line.
   const cardSports = sides.flatMap((side) => [side.team?.sport ?? "", side.sportHint ?? "", side.baseballSign ? "Baseball" : ""]).filter(Boolean);
   let players: RawPlayerHit[] = [];
+  // Fix 14b: the player's name comes from the front. When the front has a readable name (a nameplate
+  // our player list matches, or a name line beside a team or position line), a name on the back
+  // (a bio, a stat line, a quote) never overrules it. The back's name counts only when the front has none.
+  const frontNamed = read.front.players.some((hit) => hit.nameplate) || (Boolean(read.front.printedName) && read.front.printedNameAnchored);
+  const nameSides = frontNamed ? [read.front] : sides;
   // A near name (one or two letters off) from a sport the card rules out is nobody: a Bills card
   // reading "JAMES COOK" is never the Nationals' James Wood.
   const otherSport = (hit: RawPlayerHit) => hit.score < 1 && cardSports.length > 0 && !cardSports.includes(hit.sport);
-  for (const hit of sides.flatMap((side) => side.players).filter((item) => !otherSport(item))) {
+  for (const hit of nameSides.flatMap((side) => side.players).filter((item) => !otherSport(item))) {
     const seen = players.find((item) => item.name === hit.name && item.sport === hit.sport);
     if (!seen) players.push({ ...hit });
     else {
@@ -537,7 +542,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     const both = Number(onBoth(compactName(b.name))) - Number(onBoth(compactName(a.name)));
     return both || b.score - a.score;
   })[0];
-  const printed = [read.front.printedName, read.back?.printedName ?? ""].find(Boolean) ?? "";
+  const printed = nameSides.map((side) => side.printedName).find(Boolean) ?? "";
   if (plate) {
     players = [plate];
     playerLocked = true;
