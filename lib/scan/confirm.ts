@@ -154,7 +154,9 @@ export function confirmMatch(
       match: { ...match, parallel: "", sureness: { ...match.sureness, parallel: "unsure" } },
     };
   }
-  const run = pick.serialRun;
+  // A numbered card is never Base, so Base does not inherit the run read off the card.
+  const base = pick.name.trim().toLowerCase() === "base";
+  const run = base ? pick.serialRun : (pick.serialRun ?? match.serialRun);
   const number = run ? serialNo.trim() : "";
   if (run) {
     const error = serialNoError(number, String(run));
