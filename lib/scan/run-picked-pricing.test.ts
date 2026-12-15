@@ -78,7 +78,8 @@ describe("pricing a parallel the print run picked", () => {
     const results = asTrawlResults([...PINK_RED, sale("2024 Topps Aidan Miller BP-27 Pink /299", 30, "2026-10-30")]);
     const priced = cleanCompFor(miller("Fuchsia Border"), results, INDEXED_DIRECTORY, { serialRun: 299, asOf: null, source: "sold-cache", runPicked: true });
     assert.equal(priced.status, "ok");
-    assert.equal(priced.status === "ok" && priced.nSales, 3);
+    // Pricing fix 8: PINK_RED[0] names no year, so the card page's matcher drops it.
+    assert.equal(priced.status === "ok" && priced.nSales, 2);
   });
 
   it("does not when the run did not pick it: a parallel someone chose prices only from its own sales", () => {
@@ -121,7 +122,8 @@ describe("the confirm sheet: a run-picked parallel", () => {
       { quickCompCache: async () => null, collectionSales: async () => [], soldCache: async () => saved, directory: INDEXED_DIRECTORY, products: loadProductData },
       { serialRun: 299 },
     );
-    assert.equal(result.status === "ok" && result.nSales, 3);
+    // Pricing fix 8: PINK_RED[0] names no year, so the card page's matcher drops it.
+    assert.equal(result.status === "ok" && result.nSales, 2);
   });
 });
 

@@ -1,5 +1,5 @@
 import { RAW_GRADE, parseYearLabel } from "@/lib/card-options";
-import { dollarsToCents, filterPriceOutliers, median, middleFifty } from "@/lib/comps/stats";
+import { dollarsToCents, median, middleFifty } from "@/lib/comps/stats";
 import type { QuickCompIdentity } from "@/lib/quick-comp/identity";
 import { NORMAL_ESTIMATE_MIN_SALES } from "@/lib/value/price-fallback";
 import { saleSpan, saleSpanLabel } from "@/lib/value/sale-span";
@@ -273,12 +273,16 @@ export function trendOf(sales: readonly ScanCompSale[]): "up" | "down" | "flat" 
   return "flat";
 }
 
+/**
+ * The sheet's price from sales that are already this card's, after the one outlier pass
+ * (lib/comps/card-sales.ts). No second pass here (pricing fix 8): the value, count and dates are
+ * the card page's for the same sales.
+ */
 export function summarizeSales(
   raw: readonly { price: number; soldAt?: string | null }[],
   meta: { asOf: string | null; source: ScanCompSource },
 ): ScanCompResult {
-  const priced = raw.filter((sale) => Number.isFinite(sale.price) && sale.price > 0);
-  const kept = priced.length >= NORMAL_ESTIMATE_MIN_SALES ? filterPriceOutliers([...priced]) : priced;
+  const kept = raw.filter((sale) => Number.isFinite(sale.price) && sale.price > 0);
   if (kept.length === 0) return { status: "none" };
   const sales: ScanCompSale[] = kept
     .map((sale) => ({ priceCents: dollarsToCents(sale.price), soldAt: sale.soldAt ?? null }))

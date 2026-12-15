@@ -98,7 +98,8 @@ describe("the same card with its serial read (hc-115)", () => {
     assert.equal(matches[0].parallel, "", "no list names the /10: open, never a guess");
     assert.equal(comp.status, "ok");
     if (comp.status !== "ok") return;
-    assert.equal(comp.nSales, 2);
+    // Pricing fix 8: "Sam LaPorta 2023 Illusions …" leaves out "Panini", so the card page's matcher drops it.
+    assert.equal(comp.nSales, 1);
     assert.equal(comp.parallel, "/10, parallel not named");
     assert.deepEqual(comp.groups, [{ label: "/10, parallel not named", nSales: 2 }]);
     // Nothing to offer but the run itself: no chip for another run's color.

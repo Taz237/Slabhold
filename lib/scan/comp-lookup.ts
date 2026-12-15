@@ -1,27 +1,24 @@
 import { listedParallelNames } from "@/lib/comps/known-run";
 import { onlyParallelAtRun, type ProductRecord } from "@/lib/cards/product-data";
-import { gradesMatchCard, isRawCard, parseGradeFromTitle, titleMatchesCard } from "@/lib/comps/match";
-import { sharedCompValue } from "@/lib/comps/shared-value";
-import type { TrawlSoldResult } from "@/lib/comps/types";
-import { toMatchCard, type QuickCompIdentity } from "@/lib/quick-comp/identity";
+import { cardSales, listingsFromTitles, poolListings } from "@/lib/comps/card-sales";
+import { filterPriceOutliers } from "@/lib/comps/stats";
+import type { CleanedSale, TrawlSoldResult } from "@/lib/comps/types";
+import type { QuickCompIdentity } from "@/lib/quick-comp/identity";
 import type { CardValueSale } from "@/lib/value/types";
-import { isAuthenticGrade, summarizeSales, type ScanCompResult } from "./comp";
+import { isAuthenticGrade, summarizeSales, type ScanCompResult, type ScanCompSource } from "./comp";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import type { SoldTitle } from "./match";
-import { asTrawlResults, titleParallel } from "./scan-sales";
-import { cleanCompFor } from "./clean-sales";
-
-/** The saved listings answered, with no clean sale: not a failure. */
-class SkipSaved extends Error {}
+import { titleParallel } from "./scan-sales";
+import { cleanCardSales, scanCompFromCardSales, scanMatchCard } from "./clean-sales";
 
 /**
  * Sold prices for a scanned card from caches only. Never calls Trawl and
- * never spends a quick comp cap:
- * 1. quick comp's shared cache for this exact card and grade (someone comped it),
- * 2. cached eBay sold listings (sold_comps_cache) whose titles match this exact
- *    card, checked with the same title rules card pages use,
- * 3. stored sales on public copies of the same card in collections.
- * No sales from either is an honest "none", never a price.
+ * never spends a quick comp cap. One pool of listings (pricing fix 8):
+ * quick comp's shared cache for this exact card and grade, the scan's own live
+ * searches read back from the cache, and saved sold listings naming the player,
+ * merged with each sale once and priced once by the card page's matcher
+ * (lib/comps/card-sales.ts). Stored sales on public copies of the same card in
+ * collections are the last resort. No sales is an honest "none", never a price.
  */
 
 export type QuickCompCacheRead = (
@@ -67,26 +64,6 @@ export type ScanCompOptions = {
   queries?: readonly string[];
 };
 
-/**
- * The cached listings that are this exact card: player, year, set, #, parallel,
- * print run, and raw vs graded. A raw card keeps raw sales only; a PSA 9 keeps
- * PSA 9 sales only (from the saved grade, else the title). Never mixed.
- */
-export function salesForCard(titles: readonly SoldTitle[], identity: QuickCompIdentity, options: ScanCompOptions = {}) {
-  const card = { ...toMatchCard(identity), serialRun: options.serialRun ?? null };
-  return titles
-    .filter((sale) => {
-      if (typeof sale.price !== "number" || !(sale.price > 0)) return false;
-      if (!titleMatchesCard(sale.title, card)) return false;
-      const fromTitle = parseGradeFromTitle(sale.title);
-      const grader = sale.grader?.trim() || fromTitle?.grader || null;
-      const grade = sale.grade?.trim() || fromTitle?.grade || null;
-      if (isRawCard(card)) return !grader && gradesMatchCard(card, grader, grade, sale.title);
-      return gradesMatchCard(card, grader, grade, sale.title);
-    })
-    .map((sale) => ({ price: sale.price as number, soldAt: sale.soldAt ?? null }));
-}
-
 export async function lookupScanComp(
   identity: QuickCompIdentity,
   viewerId: string,
@@ -101,9 +78,10 @@ export async function lookupScanComp(
   let runPicked = false;
   // The parallels on the card's own product list: a sale naming one is that version's, as the scan counted it.
   let listedParallels: string[] = [];
+  let products: readonly ProductRecord[] | null = null;
   if (deps.products) {
     try {
-      const products = await deps.products();
+      products = await deps.products();
       if (options.serialRun) runPicked = onlyParallelAtRun(products, identity, options.serialRun);
       listedParallels = listedParallelNames(products, { yearLabel: identity.yearLabel, year: identity.year, setBrand: identity.setBrand, cardNumber: identity.cardNumber });
     } catch {
@@ -111,21 +89,20 @@ export async function lookupScanComp(
     }
   }
 
+  // Pricing fix 8: Quick Comp's cache, the scan's live searches and the saved sold titles are one
+  // pool of listings, each sale once, priced once by the card page's matcher. Not "first source wins".
+  let quick: TrawlSoldResult[] = [];
+  let quickAt: string | null = null;
+  // A Quick Comp entry saved without titles: matched when Quick Comp saved it, nothing to pool by.
+  let untitled: QuickCompCachedSale[] = [];
   try {
     const cached = await deps.quickCompCache(identity);
-    if (cached && !cached.sample && cached.comps.length > 0 && deps.directory) {
-      // The scan's own filter, so this list matches what the scan showed for the same card.
-      const results = asTrawlResults(cached.comps.filter((comp) => comp.title).map((comp) => ({ title: comp.title!, price: comp.soldPrice, soldAt: comp.soldDate })));
-      const result = cleanCompFor(identity, results, deps.directory, { runPicked, listedParallels, serialRun: options.serialRun, asOf: cached.fetchedAt, source: "quick-comp" });
-      if (result.status === "ok") return result;
-    }
-    const comps = cached && !deps.directory ? cachedSalesFor(identity, cached.comps, deps.directory) : [];
-    if (cached && !cached.sample && comps.length > 0) {
-      const result = summarizeSales(
-        comps.map((comp) => ({ price: comp.soldPrice, soldAt: comp.soldDate })),
-        { asOf: cached.fetchedAt, source: "quick-comp" },
-      );
-      if (result.status === "ok") return result;
+    if (cached && !cached.sample && cached.comps.length > 0) {
+      const titled = cached.comps.filter((comp) => comp.title?.trim());
+      quick = listingsFromTitles(titled.map((comp) => ({ title: comp.title!, price: comp.soldPrice, soldAt: comp.soldDate })));
+      quickAt = cached.fetchedAt;
+      // As before, only without the player directory (the scan always has it): nothing to match by.
+      if (titled.length === 0 && !deps.directory) untitled = [...cached.comps];
     }
   } catch {
     failures += 1;
@@ -133,48 +110,55 @@ export async function lookupScanComp(
 
   // Another parallel or grade on the same scan: the live search already ran, so filter it again.
   const queries = [...new Set([...(options.queries ?? []), ...(options.query ? [options.query] : [])])];
+  let live: TrawlSoldResult[] | null = null;
   if (queries.length > 0 && deps.liveCache) {
     try {
-      const results = await cachedSearches(queries, deps.liveCache);
-      if (results) {
-        if (deps.directory) {
-          const result = cleanCompFor(identity, results, deps.directory, { runPicked, listedParallels, serialRun: options.serialRun, asOf: newestSoldAt(results.map((item) => ({ soldAt: item.date_sold }))), source: "live" });
-          return result.status === "ok" ? result : { status: "none", searched: true };
-        }
-        const sales = liveCardSales(identity, options, results);
-        const result = summarizeSales(
-          sales.map((sale) => ({ price: sale.price, soldAt: sale.soldAt })),
-          { asOf: newestSoldAt(sales), source: "live" },
-        );
-        return result.status === "ok" ? result : { status: "none", searched: true };
-      }
+      live = await cachedSearches(queries, deps.liveCache);
     } catch {
-      // Falls through to the saved sales.
+      live = null;
     }
   }
 
+  let saved: TrawlSoldResult[] = [];
   if (deps.soldCache) {
     sources += 1;
     try {
-      const saved = await deps.soldCache(identity.playerName);
-      if (deps.directory) {
-        const results = asTrawlResults(saved.map((item) => ({ title: item.title, price: Number(item.price), soldAt: item.soldAt ?? null })));
-        const result = cleanCompFor(identity, results, deps.directory, { runPicked, listedParallels, serialRun: options.serialRun, asOf: newestSoldAt(saved.map((item) => ({ soldAt: item.soldAt ?? null }))), source: "sold-cache" });
-        if (result.status === "ok") return result;
-        throw new SkipSaved();
-      }
-      const sales = salesForCard(saved, identity, options);
-      const result = summarizeSales(sales, { asOf: newestSoldAt(sales), source: "sold-cache" });
-      if (result.status === "ok") return result;
-    } catch (error) {
-      if (!(error instanceof SkipSaved)) failures += 1;
+      const titles = await deps.soldCache(identity.playerName);
+      saved = listingsFromTitles(titles.map((item) => ({ title: item.title, price: Number(item.price), soldAt: item.soldAt ?? null })));
+    } catch {
+      failures += 1;
     }
   }
 
+  if (untitled.length > 0) {
+    const result = summarizeSales(
+      filterPriceOutliers(untitled.map((comp) => ({ price: comp.soldPrice, soldAt: comp.soldDate }))),
+      { asOf: quickAt, source: "quick-comp" },
+    );
+    if (result.status === "ok") return result;
+  }
+
+  const pool = poolListings(quick, live, saved);
+  if (pool.length > 0) {
+    const priced = deps.directory
+      ? cleanCardSales(identity, pool, deps.directory, { runPicked, listedParallels, serialRun: options.serialRun, products })
+      : cardSales(scanMatchCard(identity, options.serialRun, products), pool);
+    if (priced && priced.count > 0) {
+      const source = poolSource(priced.sales, { quick, live: live ?? [] });
+      const ids = new Set(priced.sales.map((sale) => sale.itemId));
+      const asOf = source === "quick-comp" ? quickAt : newestSoldAt(pool.filter((listing) => ids.has(listing.item_id)).map((listing) => ({ soldAt: listing.date_sold || null })));
+      const result = scanCompFromCardSales(priced, { asOf, source });
+      if (result.status === "ok") return result;
+    }
+  }
+  // The scan's live search answered: it found none for this pick. Said so, not borrowed from collections.
+  if (live) return { status: "none", searched: true };
+
   try {
     const sales = await deps.collectionSales(identity, viewerId);
+    // Collections are the last resort, priced with the one outlier pass.
     const result = summarizeSales(
-      sales.filter((sale) => !isSelfReported(sale.source)),
+      filterPriceOutliers(sales.filter((sale) => !isSelfReported(sale.source))),
       { asOf: newest(sales), source: "collections" },
     );
     if (result.status === "ok") return result;
@@ -183,6 +167,17 @@ export async function lookupScanComp(
   }
 
   return failures === sources ? { status: "unavailable" } : { status: "none" };
+}
+
+/** Which source a pooled price stands on: Quick Comp's cache, then the live search, then saved titles. */
+function poolSource(
+  sales: readonly CleanedSale[],
+  from: { quick: readonly TrawlSoldResult[]; live: readonly TrawlSoldResult[] },
+): ScanCompSource {
+  const ids = new Set(sales.map((sale) => sale.itemId));
+  if (from.quick.some((listing) => ids.has(listing.item_id))) return "quick-comp";
+  if (from.live.some((listing) => ids.has(listing.item_id))) return "live";
+  return "sold-cache";
 }
 
 /**
@@ -201,12 +196,6 @@ async function cachedSearches(queries: readonly string[], read: (query: string) 
     out.push(result);
   }
   return out;
-}
-
-/** Without the directory: the card-page title rules. */
-function liveCardSales(identity: QuickCompIdentity, options: ScanCompOptions, results: readonly TrawlSoldResult[]) {
-  const card = { ...toMatchCard(identity), serialRun: options.serialRun ?? null };
-  return sharedCompValue(card, [...results]).sales.map((sale) => ({ price: sale.price, soldAt: sale.soldAt }));
 }
 
 function newestSoldAt(sales: readonly { soldAt: string | null }[]): string | null {

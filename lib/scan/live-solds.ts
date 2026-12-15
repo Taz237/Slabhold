@@ -3,6 +3,7 @@ import { readSaysReprint } from "./reprint";
 import type { CatalogCard } from "@/lib/card-catalog";
 import type { ChecklistProduct } from "@/lib/cards/checklists";
 import type { ProductRecord } from "@/lib/cards/product-data";
+import { listingsFromTitles, poolListings } from "@/lib/comps/card-sales";
 import { sharedCompValue } from "@/lib/comps/shared-value";
 import type { CleanedSale, TrawlSoldResult } from "@/lib/comps/types";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
@@ -10,7 +11,7 @@ import { toMatchCard, type QuickCompIdentity } from "@/lib/quick-comp/identity";
 import type { QuickCompLimitReason } from "@/lib/quick-comp/limits";
 import { compIdentityFromMatch, gradeOpen, isAuthenticGrade, scanCompGrade, type ScanCompResult } from "./comp";
 import { type QuickCompCachedSale } from "./comp-lookup";
-import { cleanCompFor, cleanGroups, priceScanGroup } from "./clean-sales";
+import { cleanCardSales, cleanGroups, groupListings, priceScanGroup, scanCompFromCardSales, scanMatchCard } from "./clean-sales";
 import { keepPinned, matchFromPin, pinOf, samePinnedCard, type ScanPin } from "./pin";
 import { namesAgree } from "./player-lookup";
 import {
@@ -29,7 +30,7 @@ import {
 import { comparableSales, ESTIMATE_MAX_CALLS, ESTIMATE_MIN_SALES, estimateFrom, estimateQueries, yearAgoParallels, type ScanEstimateResult } from "./estimate";
 import { withListingPhotos } from "./listing-photo";
 import { newLookupBudget, type LookupBudget } from "./live-search";
-import { asTrawlResults, groupByParallel, groupFor, groupForPick, isFullerName, isUnnamedLabel, scanSalesFor, type ParallelGroup, type ScanSale, type ScanSalesResult } from "./scan-sales";
+import { groupByParallel, groupFor, groupForPick, isFullerName, isUnnamedLabel, scanSalesFor, type ParallelGroup, type ScanSale, type ScanSalesResult } from "./scan-sales";
 import { scanReadFrom, type ScanCapture } from "./session";
 
 /** The match with its version open again: asked, with what it offered still on the list. */
@@ -184,27 +185,35 @@ async function cachedComp(
   // sales show by version, to pick, like the live search's.
   // A patch card with its run unread is the same: which version it is isn't known yet.
   const versionOpen = !top.parallel && top.serialRun == null && (Boolean(top.insertName) || Boolean(top.isRelic));
-  const answer = (results: readonly TrawlSoldResult[], asOf: string | null, source: "quick-comp" | "sold-cache"): ScanCompResult | null => {
-    if (versionOpen) {
-      const groups = cleanGroups(identity, results, deps.directory, top.serialRun, Boolean(top.isRelic), listed);
-      return groups.length > 0 ? { status: "split", groups: groups.map(groupSummary) } : null;
-    }
-    const result = cleanCompFor(identity, results, deps.directory, { serialRun: top.serialRun, asOf, source, runPicked: top.parallelSource === "run", listedParallels: listed });
-    return result.status === "ok" ? result : null;
-  };
-  // Every cached sale goes through the same filter as a live one: titles only, junk and grades out.
+  // Pricing fix 8: Quick Comp's cache and the saved sold titles are one pool, each sale once,
+  // filtered like a live sale (titles only, junk and grades out) and priced by the card page's matcher.
+  let quick: TrawlSoldResult[] = [];
+  let quickAt: string | null = null;
   try {
     const cached = await deps.quickCompCache(identity);
     if (cached && !cached.sample && cached.comps.length > 0) {
-      const results = asTrawlResults(cached.comps.filter((comp) => comp.title).map((comp) => ({ title: comp.title!, price: comp.soldPrice, soldAt: comp.soldDate })));
-      const result = answer(results, cached.fetchedAt, "quick-comp");
-      if (result) return result;
+      quick = listingsFromTitles(cached.comps.filter((comp) => comp.title?.trim()).map((comp) => ({ title: comp.title!, price: comp.soldPrice, soldAt: comp.soldDate })));
+      quickAt = cached.fetchedAt;
     }
   } catch {
-    // A failed cache read falls through to the saved listings, then a live search.
+    // A failed cache read leaves the saved listings, then a live search.
   }
-  const saved = asTrawlResults(titles.map((item) => ({ title: item.title, price: Number(item.price), soldAt: item.soldAt ?? null })));
-  return answer(saved, newest(titles), "sold-cache");
+  const saved = listingsFromTitles(titles.map((item) => ({ title: item.title, price: Number(item.price), soldAt: item.soldAt ?? null })));
+  const pool = poolListings(quick, saved);
+  if (pool.length === 0) return null;
+  if (versionOpen) {
+    const groups = cleanGroups(identity, pool, deps.directory, top.serialRun, Boolean(top.isRelic), listed);
+    return groups.length > 0 ? { status: "split", groups: groups.map(groupSummary) } : null;
+  }
+  const priced = cleanCardSales(identity, pool, deps.directory, { serialRun: top.serialRun, runPicked: top.parallelSource === "run", listedParallels: listed, products, isRelic: Boolean(top.isRelic) });
+  if (!priced || priced.count === 0) return null;
+  const ids = new Set(priced.sales.map((sale) => sale.itemId));
+  const fromQuick = quick.some((listing) => ids.has(listing.item_id));
+  const result = scanCompFromCardSales(priced, {
+    asOf: fromQuick ? quickAt : newest(priced.sales.map((sale) => ({ soldAt: sale.soldAt || null }))),
+    source: fromQuick ? "quick-comp" : "sold-cache",
+  });
+  return result.status === "ok" ? result : null;
 }
 
 function newest(sales: readonly { soldAt?: string | null }[]): string | null {
@@ -417,6 +426,8 @@ async function lookupSolds(
     return { matches, comp: { status: "none", searched: true }, query: usedQuery, queries: answered, ...(similar ? { similar } : {}) };
   }
 
+  // Each live sale once, however many rungs returned it.
+  const pooled = poolListings(results);
   // 4. Sales by parallel: the picked parallel's group, labelled. With the parallel open, only a group
   // that's most of the sales (2+) is priced, and the card takes its name; otherwise the groups show.
   const groups = groupByParallel(found.kept);
@@ -432,7 +443,9 @@ async function lookupSolds(
     if (!base || !best.cardNumber || best.insertName) {
       return { matches, comp: { status: "split", groups: groups.map(groupSummary), ...(base ? {} : { missing: "Base" }) }, query: usedQuery, queries: answered };
     }
-    const priced = priceScanGroup(base.sales, { asOf: fetchedAt || null, source: "live" });
+    const baseIdentity = identityOf(best);
+    if (!baseIdentity) return { matches, comp: { status: "none", searched: true }, query: usedQuery, queries: answered };
+    const priced = priceScanGroup(scanMatchCard(baseIdentity, best.serialRun, products, { isRelic: best.isRelic }), groupListings(base.sales, pooled), { asOf: fetchedAt || null, source: "live" });
     if (priced.status !== "ok") return { matches, comp: { status: "none", searched: true }, query: usedQuery, queries: answered };
     return {
       matches,
@@ -463,11 +476,14 @@ async function lookupSolds(
   if (fuller) matches = [withSalesParallel(best, fuller.label), ...matches.slice(1)];
   const group = fuller ?? (best.parallel ? groupForPick(groups, best.parallel, best.parallelSource === "run" && best.serialRun != null) : leader);
   if (!group) return { matches, comp: { status: "split", groups: groups.map(groupSummary) }, query: usedQuery, queries: answered };
-  const comp = priceScanGroup(group.sales, { asOf: fetchedAt || null, source: "live" });
+  // The picked parallel's price comes from the card page's matcher (pricing fix 8): the version the
+  // scan settled on, its grade, run and product list. Identity open: nothing to price.
+  const identity = identityOf(matches[0]);
+  if (!identity) return { matches, comp: { status: "none", searched: true }, query: usedQuery, queries: answered };
+  const comp = priceScanGroup(scanMatchCard(identity, matches[0].serialRun, products, { isRelic: matches[0].isRelic, runUnique: matches[0].parallelSource === "run" }), groupListings(group.sales, pooled), { asOf: fetchedAt || null, source: "live" });
   if (comp.status !== "ok") return { matches, comp: { status: "none", searched: true }, query: usedQuery, queries: answered };
 
   // Stored for the next scan or Quick Comp only when the parallel was known: an open one would file under Base.
-  const identity = identityOf(fuller ? matches[0] : best);
   if (identity && best.parallel && usedQuery) {
     try {
       await deps.storeQuickComp(identity, group.sales.map(toCleanedSale), results, { query: usedQuery, fetchedAt });

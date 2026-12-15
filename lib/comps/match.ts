@@ -48,6 +48,19 @@ export type MatchCard = {
    * no other card number is in it.
    */
   numberOptional?: boolean;
+  /**
+   * The checklist prints no other parallel of this card at its print run (lib/comps/known-run.ts,
+   * pricing fix 8): a title that prints exactly that run is this parallel's sale, whatever color it
+   * calls it ("Pink/Red /299" for the Fuchsia Border /299).
+   */
+  runUnique?: boolean;
+  /**
+   * The print runs of other parallels on the card's own list that a title could mean once it leaves
+   * "Border" out (Blue Pattern /150 beside Blue Border /150; null for a run that varies or none).
+   * Empty or missing: a title may skip "Border" (pricing fix 8). Otherwise only a title that prints
+   * the card's run, with no such parallel at that run, may skip it.
+   */
+  borderRivalRuns?: readonly (number | null)[];
   gradeQualifier?: string | null;
   isRookie?: boolean;
   /** Used so a WNBA Prizm card can keep WNBA titles. */
@@ -450,6 +463,8 @@ export function titleNamesOtherVersion(
 
 /** "Gold Refractor" sells as "Gold" and "Gold" as "Gold Refractor". Never the bare Refractor. */
 const OPTIONAL_PARALLEL_WORD = "refractor";
+/** A paper parallel's last word ("Sky Blue Border") that sold titles often leave out. */
+const BORDER_WORD = "border";
 
 /**
  * The finish a product prints every card in, which sellers add to a named parallel's name: an
@@ -1106,7 +1121,7 @@ function wordAfterCardNumber(
 export function titleHasDisallowedParallel(
   title: string,
   parallel?: string,
-  identity?: { setBrand?: string; playerName?: string; cardNumber?: string; colorWordsOnly?: boolean },
+  identity?: { setBrand?: string; playerName?: string; cardNumber?: string; colorWordsOnly?: boolean; borderOptional?: boolean },
 ): boolean {
   const lower = joinParallelSpellings(title.toLowerCase());
   const scan = stripSetAndPlayer(lower, identity);
@@ -1158,6 +1173,8 @@ export function titleHasDisallowedParallel(
     let words = parallelNameWords(allowed);
     if (pinkSameAsPinkPrizm) words = words.filter((word) => word !== "prizm");
     if (words.length > 1) words = words.filter((word) => word !== OPTIONAL_PARALLEL_WORD);
+    // "Sky Blue /499" is the Sky Blue Border: sellers leave "Border" out (pricing fix 8).
+    if (identity?.borderOptional && words.length > 1) words = words.filter((word) => word !== BORDER_WORD);
     // The color word and the print run already name the parallel: the rest of the name may be missing.
     if (identity?.colorWordsOnly) words = words.filter((word) => SEARCH_COLOR_WORDS.has(word));
     // The team name is not the parallel: "Red Sox" alone does not make it the Red.
@@ -1459,18 +1476,23 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
     }
   }
 
+  // The checklist prints only this parallel at the card's run, and the title prints that run: the
+  // run names the parallel, whatever color the seller called it (pricing fix 8).
+  const runNamesParallel = card.runUnique === true && printsOwnRun && !numberless && !parallelIsBase(card.parallel);
   if (
+    !runNamesParallel &&
     titleHasDisallowedParallel(finishFree, parallelName, {
       setBrand: card.setBrand,
       playerName: card.playerName,
       cardNumber: card.cardNumber,
       colorWordsOnly: card.colorRunUnique === true && printsOwnRun && !numberless,
+      borderOptional: borderMayBeSkipped(card, printsOwnRun),
     })
   ) {
     return false;
   }
   // A title naming another parallel on the card's own product list is that parallel's sale.
-  if (titleNamesOtherParallel(finishFree, card)) return false;
+  if (!runNamesParallel && titleNamesOtherParallel(finishFree, card)) return false;
   const runOpen = card.anyRun === true && !card.serialRun && !parallelIsBase(card.parallel);
   if (!runOpen && !titleSerialOk(title, card.serialRun, card.runFromChecklist === true)) return false;
 
@@ -1496,6 +1518,17 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
   }
 
   return true;
+}
+
+/**
+ * A title may leave "Border" out of the card's parallel unless another listed parallel reads the
+ * same without it. Then only a title that prints the card's own run, with none of those at that run.
+ */
+function borderMayBeSkipped(card: Pick<MatchCard, "borderRivalRuns" | "serialRun">, printsOwnRun: boolean): boolean {
+  const rivals = card.borderRivalRuns ?? [];
+  if (rivals.length === 0) return true;
+  const own = card.serialRun;
+  return printsOwnRun && typeof own === "number" && !rivals.some((run) => run == null || run === own);
 }
 
 function normalizeSoldAt(iso: string): string {

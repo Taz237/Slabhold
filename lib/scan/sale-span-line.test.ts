@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { filterPriceOutliers } from "@/lib/comps/stats";
 import { scanSaleSpanLabel, summarizeSales, type ScanCompResult } from "@/lib/scan/comp";
 
 /**
@@ -34,15 +35,16 @@ describe("scanner sheet: sale count and dates", () => {
 
   it("leaves a wild price out of the count and the dates", () => {
     const result = ok(
+      // Pricing fix 8: summarizeSales takes sales already through the one outlier pass.
       summarizeSales(
-        [
+        filterPriceOutliers([
           { price: 40, soldAt: "2026-10-01" },
           { price: 42, soldAt: "2026-10-15" },
           { price: 44, soldAt: "2026-11-01" },
           { price: 46, soldAt: "2026-11-20" },
           // Far above the rest and the newest: the outlier pass drops it.
           { price: 900, soldAt: "2026-12-10" },
-        ],
+        ]),
         { asOf: null, source: "live" },
       ),
     );

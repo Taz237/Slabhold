@@ -211,19 +211,6 @@ export function asTrawlResults(items: readonly { title: string; price: number; s
   }));
 }
 
-/** Outliers out of one parallel's sales. Unclean: just 2 sales, more than 10x apart. */
-export function guardOutliers(sales: readonly ScanSale[]): { sales: ScanSale[]; unclean: boolean } {
-  if (sales.length === 2) {
-    const [low, high] = [...sales].map((sale) => sale.price).sort((a, b) => a - b);
-    return { sales: [...sales], unclean: low > 0 && high / low > 10 };
-  }
-  if (sales.length < 3) return { sales: [...sales], unclean: false };
-  const sorted = sales.map((sale) => sale.price).sort((a, b) => a - b);
-  const middle = sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2;
-  if (!(middle > 0)) return { sales: [...sales], unclean: false };
-  return { sales: sales.filter((sale) => sale.price <= middle * 4 && sale.price >= middle / 4), unclean: false };
-}
-
 function salePrice(result: TrawlSoldResult): number {
   const details = result.details;
   if (details?.best_offer_accepted && typeof details.sale_price === "number") return details.sale_price;

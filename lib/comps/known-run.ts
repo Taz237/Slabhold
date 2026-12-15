@@ -1,5 +1,5 @@
 import { parallelMatchKey, sameParallelLoosely } from "@/lib/cards/parallels";
-import { displayParallelName, parallelsIn, productPhrase, rowsForCard, sameSeason, type ProductParallelRow, type ProductRecord } from "@/lib/cards/product-data";
+import { displayParallelName, onlyParallelAtRun, parallelsIn, productPhrase, rowsForCard, sameSeason, type ProductParallelRow, type ProductRecord } from "@/lib/cards/product-data";
 import { SEARCH_COLOR_WORDS, type MatchCard } from "./match";
 
 type RunCard = Pick<MatchCard, "yearLabel" | "year" | "setBrand" | "cardNumber" | "parallel" | "sport">;
@@ -120,20 +120,69 @@ export function withKnownRun<T extends RunCard & { serialRun?: number | null; ru
  * on its own product list, so a sale that names one of them is never counted as this card's
  * (MatchCard.otherParallels). With no list for the card it is the card, unchanged.
  */
-export function withProductList<T extends RunCard & { serialRun?: number | null; runFromChecklist?: boolean; otherParallels?: readonly string[]; colorRunUnique?: boolean; numberOptional?: boolean }>(
-  card: T,
-  products: readonly ProductRecord[] | null,
-): T {
+export function withProductList<
+  T extends RunCard & {
+    serialRun?: number | null;
+    runFromChecklist?: boolean;
+    otherParallels?: readonly string[];
+    colorRunUnique?: boolean;
+    numberOptional?: boolean;
+    runUnique?: boolean;
+    borderRivalRuns?: readonly (number | null)[];
+  },
+>(card: T, products: readonly ProductRecord[] | null): T {
   const known = withKnownRun(card, products);
   const others = otherListedParallels(products, card);
   if (others.length === 0) return known;
   const facts = checklistFacts(products, known);
+  const rivals = borderRivalRuns(products, known);
   return {
     ...known,
     otherParallels: others,
     ...(facts.colorRunUnique ? { colorRunUnique: true } : {}),
     ...(facts.numberOptional ? { numberOptional: true } : {}),
+    ...(runIsUnique(products, known) ? { runUnique: true } : {}),
+    ...(rivals.length > 0 ? { borderRivalRuns: rivals } : {}),
   };
+}
+
+/**
+ * The checklist prints no other parallel of this card at its print run (onlyParallelAtRun): a title
+ * that prints that run is this parallel's sale whatever it calls the color (pricing fix 8).
+ */
+function runIsUnique(products: readonly ProductRecord[] | null, card: RunCard & { serialRun?: number | null }): boolean {
+  const run = card.serialRun;
+  const parallel = (card.parallel ?? "").trim();
+  if (!products?.length || typeof run !== "number" || run <= 0 || !parallel || parallelMatchKey(parallel) === "base") return false;
+  const yearLabel = (card.yearLabel ?? "").trim() || (card.year > 0 ? String(card.year) : "");
+  return onlyParallelAtRun(products, { yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber ?? "", parallel }, run);
+}
+
+/** A parallel name's words, without "Border". */
+function wordsWithoutBorder(name: string): string[] {
+  return name.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word && word !== "border");
+}
+
+/**
+ * The print runs of other parallels on the card's list that keep every word of its name but
+ * "Border" (Blue Pattern /150 for Blue Border /150): a title that leaves "Border" out could be one
+ * of them. Null for a run that varies or none. Empty when the name has no "Border" or no list.
+ */
+function borderRivalRuns(products: readonly ProductRecord[] | null, card: RunCard): (number | null)[] {
+  const name = (card.parallel ?? "").trim();
+  if (!/\bborder\b/i.test(name)) return [];
+  const own = wordsWithoutBorder(name);
+  if (own.length === 0) return [];
+  const runs: (number | null)[] = [];
+  for (const product of listsFor(products, card)) {
+    for (const row of rowsForCard(product.parallels, card.cardNumber)) {
+      if (rowIsParallel(row, card.parallel)) continue;
+      const words = new Set(wordsWithoutBorder(row.name));
+      if (!own.every((word) => words.has(word))) continue;
+      runs.push(row.runVaries || !row.serialRun ? null : row.serialRun);
+    }
+  }
+  return runs;
 }
 
 /** Base subsets and tiers a product list carries beside its parallels: never a parallel a title is rejected for. */
