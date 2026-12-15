@@ -1641,7 +1641,7 @@ export function matchComps(
 
 /**
  * Shared comps filter used by /api/comps/sold and refreshCardValue.
- * Parallel matching runs first. Price outliers run once, on that set only.
+ * Parallel matching runs first. Then the price-outlier pass, on that set only.
  * Accepts raw Trawl results (preferred) or already-cleaned sales (cache re-filter).
  */
 export function filterComps(

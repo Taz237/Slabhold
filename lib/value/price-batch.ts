@@ -1,5 +1,5 @@
 import { CompsResultError } from "@/lib/comps/comps-result-cache";
-import { cachedCompValue } from "@/lib/comps/shared-value";
+import { sharedCompValue } from "@/lib/comps/shared-value";
 import type { CleanedSale, SoldCompCard } from "@/lib/comps/types";
 import type { CardValueSale } from "@/lib/value/types";
 
@@ -314,15 +314,16 @@ export function cleanedFromCacheRows(rows: readonly CachedCompRow[]): CleanedSal
 
 /**
  * Fallback sales for one card.
- * The newest batch is re-matched with the current rules (it already had its
- * outlier pass when it was stored), then the owner's flagged item ids are removed.
+ * The newest batch is re-matched with the current rules and gets the same
+ * price-outlier pass as a fresh answer (sharedCompValue), then the owner's
+ * flagged item ids are removed, the same order as the card page.
  */
 export function fallbackSales(
   card: SoldCompCard,
   rows: readonly CachedCompRow[],
   flaggedItemIds: ReadonlySet<string>,
 ): FallbackSale[] {
-  const matched = cachedCompValue(card, cleanedFromCacheRows(rows)).sales;
+  const matched = sharedCompValue(card, cleanedFromCacheRows(rows)).sales;
   return matched
     .filter(
       (sale) =>
