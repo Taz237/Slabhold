@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { loadChecklistsFor } from "./checklist-load";
+import { CHECKLIST_INDEX, loadChecklistsFor } from "./checklist-load";
 import { playersAt } from "./checklists";
 
 const at = async (sport: string, yearLabel: string, setBrand: string, cardNumber: string) =>
@@ -39,5 +39,48 @@ describe("checklists added for scans that missed", () => {
     const inceptionBase = inception?.sections.find((section) => section.name === "Base");
     assert.deepEqual(inceptionBase?.versions?.find((version) => version[0] === "Pink"), ["Pink", 99]);
     assert.deepEqual(inceptionBase?.versions?.find((version) => version[0] === "Inception"), ["Inception", 1]);
+  });
+
+  it("resolves 2021 Heritage World Series and award base cards the series-1 page lists", async () => {
+    const expected = [
+      ["26", "Game 1", "Los Angeles Dodgers"],
+      ["27", "Game 2", "Tampa Bay Rays"],
+      ["28", "Game 4", "Tampa Bay Rays"],
+      ["29", "Game 5", "Los Angeles Dodgers"],
+      ["30", "Game 6", "Los Angeles Dodgers"],
+      ["367", "Willie Mays World Series MVP Award", ""],
+      ["368", "Rookie of the Year Award", ""],
+    ] as const;
+    for (const [cardNumber, player, team] of expected) {
+      const hits = await at("Baseball", "2021", "Topps Heritage", cardNumber);
+      assert.deepEqual(
+        hits.filter((hit) => hit.section === "Base").map((hit) => [hit.player, hit.team]),
+        [[player, team]],
+        `#${cardNumber}`,
+      );
+    }
+  });
+
+  it("reads 2025-26 Topps Inception base #40 as Nikola Jokić", async () => {
+    const hits = await at("Basketball", "2025-26", "Topps Inception", "40");
+    assert.deepEqual(
+      hits.filter((hit) => hit.section === "Base").map((hit) => hit.player),
+      ["Nikola Jokić"],
+    );
+  });
+
+  it("keeps the index card count equal to the cards in the Heritage 2021 and Inception files", async () => {
+    const expected = [
+      ["Baseball", "2021", "Topps Heritage", 2512],
+      ["Basketball", "2025-26", "Topps Inception", 488],
+    ] as const;
+    for (const [sport, yearLabel, product, cards] of expected) {
+      const [loaded] = await loadChecklistsFor({ years: [yearLabel], setBrand: product, sport });
+      assert.ok(loaded);
+      const total = loaded.sections.reduce((sum, section) => sum + section.cards.length, 0);
+      const entry = CHECKLIST_INDEX.find((row) => row.sport === sport && row.yearLabel === yearLabel && row.product === product);
+      assert.equal(total, cards);
+      assert.equal(entry?.cards, total);
+    }
   });
 });
