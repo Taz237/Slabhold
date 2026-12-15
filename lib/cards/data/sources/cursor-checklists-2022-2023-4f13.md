@@ -108,6 +108,8 @@ These pages were opened on 2026-12-15. A product page with no card-by-card list 
 | Baseball | 2023 | Topps Gypsy Queen | No Cardboard Connection page. |
 | Baseball | 2023 | Topps Opening Day | No Cardboard Connection page. |
 
+2022 Panini Prizm base #110 Bo Bichette is printed twice. The first row stays in Base (Tier 1). The second row, under the page's TIER II heading, is the Tier II section.
+
 2022 Topps Heritage base #201 is Enrique Hernandez. The page prints a nickname the name filter rejects, so the row uses the player-directory spelling.
 
 2023 Topps Heritage High Number has a page (https://www.cardboardconnection.com/2023-topps-heritage-high-number-baseball-cards). The 2023 Heritage file was already on main, so it was left unchanged. 2022 Heritage in this branch includes both the base set and High Number.
