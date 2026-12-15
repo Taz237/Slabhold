@@ -41,7 +41,8 @@ export { buildQueryKey } from "./query-key";
 export { trawlSkipReason, type TrawlSkipReason } from "./lookup-guard";
 export { filterPriceOutliers } from "./stats";
 
-export type CompsSource = "trawl" | "sample" | "off";
+/** "none": no sold data at all (production with no COMPS_SOURCE). Never sample listings, never Trawl. */
+export type CompsSource = "trawl" | "sample" | "off" | "none";
 
 export type CompClassification = {
   keptTitles: string[];
@@ -75,10 +76,34 @@ export type GetSoldCompsResult =
   | { ok: false; rateLimited: true }
   | { ok: false; unavailable: true; skipped?: TrawlSkipReason };
 
-export function getCompsSource(): CompsSource {
-  const raw = process.env.COMPS_SOURCE?.trim().toLowerCase();
+type CompsEnv = { COMPS_SOURCE?: string; NODE_ENV?: string; VERCEL_ENV?: string };
+
+/**
+ * The sold-data source for this env. With no COMPS_SOURCE, local dev and tests
+ * use labelled sample listings; production (NODE_ENV or VERCEL_ENV) fails
+ * closed to "none", so real collectors never see made-up sales.
+ */
+export function compsSourceFor(env: CompsEnv): CompsSource {
+  const raw = env.COMPS_SOURCE?.trim().toLowerCase();
   if (raw === "trawl" || raw === "sample" || raw === "off") return raw;
+  if (env.NODE_ENV === "production" || env.VERCEL_ENV === "production") return "none";
   return "sample";
+}
+
+let warnedNoSource = false;
+
+export function getCompsSource(): CompsSource {
+  const source = compsSourceFor(process.env);
+  if (source === "none" && !warnedNoSource) {
+    warnedNoSource = true;
+    console.warn("[comps] COMPS_SOURCE is not set in production: showing no sales, not sample listings.");
+  }
+  return source;
+}
+
+/** The normal no-sales answer, the same as a lookup that found nothing. */
+export function noSalesPayload(query: string): SoldCompsPayload {
+  return payloadFromSales([], { source: "trawl", cached: true, fetchedAt: null, query });
 }
 
 function toMatchCard(card: SoldCompCard): MatchCard {
@@ -171,6 +196,10 @@ export async function getSoldComps(
   options?: GetSoldCompsOptions,
 ): Promise<GetSoldCompsResult> {
   const source = getCompsSource();
+  if (source === "none") {
+    options?.onClassified?.({ keptTitles: [], droppedTitles: [], matched: 0 });
+    return { ok: true, payload: noSalesPayload(buildSoldSearchQuery(toMatchCard(card))) };
+  }
   if (source === "sample" || source === "off") {
     const payload = samplePayload(card);
     options?.onClassified?.({

@@ -54,8 +54,9 @@ export type MatchCard = {
   sport?: string;
 };
 
+/** "set" alone is not junk: only "complete set", "team set" and "set of" mean a set or a lot. */
 const TITLE_JUNK =
-  /\b(?:lot|lots|proxy|reprint|custom|candidate|worthy|you\s+pick|RP|bundle|complete\s+set|base\s+set|team\s+set|set)\b|\bx[2-9]\b|\b\d+\s*x\b|\b\d+\s*cards?\b/i;
+  /\b(?:lot|lots|proxy|reprint|custom|candidate|worthy|you\s+pick|RP|bundle|complete\s+set|team\s+set|set\s+of)\b|\bx[2-9]\b|\b\d+\s*x\b|\b\d+\s*cards?\b/i;
 
 const AUTO_RE = /\b(?:auto|autograph|autographed|signed)\b/i;
 const RELIC_RE = /\b(?:patch|relic)\b/i;
