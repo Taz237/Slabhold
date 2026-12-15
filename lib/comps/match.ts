@@ -450,6 +450,48 @@ export function titleNamesOtherVersion(
 /** "Gold Refractor" sells as "Gold" and "Gold" as "Gold Refractor". Never the bare Refractor. */
 const OPTIONAL_PARALLEL_WORD = "refractor";
 
+/**
+ * The finish a product prints every card in, which sellers add to a named parallel's name: an
+ * Optic Stars sells as "Stars Prizm" or "Stars Holo". On a named card these words are the finish,
+ * not the Prizm set or the Holo parallel. Chrome's "Refractor" is OPTIONAL_PARALLEL_WORD.
+ */
+const PRODUCT_FINISH_WORDS: {
+  sets: readonly string[];
+  words: readonly string[];
+  /** A word that sits right beside the parallel's one-word name and means the same card: Optic's Holo sells as "Silver Holo". */
+  sameCard?: { parallel: string; word: string };
+}[] = [
+  { sets: ["donruss optic", "optic"], words: ["prizm", "prizms", "holo"], sameCard: { parallel: "holo", word: "silver" } },
+];
+
+/**
+ * The title with the product's finish words taken out (fix 5), for a named parallel only. A word of
+ * the card's own parallel stays (a Holo keeps its "Holo"), and a base card is left as it is, so a
+ * bare "Prizm" or "Holo" still names a parallel there. Colors and other parallel names stay too,
+ * so "Stars Pink Prizm" is still the Pink. Finish words only with the card's product list loaded:
+ * "Stars" or "Ice" is not on the general parallel word list, so without the list another parallel's
+ * name could pass. Open beats wrong.
+ */
+function withoutProductFinish(title: string, card: Pick<MatchCard, "setBrand" | "otherParallels">, parallel?: string): string {
+  if (parallelIsBase(parallel)) return title;
+  const set = normalizeSetToken(card.setBrand ?? "");
+  const groups = PRODUCT_FINISH_WORDS.filter((group) => group.sets.includes(set));
+  const ownWords = parallelNameWords(parallel ?? "");
+  let text = title;
+  // "Silver Holo" and "Holo Silver" are the Holo itself, with or without the list. Only right beside
+  // "Holo", and only on the Holo: "Silver" alone, or on any other parallel, is still the Silver.
+  for (const { sameCard } of groups) {
+    if (!sameCard || ownWords.join(" ") !== sameCard.parallel) continue;
+    const [name, word] = [escapeRegExp(sameCard.parallel), escapeRegExp(sameCard.word)];
+    text = text.replace(new RegExp(`\\b${word}[\\s-]+(?=${name}\\b)|(?<=\\b${name})[\\s-]+${word}\\b`, "gi"), " ");
+  }
+  if (!card.otherParallels?.length) return text;
+  const own = new Set(ownWords);
+  const words = groups.flatMap((group) => group.words).filter((word) => !own.has(word));
+  if (words.length === 0) return text;
+  return text.replace(new RegExp(`\\b(?:${words.join("|")})\\b`, "gi"), " ");
+}
+
 /** Counted only as their own word after the card number, and only if the set name did not already use them. */
 const PARALLEL_AFTER_NUMBER = ["sp", "variation"] as const;
 
@@ -1386,8 +1428,10 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
   ) {
     return false;
   }
+  // "Stars Prizm" on an Optic Stars is the Optic finish, not the Prizm set or another parallel (fix 5).
+  const finishFree = withoutProductFinish(title, card, parallelName);
   // Optic Preview and a color sitting in front of Prizm are parallels, not other sets.
-  if (titleNamesWrongSet(title, card.setBrand, card.sport, parallelName)) {
+  if (titleNamesWrongSet(finishFree, card.setBrand, card.sport, parallelName)) {
     return false;
   }
   // Tiffany, Glossy, O-Pee-Chee, Traded and Update are their own cards (fix 4). Open beats wrong.
@@ -1415,7 +1459,7 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
   }
 
   if (
-    titleHasDisallowedParallel(title, parallelName, {
+    titleHasDisallowedParallel(finishFree, parallelName, {
       setBrand: card.setBrand,
       playerName: card.playerName,
       cardNumber: card.cardNumber,
@@ -1425,7 +1469,7 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
     return false;
   }
   // A title naming another parallel on the card's own product list is that parallel's sale.
-  if (titleNamesOtherParallel(title, card)) return false;
+  if (titleNamesOtherParallel(finishFree, card)) return false;
   const runOpen = card.anyRun === true && !card.serialRun && !parallelIsBase(card.parallel);
   if (!runOpen && !titleSerialOk(title, card.serialRun, card.runFromChecklist === true)) return false;
 
