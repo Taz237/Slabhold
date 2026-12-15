@@ -93,25 +93,17 @@ function statsFromPrices(prices: number[]): {
  * Filter comps to this card and price that exact set.
  * Player, set, parallel, and grade all have to match.
  * A PSA 10 keeps PSA 10 sales only. Raw keeps raw sales only.
+ *
+ * Every price read goes through here: a fresh Trawl answer, saved
+ * sold_comps_cache rows, and borrowed batches. Title matching runs first,
+ * then the one price-outlier pass (filterPriceOutliers), so one wild saved
+ * sale cannot set the price.
  */
 export function sharedCompValue(
   card: MatchCard,
   comps: TrawlSoldResult[] | CleanedSale[],
 ): SharedCompValue {
   return valueFromSales(filterComps(card, comps));
-}
-
-/**
- * Price sales read back from sold_comps_cache. Those rows were stored after
- * sharedCompValue's outlier pass, so this re-applies the current match rules
- * (player, set, parallel, grade) and skips a second outlier pass. The outlier
- * filter is not idempotent: a second pass on the kept rows can drop more.
- */
-export function cachedCompValue(
-  card: MatchCard,
-  sales: CleanedSale[],
-): SharedCompValue {
-  return valueFromSales(matchComps(card, sales));
 }
 
 function valueFromSales(sales: CleanedSale[]): SharedCompValue {

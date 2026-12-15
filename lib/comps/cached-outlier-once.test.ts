@@ -2,7 +2,7 @@ import "@/lib/test/server-only-stub";
 import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { installFakeCompsBackend, trawlRow, type FakeCompsBackend } from "@/lib/test/fake-comps-backend";
-import { cachedCompValue, sharedCompValue } from "./shared-value";
+import { sharedCompValue } from "./shared-value";
 import { filterPriceOutliers } from "./stats";
 import type { SoldCompCard } from "./types";
 
@@ -23,6 +23,8 @@ const card: SoldCompCard = {
 /**
  * One pass: median $240, floor $96, so $10 and $20 go and $100 stays.
  * A second pass on those 7 rows: median $260, floor $104, so $100 goes too.
+ * Fix 7: saved rows get the pass on every read, and a fresh answer is priced
+ * from the rows it saved, so fresh and saved still give the same price.
  */
 const PRICES = [10, 20, 100, 240, 250, 260, 270, 280, 290];
 
@@ -35,7 +37,7 @@ before(() => {
 
 after(() => backend.restore());
 
-describe("outlier filter runs once", () => {
+describe("fresh and saved prices agree", () => {
   it("the fixture really changes on a second pass", () => {
     const once = filterPriceOutliers(PRICES.map((price) => ({ price })));
     const twice = filterPriceOutliers(once);
@@ -45,24 +47,23 @@ describe("outlier filter runs once", () => {
     );
   });
 
-  it("pricing cached rows matches the fresh price, not a double-filtered one", () => {
-    const fresh = sharedCompValue(card, backend.trawlResults);
-    const fromCache = cachedCompValue(card, fresh.sales);
+  it("saved rows are priced the same way on every read", () => {
+    const saved = sharedCompValue(card, backend.trawlResults).sales;
+    const first = sharedCompValue(card, saved);
+    const second = sharedCompValue(card, saved);
     assert.deepEqual(
-      fromCache.sales.map((sale) => sale.price),
-      fresh.sales.map((sale) => sale.price),
+      second.sales.map((sale) => sale.price),
+      first.sales.map((sale) => sale.price),
     );
-    assert.equal(fromCache.median, fresh.median);
-    const doubled = sharedCompValue(card, fresh.sales);
-    assert.notEqual(doubled.median, fresh.median, "a second pass would have moved the median");
+    assert.equal(second.median, first.median);
   });
 
-  it("cached rows still drop sales that no longer match the card", () => {
-    const fresh = sharedCompValue(card, backend.trawlResults);
-    const otherCard = { ...fresh.sales[0], itemId: "other", title: "2020 Topps Chrome Mike Trout #1" };
-    const fromCache = cachedCompValue(card, [...fresh.sales, otherCard]);
-    assert.equal(fromCache.sales.some((sale) => sale.itemId === "other"), false);
-    assert.equal(fromCache.median, fresh.median);
+  it("saved rows still drop sales that no longer match the card", () => {
+    const saved = sharedCompValue(card, backend.trawlResults).sales;
+    const otherCard = { ...saved[0], itemId: "other", title: "2020 Topps Chrome Mike Trout #1" };
+    const withOther = sharedCompValue(card, [...saved, otherCard]);
+    assert.equal(withOther.sales.some((sale) => sale.itemId === "other"), false);
+    assert.equal(withOther.median, sharedCompValue(card, saved).median);
   });
 
   it("getSoldComps gives the same sales and median from cache as it did fresh", async () => {

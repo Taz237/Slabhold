@@ -25,7 +25,6 @@ import {
 import { buildQueryKey } from "./query-key";
 import { mockCompsForCard } from "./sample";
 import {
-  cachedCompValue,
   compListingToCleaned,
   screenValueFromComps,
   sharedCompValue,
@@ -160,10 +159,10 @@ export function payloadFromSales(
 
 /**
  * Generic sold-comps resolver. Trawl key stays server-side.
- * A fresh Trawl lookup runs sharedCompValue (match + one outlier pass) and
- * stores those sales. Cached sales re-apply the match rules only
- * (cachedCompValue), so the outlier pass never runs twice and a cached price
- * equals the fresh one.
+ * A fresh Trawl lookup runs sharedCompValue (match + the outlier pass) and
+ * stores those sales. Saved sales go through sharedCompValue again on every
+ * read, so a wild saved sale is dropped too. A fresh answer is priced the same
+ * way from the rows it just saved, so the fresh price equals the saved one.
  * Cards that cannot use a lookup (sold, no card number, unparsed grade) never
  * reach Trawl: they get stored comps only, else unavailable with `skipped`.
  */
@@ -199,8 +198,8 @@ export async function getSoldComps(
   const queryKey = buildQueryKey(card);
   const cached = await readSoldCompsCache(queryKey);
   if (cached) {
-    // Re-match cached rows with the current rules. They already had their outlier pass.
-    const sales = cachedCompValue(matchCard, cached.sales).sales;
+    // Re-match saved rows with the current rules, then the outlier pass.
+    const sales = sharedCompValue(matchCard, cached.sales).sales;
     reportClassification(options, cached.sales, sales);
     return {
       ok: true,
@@ -220,7 +219,7 @@ export async function getSoldComps(
     if (!stale) {
       return skipped ? { ok: false, unavailable: true, skipped } : { ok: false, unavailable: true };
     }
-    const sales = cachedCompValue(matchCard, stale.sales).sales;
+    const sales = sharedCompValue(matchCard, stale.sales).sales;
     reportClassification(options, stale.sales, sales);
     return {
       ok: true,
@@ -258,10 +257,12 @@ export async function getSoldComps(
     }
 
     const results = result.results;
-    const sales = sharedCompValue(matchCard, results).sales;
+    const saved = sharedCompValue(matchCard, results).sales;
+    // Price what was saved the way every saved read does, so fresh equals saved.
+    const sales = sharedCompValue(matchCard, saved).sales;
     reportClassification(options, results, sales);
     const previousIds = await listCachedItemIds(queryKey);
-    const writtenAt = await writeSoldCompsCache(card.id, queryKey, sales);
+    const writtenAt = await writeSoldCompsCache(card.id, queryKey, saved);
     const fetchedAt = writtenAt ?? new Date().toISOString();
 
     if (writtenAt && previousIds) {
