@@ -90,6 +90,31 @@ export function cardRefreshLog(input: {
   };
 }
 
+export type EmptyRefreshLog = {
+  msg: "card_refresh_empty";
+  card_id: string;
+  /** Listings the match ran on: Trawl's raw sold listings, or saved sales on a cached read. */
+  listings: number;
+  /** Listings that survived matching: 0 on this line. */
+  matched: number;
+  cached: boolean;
+};
+
+/**
+ * One counts-only line for a refresh that ended with no sales (pricing fix 11): the card id, how
+ * many listings came back and how many matched. Never a title or anything about a user.
+ */
+export function emptyRefreshLog(input: { cardId: string; listings: number; matched: number; cached: boolean }): EmptyRefreshLog {
+  const count = (value: number) => (Number.isFinite(value) && value > 0 ? Math.floor(value) : 0);
+  return {
+    msg: "card_refresh_empty",
+    card_id: String(input.cardId),
+    listings: count(input.listings),
+    matched: count(input.matched),
+    cached: input.cached === true,
+  };
+}
+
 export type CardRefreshSummary = {
   msg: "card_refresh_summary";
   picked: number;

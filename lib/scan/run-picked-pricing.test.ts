@@ -78,8 +78,8 @@ describe("pricing a parallel the print run picked", () => {
     const results = asTrawlResults([...PINK_RED, sale("2024 Topps Aidan Miller BP-27 Pink /299", 30, "2026-10-30")]);
     const priced = cleanCompFor(miller("Fuchsia Border"), results, INDEXED_DIRECTORY, { serialRun: 299, asOf: null, source: "sold-cache", runPicked: true });
     assert.equal(priced.status, "ok");
-    // Pricing fix 8: PINK_RED[0] names no year, so the card page's matcher drops it.
-    assert.equal(priced.status === "ok" && priced.nSales, 2);
+    // Pricing fix 11: PINK_RED[0] skips only the year, so it counts again. The "2024 Topps … Pink" title stays out.
+    assert.equal(priced.status === "ok" && priced.nSales, 3);
   });
 
   it("does not when the run did not pick it: a parallel someone chose prices only from its own sales", () => {
@@ -93,9 +93,15 @@ describe("pricing a parallel the print run picked", () => {
     assert.equal(priced.status, "none");
   });
 
-  it("prices 'Fuchsia' titles as Fuchsia Border without the run's help", () => {
-    const priced = cleanCompFor(miller("Fuchsia Border"), asTrawlResults(FUCHSIA), INDEXED_DIRECTORY, { serialRun: 299, asOf: null, source: "sold-cache" });
+  it("prices 'Fuchsia' titles as Fuchsia Border without the run's help", async () => {
+    // Pricing fix 11: a title may skip "Border" only once the card's own list was read for rivals.
+    const priced = cleanCompFor(miller("Fuchsia Border"), asTrawlResults(FUCHSIA), INDEXED_DIRECTORY, { serialRun: 299, asOf: null, source: "sold-cache", products: await loadProductData() });
     assert.equal(priced.status === "ok" && priced.nSales, 2);
+  });
+
+  it("with no product list, 'Fuchsia' titles don't count for Fuchsia Border: nothing says no other Fuchsia /299 exists", () => {
+    const priced = cleanCompFor(miller("Fuchsia Border"), asTrawlResults(FUCHSIA), INDEXED_DIRECTORY, { serialRun: 299, asOf: null, source: "sold-cache" });
+    assert.equal(priced.status, "none");
   });
 });
 
@@ -122,8 +128,8 @@ describe("the confirm sheet: a run-picked parallel", () => {
       { quickCompCache: async () => null, collectionSales: async () => [], soldCache: async () => saved, directory: INDEXED_DIRECTORY, products: loadProductData },
       { serialRun: 299 },
     );
-    // Pricing fix 8: PINK_RED[0] names no year, so the card page's matcher drops it.
-    assert.equal(result.status === "ok" && result.nSales, 2);
+    // Pricing fix 11: PINK_RED[0] skips only the year, so it counts again. The PSA 10 stays out of a raw card.
+    assert.equal(result.status === "ok" && result.nSales, 3);
   });
 });
 
@@ -146,8 +152,8 @@ describe("2025 Bowman '… Border' parallels price from titles that skip 'Border
     sale("Aidan Miller 2025 Bowman Sky Blue 201/499 BP-27", 14, "2026-11-05"),
   ];
 
-  it("prices a picked Sky Blue Border from 'Sky Blue' sales", () => {
-    const priced = cleanCompFor(miller("Sky Blue Border", "2025"), asTrawlResults(sold), INDEXED_DIRECTORY, { serialRun: 499, asOf: null, source: "sold-cache" });
+  it("prices a picked Sky Blue Border from 'Sky Blue' sales", async () => {
+    const priced = cleanCompFor(miller("Sky Blue Border", "2025"), asTrawlResults(sold), INDEXED_DIRECTORY, { serialRun: 499, asOf: null, source: "sold-cache", products: await loadProductData() });
     assert.equal(priced.status === "ok" && priced.nSales, 2);
   });
 

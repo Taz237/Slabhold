@@ -648,9 +648,9 @@ function liveBakeoff(suite: string, boardTitle: string, products: () => Promise<
       assert.equal(row.set, "right", `${scan.name}: ${row.shown}`);
       assert.equal(row.number === "wrong", false, `${scan.name}: ${row.shown}`);
       assert.equal(row.parallel, "right", `${scan.name}: ${row.shown}`);
-      // Pricing fix 8: "Aidan Miller Bowman 1st Paper Pink/Red …" names no year, so the card page's matcher drops it
-      // (one title in the usual list, two in the "one seller's Topps" list).
-      const sold = scan.name === "Miller, one seller's '2024 Topps … Pink' among Pink/Red titles" ? 1 : 2;
+      // Pricing fix 11: "Aidan Miller Bowman 1st Paper Pink/Red …" skips only the year and prints BP-27, so it counts
+      // again (one title in the usual list, two in the "one seller's Topps" list). "2024 Topps … Pink" stays out.
+      const sold = 3;
       assert.match(row.solds, new RegExp(`^${sold} sold \\(Pink\\/Red\\)$`), `${scan.name}: ${row.solds}`);
     }
   });

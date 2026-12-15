@@ -20,6 +20,7 @@ import {
   valueFromRefresh,
 } from "./refresh-result";
 import type { CardRefreshReason, CardRefreshResult, RefreshQueueCard } from "./refresh-queue";
+import { emptyRefreshLog } from "./refresh-queue";
 import type { CardValueResult, CardValueStatus } from "./types";
 
 export type { CardValueResult, CardValueStatus } from "./types";
@@ -414,6 +415,10 @@ export async function refreshCardValue(
   if (merged.nSales < 1) {
     reason = "no_matches";
     action = samePrice ? "kept" : "re-priced";
+    // Counts only (fix 11): why a card shows "No sales yet". The cron line still carries titles.
+    if (!isSample && typeof titles.listings === "number") {
+      console.log(JSON.stringify(emptyRefreshLog({ cardId, listings: titles.listings, matched: titles.matched, cached: titles.cached === true })));
+    }
   }
 
   return finish(rowToResult(row), emptyAttempt(action, reason, titles), payload);

@@ -170,8 +170,8 @@ describe("the filter keeps only this card's sales", () => {
     const result = await lookupLiveSolds({ capture: capture(MILLER_FRONT_NO_LOGO, MILLER_BACK), rows: [] }, "u1", value);
     assert.ok(result.comp.status === "ok");
     assert.equal(result.comp.parallel, "Pink/Red");
-    // Pricing fix 8: the $34.99 title names no year, so the card page's matcher drops it. The group still counts 3.
-    assert.deepEqual(result.comp.sales.map((sale) => sale.priceCents), [3800, 3600]);
+    // Pricing fix 11: the $34.99 title skips only the year, so it counts again: the group's 3 sales, on both screens.
+    assert.deepEqual(result.comp.sales.map((sale) => sale.priceCents).sort((a, b) => a - b), [3499, 3600, 3800]);
     assert.deepEqual(result.comp.groups, [{ label: "Pink/Red", nSales: 3 }]);
   });
 });
@@ -288,8 +288,9 @@ describe("review fixes", () => {
         assert.equal(top.parallel, "Pink/Red", "Pink/Red is its own parallel, not Pink");
         assert.equal(top.parallelSource, "sales");
         assert.ok(result.comp.status === "ok");
-        // Pricing fix 8: the two "Aidan Miller Bowman 1st Paper …" titles name no year, so the card page's matcher drops them.
-        assert.deepEqual(result.comp.sales.map((sale) => sale.priceCents).sort(), [3800]);
+        // Pricing fix 11: the two "Aidan Miller Bowman 1st Paper …" titles skip only the year, so they count again.
+        // The "2024 Topps … Pink" title names another set: still out.
+        assert.deepEqual(result.comp.sales.map((sale) => sale.priceCents).sort(), [3500, 3600, 3800]);
       }
     }
   });
@@ -365,7 +366,10 @@ describe("review fixes", () => {
       { quickCompCache: async () => null, collectionSales: async () => [], liveCache: async () => results, directory: INDEXED_DIRECTORY },
       { serialRun: 299, query: "Aidan Miller BP-27 /299" },
     );
-    // Pricing fix 8: both Pink/Red titles name no year, so the card page's matcher keeps neither: none, never Trawl.
-    assert.deepEqual(comp, { status: "none", searched: true });
+    // Pricing fix 11: both Pink/Red titles skip only the year and print BP-27, so the picked Pink/Red shows its 2 sales
+    // again from the cached titles. The Purple /299 stays out, and Trawl is never called (no live search in the deps).
+    assert.ok(comp.status === "ok");
+    assert.equal(comp.nSales, 2);
+    assert.deepEqual(comp.sales.map((sale) => sale.priceCents).sort((a, b) => a - b), [3499, 3600]);
   });
 });

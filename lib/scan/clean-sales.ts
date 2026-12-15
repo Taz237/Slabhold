@@ -45,7 +45,8 @@ export function scanMatchCard(
   if (identity.isAuto) card.isAuto = true;
   if (flags.isRelic) card.isRelic = true;
   const listed = withProductList(card, products ?? null);
-  return flags.runUnique && run ? { ...listed, runUnique: true } : listed;
+  // Never on a /1 (fix 11): a 1/1 title that names another color is another card, as runIsUnique says.
+  return flags.runUnique && run && run !== 1 ? { ...listed, runUnique: true } : listed;
 }
 
 /** The listings a group's sales came from, so the shared matcher reads each with its grade details. */

@@ -90,8 +90,8 @@ describe("1) one failed search never wipes out the result", () => {
     const result = await lookupLiveSolds({ capture: capture(FRONT, BACK), rows: [] }, "u1", deps(async () =>
       call++ === 0 ? { ok: false, reason: "unavailable" } : ok(PINK_RED)));
     assert.equal(result.comp.status, "ok");
-    // Pricing fix 8: the $34.99 title names no year, so the card page's matcher drops it.
-    assert.deepEqual(cents(result.comp as never), [3600, 3800]);
+    // Pricing fix 11: the $34.99 title skips only the year and prints BP-27, so it counts again.
+    assert.deepEqual(cents(result.comp as never), [3499, 3600, 3800]);
   });
 
   it("no search answered: unavailable", async () => {
@@ -247,8 +247,8 @@ describe("2) a misread print run (OCR /298, the card is /299)", () => {
     assert.equal(top.runUnsure, true);
     assert.equal(top.parallel, "Pink/Red");
     assert.equal(result.comp.status, "ok");
-    // Pricing fix 8: the $34.99 title names no year, so the card page's matcher drops it.
-    assert.deepEqual(cents(result.comp as never), [3600, 3800]);
+    // Pricing fix 11: the $34.99 title skips only the year and prints BP-27, so it counts again.
+    assert.deepEqual(cents(result.comp as never), [3499, 3600, 3800]);
   });
 
   it("the run sold titles agree on is what later searches and the filter use", () => {
@@ -299,8 +299,8 @@ describe("2) a misread print run (OCR /298, the card is /299)", () => {
     assert.equal(top.serialRun, 299);
     assert.equal(top.parallel, "", "no color named: the chip stays open");
     assert.ok(result.comp.status === "ok");
-    // Pricing fix 8: "Aidan Miller Bowman 1st BP-27 #'d 55/299" names no year, so the card page's matcher drops it.
-    assert.deepEqual(cents(result.comp), [3000]);
+    // Pricing fix 11: "Aidan Miller Bowman 1st BP-27 #'d 55/299" skips only the year, and "#'d 55/299" is copy 55 of /299.
+    assert.deepEqual(cents(result.comp), [3000, 3200]);
     assert.equal(result.comp.parallel, "/299, parallel not named");
     assert.ok(!(result.comp.groups ?? []).some((group) => group.label === "Base"));
     assert.doesNotMatch(JSON.stringify(result), /"Base"/);
@@ -603,8 +603,8 @@ describe("5) junk never shows or prices: one clean list for Add card and Quick C
     const result = await lookupLiveSolds({ capture: capture(FRONT, BACK), rows: [] }, "u1", deps(async () => ok(PINK_RED)));
     assert.equal(result.matches[0].parallel, "Pink/Red");
     assert.ok(result.comp.status === "ok");
-    // Pricing fix 8: the $34.99 title names no year, so the card page's matcher drops it.
-    assert.deepEqual(cents(result.comp), [3600, 3800]);
+    // Pricing fix 11: the $34.99 title skips only the year and prints BP-27, so it counts again.
+    assert.deepEqual(cents(result.comp), [3499, 3600, 3800]);
     assert.equal(result.comp.unclean, undefined);
   });
 });
