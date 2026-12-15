@@ -2,7 +2,7 @@ import "server-only";
 
 import { loadProductData } from "@/lib/cards/product-data";
 import { withProductList } from "@/lib/comps/known-run";
-import { getCompsSource, payloadFromSales, samplePayload, type CompsSource } from "@/lib/comps";
+import { getCompsSource, noSalesPayload, payloadFromSales, samplePayload, type CompsSource } from "@/lib/comps";
 import { buildSoldSearchQuery } from "@/lib/comps/match";
 import { sharedCompValue } from "@/lib/comps/shared-value";
 import { fetchTrawlSold, getTrawlApiKey } from "@/lib/comps/trawl";
@@ -48,7 +48,7 @@ const defaultDeps: QuickCompDeps = {
  * Comps for a card that is not in anyone's collection. Unlike getSoldComps it
  * never writes sold_comps_cache (keyed to a card row) and never sends want
  * alerts. Sample and off sources return the sample payload with no cap and no
- * Trawl. A live miss spends today's cap, then the hourly cap, then one
+ * Trawl. "none" (production with no setting) returns no sales, with no cap and no Trawl. A live miss spends today's cap, then the hourly cap, then one
  * Trawl lookup (details=1, max_pages=1: 2 credits, 0 when nothing matches).
  * The photo comes from those same results and is cached with the comps.
  */
@@ -59,6 +59,9 @@ export async function getQuickComp(
 ): Promise<QuickCompResult> {
   const deps = { ...defaultDeps, ...overrides };
   const source = deps.source();
+  if (source === "none") {
+    return { ok: true, payload: { ...noSalesPayload(buildSoldSearchQuery(toMatchCard(identity, { openRun: true }))), photo: null } };
+  }
   if (source === "sample" || source === "off") {
     const sample = samplePayload(toSoldCompCard(identity));
     return { ok: true, payload: { ...sample, photo: samplePhoto(sample.comps.map((comp) => comp.soldDate)) } };

@@ -261,7 +261,9 @@ export async function refreshCardValue(
 
   const queryKey = buildQueryKey(card);
   const source = getCompsSource();
-  const save = options?.save !== false;
+  // With no sold source in production, show no sales but keep the stored value: a missing
+  // setting must not wipe real prices.
+  const save = options?.save !== false && source !== "none";
   let titles: CompClassification = { keptTitles: [], droppedTitles: [], matched: 0 };
 
   const result = await getSoldComps(card, {
