@@ -17,6 +17,7 @@ import {
   jumpToStep,
   nextStep,
   resumeStep,
+  answersWithPatch,
   reviewParts,
   serialNoError,
   stepComplete,
@@ -24,6 +25,8 @@ import {
   type FlowAnswers,
 } from "@/lib/cards/add-flow";
 import { RAW_GRADING_COMPANY } from "@/lib/cards/grading-company";
+import { scanCardStart, scanHandoffFrom } from "@/lib/scan/handoff";
+import type { ScanMatch } from "@/lib/scan/match";
 import { NOT_SURE_PARALLEL } from "@/lib/value/match-confidence";
 import type { CatalogCard } from "@/lib/card-catalog";
 
@@ -171,16 +174,191 @@ describe("add flow answers", () => {
     assert.equal(red.form.parallel, "Red");
     assert.equal(red.form.serialRun, "299");
     assert.equal(red.parallelIsCustom, false);
-    const unknown = answerParallel("Panini Prizm", "Blue Ice", null, { ...filled, serialRun: "299" });
-    assert.equal(unknown.form.serialRun, "", "a new parallel clears an old run");
+    // 299 is Red's checklist run. A run with no parallel that could have filled it is a scan, and is kept.
+    const unknown = answerParallel("Panini Prizm", "Blue Ice", null, {
+      ...filled,
+      parallel: "Red",
+      serialRun: "299",
+      knownRun: 299,
+    });
+    assert.equal(unknown.form.serialRun, "", "a run the previous parallel filled in is cleared");
+    assert.equal(unknown.form.serialNo, "");
     assert.equal(unknown.parallelIsCustom, true, "not in the built-in Prizm list");
+    const varies = answerParallel("Panini Prizm", "Blue Ice", null, {
+      ...filled,
+      parallel: "Red",
+      serialRun: "299",
+      runVaries: true,
+    });
+    assert.equal(varies.form.serialRun, "", "a run that varies belongs to the previous parallel");
+    assert.equal(varies.form.serialNo, "");
+    const named = answerParallel("Panini Prizm", "Blue Ice", null, {
+      ...filled,
+      parallel: "Gold /10",
+      serialRun: "10",
+    });
+    assert.equal(named.form.serialRun, "", "a run written in the previous parallel's name is cleared");
+    assert.equal(named.form.serialNo, "");
   });
 
   it("not sure saves Parallel (not sure) as custom with no run", () => {
-    const patch = answerNotSureParallel();
+    const patch = answerNotSureParallel(answers());
     assert.equal(patch.form.parallel, NOT_SURE_PARALLEL);
     assert.equal(patch.parallelIsCustom, true);
     assert.equal(patch.form.serialRun, "");
+    assert.equal(patch.form.serialNo, "");
+  });
+});
+
+/**
+ * 2025 Panini Revolution #16 Josh Allen, as a scan reads it: the card prints 4/10
+ * and the version is still open. No collector's card.
+ */
+function scannedAllen(patch: Partial<FlowAnswers> = {}): FlowAnswers {
+  return answers({
+    playerName: "Josh Allen",
+    sport: "Football",
+    yearLabel: "2025",
+    setBrand: "Panini Revolution",
+    cardNumber: "16",
+    parallel: "",
+    serialRun: "10",
+    serialNo: "4",
+    gradeCompany: RAW_GRADING_COMPANY,
+    knownRun: null,
+    runVaries: false,
+    ...patch,
+  });
+}
+
+describe("a print run read off the card", () => {
+  it("keeps 4/10 when Sunburst is typed and the checklist has no run for it", () => {
+    const typed = answerParallel("Panini Revolution", "Sunburst", null, scannedAllen());
+    assert.equal(typed.form.parallel, "Sunburst");
+    assert.equal(typed.parallelIsCustom, true);
+    assert.equal(typed.form.serialRun, "10");
+    assert.equal(typed.form.serialNo, "4");
+    const unfit = answerParallel("Panini Revolution", "Sunburst", null, scannedAllen({ serialNo: "12" }));
+    assert.equal(unfit.form.serialRun, "10", "the run stays");
+    assert.equal(unfit.form.serialNo, "", "12 does not fit /10, so only the number is cleared");
+  });
+
+  it("keeps 4/10 when a listed version has no run, or its run varies", () => {
+    // Galactic and Groove are on 2025 Revolution with no run. A varying row arrives the same way: knownRun null.
+    for (const name of ["Galactic", "Groove"]) {
+      const picked = answerParallel("Panini Revolution", name, null, scannedAllen());
+      assert.equal(picked.form.serialRun, "10", name);
+      assert.equal(picked.form.serialNo, "4", name);
+    }
+  });
+
+  it("keeps 4/10 when the collector taps Not sure", () => {
+    const patch = answerNotSureParallel(scannedAllen());
+    assert.equal(patch.form.parallel, NOT_SURE_PARALLEL);
+    assert.equal(patch.parallelIsCustom, true);
+    assert.equal(patch.form.serialRun, "10");
+    assert.equal(patch.form.serialNo, "4");
+    const fromChecklist = answerNotSureParallel({
+      ...filled,
+      parallel: "Red",
+      serialRun: "299",
+      serialNo: "12",
+      knownRun: 299,
+    });
+    assert.equal(fromChecklist.form.serialRun, "", "a run Red's checklist filled in is cleared");
+    assert.equal(fromChecklist.form.serialNo, "");
+  });
+
+  it("keeps 4/10 for Gold /10, and clears both when the typed name is a different run", () => {
+    const same = answerParallel("Panini Revolution", "Gold /10", null, scannedAllen());
+    assert.equal(same.form.serialRun, "10");
+    assert.equal(same.form.serialNo, "4");
+    const different = answerParallel("Panini Revolution", "Gold /25", null, scannedAllen());
+    assert.equal(different.form.serialRun, "");
+    assert.equal(different.form.serialNo, "");
+    const next = answersWithPatch(scannedAllen(), different, null);
+    assert.equal(stepSkipped("serial", next), false, "Numbered? asks for the run the name states");
+  });
+
+  it("still fills a checklist run, and drops a number that does not fit it", () => {
+    const fits = answerParallel("Panini Revolution", "Gold", 25, scannedAllen());
+    const kept = answersWithPatch(scannedAllen(), fits, 25);
+    assert.equal(kept.serialRun, "25");
+    assert.equal(kept.serialNo, "4");
+    const tight = scannedAllen({ serialNo: "7" });
+    const cleared = answerParallel("Panini Revolution", "Lava", 5, tight);
+    const next = answersWithPatch(tight, cleared, 5);
+    assert.equal(next.serialRun, "5");
+    assert.equal(next.serialNo, "");
+  });
+
+  it("types Sunburst on a card that had no run and invents nothing", () => {
+    const typed = answerParallel("Panini Revolution", "Sunburst", null, scannedAllen({ serialRun: "", serialNo: "" }));
+    assert.equal(typed.form.serialRun, "");
+    assert.equal(typed.form.serialNo, "");
+  });
+
+  it("keeps 4/10 from the scan handoff through a typed version", () => {
+    const match: ScanMatch = {
+      catalogId: null,
+      playerName: "Josh Allen",
+      sport: "Football",
+      yearLabel: "2025",
+      setBrand: "Panini Revolution",
+      cardNumber: "16",
+      parallel: "",
+      serialRun: 10,
+      serialNo: "4",
+      isRookie: false,
+      isAuto: false,
+      grade: null,
+      score: 80,
+      sureness: { player: "sure", year: "sure", set: "sure", number: "sure", parallel: "unsure" },
+      parallelOptions: [{ name: "Base", serialRun: null }],
+    };
+    const start = scanCardStart(scanHandoffFrom(match, "scan00000016"));
+    const before = answers({
+      playerName: start.form.playerName,
+      sport: start.form.sport,
+      yearLabel: start.form.yearLabel,
+      setBrand: start.form.setBrand,
+      cardNumber: start.form.cardNumber,
+      parallel: start.form.parallel,
+      serialRun: start.form.serialRun,
+      serialNo: start.form.serialNo,
+      knownRun: null,
+      runVaries: false,
+    });
+    const form = answersWithPatch(before, answerParallel(start.form.setBrand, "Sunburst", null, before), null);
+    assert.equal(start.form.serialRun, "10");
+    assert.equal(start.form.serialNo, "4");
+    assert.equal(form.serialRun, "10");
+    assert.equal(form.serialNo, "4");
+    assert.equal(form.parallel, "Sunburst");
+  });
+
+  it("keeps 7/10 read off a PSA 9 slab label when the version is typed or picked", () => {
+    // The label prints 07/10. The reader stores the number as 7 and the run as 10.
+    const slab = answers({
+      playerName: "Justin Herbert",
+      sport: "Football",
+      yearLabel: "2024",
+      setBrand: "Topps Chrome",
+      cardNumber: "3",
+      parallel: "",
+      serialRun: "10",
+      serialNo: "7",
+      gradeCompany: "PSA",
+      gradeNumber: "9",
+      knownRun: null,
+      runVaries: false,
+    });
+    const typed = answerParallel("Topps Chrome", "Sunburst", null, slab);
+    assert.equal(typed.form.serialRun, "10");
+    assert.equal(typed.form.serialNo, "7");
+    const picked = answerParallel("Topps Chrome", "Sepia", null, slab);
+    assert.equal(picked.form.serialRun, "10");
+    assert.equal(picked.form.serialNo, "7");
   });
 });
 

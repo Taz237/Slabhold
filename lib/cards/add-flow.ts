@@ -274,7 +274,44 @@ export function answerCardNumber(cardNumber: string, noNumber: boolean): FlowPat
   return { form: { cardNumber: cardNumber.replace(/^#/, "") }, noNumber: false };
 }
 
-/** A checklist run fills Numbered? for you. A different parallel clears an old run. */
+/**
+ * The form's print run was read off the card.
+ * It belongs to the parallel already chosen when that parallel's checklist run
+ * matches it, that run varies, or the parallel's name states it (Gold /10).
+ */
+function keepsPrintedRun(answers: FlowAnswers): boolean {
+  const run = Number(answers.serialRun);
+  if (!answers.serialRun.trim() || !Number.isInteger(run) || run < 1) return false;
+  if (answers.knownRun === run) return false;
+  if (answers.runVaries) return false;
+  if (serialRunFromName(answers.parallel) === run) return false;
+  return true;
+}
+
+/**
+ * A parallel with no checklist run. A run read off the card stays, unless the
+ * new name states a different one. A run the previous parallel filled in is cleared.
+ */
+function applyOpenRun(form: Partial<CardDraftForm>, answers: FlowAnswers, name: string, changed: boolean) {
+  if (keepsPrintedRun(answers)) {
+    const run = Number(answers.serialRun);
+    const named = serialRunFromName(name);
+    if (named != null && named !== run) {
+      form.serialRun = "";
+      form.serialNo = "";
+      return;
+    }
+    form.serialRun = answers.serialRun;
+    form.serialNo = serialNoError(answers.serialNo, answers.serialRun) == null ? answers.serialNo : "";
+    return;
+  }
+  if (changed) {
+    form.serialRun = "";
+    form.serialNo = "";
+  }
+}
+
+/** A checklist run fills Numbered? for you. A run read off the card stays when the new parallel has none. */
 export function answerParallel(
   setBrand: string,
   parallel: string,
@@ -288,21 +325,19 @@ export function answerParallel(
     form.serialRun = String(knownRun);
     const no = Number(answers.serialNo);
     if (answers.serialNo && !(Number.isInteger(no) && no >= 1 && no <= knownRun)) form.serialNo = "";
-  } else if (changed) {
-    form.serialRun = "";
-    form.serialNo = "";
+  } else {
+    applyOpenRun(form, answers, chosen.parallel, changed);
   }
   return { form, parallelIsCustom: chosen.parallelIsCustom };
 }
 
-export function answerNotSureParallel(): FlowPatch & {
+export function answerNotSureParallel(answers: FlowAnswers): FlowPatch & {
   form: Partial<CardDraftForm>;
   parallelIsCustom: true;
 } {
-  return {
-    form: { parallel: NOT_SURE_PARALLEL, serialRun: "", serialNo: "" },
-    parallelIsCustom: true,
-  };
+  const form: Partial<CardDraftForm> = { parallel: NOT_SURE_PARALLEL };
+  applyOpenRun(form, answers, NOT_SURE_PARALLEL, true);
+  return { form, parallelIsCustom: true };
 }
 
 export const SERIAL_RUN_CHIPS = [99, 75, 50, 25, 10, 5] as const;

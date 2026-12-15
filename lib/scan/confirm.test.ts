@@ -107,6 +107,40 @@ describe("confirmMatch", () => {
     assert.equal(result.match.serialRun, null);
     assert.equal(result.match.serialNo, "");
   });
+
+  it("keeps a print run read off the card when the picked version has none", () => {
+    const card = match({
+      playerName: "Josh Allen",
+      sport: "Football",
+      yearLabel: "2025",
+      setBrand: "Panini Revolution",
+      cardNumber: "16",
+      parallel: "",
+      serialRun: 10,
+      serialNo: "4",
+      isRookie: false,
+    });
+    const kept = confirmMatch(card, { name: "Sunburst", serialRun: null }, "4");
+    assert.ok("match" in kept);
+    assert.equal(kept.match.parallel, "Sunburst");
+    assert.equal(kept.match.serialRun, 10);
+    assert.equal(kept.match.serialNo, "4");
+    assert.equal(kept.match.sureness.parallel, "sure");
+
+    const base = confirmMatch(card, { name: "Base", serialRun: null }, "4");
+    assert.ok("match" in base);
+    assert.equal(base.match.serialRun, null, "Base never inherits a run");
+    assert.equal(base.match.serialNo, "");
+
+    const bad = confirmMatch(card, { name: "Sunburst", serialRun: null }, "12");
+    assert.deepEqual(bad, { error: "Your number must be between 1 and 10." });
+
+    const gold = confirmMatch(card, { name: "Gold", serialRun: 10 }, "4");
+    assert.ok("match" in gold);
+    assert.equal(gold.match.parallel, "Gold");
+    assert.equal(gold.match.serialRun, 10);
+    assert.equal(gold.match.serialNo, "4");
+  });
 });
 
 describe("readyToSave", () => {

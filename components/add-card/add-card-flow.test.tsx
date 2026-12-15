@@ -7,6 +7,8 @@ import { JSDOM } from "jsdom";
 import { act, createElement, type ComponentType, type ReactNode } from "react";
 import { CollectionContext } from "@/components/collection-provider";
 import { SocialContext } from "@/components/social-provider";
+import { scanHandoffFrom, type ScanHandoff } from "@/lib/scan/handoff";
+import type { ScanMatch } from "@/lib/scan/match";
 import { NOT_SURE_PARALLEL } from "@/lib/value/match-confidence";
 
 const require = createRequire(process.cwd() + "/package.json");
@@ -63,7 +65,7 @@ expose("fetch", async (url: unknown) => {
 expose("IS_REACT_ACT_ENVIRONMENT", true);
 
 type Saved = Record<string, unknown>;
-type FormProps = { guided?: boolean };
+type FormProps = { guided?: boolean; initialScan?: ScanHandoff | null };
 let CardForm: ComponentType<FormProps>;
 
 describe("guided Add card", () => {
@@ -272,6 +274,28 @@ describe("guided Add card", () => {
       await waitFor(() => textIncludes("Their cards"));
       assert.ok(buttonWithText("2023-24"));
       assert.equal(fetched.filter((url) => url.includes("/api/comps")).length, 0);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("keeps 4/10 from a scan when a version is typed, and never asks Numbered?", async () => {
+    // Sunburst is on the 2025 Revolution checklist as /18, so a typed exact Sunburst
+    // would take that checklist run. Velvet is not listed, which is the typed path.
+    const handoff = scanHandoffFrom(allenScan(), "scan00000016");
+    const view = await mount({ guided: true, initialScan: handoff });
+    try {
+      await waitFor(() => textIncludes("Which parallel or insert?"));
+      assert.equal(textIncludes("Is it numbered?"), false);
+      await waitFor(() => Boolean(buttonByLabel("Galactic")), 200);
+      const search = win.document.querySelector<HTMLInputElement>('input[placeholder^="Search"]');
+      assert.ok(search);
+      await act(async () => setNativeValue(search, "Velvet"));
+      await waitFor(() => Boolean(buttonWithText("Velvet")));
+      await clickButton(buttonWithText("Velvet")!);
+      await waitFor(() => textIncludes("Look right?"));
+      assert.equal(textIncludes("Is it numbered?"), false);
+      assert.ok(textIncludes("Velvet 4/10"));
     } finally {
       view.unmount();
     }
@@ -534,6 +558,27 @@ async function settle() {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 60));
   });
+}
+
+/** 2025 Panini Revolution #16 Josh Allen, serial 4/10 read off the card, version still open. */
+function allenScan(): ScanMatch {
+  return {
+    catalogId: null,
+    playerName: "Josh Allen",
+    sport: "Football",
+    yearLabel: "2025",
+    setBrand: "Panini Revolution",
+    cardNumber: "16",
+    parallel: "",
+    serialRun: 10,
+    serialNo: "4",
+    isRookie: false,
+    isAuto: false,
+    grade: null,
+    score: 80,
+    sureness: { player: "sure", year: "sure", set: "sure", number: "sure", parallel: "unsure" },
+    parallelOptions: [{ name: "Base", serialRun: null }],
+  };
 }
 
 async function waitFor(check: () => boolean, attempts = 100) {

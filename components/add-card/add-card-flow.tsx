@@ -495,7 +495,7 @@ export function AddCardFlow(props: AddCardFlowProps) {
           isAuto={props.isAuto}
           onAuto={(isAuto) => props.apply({ isAuto })}
           onPick={pickParallel}
-          onNotSure={() => advance(answerNotSureParallel(), null)}
+          onNotSure={() => advance(answerNotSureParallel(answers), null)}
         />
       );
       break;
