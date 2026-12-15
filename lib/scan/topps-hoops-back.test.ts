@@ -61,12 +61,12 @@ describe("a plain Topps back: the set from the Topps checklists", () => {
     assert.equal(match.cardNumber, "264");
   });
 
-  it("a real Resurgence back that prints no product (James Cook #11, © 2026): 2025 Topps Resurgence", async () => {
+  it("James Cook #11, © 2026, no product printed: Resurgence and Cosmic Chrome both have him there, so the set stays open", async () => {
     const back = ["11", "JAMES COOK", "BILLS - RB", "HT: 5'11\" WT: 190", "COLLEGE: GEORGIA", TOPPS_2026, "WWW.TOPPS.COM. CMP138988"];
-    const match = (await top(["JAMES COOK", "BUFFALO BILLS"], back))!;
-    assert.equal(match.setBrand, "Topps Resurgence");
-    assert.equal(match.yearLabel, "2025");
-    assert.equal(match.cardNumber, "11");
+    const match = await top(["JAMES COOK", "BUFFALO BILLS"], back);
+    assert.equal(match?.playerName, "James Cook");
+    assert.equal(match?.setBrand ?? "", "");
+    assert.equal(match?.cardNumber, "11");
   });
 
   it("Cooper Flagg #201 is in flagship and in Finest: the set stays open", async () => {

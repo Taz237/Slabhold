@@ -120,11 +120,17 @@ describe("a product line that names another product never loads the shorter set'
     );
 
   it("DONRUSS ELITE is not Donruss, CONTENDERS OPTIC is not Contenders, PRIZM MONOPOLY is not Prizm", () => {
+    // Elite and Contenders Optic have their own 2024 files. Monopoly and Select Draft Picks still have none.
+    const own: Record<string, string> = {
+      "DONRUSS ELITE": "2024-football-donruss-elite",
+      "CONTENDERS OPTIC": "2024-football-contenders-optic",
+    };
     for (const [product, short] of [["DONRUSS ELITE", "Panini Donruss"], ["CONTENDERS OPTIC", "Panini Contenders"], ["PRIZM MONOPOLY", "Panini Prizm"], ["SELECT DRAFT PICKS", "Panini Select"]]) {
       const found = key(product, "FOOTBALL", "2024");
       assert.ok(found, product);
       assert.notEqual(checklistPhrase(found.setBrand), checklistPhrase(short), product);
-      assert.deepEqual(checklistFilesFor(found), [], `${product} loads no other product's file`);
+      const files = checklistFilesFor(found);
+      assert.deepEqual(files, own[product] ? [own[product]] : [], `${product} loads no shorter set`);
     }
   });
 

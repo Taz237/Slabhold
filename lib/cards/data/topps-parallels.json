@@ -7463,5 +7463,130 @@
         ]
       }
     ]
-  }
+  },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Topps Chrome Sapphire",
+  "manufacturer": "Topps",
+  "source": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2024ToppsChromeSapphireFootballOdds_1.pdf",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Sapphire Gold",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Sapphire Orange",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Sapphire White",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Sapphire Purple",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Sapphire Red",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Sapphire Padpradascha",
+    "serialRun": null
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Topps Cosmic Chrome",
+  "manufacturer": "Topps",
+  "source": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025_Topps_Cosmic_Chrome_Football_Odds.pdf",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Nucleus Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "White Hole Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Aqua Equinox Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Nebula Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Moon Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Green Space Dust Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Interstellar Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Orange Galactic Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black Eclipse Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Lunar Eclipse Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red Flare Refractor",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Superfractor",
+    "serialRun": null
+   }
+  ]
+ }
 ]

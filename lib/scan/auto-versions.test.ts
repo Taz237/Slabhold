@@ -116,7 +116,8 @@ for (const title of ["PRIZM SIGNATURES", "PRIZM AUTOGRAPHS"]) {
 
 test("James Cook's certified autograph (hc-074), 05/15 read: the run is kept, the base card's /15 versions are not offered", async () => {
   const { top } = await scan(hard("hc-074"), hardTitles("hc-074"));
-  assert.deepEqual([top?.playerName, top?.setBrand, top?.cardNumber, top?.isAuto, top?.serialRun], ["James Cook", "Topps Resurgence", "11", true, 15]);
+  // The back names no product. Resurgence and Cosmic Chrome both put him at #11, so the set stays open.
+  assert.deepEqual([top?.playerName, top?.setBrand, top?.cardNumber, top?.isAuto, top?.serialRun], ["James Cook", "", "11", true, 15]);
   assert.equal(top?.parallel, "");
   assert.deepEqual(names(top), []);
 });

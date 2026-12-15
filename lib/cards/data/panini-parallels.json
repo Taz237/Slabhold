@@ -20371,5 +20371,2122 @@
     "serialRun": 1
    }
   ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Absolute",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1357",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black Galaxy",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Diamonds",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Stars",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Green Waves",
+    "serialRun": 50
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Orange Mosaic",
+    "serialRun": 299
+   },
+   {
+    "subset": "Base",
+    "name": "Pink",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Cyan",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Magenta",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Yellow",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Rain",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red and Blue",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red Squares",
+    "serialRun": 499
+   },
+   {
+    "subset": "Base",
+    "name": "RWB Kaleidoscope",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Blue",
+    "serialRun": 50
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Green",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Orange",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Purple",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Red",
+    "serialRun": 125
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Splash",
+    "serialRun": 16
+   },
+   {
+    "subset": "Base",
+    "name": "Teal",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Yellow",
+    "serialRun": null
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Black",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1354",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Citrine",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Emerald",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Royal",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Ruby",
+    "serialRun": 9
+   },
+   {
+    "subset": "Base",
+    "name": "Sapphire",
+    "serialRun": 35
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Encore",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1382",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Neon",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": 150
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Gold Standard",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1334",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Citrine",
+    "serialRun": 40
+   },
+   {
+    "subset": "Base",
+    "name": "Emerald",
+    "serialRun": 13
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Rose Gold",
+    "serialRun": 24
+   },
+   {
+    "subset": "Base",
+    "name": "Sapphire",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Violet",
+    "serialRun": 14
+   },
+   {
+    "subset": "Base",
+    "name": "White Gold",
+    "serialRun": 65
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Illusions",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1373",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Retail",
+    "serialRun": null
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Immaculate",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1435",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "Emerald",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 65
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Impeccable",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1395",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Bronze",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Emerald",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Cyan",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Magenta",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Yellow",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Ruby",
+    "serialRun": 8
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": 50
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Obsidian",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1375",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Contra",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "International",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "International Blue Wave",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "International Jade",
+    "serialRun": 6
+   },
+   {
+    "subset": "Base",
+    "name": "International Orange Mosaic",
+    "serialRun": 24
+   },
+   {
+    "subset": "Base",
+    "name": "Molten FOTL",
+    "serialRun": 14
+   },
+   {
+    "subset": "Base",
+    "name": "Neon FOTL",
+    "serialRun": 4
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Vibrant Mojo",
+    "serialRun": 1
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Origins",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1327",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": 125
+   },
+   {
+    "subset": "Base",
+    "name": "Pink",
+    "serialRun": 3
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Cyan",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Magenta",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Yellow",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 17
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Turquoise",
+    "serialRun": 50
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini PhotoGenic",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1372",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Pink",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": 175
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Prizm Deca",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1389",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Black Gold",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Black Gold Shimmer FOTL",
+    "serialRun": 8
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Black Shimmer FOTL",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Blue",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Green Shimmer FOTL",
+    "serialRun": 12
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Mojo",
+    "serialRun": 30
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Orange",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Purple",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Red",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Silver",
+    "serialRun": null
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Spectra",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1358",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Astral",
+    "serialRun": 40
+   },
+   {
+    "subset": "Base",
+    "name": "Celestial",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Hyper",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Interstellar",
+    "serialRun": 60
+   },
+   {
+    "subset": "Base",
+    "name": "Lucky Envelopes",
+    "serialRun": 8
+   },
+   {
+    "subset": "Base",
+    "name": "Meta",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Nebula",
+    "serialRun": 2
+   },
+   {
+    "subset": "Base",
+    "name": "Neon Blue Die Cut",
+    "serialRun": 50
+   },
+   {
+    "subset": "Base",
+    "name": "Neon Green Die Cut",
+    "serialRun": 30
+   },
+   {
+    "subset": "Base",
+    "name": "Neon Marble",
+    "serialRun": 4
+   },
+   {
+    "subset": "Base",
+    "name": "Neon Orange Die Cut",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Neon Pink Die Cut",
+    "serialRun": 20
+   },
+   {
+    "subset": "Base",
+    "name": "Neon Splatter",
+    "serialRun": 8
+   },
+   {
+    "subset": "Base",
+    "name": "Psychedelic",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Spectris",
+    "serialRun": 30
+   },
+   {
+    "subset": "Base",
+    "name": "Universal Die Cut",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Wave",
+    "serialRun": 11
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini Totally Certified",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Panini&program=1398",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Blue",
+    "serialRun": 399
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Bronze",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Maroon",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Neon Green",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Neon Orange",
+    "serialRun": 399
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Pink",
+    "serialRun": 44
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Blue",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Blue Camo",
+    "serialRun": 50
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Camo",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Green",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Mixorama",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Nebula",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Orange",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Purple Die Cut",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Red Die Cut",
+    "serialRun": 175
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum Silver",
+    "serialRun": 299
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Platinum White",
+    "serialRun": 40
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Purple",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Mirror Red",
+    "serialRun": 249
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Clearly Donruss",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Donruss&program=1399",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Black Galactic",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Ice",
+    "serialRun": 17
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Pink",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Teal",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Team Logos",
+    "serialRun": 7
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2024",
+  "product": "Panini National Treasures",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2024&brand=Playoff&program=1429",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Emerald",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "Holo Gold",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Holo Silver",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Jersey Number Red",
+    "serialRun": null,
+    "runVaries": true
+   },
+   {
+    "subset": "Base",
+    "name": "Midnight",
+    "serialRun": 20
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Cyan",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Magenta",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Yellow",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Stars and Stripes",
+    "serialRun": 13
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Black",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1461",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Citrine",
+    "serialRun": 30
+   },
+   {
+    "subset": "Base",
+    "name": "Emerald",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Royal",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Ruby",
+    "serialRun": 12
+   },
+   {
+    "subset": "Base",
+    "name": "Sapphire",
+    "serialRun": 50
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Immaculate",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1479",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 50
+   },
+   {
+    "subset": "Base",
+    "name": "Emerald",
+    "serialRun": 26
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 75
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Impeccable",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1465",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": 80
+   },
+   {
+    "subset": "Base",
+    "name": "Bronze",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Emerald",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Cyan",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Magenta",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Yellow",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Ruby",
+    "serialRun": 8
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": 60
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini National Treasures Collegiate",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1466",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Century Blue",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Century Emerald",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Century Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Century Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Century Red",
+    "serialRun": 50
+   },
+   {
+    "subset": "Base",
+    "name": "Century Silver",
+    "serialRun": 60
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Cyan",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Magenta",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Yellow",
+    "serialRun": 1
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Origins",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1434",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Pink",
+    "serialRun": 3
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Cyan",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Magenta",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Yellow",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 17
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 225
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Turquoise",
+    "serialRun": 50
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini PhotoGenic",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1484",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Bronze",
+    "serialRun": 150
+   },
+   {
+    "subset": "Base",
+    "name": "Fireworks",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Maroon FOTL",
+    "serialRun": 7
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": 65
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 125
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Teal",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "White FOTL",
+    "serialRun": 5
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Prizm Black",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1492",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Black Gold",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Blue",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Blue Ice",
+    "serialRun": 125
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Blue Shimmer FOTL",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Cherry Blossom",
+    "serialRun": 20
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Football",
+    "serialRun": 225
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Gold Shimmer FOTL",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Gold Vinyl FOTL",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Green Shimmer FOTL",
+    "serialRun": 7
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Hyper",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Mojo",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Nebula FOTL",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Orange",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Orange Wave",
+    "serialRun": 60
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Pulsar",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Purple",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Purple Ice",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Red",
+    "serialRun": 299
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Red Power",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Silver",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Skewed",
+    "serialRun": 249
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms Snakeskin",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Prizms White",
+    "serialRun": 175
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Revolution",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1436",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black Levels",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Astro",
+    "serialRun": 549
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Cosmo",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Storm",
+    "serialRun": 549
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Swirl",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Cosmic",
+    "serialRun": 20
+   },
+   {
+    "subset": "Base",
+    "name": "Cubic",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Fireworks",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Fractal",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Future Frame",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Galactic",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Levels",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Green Astro",
+    "serialRun": 699
+   },
+   {
+    "subset": "Base",
+    "name": "Green Cosmo",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Green Strom",
+    "serialRun": 699
+   },
+   {
+    "subset": "Base",
+    "name": "Green Swirl",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Groove",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Holo Gold",
+    "serialRun": 3
+   },
+   {
+    "subset": "Base",
+    "name": "Holo Green",
+    "serialRun": 12
+   },
+   {
+    "subset": "Base",
+    "name": "Holo Red",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "Infinite",
+    "serialRun": 8
+   },
+   {
+    "subset": "Base",
+    "name": "Kaleido",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Lava",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Lightning",
+    "serialRun": 60
+   },
+   {
+    "subset": "Base",
+    "name": "Neutron",
+    "serialRun": 30
+   },
+   {
+    "subset": "Base",
+    "name": "Orange Levels",
+    "serialRun": 299
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Astro",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Cosmo",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Storm",
+    "serialRun": 175
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Swirl",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Red Astro",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red Cosmo",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red Storm",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red Swirl",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Sunburst",
+    "serialRun": 18
+   },
+   {
+    "subset": "Base",
+    "name": "Teal Levels",
+    "serialRun": 499
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Rookies and Stars",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1474",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black and Blue",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": 249
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Preferred",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Preferred Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Preferred Gold",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Preferred Red",
+    "serialRun": 100
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 999
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red and Blue",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "True Blue",
+    "serialRun": 149
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Silhouette",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Panini&program=1495",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Bronze",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Cracked Ice",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "FOTL Black",
+    "serialRun": 7
+   },
+   {
+    "subset": "Base",
+    "name": "FOTL Platinum",
+    "serialRun": 3
+   },
+   {
+    "subset": "Base",
+    "name": "FOTL Red",
+    "serialRun": 17
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Holo Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Holo Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Holo Silver",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Pink",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 125
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Scope",
+    "serialRun": 15
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini National Treasures",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=1&year=2025&brand=Playoff&program=1486",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Emerald",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "Holo Gold",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Holo Silver",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Jersey Number Red",
+    "serialRun": null,
+    "runVaries": true
+   },
+   {
+    "subset": "Base",
+    "name": "Midnight",
+    "serialRun": 20
+   },
+   {
+    "subset": "Base",
+    "name": "Platinum",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Cyan",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Magenta",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plate Yellow",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Stars and Stripes",
+    "serialRun": 13
+   }
+  ]
  }
 ]
