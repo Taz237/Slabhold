@@ -3969,6 +3969,15 @@
   "cards": 1267
  },
  {
+  "file": "2023-24-basketball-panini-crown-royale-euroleague",
+  "sport": "Basketball",
+  "yearLabel": "2023-24",
+  "product": "Panini Crown Royale EuroLeague",
+  "source": "https://www.beckett.com/news/2023-24-panini-crown-royale-turkish-airlines-euroleague-basketball-details/",
+  "read": "2026-12-15",
+  "cards": 501
+ },
+ {
   "file": "2023-24-basketball-panini-mosaic",
   "sport": "Basketball",
   "yearLabel": "2023-24",
@@ -3985,6 +3994,24 @@
   "source": "2023-24-basketball-panini-obsidian.csv",
   "read": "2026-11-29",
   "cards": 773
+ },
+ {
+  "file": "2023-24-basketball-panini-origins",
+  "sport": "Basketball",
+  "yearLabel": "2023-24",
+  "product": "Panini Origins",
+  "source": "https://www.beckett.com/news/2023-24-panini-origins-basketball-cards/",
+  "read": "2026-12-15",
+  "cards": 532
+ },
+ {
+  "file": "2023-24-basketball-panini-photogenic",
+  "sport": "Basketball",
+  "yearLabel": "2023-24",
+  "product": "Panini PhotoGenic",
+  "source": "https://www.beckett.com/news/2023-24-panini-photogenic-basketball-cards/",
+  "read": "2026-12-15",
+  "cards": 455
  },
  {
   "file": "2023-24-basketball-panini-prizm",
@@ -4005,6 +4032,15 @@
   "cards": 1052
  },
  {
+  "file": "2023-24-basketball-panini-spectra",
+  "sport": "Basketball",
+  "yearLabel": "2023-24",
+  "product": "Panini Spectra",
+  "source": "https://www.cardboardconnection.com/2023-24-panini-spectra-nba-trading-card-box-review-and-checklist",
+  "read": "2026-12-15",
+  "cards": 242
+ },
+ {
   "file": "2023-24-basketball-prizm-draft-picks",
   "sport": "Basketball",
   "yearLabel": "2023-24",
@@ -4021,6 +4057,15 @@
   "source": "https://www.checklistinsider.com/2023-24-topps-chrome-basketball",
   "read": "2026-11-17",
   "cards": 835
+ },
+ {
+  "file": "2023-24-basketball-topps-cosmic-chrome",
+  "sport": "Basketball",
+  "yearLabel": "2023-24",
+  "product": "Topps Cosmic Chrome",
+  "source": "https://www.cardboardconnection.com/2024-topps-cosmic-chrome-basketball",
+  "read": "2026-12-15",
+  "cards": 623
  },
  {
   "file": "2023-24-basketball-topps-finest",
@@ -4273,6 +4318,15 @@
   "source": "https://www.checklistinsider.com/2024-25-panini-mosaic-basketball",
   "read": "2026-11-17",
   "cards": 1189
+ },
+ {
+  "file": "2024-25-basketball-panini-obsidian",
+  "sport": "Basketball",
+  "yearLabel": "2024-25",
+  "product": "Panini Obsidian",
+  "source": "https://www.beckett.com/news/2024-25-panini-obsidian-basketball-cards/",
+  "read": "2026-12-15",
+  "cards": 942
  },
  {
   "file": "2024-25-basketball-panini-prizm",
