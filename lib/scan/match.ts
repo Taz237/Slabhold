@@ -17,6 +17,7 @@ import { TITLE_LOT, titleRuns } from "./title-facts";
 import { rankVersionsByLook, type PhotoLook } from "./photo-look";
 import { backMakerOf, setMakerOf, type CardMaker } from "./maker";
 import { SAPPHIRE_WORD, inSapphireFamily, isSapphireSet, sapphireOf, sapphireOptionFor, sapphireSearchSet } from "./sapphire";
+import { fittingRows, nearChecklistPlayer, playerRows, rowsByPrintedCode, seasonStamp, type PlayerRow } from "./checklist-finish";
 
 /**
  * Checks a scan's read (slab label, or raw card front and back) against our
@@ -290,6 +291,13 @@ type Evidence = {
   cardNumber: string;
   /** The card # was read off the front only: the back, where the # lives, printed none the usual way. */
   numberFromFront?: boolean;
+  /**
+   * The card # came from the checklist, not the card: the one card of the player's that fits all
+   * the card showed (withChecklistFinish). Likely, never sure.
+   */
+  numberFromChecklist?: boolean;
+  /** Several of the player's cards fit what the card showed: their numbers, for the pick list only. */
+  finishChoices?: string[];
   /** The card # is a number alone on a line of the back, with no "#" or "No." anywhere: a checklist can overrule it. */
   numberBare?: boolean;
   /** A plain Topps back's newest stat season read as a cell of its own ("25-26" is "2025"). Only ever picks checklist files. */
@@ -607,13 +615,29 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     checklistNumbers: checklistNumbers(read.back),
     codeHints: [...(read.back?.codeHints ?? []), ...read.front.codeHints].filter((code, index, all) => all.indexOf(code) === index),
     backMaker: read.back ? backMakerOf(read.back.lines) : null,
-    serial: sides.map((side) => side.serial).find(Boolean) ?? null,
+    serial: seasonStampSerial(sides.map((side) => side.serial).find(Boolean) ?? null, [yearLabel, copyrightYear]),
     parallelWords,
     isRookie: sides.some((side) => side.isRookie),
     isAuto: sides.some((side) => side.isAuto) || AUTO_CODE_PREFIX.test(numberPrefix),
     ...(sides.some((side) => side.isRelic) ? { isRelic: true } : {}),
     grade: null,
   };
+}
+
+/**
+ * "25/26" on a 2025-26 card read as a serial: the season, never a print run. Only when the card's
+ * own year (printed or ©) is that season's start or end, so a real 25/26 on another year's card stays.
+ */
+function seasonStampSerial(serial: { number: string; run: string } | null, years: readonly string[]): { number: string; run: string } | null {
+  if (!serial || !seasonStamp(serial.number, serial.run)) return serial;
+  const start = Number(serial.number.slice(-2));
+  const fits = years.some((year) => {
+    const found = /^\d{4}/.exec(year)?.[0];
+    if (!found) return false;
+    const two = Number(found.slice(-2));
+    return two === start || two === (start + 1) % 100;
+  });
+  return fits ? null : serial;
 }
 
 /** The back's legal line signs Topps: "© 2025 THE TOPPS COMPANY, INC.", "© 2025 TOPPS". */
@@ -1003,8 +1027,11 @@ export function scanChecklistKey(read: ScanRead, directory: readonly IndexedDire
   // A back read cell by cell (a stat table) counts too: its numbers are checked, never trusted.
   // So does a basketball or hockey card with only a © year: the checklists say which of its two seasons it is.
   const season = seasonSport(evidence);
-  if (numbersToCheck(evidence).length === 0 && !(statYear(evidence) && evidence.cardNumber) && !season) return null;
-  return { years, setBrand, sport: evidence.sport || season };
+  // Fix 14: a player and no # read. The player's cards on the checklist can finish it (withChecklistFinish).
+  const finish = !evidence.cardNumber;
+  if (numbersToCheck(evidence).length === 0 && !(statYear(evidence) && evidence.cardNumber) && !season && !finish) return null;
+  const playerSport = finish && !season ? (evidence.players.find((hit) => hit.score === 1 && (!hit.more || evidence.playerLocked))?.sport ?? "") : "";
+  return { years, setBrand, sport: evidence.sport || season || playerSport };
 }
 
 /** The one set that prints paper prospect codes (BP-27). Bowman Chrome's are BCP-, Bowman Draft's BD-. */
@@ -1563,6 +1590,133 @@ function withChecklistNumber(
     );
     if (!made(copyright) && seasons.size === 1) next = { ...next, yearLabel: [...seasons][0] };
   }
+  return next;
+}
+
+/**
+ * Fix 14: the checklist finishes a raw card the scan half knows. The player is read (or a shaky
+ * name is a close read of one player on this checklist), and so are the year and the set. Then:
+ *
+ *   - a # read that is another player's card on this checklist, and never his, is dropped;
+ *   - a code the card printed (81BR-19, WR LP, RGK-JUJ) that is one of his cards is the card #;
+ *   - with no # read, his cards that fit everything the card showed (team, print run, signed or
+ *     not, an insert it names): exactly one is the card, its year, set and # filled in (likely);
+ *     several are his pick list, and nothing is picked.
+ *
+ * Nothing changes when the checklist doesn't list him, or nothing of his fits.
+ */
+function withChecklistFinish(
+  evidence: Evidence,
+  checklists: readonly ChecklistProduct[] | null | undefined,
+  read: ScanRead,
+  directory: readonly IndexedDirectoryPlayer[],
+): Evidence {
+  // The season logic found both of a © year's seasons possible: the year stays open (withSeasonFromChecklists).
+  if (!checklists?.length || evidence.slab || read.kind !== "raw" || evidence.yearOpen) return evidence;
+  const years = checklistYears(evidence);
+  const setBrand = evidence.setNames[0] ?? (evidence.setText ? titleCase(evidence.setText) : "");
+  if (years.length === 0 || (!setBrand && !evidence.toppsBack)) return evidence;
+  const sport = (evidence.sport || evidence.players.find((hit) => hit.score === 1)?.sport || toppsBackSport(evidence)).toLowerCase();
+  const productsFor = (seasons: readonly string[]) =>
+    checklists.filter((product) => {
+      if (sport && product.sport.toLowerCase() !== sport) return false;
+      if (!seasons.some((yearLabel) => sameSeason(product.yearLabel, yearLabel))) return false;
+      if (setBrand) return checklistPhrase(product.product) === checklistPhrase(setBrand);
+      return toppsMade(product) && /^topps\b/.test(productPhrase(product.product));
+    });
+  // Only a © year: the set's checklist for that year when there is one (as withChecklistNumber), else the year before.
+  // Not for a season sport: © 2024 is 2023-24 or 2024-25 alike, so both are checked.
+  const seasonal = ["basketball", "hockey"].includes(sport);
+  const copyrightOnly = !evidence.yearLabel && !seasonal && years.length === 2 && productsFor([years[0]]).length > 0;
+  // Every year the card can be, for whether a # read is his at all; the © year's alone for what to fill in.
+  const anyYear = productsFor(years);
+  const products = copyrightOnly ? productsFor([years[0]]) : anyYear;
+  if (products.length === 0) return evidence;
+
+  // The player: one our list matched exactly, else the one player here a shaky name is a close read of.
+  let next = evidence;
+  // A wider-list name (a prospect, a retired player) counts once the card locked it in (evidenceFrom).
+  let name = evidence.players.find((hit) => hit.score === 1 && (!hit.more || evidence.playerLocked))?.name ?? evidence.lookedUp?.name ?? "";
+  // Only with no # read: a shaky name with a # is the lookup's (withLookedUpPlayer), which checks it against that #.
+  if (!name) {
+    if (evidence.cardNumber) return evidence;
+    const near = [...new Set(shakyNames(evidence))].map((text) => nearChecklistPlayer(text, products)).filter((player): player is string => Boolean(player));
+    if (new Set(near.map(nameKey)).size !== 1) return evidence;
+    const [player] = near;
+    const listed = products.find((product) => product.sections.some((section) => section.cards.some(([, who]) => nameKey(who) === nameKey(player))));
+    const roster = rosterPlayer(player, listed?.sport ?? "", directory);
+    // The checklist prints a suffix our list leaves off ("Patrick Mahomes II"): it keeps it, as withLookedUpPlayer does.
+    const known = roster && withoutSuffix(player) !== player && withoutSuffix(roster.name) === roster.name ? { ...roster, name: player } : roster;
+    next = {
+      ...evidence,
+      players: known ? [{ ...known, nameplate: true }] : [],
+      playerText: known ? "" : player,
+      playerLocked: true,
+      playerUnverified: false,
+      playerOpen: false,
+      sport: evidence.sport || listed?.sport || "",
+      lookedUp: { name: known?.name ?? player, source: "checklist" },
+    };
+    name = known?.name ?? player;
+  }
+  const rows = playerRows(products, name);
+  if (rows.length === 0) return next;
+  const lines = [...read.front.lines, ...(read.back?.lines ?? [])];
+  const coded = rowsByPrintedCode(lines, rows);
+  const run = next.serial ? Number(next.serial.run) : null;
+  // His cards that fit everything the card showed.
+  const fits = fittingRows(rows, {
+    run: run != null && Number.isFinite(run) && run > 0 ? run : null,
+    isAuto: next.isAuto,
+    isRelic: Boolean(next.isRelic),
+    backRead: Boolean(read.back?.lines.length),
+    ...(next.teamName ? { teamName: next.teamName } : {}),
+    cardText: lines.join(" "),
+  });
+
+  // A # read that is his: kept as it is (insertSectionFor names its insert), unless a code the card
+  // printed says which of his cards at that # it is (RGK-JUJ is the signed Rookie Gridiron Kings #13).
+  if (next.cardNumber) {
+    const key = checklistNumberKey(next.cardNumber);
+    if (playerRows(anyYear, name).some((row) => checklistNumberKey(row.number) === key)) {
+      const same = coded.filter(({ row }) => checklistNumberKey(row.number) === key);
+      return same.length === 1 && !same[0].exact ? { ...next, insertSection: same[0].row.section.name } : next;
+    }
+    // A season sport with only a © year: which season is the season check's to say (withSeasonFromChecklists).
+    if (seasonal && !next.yearLabel) return next;
+    // Only against the card's own year: a printed year, or a © year whose checklist we have (never only the year before).
+    if (!next.yearLabel && !copyrightOnly) return next;
+    // None of his cards here fits what the card showed (a signed card our list doesn't have for him): the list can't overrule it.
+    if (fits.length === 0) return next;
+    // The list has no base card for him here: it is missing cards of his, so it can't overrule the card either.
+    if (!rows.some((row) => isBaseSection(row.section.name))) return next;
+    // Someone else's card on this checklist, and never his: not his card #.
+    const others = products.some((product) => playersAt([product], { yearLabel: product.yearLabel, setBrand: product.product, cardNumber: next.cardNumber }).some((hit) => !namesAgree(hit.player, name)));
+    if (!others) return next;
+    next = { ...next, cardNumber: "", numberFromFront: false, numberBare: false };
+    // One bare number on the back that is his: that one.
+    const bare = [...new Set(numbersToCheck(next).filter((number) => rows.some((row) => checklistNumberKey(row.number) === checklistNumberKey(number))))];
+    if (bare.length === 1) return { ...next, cardNumber: bare[0], numberFromChecklist: true };
+  }
+
+  const fill = (row: PlayerRow, sure: boolean): Evidence => ({
+    ...next,
+    cardNumber: row.number,
+    numberFromFront: false,
+    ...(sure ? {} : { numberFromChecklist: true }),
+    ...(next.yearLabel ? {} : { yearLabel: row.product.yearLabel, seasonFromChecklist: true, yearOpen: false }),
+    setNames: next.setNames[0] ? next.setNames : [row.product.product],
+    setText: next.setNames[0] ? next.setText : "",
+    sport: next.sport || row.product.sport,
+    ...(isBaseSection(row.section.name) ? {} : { insertSection: row.section.name }),
+  });
+
+  // A code the card printed is one of his cards.
+  if (coded.length === 1) return fill(coded[0].row, coded[0].exact);
+  if (coded.length > 1) return next;
+
+  if (fits.length === 1) return fill(fits[0], false);
+  if (fits.length > 1) return { ...next, finishChoices: fits.map((row) => checklistNumberKey(row.number)) };
   return next;
 }
 
@@ -2389,7 +2543,7 @@ function sureness(evidence: Evidence, card: Candidate, parallel: ParallelPick): 
   const set: FieldSureness =
     index < 0 ? "unsure" : evidence.slab && !evidence.setText ? "sure" : index === 0 ? "likely" : "unsure";
   const number: FieldSureness =
-    evidence.cardNumber && cardNumberKey(evidence.cardNumber) === cardNumberKey(card.cardNumber) ? "sure" : "unsure";
+    evidence.cardNumber && cardNumberKey(evidence.cardNumber) === cardNumberKey(card.cardNumber) ? (evidence.numberFromChecklist ? "likely" : "sure") : "unsure";
   return { player, year, set, number, parallel: parallel.sureness };
 }
 
@@ -2854,10 +3008,15 @@ export function rankScanMatches(
     withAgreedRun(
       withBackedNearPlayer(
         withLookedUpPlayer(
-          withChecklistNumber(
-            withPlayerFromToppsNumber(withSportFromParallel(evidenceFrom(read, options.directory), options.products), options.checklists, options.directory),
+          withChecklistFinish(
+            withChecklistNumber(
+              withPlayerFromToppsNumber(withSportFromParallel(evidenceFrom(read, options.directory), options.products), options.checklists, options.directory),
+              options.checklists,
+              read.kind === "raw" ? read.front.lines.join(" ") : "",
+            ),
             options.checklists,
-            read.kind === "raw" ? read.front.lines.join(" ") : "",
+            read,
+            options.directory,
           ),
           options.soldTitles ?? [],
           options.checklists,
@@ -2940,6 +3099,7 @@ export function rankScanMatches(
       !evidence.slab &&
       Boolean(card.cardNumber) &&
       Boolean(evidence.cardNumber) &&
+      !evidence.numberFromChecklist &&
       cardNumberKey(evidence.cardNumber) === cardNumberKey(card.cardNumber) &&
       !hadEarlyParallel(card.yearLabel, card.setBrand) &&
       !evidence.insertSection &&
@@ -3010,7 +3170,10 @@ export function rankScanMatches(
       ...(cardRun != null ? { runRead: cardRun } : {}),
       ...(evidence.lookedUp && compactName(card.playerName) === compactName(evidence.lookedUp.name) ? { playerSource: evidence.lookedUp.source } : {}),
     };
-    const cardChoices = cardChoicesFor(match, options.checklists);
+    const allChoices = cardChoicesFor(match, options.checklists);
+    // Fix 14: only his cards that fit what the card showed, when two or more of them do.
+    const fitting = evidence.finishChoices ? allChoices.filter((choice) => evidence.finishChoices!.includes(checklistNumberKey(choice.cardNumber))) : allChoices;
+    const cardChoices = fitting.length >= 2 ? fitting : allChoices;
     // The scan's own card with its set open: the sets it could be ride along, to pick from.
     const setChoices = !evidence.slab && !match.setBrand && evidence.setChoices?.length ? evidence.setChoices : null;
     // A Hoops or Bowman card under a card the Topps checklists placed: kept, last, and labeled.

@@ -169,3 +169,16 @@ Ranked by how many real scans each fixes against the work it takes.
 3. **More Trawl usage.** The version picker makes one sold lookup per version a collector opens (same cost as changing the grade: 2 credits on a miss, shared cache for 6 hours, inside the existing 10 a day cap). No new kind of call. Raising the caps or searching more pages would cost more and is not proposed.
 
 No SQL in this PR, and fixes A to F need none.
+
+## Fix 14: the checklist finishes the card
+
+A replay of 94 real missed scans against main found 52 where the card's set was already in our checklists, often with the exact card, and the scan still left the year, set or number open (or kept a wrong number). The scan now uses the checklist to finish those cards (`lib/scan/checklist-finish.ts`, wired in `lib/scan/match.ts` as `withChecklistFinish`):
+
+- **Player plus checklist.** With the player read and a year and set (or a plain Topps back), the player's cards on that checklist are checked against everything the card showed: team, print run, signed or relic (a scanned back with no autograph or memorabilia notice is neither), and an insert name it prints. Exactly one fits: its year, set and number are filled in as *likely*. Several fit: they are the pick list, and nothing is picked. None: nothing changes.
+- **Someone else's number.** A read number that is another player's card on that checklist, and never this player's, is dropped for his own number (or his pick list). A number that is his insert, not his base card, names that insert.
+- **Insert codes.** Printed codes (81BR-19, 81CRA-LP, WR LP, LU - LP) match the checklist's numbers with case, spaces and dashes ignored. A signed section the checklist files under a plain number matches the code the card prints from the section's initials and the player's (RGK-JUJ is Rookie Gridiron Kings Autographs #13). The checklist files are not changed.
+- **Misread names.** A shaky name is the one player on that set's checklist it is a close read of, only with a single clear winner. Shown as *likely*.
+- **Set and year off the back.** Panini Origins and Topps Holiday are read by the scanner (scanner-only: Add card's set list is unchanged), a garbled © line still gives the year ("@2025 Panini America", "©2O25 Panlni Amerlca"), and common set misspellings (OPTLC, PANLNI, BOWRNAN…) are read as the word they are.
+- **Stats rows and season stamps.** A line of stat headers, team codes or numbers is never the player's name. "2025/26", "2025" over "/26", and "25/26" on a 2025-26 card are the season, never a print run.
+
+Not covered: a set read with no year at all (loading every year of a set is too heavy for the phone), and players a checklist doesn't list (2014 Allen & Ginter has no Keenan Allen card, so that scan stays open). Tests: `lib/scan/checklist-finish.test.ts`.

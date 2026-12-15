@@ -5,6 +5,7 @@ import { CODED_TEAM_NAMES, isCodedTeamName, teamsForCode } from "./team-codes";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { compactNorm, normInterest } from "@/lib/social/follow-rank";
 import { schoolOnLine } from "./schools";
+import { seasonStamp, statLineName } from "./read-guards";
 
 /**
  * Reads OCR lines from the front or back of a raw card: the player (from the
@@ -556,11 +557,32 @@ function readYear(lines: string[]): string {
   for (const line of lines) {
     for (const match of line.matchAll(YEAR_TOKEN)) {
       const after = normInterest(line.slice((match.index ?? 0) + match[1].length)).split(" ").filter(Boolean);
-      const next = (BEFORE_BRAND.has(after[0] ?? "") ? after[1] : after[0]) ?? "";
+      const next = fixSetWord((BEFORE_BRAND.has(after[0] ?? "") ? after[1] : after[0]) ?? "");
       if (!BRAND_WORDS.has(next)) continue;
       const parsed = parseYearLabel(match[1].replace(/\s+/g, ""));
       if (parsed) return parsed.yearLabel;
     }
+  }
+  return "";
+}
+
+/** Maker words a © line prints, for a garbled line to be recognised by. */
+const LEGAL_WORDS = ["panini", "america", "topps", "company", "upper", "deck", "leaf"];
+
+/**
+ * The year of a © line the OCR garbled: "@2025 Panini America", "©2O25 Panlni Amerlca, Inc.". The
+ * line has a ©-like mark or a maker word (a letter off at most), and a four-character year whose
+ * O, I and l read as 0 and 1. "" for any other line.
+ */
+function garbledCopyrightYear(line: string): string {
+  const words = line.toLowerCase().split(/[^a-z0-9©@®|]+/).filter(Boolean);
+  const legal = /[©@®]|\(c\)/i.test(line) || words.some((word) => LEGAL_WORDS.some((legalWord) => word.length >= 4 && boundedDistance(word, legalWord, 1) <= 1));
+  if (!legal || proseLine(line)) return "";
+  for (const raw of line.split(/[\s,.]+/)) {
+    const token = raw.replace(/^[©@®]+|^\(c\)/i, "").replace(/[^a-z0-9|]+$/i, "");
+    if (token.length !== 4) continue;
+    const year = token.replace(/[oO]/g, "0").replace(/[iIl|]/g, "1");
+    if (/^(?:19[5-9]\d|20[0-3]\d)$/.test(year)) return year;
   }
   return "";
 }
@@ -572,14 +594,19 @@ function readSerial(lines: string[], scanned = false): RawCardRead["serial"] {
     if (scanned && (proseLine(line) || statRow(line))) continue;
     const match = SERIAL.exec(line);
     if (!match) continue;
+    // "2025/26" printed on a 2025-26 card is its season, never a print run.
+    if (match[1].length === 4 && seasonStamp(match[1], match[2])) continue;
     const number = Number(match[1]);
     const run = Number(match[2]);
     if (number >= 1 && run >= 1 && number <= run) return { number: String(number), run: String(run) };
   }
   // Foil and glare often drop the stamped number and leave the run: a line that is only "/175"
   // is the card's print run. Nothing else on a card is a slash and a number alone on a line.
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
     const bare = BARE_RUN.exec(line);
+    // "2025" then "/26": a season stamp split over two lines, not a print run.
+    const before = /(?:^|\s)((?:19|20)\d{2})\s*$/.exec(lines[index - 1] ?? "")?.[1] ?? "";
+    if (bare && before && seasonStamp(before, bare[1])) continue;
     if (bare && Number(bare[1]) >= 1) return { number: "", run: String(Number(bare[1])) };
   }
   return null;
@@ -685,7 +712,38 @@ function printsBobRoss(lines: readonly string[], names: ReadonlySet<string>): bo
   });
 }
 
+/**
+ * Sets the scanner reads that Add card's set list doesn't have yet. Their checklists are in the
+ * store, so the scan can name them; Add card's picker is left as it is. Topps Holiday only when
+ * printed in full ("from 2026 Topps Holiday"): HOLIDAY alone is a word in a bio.
+ */
+const SCAN_ONLY_SETS = ["Panini Origins", "Topps Holiday"] as const;
+const SCAN_SETS: readonly string[] = [...SETS, ...SCAN_ONLY_SETS.filter((name) => !(SETS as readonly string[]).includes(name))];
+const SCAN_RULE_ONLY_SETS = new Set(["Topps Holiday"]);
+
+/** Common OCR misreads of set and maker words, read as the word they are. */
+const SET_MISSPELLINGS: Record<string, string> = {
+ prizim: "prizm", prlzm: "prizm", przm: "prizm", prism: "prizm", 
+ chrorne: "chrome", chome: "chrome", chrame: "chrome",
+ bowrnan: "bowman", bowmon: "bowman", bovvman: "bowman", toops: "topps", tapps: "topps", toppps: "topps",
+ panlni: "panini", paninl: "panini", pannini: "panini", panim: "panini", 
+ donrus: "donruss", donruse: "donruss", dornuss: "donruss",
+ optlc: "optic", optie: "optic", opitc: "optic",
+ seiect: "select", selecl: "select", selct: "select", seleet: "select",
+ mosiac: "mosaic", mosalc: "mosaic", 
+ glnter: "ginter", gintor: "ginter", qinter: "ginter",
+ stadlum: "stadium", ciub: "club", clup: "club",
+ orlgins: "origins", origlns: "origins",
+ hollday: "holiday", holidy: "holiday", 
+ heritaqe: "heritage", chronlcles: "chronicles", rookles: "rookies",
+};
+
+function fixSetWord(word: string): string {
+  return SET_MISSPELLINGS[word] ?? word;
+}
+
 function readSets(lineWords: string[][], options: { back?: boolean } = {}): { names: string[]; printed: string[] } {
+  lineWords = lineWords.map((words) => words.map(fixSetWord));
   // A back's bio is sentences: "the best back in football", "quarterback Josh Allen says". One word
   // of a set's name inside a sentence is not the set. A set printed in full still counts anywhere.
   const sentence = (words: string[]) => words.filter((word) => /[a-z]/.test(word)).length >= 5;
@@ -693,21 +751,21 @@ function readSets(lineWords: string[][], options: { back?: boolean } = {}): { na
   const makers = printedMakers(lineWords);
   const scored: { name: string; score: number; order: number; phrase: boolean }[] = [];
   const printed: string[][] = [];
-  SETS.forEach((name) => {
+  SCAN_SETS.forEach((name) => {
     const words = normInterest(name).split(" ");
     if (hasPhrase(lineWords, words)) printed.push(words);
   });
   // "TOPPS NOW" is Topps Now, not also plain Topps: a set inside a longer printed set doesn't count on its own.
   const inLonger = (words: string[]) =>
     printed.some((other) => other.length > words.length && hasPhrase([other], words));
-  SETS.forEach((name, order) => {
+  SCAN_SETS.forEach((name, order) => {
     const words = normInterest(name).split(" ");
     if (hasPhrase(lineWords, words)) {
       if (!inLonger(words)) scored.push({ name, score: words.length + 1, order, phrase: true });
       return;
     }
     // Named only in full or by the college rule (lib/scan/match.ts): "CHROME" alone never guesses it.
-    if (RULE_ONLY_SETS.has(name)) return;
+    if (RULE_ONLY_SETS.has(name) || SCAN_RULE_ONLY_SETS.has(name)) return;
     // A one-letter word ("O" of O-Pee-Chee) is never a guess on its own: "o 0" is a scrap of the art.
     const distinct = words.filter((word) => !GENERIC_SET_WORDS.has(word) && word.length > 1);
     const matched = distinct.filter((word) => present.has(word)).length;
@@ -902,6 +960,8 @@ export function cardWord(word: string): boolean {
  */
 export function readsAsNameLine(line: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
   if (/\d/.test(line) || line.length > 32) return false;
+  // "OBP SLG OPS", "NYM TOT": a stat table's headers and team codes, never a person.
+  if (statLineName(line)) return false;
   // "RUNNING BACK", "WIDE RECEIVER", "SS / 3B": where he plays, never who he is. Nor is a school.
   if (positionLine(line) || schoolOnLine(line)) return false;
   const words = normInterest(line).split(" ").filter(Boolean);
@@ -1473,6 +1533,7 @@ export function readRawCardText(
     read.copyrightYear = clean.filter((line) => MAKER_ONLY_LINE.test(line)).map((line) => MAKER_YEAR.exec(line)?.[1] ?? "").find(Boolean) ?? "";
   }
   if (!read.copyrightYear) read.copyrightYear = clean.map((line) => COPYRIGHT_LATE.exec(line)?.[1] ?? "").find(Boolean) ?? "";
+  if (!read.copyrightYear && options.side === "back") read.copyrightYear = clean.map(garbledCopyrightYear).find(Boolean) ?? "";
   read.cardNumber = readCardNumber(clean, Boolean(options.side), options.side, (line) =>
     Boolean(readTeam([normInterest(line).split(" ").filter(Boolean)], directory)),
   );

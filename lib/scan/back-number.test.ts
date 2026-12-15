@@ -38,12 +38,17 @@ describe("the back's number is used when the front's is empty or not his", () =>
     assert.equal((await top(["JAXSON DART", "GIANTS", "#6"], [PRODUCT, "332", LEGAL]))?.cardNumber, "6");
   });
 
-  it("a # the back printed the usual way (NO. 12) is never replaced by a bare number", async () => {
-    assert.equal((await top(["JAXSON DART", "GIANTS"], [PRODUCT, "NO. 12", "332", LEGAL]))?.cardNumber, "12");
+  // Fix 14: #12 in 2025 Prizm is DK Metcalf's, never Jaxson Dart's, so it is no longer kept.
+  it("NO. 12 is another player's card on this checklist: dropped, and the bare 332 that is his is used (likely)", async () => {
+    const match = (await top(["JAXSON DART", "GIANTS"], [PRODUCT, "NO. 12", "332", LEGAL]))!;
+    assert.equal(match.cardNumber, "332");
+    assert.equal(match.sureness.number, "likely");
   });
 
-  it("the front read a # and the back's bare number isn't his either: the front's stays, nothing is invented", async () => {
-    assert.equal((await top(["JAXSON DART", "GIANTS", "#12"], [PRODUCT, "101", LEGAL]))?.cardNumber, "12");
+  it("the front read #12 (someone else's) and the back's bare number isn't his either: the # is open and his cards are offered, nothing invented", async () => {
+    const match = (await top(["JAXSON DART", "GIANTS", "#12"], [PRODUCT, "101", LEGAL]))!;
+    assert.equal(match.cardNumber, "");
+    assert.ok((match.cardChoices ?? []).some((choice) => choice.cardNumber === "332"));
   });
 });
 

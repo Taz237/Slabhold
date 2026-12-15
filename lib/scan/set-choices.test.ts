@@ -143,7 +143,8 @@ describe("the choices the sheet shows for an open set", () => {
     for (const setBrand of ["Topps", "Topps Finest", "Hoops", "Bowman"]) {
       const choice = pick.cards.find((option) => option.setBrand === setBrand)!;
       const [top] = await scan(withPickedCard(FLAGG, choice));
-      assert.equal(`${top.yearLabel} ${top.setBrand} #${top.cardNumber}`, `2025-26 ${setBrand} #201`);
+      // Fix 14: 2025-26 Hoops #201 is Kristaps Porzingis's card, never Flagg's, so on Hoops the # is open.
+      assert.equal(`${top.yearLabel} ${top.setBrand} #${top.cardNumber}`, `2025-26 ${setBrand} #${setBrand === "Hoops" ? "" : "201"}`);
       assert.equal(top.setChoices, undefined, "the set is picked: nothing more to ask about it");
     }
   });
