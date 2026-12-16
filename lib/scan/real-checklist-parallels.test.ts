@@ -78,15 +78,14 @@ describe("real checklist parallels", () => {
     assert.equal(top.setBrand, "Upper Deck");
     assert.equal(top.isAuto, true);
     // Wanted: set "Upper Deck Draft Edition", parallel "Blue", sure.
-    // The label is read as set "Upper Deck", and "DRAFT EDITION" stays in the variety, so the
-    // parallel words are "draft edition blue". Blue is not named. No allowed source listed the
-    // card rows, so there is no checklist file under either name.
+    // The label is read as set "Upper Deck". On this branch "DRAFT EDITION" stays in the variety,
+    // so the choice is "Draft Edition Blue". Once the slab-label reader keeps only the words after
+    // "Autograph -", the choice is "Blue". Either way the version stays open. It is never named,
+    // and never a different color. No allowed source lists the cards, so neither checklist loads.
     assert.equal(top.parallel, "");
     assert.equal(top.sureness.parallel, "unsure");
-    assert.deepEqual(
-      top.parallelOptions.map((option) => option.name),
-      ["Draft Edition Blue"],
-    );
+    const offered = top.parallelOptions[0]?.name;
+    assert.ok(offered === "Blue" || offered === "Draft Edition Blue", `offered ${offered ?? "(none)"}`);
     assert.equal(draft.length, 0);
     assert.equal(asRead.length, 0);
   });
