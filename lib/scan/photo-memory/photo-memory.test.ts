@@ -455,6 +455,23 @@ describe("the card crop", () => {
     cropCheck("hand", rgb, [CARD_ASPECT]);
   });
 
+  it("crops the card inside a slab, not the label", () => {
+    // A blank label is about the shape of a card and has harder edges than the case.
+    const rgb = paint(WIDTH, HEIGHT, () => [120, 122, 126]);
+    rect(rgb, WIDTH, 40, 16, 74, 168, [198, 202, 208]);
+    rect(rgb, WIDTH, 42, 18, 70, 98, [248, 228, 176]);
+    placeCard(rgb, 52, 120, 50, 70);
+    const crop = cropCheck("label", rgb, [CARD_ASPECT]);
+    let label = 0;
+    for (let i = 0; i < crop.rgb.length; i += 3) {
+      const red = crop.rgb[i];
+      const green = crop.rgb[i + 1];
+      const blue = crop.rgb[i + 2];
+      if (red > 220 && green > 200 && blue < 210 && red > blue + 25) label += 1;
+    }
+    assert.ok(label / (crop.width * crop.height) < 0.12, `label fills ${((100 * label) / (crop.width * crop.height)).toFixed(0)}% of the crop`);
+  });
+
   it("crops a slab tilted 12 degrees to the card or the case", () => {
     const rgb = paint(WIDTH, HEIGHT, (_x, y) => (Math.floor(y / 7) % 2 === 0 ? [70, 72, 76] : [150, 152, 156]));
     rect(rgb, WIDTH, 50, 36, 60, 106, [206, 214, 222]);

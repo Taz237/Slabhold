@@ -191,7 +191,33 @@ function segmentRun(mag: Uint16Array, width: number, height: number, angle: numb
   return inside < 8 ? 0 : best / inside;
 }
 
-function searchAngle(mag: Uint16Array, width: number, height: number, angle: number, stride: number, diag: number, bins: number, cut: number): Found | null {
+/** A blank slab label is one flat color. A card has light and dark inside it. */
+function toneSpread(rgb: Uint8Array, width: number, height: number, angle: number, diag: number, x0: number, y0: number, x1: number, y1: number): number {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  let sum = 0;
+  let sumSq = 0;
+  let count = 0;
+  for (let j = 0; j <= 6; j += 1) {
+    for (let i = 0; i <= 4; i += 1) {
+      const xp = x0 + (x1 - x0) * (0.06 + (0.88 * i) / 4);
+      const yp = y0 + (y1 - y0) * (0.06 + (0.88 * j) / 6);
+      const x = Math.round((xp - diag) * cos - (yp - diag) * sin);
+      const y = Math.round((xp - diag) * sin + (yp - diag) * cos);
+      if (x < 0 || y < 0 || x >= width || y >= height) continue;
+      const at = (y * width + x) * 3;
+      const gray = 0.299 * rgb[at] + 0.587 * rgb[at + 1] + 0.114 * rgb[at + 2];
+      sum += gray;
+      sumSq += gray * gray;
+      count += 1;
+    }
+  }
+  if (count < 8) return 0;
+  const mean = sum / count;
+  return Math.sqrt(Math.max(0, sumSq / count - mean * mean));
+}
+
+function searchAngle(mag: Uint16Array, rgb: Uint8Array, width: number, height: number, angle: number, stride: number, diag: number, bins: number, cut: number): Found | null {
   const frame = frameOf(angle, width, height, diag);
   const runs = edgeRuns(mag, width, height, angle, diag, bins, cut, frame, stride);
   const minSide = Math.min(width, height) * 0.22;
@@ -218,6 +244,8 @@ function searchAngle(mag: Uint16Array, width: number, height: number, angle: num
       ].sort((left, right) => right - left);
       // Three sides are one line. The fourth can be partly under a hand. A stripe breaks two sides.
       if (sides[2] < 0.45 || sides[3] < 0.25) continue;
+      // A label is a flat cream block. The card under it is not.
+      if (toneSpread(rgb, width, height, angle, diag, across[0].at, down[0].at, across[1].at, down[1].at) < 12) continue;
       const area = spanX * spanY;
       // The whole card beats a cleaner strip of it. A weak side still pulls the score down.
       const score = area * (0.35 + sides[3]) ** 2 * (1 - shape * 0.5);
@@ -227,14 +255,14 @@ function searchAngle(mag: Uint16Array, width: number, height: number, angle: num
   return best;
 }
 
-function findRectangle(mag: Uint16Array, width: number, height: number): Found | null {
+function findRectangle(mag: Uint16Array, rgb: Uint8Array, width: number, height: number): Found | null {
   const cut = edgeCut(mag);
   const diag = Math.ceil(Math.hypot(width, height));
   const bins = diag * 2 + 8;
   // Coarse every 9°, then a fine pass around the best angle.
   const coarse: Found[] = [];
   for (let step = 0; step < 10; step += 1) {
-    const found = searchAngle(mag, width, height, (step * 9 * Math.PI) / 180, 2, diag, bins, cut);
+    const found = searchAngle(mag, rgb, width, height, (step * 9 * Math.PI) / 180, 2, diag, bins, cut);
     if (found) coarse.push(found);
   }
   coarse.sort((left, right) => right.score - left.score);
@@ -245,7 +273,7 @@ function findRectangle(mag: Uint16Array, width: number, height: number): Found |
     for (let delta = -6; delta <= 6; delta += 2) {
       let degrees = center + delta;
       degrees = ((degrees % 90) + 90) % 90;
-      const found = searchAngle(mag, width, height, (degrees * Math.PI) / 180, 2, diag, bins, cut);
+      const found = searchAngle(mag, rgb, width, height, (degrees * Math.PI) / 180, 2, diag, bins, cut);
       if (found && (!best || found.score > best.score)) best = found;
     }
   }
@@ -293,7 +321,7 @@ function sampleRgb(rgb: Uint8Array, width: number, height: number, x: number, y:
 export function extractCard(rgb: Uint8Array, width: number, height: number): CardCrop | null {
   if (width < 32 || height < 32 || rgb.length < width * height * 3) return null;
   const mag = magnitude(rgb, width, height);
-  const found = findRectangle(mag, width, height);
+  const found = findRectangle(mag, rgb, width, height);
   if (!found) return null;
   const diag = Math.ceil(Math.hypot(width, height));
   // Inside the slab case and off the desk that sits against the edge.
