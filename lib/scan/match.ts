@@ -2346,11 +2346,55 @@ function openVersion(run: number | null, options: readonly ProductParallel[], as
   };
 }
 
+/** The one parallel in `options` these words name, or null when they name none or more than one. */
+function oneNamedParallel(options: readonly ProductParallel[], shown: readonly string[]): ProductParallel | null {
+  const named = longestNamed([...options], shown);
+  if (named.length === 1) return named[0];
+  if (named.length > 1) return null;
+  const label = parallelLabel([shown.join(" ")]);
+  const loose = options.filter((option) => sameParallelLoosely(option.name, label));
+  return loose.length === 1 ? loose[0] : null;
+}
+
+/**
+ * Sold titles may name one parallel among several that fit a finish only when every title
+ * that names a parallel (and this print run) names that same one, and our list prints it
+ * to this run. A split, a lean, or a parallel from another run does not.
+ */
+function agreedFinishParallel(
+  titles: readonly TitleFacts[],
+  pool: readonly ProductParallel[],
+  checklist: readonly ProductParallel[],
+  run: number,
+): ProductParallel | null {
+  const elsewhere = checklist.filter((option) => !pool.some((item) => item.name === option.name) && parallelMatchKey(option.name) !== "base");
+  const names: string[] = [];
+  for (const title of titles) {
+    if (!title.runs.includes(run) || title.colors.length === 0) continue;
+    const shown = [...new Set(title.colors.flatMap((phrase) => words(phrase)))];
+    const inPool = oneNamedParallel(pool, shown);
+    if (inPool) {
+      names.push(inPool.name);
+      continue;
+    }
+    const other = oneNamedParallel(elsewhere, shown);
+    if (other) {
+      names.push(other.name);
+      continue;
+    }
+    return null;
+  }
+  if (names.length === 0 || new Set(names).size !== 1) return null;
+  return pool.find((option) => option.name === names[0] && option.serialRun === run) ?? null;
+}
+
 /**
  * On a raw card, the serial and any finish word that was read are decided before the parallel.
  * A read print run never settles on Base. One parallel at that run is named only when the finish
- * agrees. Two that agree stay on the pick list with nothing chosen. A finish the list doesn't
- * have at that run leaves the version open, and the print run stays.
+ * agrees. Two that fit the finish stay on the pick list with nothing chosen. Sold titles keep
+ * one of them only when every title that names a parallel names that same one, and our list
+ * prints it to this run. A finish the list doesn't have at that run leaves the version open,
+ * and the print run stays.
  */
 function settleSerialFinish(
   evidence: Evidence,
@@ -2358,6 +2402,7 @@ function settleSerialFinish(
   pick: ParallelPick,
   lines: readonly string[],
   setBrand: string,
+  titles: readonly TitleFacts[] = [],
 ): ParallelPick {
   if (evidence.slab || evidence.insert) return pick;
   const run = evidence.serial ? Number(evidence.serial.run) : null;
@@ -2387,6 +2432,13 @@ function settleSerialFinish(
       return { parallel: pool[0].name, sureness: "likely", serialRun: run, options: pool, source: "card" };
     }
     if (pool.length > 1) {
+      // A parallel the card itself named still stands. One that sold titles leaned toward
+      // stands only when every one of those titles names it, and the list prints it to this run.
+      if (pick.source === "sales") {
+        const agreed = agreedFinishParallel(titles, pool, checklist, run);
+        if (agreed && agreed.name === pick.parallel) return pick;
+        return openVersion(run, pool, true);
+      }
       if (pick.parallel && pool.some((option) => option.name === pick.parallel)) return pick;
       return openVersion(run, pool, true);
     }
@@ -3239,6 +3291,7 @@ export function rankScanMatches(
       pickParallel(evidence, tierList, titles, yearAgo, vintage, ownList, baseSettles),
       printedLines,
       card.setBrand,
+      titles ?? [],
     );
     // Base from the era alone needs the card itself known: a player, year or set still unsure, or a
     // run the titles had to correct, and it is asked.

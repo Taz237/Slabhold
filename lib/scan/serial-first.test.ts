@@ -184,3 +184,116 @@ describe("a finish word that was actually read", () => {
     assert.equal(match?.parallelSource, "card");
   });
 });
+
+/**
+ * Two chrome parallels share /50. The card says chrome, not which one.
+ * Hand-made titles. Not a logged scan.
+ */
+const CHROME_PAIR: ProductRecord = {
+  sport: "Basketball",
+  yearLabel: "2024-25",
+  product: "Topps",
+  manufacturer: "Topps",
+  parallels: [
+    { subset: "Base", name: "Base", serialRun: null },
+    { subset: "Base", name: "Gold", serialRun: 50 },
+    { subset: "Base", name: "Gold Refractor", serialRun: 50 },
+    { subset: "Base", name: "Orange Refractor", serialRun: 50 },
+    { subset: "Base", name: "Green Refractor", serialRun: 99 },
+  ],
+};
+
+const CHROME_CARD = ["2024-25 TOPPS", "VICTOR WEMBANYAMA", "#1", "24/50", "CHROME"];
+
+function titled(front: string[], titles: string[], products: ProductRecord[] = [CHROME_PAIR]) {
+  const read = scanReadFrom({ lines: front, backLines: null, kind: "card", image: null }, SCAN_DIRECTORY);
+  return rankScanMatches(read, [], {
+    directory: SCAN_DIRECTORY,
+    products,
+    soldTitles: titles.map((title) => ({ title })),
+  }).matches[0];
+}
+
+const repeat = (title: string, count: number) => Array.from({ length: count }, () => title);
+const GOLD_TITLE = "2024-25 Topps Victor Wembanyama Gold Refractor #1 /50";
+const ORANGE_TITLE = "2024-25 Topps Victor Wembanyama Orange Refractor #1 /50";
+const GREEN_TITLE = "2024-25 Topps Victor Wembanyama Green Refractor #1 /50";
+
+describe("sold titles when a finish fits more than one parallel", () => {
+  it("stays open when the titles lean to one of the two parallels at the run", () => {
+    const match = titled(CHROME_CARD, [...repeat(GOLD_TITLE, 3), ORANGE_TITLE]);
+    assert.equal(match?.setBrand, "Topps");
+    assert.equal(match?.serialRun, 50);
+    assert.equal(match?.parallel, "");
+    assert.equal(match?.sureness.parallel, "unsure");
+    assert.notEqual(match?.parallelSource, "sales");
+    assert.equal(match?.colorRunOpen, true);
+    assert.equal(initialChoice(match!), null);
+    assert.equal(versionFromSerial(match!), null);
+    assert.ok(names(match!).includes("Gold Refractor"));
+    assert.ok(names(match!).includes("Orange Refractor"));
+    assert.ok(!names(match!).includes("Base"));
+    assert.ok(!names(match!).includes("Gold"));
+  });
+
+  it("stays open when the titles split between the two parallels at the run", () => {
+    const match = titled(CHROME_CARD, [...repeat(GOLD_TITLE, 2), ...repeat(ORANGE_TITLE, 2)]);
+    assert.equal(match?.parallel, "");
+    assert.equal(match?.serialRun, 50);
+    assert.equal(initialChoice(match!), null);
+    assert.equal(versionFromSerial(match!), null);
+    assert.ok(names(match!).includes("Gold Refractor"));
+    assert.ok(names(match!).includes("Orange Refractor"));
+  });
+
+  it("stays open when every title names a parallel the list prints to a different run", () => {
+    const match = titled(CHROME_CARD, repeat(GREEN_TITLE, 3));
+    assert.equal(match?.parallel, "");
+    assert.equal(match?.serialRun, 50);
+    assert.notEqual(match?.parallel, "Green Refractor");
+    assert.equal(initialChoice(match!), null);
+    assert.ok(names(match!).includes("Gold Refractor"));
+    assert.ok(names(match!).includes("Orange Refractor"));
+    assert.ok(!names(match!).includes("Green Refractor"));
+  });
+
+  it("stays open when the titles lean to a parallel that is not printed to this run", () => {
+    const match = titled(CHROME_CARD, [...repeat(GREEN_TITLE, 3), ORANGE_TITLE]);
+    assert.equal(match?.parallel, "");
+    assert.equal(match?.serialRun, 50);
+    assert.notEqual(match?.parallel, "Green Refractor");
+    assert.equal(initialChoice(match!), null);
+    assert.ok(names(match!).includes("Gold Refractor"));
+    assert.ok(names(match!).includes("Orange Refractor"));
+    assert.ok(!names(match!).includes("Green Refractor"));
+    assert.ok(!names(match!).includes("Base"));
+  });
+
+  it("names the parallel when every title names that one and the list prints it to this run", () => {
+    const match = titled(CHROME_CARD, [...repeat(GOLD_TITLE, 2), "2024-25 Topps Victor Wembanyama Gold Refractor #1 8/50"]);
+    assert.equal(match?.parallel, "Gold Refractor");
+    assert.equal(match?.serialRun, 50);
+    assert.equal(match?.parallelSource, "sales");
+    assert.notEqual(match?.sureness.parallel, "unsure");
+    assert.notEqual(match?.parallel, "Orange Refractor");
+    assert.notEqual(match?.parallel, "Gold");
+    assert.notEqual(match?.parallel, "Base");
+  });
+
+  it("a refractor read with two refractors at the run stays open when the titles lean", () => {
+    const match = titled(
+      ["2024-25 TOPPS CHROME", "VICTOR WEMBANYAMA", "#1", "24/50", "REFRACTOR"],
+      [
+        ...repeat("2024-25 Topps Chrome Victor Wembanyama Gold Refractor #1 /50", 3),
+        "2024-25 Topps Chrome Victor Wembanyama Orange Refractor #1 /50",
+      ],
+      [LIST],
+    );
+    assert.equal(match?.parallel, "");
+    assert.equal(match?.serialRun, 50);
+    assert.equal(initialChoice(match!), null);
+    assert.ok(names(match!).includes("Gold Refractor"));
+    assert.ok(names(match!).includes("Orange Refractor"));
+    assert.ok(!names(match!).includes("Base"));
+  });
+});
