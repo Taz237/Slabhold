@@ -7,16 +7,17 @@
 /** Longer than this is not a marketplace name. */
 const MAX_MARKETPLACE_LENGTH = 24;
 
-const DISPLAY_NAME: Record<string, string> = {
-  ebay: "eBay",
-  pwcc: "PWCC",
-  goldin: "Goldin",
-  heritage: "Heritage",
-  comc: "COMC",
-  "fanatics collect": "Fanatics Collect",
-  myslabs: "MySlabs",
-  "my slabs": "MySlabs",
-};
+/** A Map, so "constructor" and "__proto__" are not names we show. */
+const DISPLAY_NAME = new Map<string, string>([
+  ["ebay", "eBay"],
+  ["pwcc", "PWCC"],
+  ["goldin", "Goldin"],
+  ["heritage", "Heritage"],
+  ["comc", "COMC"],
+  ["fanatics collect", "Fanatics Collect"],
+  ["myslabs", "MySlabs"],
+  ["my slabs", "MySlabs"],
+]);
 
 /** Control, zero-width, and bidi characters are not part of a name. */
 const HIDDEN = /[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g;
@@ -30,7 +31,8 @@ export function saleMarketplace(sale: { marketplace?: string | null } | null | u
   if (typeof sale?.marketplace !== "string") return null;
   const name = cleanedMarketplace(sale.marketplace);
   if (!name || name.length > MAX_MARKETPLACE_LENGTH) return null;
-  return DISPLAY_NAME[name.toLowerCase()] ?? null;
+  const display = DISPLAY_NAME.get(name.toLowerCase());
+  return typeof display === "string" ? display : null;
 }
 
 /**

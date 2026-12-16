@@ -25,7 +25,7 @@ describe("signed-out public card last sold", () => {
       count: span?.count ?? 1,
       rough: false,
     });
-    assert.match(line, /Nov 28 · eBay/);
+    assert.equal(line, "1 sale, Nov 28 · eBay");
 
     const html = renderToStaticMarkup(
       createElement(ValueHead, { headline: valueHeadline(read), line }),

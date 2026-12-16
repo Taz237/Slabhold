@@ -137,6 +137,14 @@ describe("last sold marketplace", () => {
     assert.equal(soldBeside("Nov 28", "Whatnot"), "Nov 28");
   });
 
+  it("does not show names that every object already has", () => {
+    for (const raw of ["constructor", "__proto__", "toString", "hasOwnProperty", "prototype"]) {
+      assert.equal(saleMarketplace({ marketplace: raw }), null, raw);
+      assert.equal(soldBeside("Nov 28", raw), "Nov 28");
+      assert.doesNotMatch(soldBeside("1 sale, Nov 28", raw), /function|native code|\[object Object\]/);
+    }
+  });
+
   it("drops hidden characters, over-long names, provider names, and eBay data", () => {
     const hidden = [
       "tr\u200Bawl",
