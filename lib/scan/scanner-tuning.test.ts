@@ -52,9 +52,16 @@ describe("a BP- prospect code with the logo missed", () => {
     assert.notEqual(top?.setBrand, "Bowman");
   });
 
-  it("a chrome prospect code (BCP-) is not read this way", async () => {
-    const { key } = await scan(["AIDAN MILLER", "PHILLIES"], ["BCP-27", "AIDAN MILLER", "SS", "TOPPS.COM"]);
+  it("a chrome code with no year is the one checklist row, not a guess that it is paper Bowman", async () => {
+    const { key, top } = await scan(["AIDAN MILLER", "PHILLIES"], ["BCP-27", "AIDAN MILLER", "SS", "TOPPS.COM"]);
+    // The paper shortcut's key is Bowman with no family. A BCP- code loads the Bowman products and
+    // names the set only after a checklist has this player at that code.
+    assert.equal(key?.family, "bowman");
     assert.notEqual(key?.setBrand, "Bowman");
+    assert.equal(top?.playerName, "Aidan Miller");
+    assert.equal(top?.yearLabel, "2024");
+    assert.equal(top?.setBrand, "Bowman");
+    assert.equal(top?.cardNumber, "BCP-27");
   });
 });
 
