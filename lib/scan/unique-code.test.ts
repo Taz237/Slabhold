@@ -53,9 +53,21 @@ describe("a printed code and a set, and no year", () => {
     assert.equal(top?.sureness.year, "likely");
   });
 
-  it("the full team still reads 2024, as it did when the sport was known", async () => {
+  it("the full team still reads 2024, and the checklist year is likely", async () => {
     const top = await shown({ lines: ["3B", "1ST BOWMAN", "PHILADELPHIA PHILLIES", "BP-27", "AIDAN MILLER"] });
     assert.deepEqual(card(top), ["Aidan Miller", "2024", "Bowman", "BP-27"]);
+    assert.equal(top?.sureness.year, "likely");
+    assert.notEqual(top?.sureness.year, "sure");
+  });
+
+  it("Gilbert BP-58 with the full team is 2020, and that checklist year is likely", async () => {
+    const top = await shown({ lines: ["BOWMAN", "LOGAN GILBERT", "SEATTLE MARINERS", "BP-58"] });
+    assert.equal(top?.playerName, "Logan Gilbert");
+    assert.equal(top?.setBrand, "Bowman");
+    assert.equal(top?.cardNumber, "BP-58");
+    assert.equal(top?.yearLabel, "2020");
+    assert.equal(top?.sureness.year, "likely");
+    assert.notEqual(top?.sureness.year, "sure");
   });
 
   it("the same code in a second year's checklist stays open", async () => {
@@ -87,6 +99,39 @@ describe("a year printed alone on its own line", () => {
     assert.equal(top?.setBrand, "Bowman");
     assert.equal(top?.cardNumber, "BP-27");
     assert.equal(top?.yearLabel ?? "", "");
+  });
+
+  it("2025-26 with BP-27, with and without the team, leaves the year open", async () => {
+    for (const lines of [
+      ["2025-26", "1ST BOWMAN", "AIDAN MILLER", "BP-27"],
+      ["2025-26", "1ST BOWMAN", "PHILADELPHIA PHILLIES", "AIDAN MILLER", "BP-27"],
+      ["2025/26", "1ST BOWMAN", "AIDAN MILLER", "BP-27"],
+    ]) {
+      const top = await shown({ lines });
+      assert.equal(top?.yearLabel ?? "", "", lines.join(" | "));
+      assert.equal(top?.cardNumber, "BP-27", lines.join(" | "));
+    }
+  });
+
+  it("2025. with BP-27, with and without the team, leaves the year open", async () => {
+    for (const lines of [
+      ["2025.", "1ST BOWMAN", "AIDAN MILLER", "BP-27"],
+      ["2025.", "1ST BOWMAN", "PHILADELPHIA PHILLIES", "AIDAN MILLER", "BP-27"],
+      ["2025 ", "1ST BOWMAN", "AIDAN MILLER", "BP-27"],
+    ]) {
+      const top = await shown({ lines });
+      assert.equal(top?.yearLabel ?? "", "", lines.join(" | "));
+      assert.equal(top?.cardNumber, "BP-27", lines.join(" | "));
+    }
+  });
+
+  it("2024 BOWMAN printed with BP-27 stays sure", async () => {
+    const top = await shown({ lines: ["2024 BOWMAN", "AIDAN MILLER", "PHILADELPHIA PHILLIES", "BP-27"] });
+    assert.equal(top?.playerName, "Aidan Miller");
+    assert.equal(top?.yearLabel, "2024");
+    assert.equal(top?.setBrand, "Bowman");
+    assert.equal(top?.cardNumber, "BP-27");
+    assert.equal(top?.sureness.year, "sure");
   });
 
   it("2025 on the back with BCP-220 leaves the year open", async () => {
