@@ -1783,3 +1783,180 @@ describe("every scan ends with a card added: the miss path", () => {
     }
   });
 });
+
+describe("Not this card", () => {
+  it("opens the pick list and search, and a pick is saved as a correction", async () => {
+    const saved: { wasCorrected: boolean; source: string; hash: string; cardNumber: string; gradeCompany: string }[] = [];
+    const view = await mount(
+      "add",
+      nativeDeps({
+        scan: async () => ({ ...CAPTURE, image: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }),
+        picture: async () => ({
+          hash: "a1b2c3d4e5f60718",
+          notice: null,
+          source: "cardsight",
+          confidence: "High",
+          use: { playerName: "Luka Doncic", sport: "Basketball", yearLabel: "2018-19", setBrand: "Panini Prizm", setKnown: true, cardNumber: "280" },
+          choices: [],
+          hints: [],
+          slab: null,
+        }),
+        feedback: (row) => saved.push(row),
+        identify: async (capture) =>
+          result([
+            capture.named
+              ? { ...fixtures.PREVIEW_SLAB, playerName: capture.named.playerName, yearLabel: capture.named.yearLabel, setBrand: capture.named.setBrand, cardNumber: capture.named.cardNumber }
+              : fixtures.PREVIEW_SLAB,
+          ]),
+      }),
+    );
+    try {
+      await waitFor(() => text().includes("Not this card?"));
+      await act(async () => button("Not this card?").click());
+      assert.match(text(), /Tap your card, or search/);
+      assert.ok(win.document.querySelector("input"), "the search");
+      await waitFor(() => saved.length === 1);
+      assert.equal(saved[0].wasCorrected, true);
+      assert.equal(saved[0].source, "pick_list");
+      assert.equal(saved[0].hash, "a1b2c3d4e5f60718");
+      assert.equal(saved[0].cardNumber, "280");
+      assert.equal(saved[0].gradeCompany, "PSA");
+      assert.equal("certNumber" in saved[0], false);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  /** Waits without tapping a pick-list row. waitFor would tap one. */
+  async function settle(check: () => boolean) {
+    for (let i = 0; i < 80; i += 1) {
+      if (check()) return;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    }
+    throw new Error(text().slice(0, 500));
+  }
+
+  function twoScans() {
+    const saved: { wasCorrected: boolean; cardNumber: string; playerName: string }[] = [];
+    let pictures = 0;
+    const other = { playerName: "Jalen Green", sport: "Basketball", yearLabel: "2023-24", setBrand: "Panini Prizm", setKnown: true, cardNumber: "1" };
+    return {
+      saved,
+      deps: nativeDeps({
+        scan: async () => ({ ...CAPTURE, image: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }),
+        picture: async () => {
+          pictures += 1;
+          if (pictures === 1) {
+            return {
+              hash: "a1b2c3d4e5f60718",
+              notice: null,
+              source: "cardsight" as const,
+              confidence: "High" as const,
+              use: { playerName: "Luka Doncic", sport: "Basketball", yearLabel: "2018-19", setBrand: "Panini Prizm", setKnown: true, cardNumber: "280" },
+              choices: [],
+              hints: [],
+              slab: null,
+            };
+          }
+          return { hash: "b2c3d4e5f6071822", notice: null, source: "cardsight" as const, confidence: "Low" as const, use: null, choices: [other], hints: [], slab: null };
+        },
+        feedback: (row) => saved.push(row),
+        identify: async (capture) =>
+          result([
+            capture.named
+              ? { ...fixtures.PREVIEW_SLAB, playerName: capture.named.playerName, yearLabel: capture.named.yearLabel, setBrand: capture.named.setBrand, cardNumber: capture.named.cardNumber }
+              : fixtures.PREVIEW_SLAB,
+          ]),
+      }),
+    };
+  }
+
+  it("after Not this card, closing and scanning a new photo does not save the next pick as a correction", async () => {
+    const { saved, deps } = twoScans();
+    const view = await mount("add", deps);
+    try {
+      await waitFor(() => text().includes("Not this card?"));
+      await act(async () => button("Not this card?").click());
+      assert.match(text(), /Tap your card, or search/);
+      await act(async () => button("Close").click());
+      assert.equal(win.document.querySelector('[role="dialog"]'), null);
+      await act(async () => button("Scan a card").click());
+      await settle(() => text().includes("Jalen Green"));
+      const row = win.document.querySelector<HTMLButtonElement>('[data-pick="list"] button, [data-guess="list"] button');
+      assert.ok(row);
+      await act(async () => row.click());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
+      assert.equal(saved.filter((row) => row.wasCorrected).length, 0);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("Scan again clears the correction, so the next pick is not saved as one", async () => {
+    const { saved, deps } = twoScans();
+    const view = await mount("add", deps);
+    try {
+      await waitFor(() => text().includes("Not this card?"));
+      await act(async () => button("Not this card?").click());
+      await act(async () => button("Scan again").click());
+      await settle(() => text().includes("Jalen Green"));
+      const row = win.document.querySelector<HTMLButtonElement>('[data-pick="list"] button, [data-guess="list"] button');
+      assert.ok(row);
+      await act(async () => row.click());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
+      assert.equal(saved.filter((row) => row.wasCorrected).length, 0);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("a Not sure card, then a different card from Not this card, takes that card's label and price", async () => {
+    const raw = { ...fixtures.PREVIEW_SERIAL, grade: null };
+    const priced = (cents: number) => ({
+      comp: {
+        status: "ok" as const,
+        sales: [{ priceCents: cents, soldAt: "2026-11-10" }],
+        nSales: 1,
+        medianCents: cents,
+        lowCents: cents,
+        highCents: cents,
+        trend: null,
+        asOf: null,
+        source: "live" as const,
+        parallel: "",
+      },
+      query: "fixture",
+    });
+    const view = await mount(
+      "add",
+      nativeDeps({
+        scan: async () => ({ ...CAPTURE, kind: "card", image: null, lines: ["VICTOR WEMBANYAMA", "2023-24 PANINI PRIZM #136"] }),
+        picture: async () => null,
+        identify: async (capture) => result(capture.named ? [fixtures.PREVIEW_SLAB] : [raw, fixtures.PREVIEW_SLAB]),
+        solds: async (capture, matches) => ({ matches, ...(capture.named ? priced(22000) : priced(4000)) }),
+      }),
+    );
+    try {
+      await waitFor(() => text().includes("Not this card?") && text().includes("Not sure"));
+      assert.match(text(), /Compare with a sold listing/);
+      assert.doesNotMatch(text(), /\$\d/, "Not sure holds the first card's price back");
+      await act(async () => button("Not this card?").click());
+      await settle(() => text().includes("Tap your card, or search") && text().includes("Luka Doncic"));
+      const row = [...win.document.querySelectorAll("button")].find((node) => node.textContent?.includes("Luka Doncic"));
+      assert.ok(row);
+      await act(async () => row.click());
+      await waitFor(() => text().includes("Matched") && text().includes("$220"));
+      assert.equal(text().includes("Not sure"), false, "the label follows the picked card");
+      assert.doesNotMatch(text(), /\$40/, "the first card's price does not stay");
+      assert.ok(text().includes("Luka Doncic"));
+    } finally {
+      view.unmount();
+    }
+  });
+});
