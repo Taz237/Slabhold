@@ -13,6 +13,7 @@ import type { QuickCompLimitReason } from "@/lib/quick-comp/limits";
 import { compIdentityFromMatch, gradeOpen, isAuthenticGrade, scanCompGrade, type ScanCompResult } from "./comp";
 import { type QuickCompCachedSale } from "./comp-lookup";
 import { cleanCardSales, cleanGroups, groupListings, priceScanGroup, scanCompFromCardSales, scanMatchCard } from "./clean-sales";
+import { checkedAtFor, fetchedAtForSales } from "./updated-at";
 import { keepPinned, matchFromPin, pinOf, samePinnedCard, type ScanPin } from "./pin";
 import { namesAgree } from "./player-lookup";
 import {
@@ -214,9 +215,10 @@ async function cachedComp(
   } catch {
     // A failed cache read leaves the saved listings, then a live search.
   }
-  const saved = listingsFromTitles(
-    titles.filter((item) => batchIsFresh(item.fetchedAt, now)).map((item) => ({ title: item.title, price: Number(item.price), soldAt: item.soldAt ?? null })),
-  );
+  const savedItems = titles
+    .filter((item) => batchIsFresh(item.fetchedAt, now))
+    .map((item) => ({ title: item.title, price: Number(item.price), soldAt: item.soldAt ?? null, fetchedAt: item.fetchedAt ?? null }));
+  const saved = listingsFromTitles(savedItems);
   const pool = poolListings(quick, saved);
   if (pool.length === 0) return null;
   if (versionOpen) {
@@ -225,19 +227,17 @@ async function cachedComp(
   }
   const priced = cleanCardSales(identity, pool, deps.directory, { serialRun: top.serialRun, runPicked: top.parallelSource === "run", listedParallels: listed, products, isRelic: Boolean(top.isRelic) });
   if (!priced || priced.count === 0) return null;
-  const ids = new Set(priced.sales.map((sale) => sale.itemId));
-  const fromQuick = quick.some((listing) => ids.has(listing.item_id));
+  const ids = priced.sales.map((sale) => sale.itemId);
+  const fromQuick = quick.some((listing) => ids.includes(listing.item_id));
+  // "Updated" is when these sales were checked. A sale day stays on the sale line.
   const result = scanCompFromCardSales(priced, {
-    asOf: fromQuick ? quickAt : newest(priced.sales.map((sale) => ({ soldAt: sale.soldAt || null }))),
+    asOf: checkedAtFor(fromQuick ? "quick-comp" : "sold-cache", {
+      quickAt,
+      savedAt: fetchedAtForSales(savedItems, saved, ids),
+    }),
     source: fromQuick ? "quick-comp" : "sold-cache",
   });
   return result.status === "ok" ? result : null;
-}
-
-function newest(sales: readonly { soldAt?: string | null }[]): string | null {
-  let best: string | null = null;
-  for (const sale of sales) if (sale.soldAt && (!best || sale.soldAt > best)) best = sale.soldAt;
-  return best;
 }
 
 function liveTitles(results: readonly TrawlSoldResult[]): SoldTitle[] {

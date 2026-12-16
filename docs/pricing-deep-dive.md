@@ -209,6 +209,8 @@ The 6-hour window was already the rule for a live search (the same search is sha
 
 The scan now treats a dated batch older than 6 hours as a miss and runs the live search, which already refreshes on its own 6-hour cache. A batch inside 6 hours is still shown with no new search. No schema change, no cron change, no new kind of search. Tests: `lib/scan/live-solds.test.ts`.
 
+The "updated" line on that sheet is when those sales were last checked, not the day of the newest sale. A saved batch fetched today whose newest sale is weeks earlier says it was updated today. Quick Comp's cache uses the time that entry was stored. A live search uses the time it ran, including when another parallel reads that search back. The days the cards sold stay on their own line ("3 sales, Nov 1 to Nov 11"). A batch with no check time, including a collection copy, shows no "updated" date. Nothing is invented. No schema change. Tests: `lib/scan/updated-label.test.ts`.
+
 ## Questions for the team
 
 - Answered: for fix 2, tiles show "No sales yet" for a card with no sales.

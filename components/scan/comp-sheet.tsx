@@ -31,7 +31,7 @@ import { money } from "@/lib/format";
 import { QUICK_GRADES } from "@/lib/quick-comp/grades";
 import { quickCompLimitMessage } from "@/lib/quick-comp/respond";
 import type { QuickCompIdentity } from "@/lib/quick-comp/identity";
-import { formatRelativeTime } from "@/lib/relative-time";
+import { updatedCredit } from "@/lib/scan/updated-at";
 import {
   COMP_COPY,
   compIdentityFromMatch,
@@ -1170,7 +1170,7 @@ function ValuePanel({
       ) : null}
       <p data-slot="credit" className="mt-4 text-xs leading-4 text-zinc-500 dark:text-zinc-400">
         {COMP_COPY.credit}
-        {result.asOf ? ` · updated ${formatRelativeTime(result.asOf)}` : ""}
+        {updatedCredit(result.asOf)}
       </p>
     </ValueCard>
   );

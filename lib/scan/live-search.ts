@@ -182,9 +182,11 @@ export function makeLiveSearch(deps: LiveSearchDeps) {
   };
 }
 
-/** A search already in the shared cache, or null. Never spends a cap, never calls Trawl. */
+/** A search already in the shared cache, with the time it ran. Never spends a cap, never calls Trawl. */
+export type CachedLiveSearch = { results: TrawlSoldResult[]; fetchedAt: string | null };
+
 export function makeLiveCacheRead(cache: CacheFn) {
-  return async function readLiveCache(query: string): Promise<TrawlSoldResult[] | null> {
+  return async function readLiveCache(query: string): Promise<CachedLiveSearch | null> {
     if (!query.trim()) return null;
     try {
       const cached = await cache<Cached>(
@@ -194,7 +196,7 @@ export function makeLiveCacheRead(cache: CacheFn) {
         [liveSearchKey(query)],
         { tags: [QUICK_COMP_CACHE_TAG], revalidate: QUICK_COMP_REVALIDATE_SECONDS },
       )();
-      return cached.results;
+      return { results: cached.results, fetchedAt: cached.fetchedAt || null };
     } catch {
       return null;
     }

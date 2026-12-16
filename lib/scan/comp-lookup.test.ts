@@ -61,7 +61,8 @@ describe("lookupScanComp", () => {
     assert.equal(result.source, "collections");
     assert.equal(result.nSales, 2);
     assert.equal(result.medianCents, null, "two sales: show them, no value");
-    assert.equal(result.asOf, day(6));
+    // A collection copy has no check time. The newest sale day is not "updated".
+    assert.equal(result.asOf, null);
   });
 
   it("never shows sample sales as real ones", async () => {
@@ -110,7 +111,9 @@ describe("lookupScanComp: cached eBay sold listings", () => {
     assert.equal(result.source, "sold-cache");
     // The graded sale, the Prizm card and the /99 Blue are other cards.
     assert.deepEqual(result.sales.map((sale) => sale.priceCents), [5200, 4500]);
-    assert.equal(result.asOf, "2026-08-20");
+    // These rows have no fetch time. The Aug 20 sale stays on the sale line, not as "updated".
+    assert.equal(result.asOf, null);
+    assert.equal(result.lastSoldAt, "2026-08-20");
   });
 
   it("without the print run, a numbered listing isn't counted", async () => {
