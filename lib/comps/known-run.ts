@@ -96,6 +96,61 @@ function checklistFacts(products: readonly ProductRecord[] | null, card: RunCard
   return { colorRunUnique, numberOptional };
 }
 
+/** Words sellers leave off a longer checklist name: "Blue Foil" for "Blue Holo Foil". */
+const FINISH_WORDS = new Set(["holo", "foil"]);
+
+function nameWords(name: string): string[] {
+  return name.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word && word !== "and");
+}
+
+/**
+ * The checklist parallel a shortened name is, when exactly one parallel at this run contains
+ * every saved word and the words left out are only holo or foil. "Blue Foil" /150 is Blue Holo
+ * Foil. "Blue" /150 is not: Blue Rainbow contains "blue" too. "Blue Foil" on 2026 Topps baseball
+ * is not: Blue Rainbow Foil contains those words as well. Null when the lists disagree or the
+ * card has no sport to pick one list.
+ */
+function finishAliasFor(
+  products: readonly ProductRecord[] | null,
+  card: RunCard & { serialRun?: number | null },
+): { name: string; finish: string[]; rivals: string[][]; alwaysThisRun: boolean } | null {
+  const run = card.serialRun;
+  const parallel = (card.parallel ?? "").trim();
+  if (!products?.length || typeof run !== "number" || run <= 0 || !parallel || parallelMatchKey(parallel) === "base") return null;
+  if (!card.cardNumber?.trim()) return null;
+  const saved = nameWords(displayParallelName(parallel));
+  if (saved.length === 0) return null;
+  const lists = listsFor(products, card);
+  const mine = lists.flatMap((product) => rowsForCard(product.parallels, card.cardNumber));
+  const atRun = mine.filter((row) => row.runVaries || row.serialRun === run);
+  const contains = new Map<string, string>();
+  for (const row of atRun) {
+    const name = displayParallelName(row.name);
+    const words = nameWords(name);
+    if (!saved.every((word) => words.includes(word))) continue;
+    const key = parallelMatchKey(name);
+    if (key && !contains.has(key)) contains.set(key, name);
+  }
+  if (contains.size !== 1) return null;
+  const [name] = [...contains.values()];
+  const words = nameWords(name);
+  const finish = words.filter((word) => FINISH_WORDS.has(word));
+  const core = words.filter((word) => !FINISH_WORDS.has(word));
+  const extra = words.filter((word) => !saved.includes(word));
+  if (finish.length === 0 || core.length === 0 || extra.some((word) => !FINISH_WORDS.has(word))) return null;
+  const ownKey = parallelMatchKey(name);
+  const rivals = new Map<string, string[]>();
+  for (const row of atRun) {
+    const rival = displayParallelName(row.name);
+    const key = parallelMatchKey(rival);
+    if (!key || key === ownKey || rivals.has(key)) continue;
+    rivals.set(key, nameWords(rival));
+  }
+  const named = lists.flatMap((product) => product.parallels).filter((row) => parallelMatchKey(displayParallelName(row.name)) === ownKey);
+  const alwaysThisRun = named.length > 0 && named.every((row) => !row.runVaries && row.serialRun === run);
+  return { name, finish, rivals: [...rivals.values()], alwaysThisRun };
+}
+
 /**
  * The card with its known print run, when the owner saved none, marked as from the checklist: its
  * sold filter also keeps titles that print no run (sellers often leave "/50" out). A saved run
@@ -130,18 +185,27 @@ export function withProductList<
     runUnique?: boolean;
     borderRivalRuns?: readonly (number | null)[];
     borderListChecked?: boolean;
+    finishAlias?: MatchCard["finishAlias"];
   },
 >(card: T, products: readonly ProductRecord[] | null): T {
   const known = withKnownRun(card, products);
   // A "Border" parallel's own list was found and read for rivals: only then may a title skip "Border" (fix 11).
   const borderChecked = /\bborder\b/i.test(card.parallel ?? "") && listsFor(products, card).length > 0 ? { borderListChecked: true } : {};
+  const alias = finishAliasFor(products, known);
+  const finish = alias
+    ? {
+        finishAlias: { name: alias.name, finish: alias.finish, rivals: alias.rivals },
+        ...(alias.alwaysThisRun ? { runFromChecklist: true as const } : {}),
+      }
+    : {};
   const others = otherListedParallels(products, card);
-  if (others.length === 0) return { ...known, ...borderChecked };
+  if (others.length === 0) return { ...known, ...borderChecked, ...finish };
   const facts = checklistFacts(products, known);
   const rivals = borderRivalRuns(products, known);
   return {
     ...known,
     ...borderChecked,
+    ...finish,
     otherParallels: others,
     ...(facts.colorRunUnique ? { colorRunUnique: true } : {}),
     ...(facts.numberOptional ? { numberOptional: true } : {}),

@@ -131,21 +131,19 @@ describe("2026-27 Topps blue /150: Blue Foil is the holo, not the rainbow", () =
 
   it("2026 Topps baseball Blue Holo Foil does not take Blue Foil titles: Blue Rainbow Foil is also /150", async () => {
     const data = await loadProductData();
-    const holo = withProductList(
-      {
-        playerName: "Aaron Judge",
-        year: 2026,
-        yearLabel: "2026",
-        setBrand: "Topps",
-        cardNumber: "1",
-        parallel: "Blue Holo Foil",
-        serialRun: 150,
-        sport: "Baseball",
-        grade: "Raw",
-        conditionType: "raw",
-      },
-      data,
-    );
+    const judge: MatchCard = {
+      playerName: "Aaron Judge",
+      year: 2026,
+      yearLabel: "2026",
+      setBrand: "Topps",
+      cardNumber: "1",
+      parallel: "Blue Holo Foil",
+      serialRun: 150,
+      sport: "Baseball",
+      grade: "Raw",
+      conditionType: "raw",
+    };
+    const holo = withProductList(judge, data);
     assert.equal(titleMatchesCard("2026 Topps Aaron Judge #1 Blue Holo Foil /150", holo), true);
     assert.equal(titleMatchesCard("2026 Topps Aaron Judge #1 Blue Foil /150", holo), false);
     assert.equal(titleMatchesCard("2026 Topps Aaron Judge #1 Blue Rainbow Foil /150", holo), false);
