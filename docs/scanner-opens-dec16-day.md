@@ -2,7 +2,9 @@
 
 ## Dec 16 daytime
 
-The offline bake-off, **All, with the checklist**, after the no-player year and set fix: **1707 of 1800 right, 93 open, 0 wrong**. This change does not move that board. A year the checklist fills is likely, not sure, and a year printed alone on its own line is left open when it is not that year. Wrong stayed 0. Nothing that was right fell open.
+The offline bake-off baseline, **All, with the checklist**, after the no-player year and set fix: **1707 of 1800 right, 93 open, 0 wrong**.
+
+On main after pull requests #463 through #471, and again after this change: **All, with the checklist: 1729 of 1824 right, 95 open, 0 wrong**. **All, no checklist: 1669 of 1824 right, 155 open, 0 wrong**. This change does not move either board. A year the checklist fills is likely, not sure, and a year printed alone on its own line is left open when it is not that year. Wrong stayed 0. Nothing that was right fell open.
 
 The 93 opens are what remained after `docs/scanner-opens-dec16.md`. The front-only years do not print a card code. Roman Anthony BCP-142 is not on any loaded checklist. Those stay open. A second year or a second set of the same player and code stays open too.
 
