@@ -180,3 +180,11 @@ Notes from the first live scan of a 2026-27 Topps #277 blue /150. The Nov 16 pip
 **Parallel chips.** For base #277 the checklist has two blue parallels printed to /150: Blue Rainbow and Blue Holo Foil. They are different cards, not two names for one. There is no base "Blue" /150 and no base "Blue Foil" /150. Those extra chips are how sold titles are worded, and they stay as separate rows to tap. When the scan reads a color and a print run and more than one checklist parallel at that run carries the color, sold titles do not pick one. The collector taps. `colorRunAmbiguous` in `lib/scan/match.ts`.
 
 **One guess on the pick list.** A High picture match with one card and a card number is the card. Medium or Low, even with a single guess, is the pick list on purpose: we don't confirm a card the picture match wasn't sure of. `picturePlan` in `lib/scan/picture.ts`.
+
+## Serial and finish on a raw card, Dec 16
+
+On a raw card, the stamped print run and a finish word that was actually read are used before a parallel is named. A slab label is unchanged.
+
+A print run such as 24/150 is never called Base. The choices are the parallels on our list that are printed to that run. If exactly one of them fits and nothing else that was read disagrees, that is the version. If more than one fits, they stay on the pick list and nothing is filled in. Blue Rainbow and Blue Holo Foil stay two different cards. If that print run is not on our list, the /N stays on the card and the version stays open.
+
+Refractor, chrome, prizm, holo, and foil count only when those words were read. Chrome or Prizm as the name of the set does not count, and a border color is not a finish. If the version we would have named is the paper card and the read says a chrome finish (or the other way around, the word paper), we switch to the matching chrome or paper version when the list has exactly one at that run. If it has none, or more than one, the version stays open. Open still beats a wrong price.
