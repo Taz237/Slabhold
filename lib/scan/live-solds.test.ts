@@ -470,7 +470,7 @@ describe("the live search itself", () => {
     const { run, cache } = search();
     await run("Jaxson Dart /199", "u1");
     const read = makeLiveCacheRead(cache);
-    assert.equal((await read("Jaxson Dart /199"))?.length, 1);
+    assert.equal((await read("Jaxson Dart /199"))?.results.length, 1);
     assert.equal(await read("Someone Else"), null);
     assert.equal(liveSearchKey(" Jaxson  DART /199 "), "scan-live-v2|jaxson dart /199");
   });

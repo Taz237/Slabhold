@@ -8,8 +8,14 @@
 export const HASH_WIDTH = 9;
 export const HASH_HEIGHT = 8;
 
-/** Photos this many bits apart or closer are the same card. Start strict: open beats wrong. */
-export const HASH_MATCH_MAX_DISTANCE = 6;
+/**
+ * Photos this many bits apart or closer are the same remembered card.
+ * A near-identical reshoot of one card is 0 to 3 bits apart, so it still matches.
+ * Two different slabs shot on the same stand were measured 5 bits apart, and a
+ * limit of 6 could hand the collector the wrong card. A new angle of the same
+ * card is 14 bits or more, so it does not match here.
+ */
+export const HASH_MATCH_MAX_DISTANCE = 4;
 
 const HEX = /^[0-9a-f]{16}$/;
 
