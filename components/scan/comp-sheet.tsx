@@ -52,6 +52,7 @@ import { haptic } from "@/lib/ios/haptics";
 import { HIT_COPY, hitFor, hitPlan, type Hit, type HitPlan } from "@/lib/scan/hit";
 import { firstHitPending, hitRevealsOn, markFirstHit, recordLateHit, recordScan, reducedMotion, webglAvailable } from "@/lib/scan/hit-store";
 import { HitReplay, HitReveal, HitRow } from "@/components/scan/hit-reveal";
+import { NOT_THIS_COPY } from "@/lib/scan/not-this-card";
 import { matchWithChosenGrade, notSureVersion, QUICK_ADD_COPY } from "@/lib/scan/quick-add";
 import { PickCard } from "@/components/scan/pick-card";
 import { HeldValue } from "@/components/scan/scan-sure";
@@ -215,6 +216,7 @@ export function CardPrice({
   onVersion,
   onGrade,
   onBack,
+  onNotThis,
   photoVersion,
   arrive = false,
   hit = null,
@@ -241,6 +243,8 @@ export function CardPrice({
   onVersion?: (version: string, rows: ScanMatch[]) => void;
   onGrade?: (grade: string) => void;
   onBack?: () => void;
+  /** "Not this card?": the pick list and the search. */
+  onNotThis?: () => void;
   /** Where this card came from. Null: the sheet doesn't say how sure (older previews). */
   how?: ScanSureHow | null;
 }) {
@@ -598,6 +602,14 @@ export function CardPrice({
       {onBack ? null : <OtherMatches rows={rows} onPromote={promote} photo={photo} />}
 
       <div className="flex flex-wrap items-center justify-center gap-x-1">
+        {onNotThis ? (
+          <>
+            <QuietButton onClick={onNotThis}>{NOT_THIS_COPY.link}</QuietButton>
+            <span aria-hidden className="text-zinc-300 dark:text-white/20">
+              ·
+            </span>
+          </>
+        ) : null}
         <QuietButton onClick={onScanAnother}>{COMP_COPY.next}</QuietButton>
         <span aria-hidden className="text-zinc-300 dark:text-white/20">
           ·
@@ -715,6 +727,7 @@ export function ScanSteps({
   onSapphire,
   onVersion,
   onGrade,
+  onNotThis,
 }: {
   state: Extract<ConfirmSheetState, { kind: "matching" | "ready" }>;
   steps: ReturnType<typeof useScanSteps>;
@@ -727,6 +740,7 @@ export function ScanSteps({
   onSapphire?: () => void;
   onVersion?: (version: string, rows: ScanMatch[]) => void;
   onGrade?: (grade: string) => void;
+  onNotThis?: () => void;
 }) {
   const ready = state.kind === "ready" ? state : null;
   const key = ready ? matchesKey(ready.matches) : "";
@@ -909,6 +923,7 @@ export function ScanSteps({
         photoVersion={index === 0 ? ready.photoVersion : undefined}
         // The grade is the scanned slab's own: a row picked from the list is read again as that slab too.
         onGrade={onGrade}
+        onNotThis={onNotThis}
         onBack={steps.canPickAnother ? steps.backToList : undefined}
         how={ready.how ? { ...ready.how, pickListShown: ready.how.pickListShown || steps.askedList } : null}
       />
