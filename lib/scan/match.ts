@@ -231,9 +231,16 @@ function certLike(word: string): boolean {
   return (word.match(/\d/g)?.length ?? 0) >= 4;
 }
 
+/**
+ * "Autograph - Blue", "AU/BLUE", "Signature - Blue": the parallel is the part after the dash.
+ * The auto word is a flag, read apart from this. A dash in any other line ("LIGHT IT UP-HOLO") is left as printed.
+ */
+const AUTO_TAIL = /\b(?:autographed|autographs|autograph|autos|auto|signatures|signature|signed|au)\b\s*[-–—/]\s*(.+)$/i;
+
 /** The parallel words on a slab's variety line: no flags, subset names, stray numbers, or a trailing "Prizm". */
 function slabParallelWords(varietyText: string): string[] {
-  const all = words(varietyText).flatMap((word) => LABEL_SHORT_FORMS[word] ?? [word]);
+  const tail = AUTO_TAIL.exec(varietyText);
+  const all = words(tail ? tail[1] : varietyText).flatMap((word) => LABEL_SHORT_FORMS[word] ?? [word]);
   // "TICKET" is Contenders' Rookie Ticket subset, except after another word: Championship, Playoff,
   // Cracked Ice and Super Bowl Ticket are parallels, and keep the word.
   const parallelTicket = (index: number) => all[index] === "ticket" && index > 0 && !["rookie", "rc"].includes(all[index - 1]);
@@ -258,6 +265,11 @@ type Evidence = {
   playerUnverified?: boolean;
   /** An unverified name was dropped: the card still shows, with no player. */
   playerOpen?: boolean;
+  /**
+   * The set on top was printed in full, or the school rule already named Bowman U Chrome.
+   * A one-word logo ("PRIZM") is not enough to show a card that has no player.
+   */
+  setInFull?: boolean;
   /** The player came from the lookup (checklist or sold titles for this year, set and card #), spelled as the source spells it. */
   lookedUp?: { name: string; source: "checklist" | "sales" };
   /** Read on both the front and the back. */
@@ -323,6 +335,11 @@ type Evidence = {
   runUnsure?: boolean;
   /** Slab: the variety line with flag words removed. Raw: parallel words. */
   parallelWords: string[];
+  /**
+   * Slab: the one checklist section that lists versions for this card. A label names one of them
+   * when its words contain that name. Missing when no single section's list is this card's.
+   */
+  listedVersions?: readonly ProductParallel[];
   /** Slab: the variety is the version the collector picked ("Which version?"), not a read of the label. */
   versionPicked?: boolean;
   /**
@@ -439,6 +456,9 @@ function labelInDoubt(label: SlabLabelRead): boolean {
   return !label.yearLabel || !(label.setName || label.setText) || !label.playerText || !graded;
 }
 
+/** A grader's word for a signed card, as its own word on the label. Never "auction", never after FACSIMILE. */
+const AUTO_LABEL_WORD = /^(?:autographed|autographs|autograph|autos|auto|signatures|signature|signed|au)$/;
+
 /**
  * A label's variety names a signed card: SIGNATURES anywhere in it ("LEGACY SIGNATURES"), or
  * SIGNATURE or SIGNED as its last word. Never after FACSIMILE: that signature is printed on.
@@ -484,7 +504,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
       ...(label.bareNumber && !label.cardNumber && label.bareNumberBaseOnly ? { labelBareNumberBaseOnly: true as const } : {}),
       isRookie: label.isRookie,
       // "FACSIMILE AUTO" is a signature printed on the card: never signed by that word.
-      isAuto: Boolean(label.autoGrade) || variety.some((word, index) => word.startsWith("auto") && variety[index - 1] !== "facsimile") || labelSaysSigned(variety),
+      isAuto: Boolean(label.autoGrade) || variety.some((word, index) => AUTO_LABEL_WORD.test(word) && variety[index - 1] !== "facsimile") || labelSaysSigned(variety),
       ...(variety.some((word) => RELIC_LABEL_WORD.test(word)) ? { isRelic: true } : {}),
       grade: {
         company: label.grader,
@@ -592,6 +612,9 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
       if (!parallelWords.includes(word)) parallelWords.push(word);
     }
   }
+  const printedNames = new Set(sides.flatMap((side) => side.printedSets ?? []));
+  // Bowman U Chrome is not printed as those three words: the school rule already decided it.
+  const setInFull = Boolean(setNames[0] && (printedNames.has(setNames[0]) || setNames[0] === "Bowman U Chrome"));
   return {
     slab: false,
     players,
@@ -609,6 +632,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     ...(statSeason ? { statSeason } : {}),
     ...(yearOpen ? { yearOpen: true } : {}),
     setNames,
+    ...(setInFull ? { setInFull: true } : {}),
     ...(plainToppsBack(read, setNames) ? { toppsBack: true } : {}),
     ...(plainToppsBack(read, setNames) && seasonCell(read.back?.lines ?? []) ? { seasonCell: seasonCell(read.back!.lines) } : {}),
     // No set on our list was read, and the back's product line names its product in full: that is the set.
@@ -928,22 +952,26 @@ function withLabelNumber(evidence: Evidence, checklists: readonly ChecklistProdu
  * such name wins ("Super Bowl Downtown" over "Downtown"); two as long, and nothing is taken.
  */
 function withLabelInsert(evidence: Evidence, checklists: readonly ChecklistProduct[] | null | undefined): Evidence {
-  if (!evidence.slab || evidence.versionPicked || !evidence.cardNumber || evidence.parallelWords.length === 0 || !checklists?.length) return evidence;
+  const attach = (next: Evidence): Evidence => {
+    const lists = labelVersionLists(next, checklists);
+    return lists.length === 1 ? { ...next, listedVersions: lists[0] } : next;
+  };
+  if (!evidence.slab || evidence.versionPicked || !evidence.cardNumber || evidence.parallelWords.length === 0 || !checklists?.length) return attach(evidence);
   const name = bestPlayerName(evidence);
   const setBrand = evidence.setNames[0] ?? "";
-  if (!name || !setBrand || !evidence.yearLabel) return evidence;
+  if (!name || !setBrand || !evidence.yearLabel) return attach(evidence);
   const sectionWords = (section: string) => words(section).filter((word) => !FLAG_WORDS.has(word));
   const named = playersAt(checklists, { yearLabel: evidence.yearLabel, setBrand, cardNumber: evidence.cardNumber, sport: evidence.sport || undefined })
     .filter((hit) => !isBaseSection(hit.section) && !NOT_INSERT_NAME.test(hit.section) && namesAgree(hit.player, name))
     .map((hit) => ({ section: hit.section, own: sectionWords(hit.section) }))
     .filter(({ own }) => own.length > 0 && own.every((word) => evidence.parallelWords.includes(word)));
-  if (named.length === 0) return evidence;
+  if (named.length === 0) return attach(evidence);
   const longest = Math.max(...named.map(({ own }) => own.length));
   const picked = [...new Set(named.filter(({ own }) => own.length === longest).map(({ section }) => section))];
-  if (picked.length !== 1) return evidence;
+  if (picked.length !== 1) return attach(evidence);
   const own = sectionWords(picked[0]);
   const rest = evidence.parallelWords.filter((word) => !own.includes(word));
-  return { ...evidence, insertSection: picked[0].replace(/[!?.]+$/, "").trim(), parallelWords: rest, ...(rest.length === 0 ? { insertOnLabel: true } : {}) };
+  return attach({ ...evidence, insertSection: picked[0].replace(/[!?.]+$/, "").trim(), parallelWords: rest, ...(rest.length === 0 ? { insertOnLabel: true } : {}) });
 }
 
 /**
@@ -1457,6 +1485,32 @@ export function sectionVersionsFor(
     }
   }
   return found.length === 1 ? found[0] : [];
+}
+
+/**
+ * Version lists for the sections that have this player at this card #. Empty lists are skipped.
+ * One list: that is the card's. Two (a base card and an autograph at the same number): none, so
+ * neither section's colors are treated as the other's.
+ */
+function labelVersionLists(evidence: Evidence, checklists: readonly ChecklistProduct[] | null | undefined): ProductParallel[][] {
+  if (!evidence.slab || !checklists?.length || !evidence.cardNumber || !evidence.yearLabel) return [];
+  const playerName = bestPlayerName(evidence);
+  const setBrand = evidence.setNames[0] ?? "";
+  if (!playerName || !setBrand) return [];
+  const sport = evidence.sport || evidence.players.find((hit) => hit.score === 1)?.sport || "";
+  const number = checklistNumberKey(evidence.cardNumber);
+  const lists: ProductParallel[][] = [];
+  for (const product of checklists) {
+    if (!sameChecklistProduct(product, { yearLabel: evidence.yearLabel, setBrand })) continue;
+    if (sport && product.sport.toLowerCase() !== sport.toLowerCase()) continue;
+    for (const section of product.sections) {
+      if (!section.versions?.length) continue;
+      if (!section.cards.some(([cardNumber, player]) => checklistNumberKey(cardNumber) === number && namesAgree(player, playerName))) continue;
+      if (section.versionCards && !section.versionCards.some((item) => checklistNumberKey(item) === number)) continue;
+      lists.push(section.versions.map(([name, serialRun]) => ({ name, serialRun })));
+    }
+  }
+  return lists;
 }
 
 /** A section whose name says its cards are signed: Autographs, Signatures, Signed, or a name ending in Signature. Never "Signature Moves". */
@@ -2016,6 +2070,12 @@ type ParallelPick = {
   serialRun: number | null;
   options: ProductParallel[];
   source?: "card" | "sales" | "run" | "era";
+  /**
+   * The version stays open on purpose: a read serial must not settle on Base, or a finish word
+   * that was read fits more than one parallel (or rules the one we would have named out).
+   * The pick list stays unpicked, the same as a color shared by two parallels at one print run.
+   */
+  ask?: boolean;
 };
 
 const COLOR_WORDS = new Set(["red", "pink", "magenta", "fuchsia", "purple", "blue", "aqua", "green", "yellow", "orange", "gold", "black", "silver", "bronze", "white"]);
@@ -2165,7 +2225,25 @@ function coveringLabel(options: ProductParallel[], printed: readonly string[]): 
   });
   if (covering.length <= 1) return covering;
   const longest = Math.max(...covering.map((option) => words(option.name).length));
-  return covering.filter((option) => words(option.name).length === longest);
+  const longestOnes = covering.filter((option) => words(option.name).length === longest);
+  // "Red/Ice" and "Red-Ice" are one parallel: the label named it, so one spelling is kept.
+  const keys = new Set(longestOnes.map((option) => parallelWordKey(option.name)));
+  return keys.size === 1 ? [longestOnes[0]] : longestOnes;
+}
+
+/** A parallel's words, hyphens and slashes aside, in one order. "Red/Ice" and "Red Ice" share a key. */
+function parallelWordKey(name: string): string {
+  return words(parallelMatchKey(name))
+    .filter((word) => word !== "and")
+    .slice()
+    .sort()
+    .join(" ");
+}
+
+/** Every word of the parallel is on the label. "Red Ice" is in "Red Ice". "True Red" is not. */
+function containedInLabel(name: string, shown: readonly string[]): boolean {
+  const own = words(parallelMatchKey(name)).filter((word) => word !== "and" && !LABEL_OPTIONAL_WORDS.has(word));
+  return own.length > 0 && own.every((word) => shown.includes(word));
 }
 
 /** Colors a set pairs with a pattern ("Red Stars", "Blue Hyper", "Green Pulsar"). Silver stands alone. */
@@ -2291,6 +2369,113 @@ function closestToBase(checklist: readonly ProductParallel[]): ProductParallel[]
     .map(({ option }) => option);
 }
 
+/** A finish the card can print. "Chrome" and "Prizm" also name whole sets, so those count only on a different set. */
+const READ_FINISH = new Set(["refractor", "holo", "foil", "chrome", "prizm"]);
+
+/** Finish words actually read. A word that is the set's own name is not a finish. */
+function finishWordsRead(lines: readonly string[], setBrand: string): string[] {
+  const tokens = words(lines.join(" "));
+  const set = new Set(words(setBrand));
+  const found: string[] = [];
+  const add = (word: string) => {
+    if (!found.includes(word)) found.push(word);
+  };
+  for (let index = 0; index < tokens.length; index += 1) {
+    const token = tokens[index];
+    if (token === "refractor" || token === "superfractor" || token.endsWith("fractor")) add("refractor");
+    if (token === "holo" || token === "foil") add(token);
+    if ((token === "chrome" || token === "prizm") && !set.has(token)) add(token);
+  }
+  return found.filter((word) => READ_FINISH.has(word));
+}
+
+function paperWordRead(lines: readonly string[]): boolean {
+  return words(lines.join(" ")).includes("paper");
+}
+
+/** Refractor, holo, foil, chrome, prizm: the chrome side of a paper-or-chrome pair. */
+function chromeFinishName(name: string): boolean {
+  return words(name).some((word) => word === "refractor" || word.endsWith("fractor") || word === "holo" || word === "foil" || word === "chrome" || word === "prizm");
+}
+
+function nameHasFinish(name: string, finish: string): boolean {
+  if (finish === "chrome") return chromeFinishName(name);
+  if (finish === "refractor") return words(name).some((word) => word === "refractor" || word.endsWith("fractor"));
+  return words(name).includes(finish);
+}
+
+/** Parallels printed to this run, never Base. */
+function parallelsAtRun(checklist: readonly ProductParallel[], run: number): ProductParallel[] {
+  return checklist.filter((option) => option.serialRun === run && parallelMatchKey(option.name) !== "base");
+}
+
+function openVersion(run: number | null, options: readonly ProductParallel[], ask: boolean): ParallelPick {
+  return {
+    parallel: "",
+    sureness: "unsure",
+    serialRun: run,
+    options: options.slice(0, MAX_PARALLEL_OPTIONS),
+    ...(ask ? { ask: true } : {}),
+  };
+}
+
+/**
+ * On a raw card, the serial and any finish word that was read are decided before the parallel.
+ * A read print run never settles on Base. One parallel at that run is named only when the finish
+ * agrees. Two that agree stay on the pick list with nothing chosen. A finish the list doesn't
+ * have at that run leaves the version open, and the print run stays.
+ */
+function settleSerialFinish(
+  evidence: Evidence,
+  checklist: readonly ProductParallel[],
+  pick: ParallelPick,
+  lines: readonly string[],
+  setBrand: string,
+): ParallelPick {
+  if (evidence.slab || evidence.insert) return pick;
+  const run = evidence.serial ? Number(evidence.serial.run) : null;
+  const finishes = finishWordsRead(lines, setBrand);
+  const paper = paperWordRead(lines);
+  const atRun = run != null ? parallelsAtRun(checklist, run) : [];
+  // A stamped run is never Base, even when the list has no parallel at that run.
+  if (run != null && parallelMatchKey(pick.parallel) === "base") return openVersion(run, atRun, true);
+  if (finishes.length === 0 && !paper) return pick;
+
+  const colors = evidence.parallelWords.filter((word) => COLOR_WORDS.has(word));
+  const fitsFinish = (name: string) => {
+    if (finishes.length > 0) return finishes.every((finish) => nameHasFinish(name, finish));
+    return !chromeFinishName(name);
+  };
+  const poolOf = (options: readonly ProductParallel[]) => {
+    const finished = options.filter((option) => fitsFinish(option.name));
+    if (colors.length === 0) return finished;
+    const colored = finished.filter((option) => colors.some((color) => words(option.name).includes(color)));
+    return colored.length > 0 ? colored : finished;
+  };
+
+  if (run != null) {
+    const pool = poolOf(atRun);
+    if (pool.length === 1) {
+      if (pick.parallel === pool[0].name) return pick;
+      return { parallel: pool[0].name, sureness: "likely", serialRun: run, options: pool, source: "card" };
+    }
+    if (pool.length > 1) {
+      if (pick.parallel && pool.some((option) => option.name === pick.parallel)) return pick;
+      return openVersion(run, pool, true);
+    }
+    // The finish rules out the parallel we would have named, and no other at this run fits it.
+    if (pick.parallel && !fitsFinish(pick.parallel)) return openVersion(run, atRun, atRun.length === 1);
+    if (!pick.parallel) return openVersion(run, atRun, atRun.length === 1);
+    return pick;
+  }
+
+  if (!pick.parallel || fitsFinish(pick.parallel)) return pick;
+  const unnumbered = checklist.filter((option) => option.serialRun == null && !option.runVaries && parallelMatchKey(option.name) !== "base");
+  const pool = poolOf(unnumbered);
+  if (pool.length === 1) return { parallel: pool[0].name, sureness: "likely", serialRun: null, options: pool, source: "card" };
+  return openVersion(null, pool, false);
+}
+
 function pickParallel(
   evidence: Evidence,
   checklist: ProductParallel[],
@@ -2307,6 +2492,13 @@ function pickParallel(
   const runOf = (option: ProductParallel | undefined) => option?.serialRun ?? null;
 
   if (evidence.slab) {
+    // The card's own checklist versions join the set's list when the label contains them.
+    // "Red Ice" is then on the list a 2022-23 Prizm slab is matched against, ahead of Red and True Red.
+    if (evidence.listedVersions?.length && evidence.parallelWords.length > 0) {
+      const have = new Set(checklist.map((option) => parallelWordKey(option.name)));
+      const extra = evidence.listedVersions.filter((option) => containedInLabel(option.name, evidence.parallelWords) && !have.has(parallelWordKey(option.name)));
+      if (extra.length > 0) checklist = [...checklist, ...extra];
+    }
     // A serial stamped on the label ("432/499", "/99") is the card's run.
     const labelRun = evidence.serial ? Number(evidence.serial.run) : null;
     if (evidence.parallelWords.length === 0) {
@@ -2354,7 +2546,9 @@ function pickParallel(
       });
       // A color alone, on a set we have only the family's general list for: that list can't show
       // the patterns this year's colors pair with (Red Stars, Blue Hyper), so it is asked too.
-      const colorAlone = !ownList && own.length === 1 && PAIRING_COLORS.has(own[0]);
+      // The card's own checklist is that list: "Blue" on it is Blue.
+      const onCardList = evidence.listedVersions?.some((option) => parallelWordKey(option.name) === parallelWordKey(named[0].name)) ?? false;
+      const colorAlone = !ownList && !onCardList && own.length === 1 && PAIRING_COLORS.has(own[0]);
       if (!colorAlone && ruledOut) return { parallel: named[0].name, sureness: "sure", serialRun: labelRun ?? runOf(named[0]), options: named };
       return { parallel: "", sureness: "unsure", serialRun: labelRun, options: [named[0], ...longer].slice(0, MAX_PARALLEL_OPTIONS) };
     }
@@ -3038,7 +3232,14 @@ export function rankScanMatches(
   // A slab's label, with its checklist: a number whose "#" didn't read, and an insert named where the parallel goes.
   const evidence: Evidence = withLabelInsert(withLabelNumber(withSeasonFromChecklists(read0, options.checklists), options.checklists), options.checklists);
   // No name was read, but the year, set and card # were: the card still shows, with the player open.
-  if (!bestPlayerName(evidence) && !evidence.playerOpen && cardKeyOf(evidence)) evidence.playerOpen = true;
+  // The same when the set was printed in full and a year was printed beside the brand, or, for
+  // football and baseball, the © year. The player and the card # stay open. A one-word logo is
+  // not enough, and a © year never picks a basketball or hockey season on its own.
+  const calendarYear =
+    (evidence.sport === "Football" || evidence.sport === "Baseball") && /^\d{4}$/.test(evidence.copyrightYear) && !evidence.yearOpen;
+  if (!bestPlayerName(evidence) && !evidence.playerOpen && (cardKeyOf(evidence) || (evidence.setInFull && (Boolean(evidence.yearLabel) || calendarYear)))) {
+    evidence.playerOpen = true;
+  }
   const fromTitles = evidence.slab && !bestPlayerName(evidence) ? [] : titleCandidates(evidence, options.soldTitles ?? [], options.directory, options.checklists);
   const merged = mergeTitleCandidates(candidatesFrom(rows, evidence), fromTitles);
   // The card printed no # we read, and the checklist lists him at more than one in a year and set:
@@ -3106,7 +3307,13 @@ export function rankScanMatches(
       !evidence.insertSection &&
       !insertSectionFor(card, options.checklists) &&
       !signedSectionFor(card, options.checklists, printedLines);
-    let parallel = pickParallel(evidence, tierList, titles, yearAgo, vintage, ownList, baseSettles);
+    let parallel = settleSerialFinish(
+      evidence,
+      tierList,
+      pickParallel(evidence, tierList, titles, yearAgo, vintage, ownList, baseSettles),
+      printedLines,
+      card.setBrand,
+    );
     // Base from the era alone needs the card itself known: a player, year or set still unsure, or a
     // run the titles had to correct, and it is asked.
     if (parallel.source === "era") {
@@ -3139,7 +3346,9 @@ export function rankScanMatches(
     // The run as the card showed it, for the hit reveal alone: nothing above or below reads it.
     const readSerialRun = evidence.serial && !evidence.runUnsure ? Number(evidence.serial.run) : null;
     const cardRun = readSerialRun != null && Number.isInteger(readSerialRun) && readSerialRun > 0 ? readSerialRun : null;
-    const colorRunOpen = !parallel.parallel && colorRunAmbiguous(versions.length > 0 ? versions : tierList, parallel.serialRun, colorsTheCardShowed(evidence));
+    const colorRunOpen =
+      !parallel.parallel &&
+      (Boolean(parallel.ask) || colorRunAmbiguous(versions.length > 0 ? versions : tierList, parallel.serialRun, colorsTheCardShowed(evidence)));
     const match: ScanMatch = {
       catalogId: rowId ?? card.catalogId,
       playerName: card.playerName,
