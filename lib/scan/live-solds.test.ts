@@ -43,7 +43,8 @@ type Calls = { searches: string[]; stored: { identity: QuickCompIdentity; prices
 function deps(options: {
   live?: TrawlSoldResult[] | "daily" | "hourly" | "unavailable";
   saved?: SoldTitle[];
-  quickCompCache?: (identity: QuickCompIdentity) => { comps: { soldPrice: number; soldDate: string }[]; fetchedAt: string } | null;
+  now?: () => number;
+  quickCompCache?: (identity: QuickCompIdentity) => { comps: { soldPrice: number; soldDate: string; title?: string }[]; fetchedAt: string } | null;
 } = {}) {
   const calls: Calls = { searches: [], stored: [], cacheReads: [] };
   const value: LiveSoldsDeps = {
@@ -64,6 +65,7 @@ function deps(options: {
     storeQuickComp: async (identity, sales) => {
       calls.stored.push({ identity, prices: sales.map((sale) => sale.price) });
     },
+    ...(options.now ? { now: options.now } : {}),
   };
   return { value, calls };
 }
@@ -271,6 +273,43 @@ describe("live eBay solds: cache first", () => {
     // One search for the card. A numbered card with no sales then looks at last year's similar cards ("2024 ...").
     assert.equal(calls.searches.filter((query: string) => !/^\d{4} /.test(query)).length, 1);
     assert.ok(calls.searches.length <= 3);
+  });
+
+  it("a cached batch older than 6 hours is not the price: the live search runs", async () => {
+    const now = Date.parse("2026-12-15T20:00:00.000Z");
+    const stale = "2026-11-07T18:00:00.000Z";
+    const { value, calls } = deps({
+      now: () => now,
+      live: [sold("2018 Panini Prizm Luka Doncic Silver Prizm #280 PSA 10", 40, "2026-11-28")],
+      quickCompCache: () => ({
+        comps: [{ soldPrice: 25, soldDate: "2026-11-07", title: "2018 Panini Prizm Luka Doncic Silver Prizm #280 PSA 10" }],
+        fetchedAt: stale,
+      }),
+      saved: [{ title: "2018 Panini Prizm Luka Doncic Silver Prizm #280 PSA 10", price: 25, soldAt: "2026-11-07", grader: "PSA", grade: "10", fetchedAt: stale }],
+    });
+    const result = await lookupLiveSolds(input(SLAB, null, "slab"), "u1", value);
+    assert.ok(calls.searches.length > 0, "the November batch is past the 6-hour window");
+    assert.ok(result.comp.status === "ok" && result.comp.source === "live");
+    assert.deepEqual(result.comp.sales.map((sale) => sale.priceCents), [4000]);
+  });
+
+  it("a cached batch inside 6 hours still shows with no Trawl call", async () => {
+    const now = Date.parse("2026-12-15T20:00:00.000Z");
+    const { value, calls } = deps({
+      now: () => now,
+      live: "daily",
+      quickCompCache: () => ({
+        comps: [
+          { soldPrice: 900, soldDate: "2026-11-01", title: "2018 Panini Prizm Luka Doncic Silver Prizm #280 PSA 10" },
+          { soldPrice: 950, soldDate: "2026-11-03", title: "2018 Panini Prizm Luka Doncic Silver #280 PSA 10 Gem Mint" },
+          { soldPrice: 1000, soldDate: "2026-11-05", title: "Luka Doncic 2018 Prizm Silver Prizm #280 RC PSA 10" },
+        ],
+        fetchedAt: new Date(now - 60 * 60 * 1000).toISOString(),
+      }),
+    });
+    const result = await lookupLiveSolds(input(SLAB, null, "slab"), "u1", value);
+    assert.deepEqual(calls.searches, []);
+    assert.ok(result.comp.status === "ok" && result.comp.source === "quick-comp");
   });
 
   it("stores the live sales in Quick Comp's shared cache for the next scan", async () => {

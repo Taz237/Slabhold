@@ -16,7 +16,7 @@ export async function searchCachedSoldTitles(player: string): Promise<SoldTitle[
   if (!pattern || !client) return [];
   const { data, error } = await client
     .from("sold_comps_cache")
-    .select("title, price, sold_at, grader, grade")
+    .select("title, price, sold_at, grader, grade, fetched_at")
     .ilike("title", pattern)
     .neq("item_id", "__empty__")
     .order("sold_at", { ascending: false, nullsFirst: false })
@@ -24,7 +24,7 @@ export async function searchCachedSoldTitles(player: string): Promise<SoldTitle[
   if (error) throw new Error(error.message);
   const seen = new Set<string>();
   const out: SoldTitle[] = [];
-  for (const row of (data ?? []) as { title: unknown; price: unknown; sold_at: unknown; grader: unknown; grade: unknown }[]) {
+  for (const row of (data ?? []) as { title: unknown; price: unknown; sold_at: unknown; grader: unknown; grade: unknown; fetched_at: unknown }[]) {
     const title = typeof row.title === "string" ? row.title.trim() : "";
     if (!title || !titleHasPlayer(title, player)) continue;
     const price = Number(row.price);
@@ -39,6 +39,7 @@ export async function searchCachedSoldTitles(player: string): Promise<SoldTitle[
       soldAt,
       grader: typeof row.grader === "string" && row.grader.trim() ? row.grader.trim() : null,
       grade: row.grade == null || String(row.grade).trim() === "" ? null : String(row.grade).trim(),
+      fetchedAt: typeof row.fetched_at === "string" ? row.fetched_at : null,
     });
   }
   return out;
