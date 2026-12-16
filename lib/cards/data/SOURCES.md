@@ -448,6 +448,7 @@ card to card, `versionCards` (the card #s the list is for). The scanner only use
 
 | Product | Section | Source | Read |
 | --- | --- | --- | --- |
+| 2022-23 Panini Prizm Basketball | Base | Cardboard Connection: https://www.cardboardconnection.com/2022-23-panini-prizm-basketball-nba-cards (the base parallel rundown; the same list is the 2022-23 row in `panini-parallels.json`) | 2026-12-16 |
 | 2023 Panini Illusions Football | First Impressions Autographed Memorabilia | Checklist Insider: https://www.checklistinsider.com/2023-panini-illusions-football ("Versions: Base /399; Red /199; Blue /99; Black /50; FOTL Black Ice /50; Gold /25; FOTL Green /10; Green /10; FOTL Purple 1/1; Purple 1/1") | 2026-11-19 |
 
 Notes:
@@ -458,4 +459,52 @@ Notes:
 - `scripts/import-checklist.ts` rewrites a checklist's sections from the page and does not carry
   `versions` over. After a re-import of this file, add them back (lib/scan/version-list.test.ts
   fails if they go missing).
+
+## 2022-23 Panini Prizm basketball parallels (read 2026-12-16)
+
+The card list was already in `2022-23-basketball-panini-prizm.json` (same page, read 2026-11-14).
+The page's base parallel rundown was not in the file, and `panini-parallels.json` had no 2022-23
+Panini Prizm basketball row, so a slab that says Red Ice stayed open.
+
+Read again from https://www.cardboardconnection.com/2022-23-panini-prizm-basketball-nba-cards on
+2026-12-16. The Base section's `versions`, and one product row in `panini-parallels.json`
+(`official: false`, that page as `source`), are the page's "Base Prizms Parallels Rundown":
+53 names. A name with one print run keeps that run (Red /299, Black 1/1). A name with no run
+on the page is unnumbered. Nothing else was added.
+
+- The rundown prints "Gold Sparke Prizms - #/24". The same page's Sparkle line is "Gold #/24",
+  next to Red, Blue #/144 and Green #/8, which the rundown calls Red Sparkle, Blue Sparkle and
+  Green Sparkle. The stored name is Gold Sparkle.
+- "Choice Blue Yellow & Green" is stored as "Choice Blue Yellow and Green", the spelling the
+  2020-21 Prizm list already uses. The page's Choice line also writes it "Blue/Yellow/Green".
+- "Lucky Envelopes" is the rundown's spelling. The shorter base line on the same page says
+  "Lucky Envelope".
+
+Left off, not guessed:
+
+- The page's other sections (Rookie Variation Fast Break, Champion Signatures, the autograph
+  sets, the inserts) print their own shorter ladders. Those were not copied onto those sections.
+  Jabari Smith Jr. #228 is in Base and in Rookie Variation Fast Break. Two version lists at one
+  number mean neither list is that card's. The base list is the one a Red Ice base slab needs.
+- No Panini CSV for this year is in `scripts/checklist-csv/`, so the row is not marked official.
+- A re-import of `2022-23-basketball-panini-prizm.json` drops `versions`. Add the base list back.
+  `lib/scan/real-checklist-parallels.test.ts` fails if Red Ice is missing.
+
+## 2009-10 Upper Deck Draft Edition basketball
+
+No checklist file was added. Looked for on 2026-12-16:
+
+- Cardboard Connection has no page for it. The site search is empty, the post sitemaps have no
+  Draft Edition basketball URL, and the likely addresses 404 (including
+  https://www.cardboardconnection.com/2009-10-upper-deck-draft-edition-basketball).
+- Upper Deck's own posts name the product and do not list the cards
+  (https://upperdeck.com/packs-to-the-people-2009-10-upper-deck-nba-draft-edition/,
+  https://upperdeck.com/ricky-rubio-is-hot-and-so-are-his-cards/).
+- A Sports Collectors Digest preview
+  (https://sportscollectorsdigest.com/news/draft-edition-basketball-ud) quotes Upper Deck and
+  says the set is 133 cards. It does not list them.
+
+Hobby checklists and price guides that do list the cards were not used. No row was guessed.
+A label "2009-10 UPPER DECK DRAFT EDITION" is still read as set "Upper Deck", with "DRAFT EDITION"
+left on the variety line.
 
