@@ -119,6 +119,42 @@ describe("last sold marketplace", () => {
     assert.doesNotMatch(`${sourced.text} ${valueHeadline(sourced)?.note ?? ""}`, /eBay|Trawl|quick-comp|collections/);
   });
 
+  it("shows only known marketplaces, under their display names", () => {
+    const shown: [string, string][] = [
+      ["eBay", "eBay"],
+      ["ebay", "eBay"],
+      ["PWCC", "PWCC"],
+      ["goldin", "Goldin"],
+      ["Heritage", "Heritage"],
+      ["comc", "COMC"],
+      ["Fanatics Collect", "Fanatics Collect"],
+      ["myslabs", "MySlabs"],
+    ];
+    for (const [raw, display] of shown) {
+      assert.equal(saleMarketplace({ marketplace: raw }), display, raw);
+      assert.equal(soldBeside("Nov 28", raw), `Nov 28 · ${display}`);
+    }
+    assert.equal(soldBeside("Nov 28", "Whatnot"), "Nov 28");
+  });
+
+  it("drops hidden characters, over-long names, provider names, and eBay data", () => {
+    const hidden = [
+      "tr\u200Bawl",
+      "via Trawl",
+      "quick_comp",
+      "QuickComp",
+      "\u202E\u202D\u2066",
+      "\u0000\u0007\u001F\u007F",
+      "e".repeat(300),
+      "eBay data",
+    ];
+    for (const raw of hidden) {
+      assert.equal(saleMarketplace({ marketplace: raw }), null, JSON.stringify(raw));
+      assert.equal(soldBeside("Nov 28", raw), "Nov 28");
+      assert.doesNotMatch(soldBeside("Nov 28", raw), /eBay|Trawl|trawl|QuickComp|quick_comp|PWCC/);
+    }
+  });
+
   it("keeps sales newest first and leaves the price alone", () => {
     const result = summarizeSales(
       [

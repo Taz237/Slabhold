@@ -50,8 +50,6 @@ A saved card has a player, year, set, number, parallel and a grade (or raw).
 
 **What gets shown.** 3 or more sales: the median as "Estimated value". 2 sales: a range. 1 sale: "Last sold". None: "No sales found yet". Tiles and small previews use short forms so they fit at 390px (`shortPriceText`): "Last sold $38.00 on Dec 2" shows as "$38 · Dec 2", "$31.00–$80.00 from 2 sales" as "$31–$80", and "$412.00" as "$412". Real cents stay. The card page, share text and screen readers keep the full wording.
 
-**Where it sold.** The scan result's sale row and the card page's last-sold line can add the marketplace after the date ("Nov 28 · eBay") only when that sale's own record carries a marketplace name. Nothing is filled in. Stored sold rows have no marketplace column. The listing `platform` is a fixed "eBay" label, and "trawl", "quick-comp", and "collections" are where we fetched the price, not where it sold. Until a marketplace is stored on the sale, collectors see the date only. Storing one would need a database change.
-
 **Caching.** Stored value: about 5 minutes in the browser. Sold list result: 45 minutes. Sold batch: 6 hours. Similar-cards context: 45 minutes.
 
 ## Root causes
@@ -210,6 +208,8 @@ On a scan the sheet looks at two saved batches before it asks for new sold price
 The 6-hour window was already the rule for a live search (the same search is shared, then fetched again). The scan's first step ignored it. Quick Comp's reader is also written to refuse when the entry is missing, so once the 6 hours pass the refresh throws and the old entry can stay. That is why a batch could sit there for a month.
 
 The scan now treats a dated batch older than 6 hours as a miss and runs the live search, which already refreshes on its own 6-hour cache. A batch inside 6 hours is still shown with no new search. No schema change, no cron change, no new kind of search. Tests: `lib/scan/live-solds.test.ts`.
+
+The shared cache now refreshes on its own once those 6 hours are up. Its cache-only read used to refuse a missing entry by throwing. When the window had passed, that throw made the refresh fail, and the old sales stayed in place for the next lookup. An entry past the window is a miss: the next lookup runs the usual search, under the same caps, and the new sales replace the old. A missing entry is a miss. A lookup inside the window still shows the saved sales and does not search. A cap still shows the same cap message, and the old sales are not shown as the current price. No schema change and no new search. Tests: `lib/quick-comp/refresh.test.ts`.
 
 ## Questions for the team
 
