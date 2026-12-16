@@ -223,6 +223,7 @@ function searchAngle(mag: Uint16Array, rgb: Uint8Array, width: number, height: n
   const minSide = Math.min(width, height) * 0.22;
   const maxSide = Math.max(width, height) * 0.96;
   const minLen = Math.min(width, height) * 0.16;
+  const passed: Found[] = [];
   let best: Found | null = null;
   for (const across of longPairs(runs.col, minLen, minSide, maxSide)) {
     for (const down of longPairs(runs.row, minLen, minSide, maxSide)) {
@@ -249,7 +250,21 @@ function searchAngle(mag: Uint16Array, rgb: Uint8Array, width: number, height: n
       const area = spanX * spanY;
       // The whole card beats a cleaner strip of it. A weak side still pulls the score down.
       const score = area * (0.35 + sides[3]) ** 2 * (1 - shape * 0.5);
-      if (!best || score > best.score) best = { angle, x0: across[0].at, x1: across[1].at, y0: down[0].at, y1: down[1].at, score };
+      const found: Found = { angle, x0: across[0].at, x1: across[1].at, y0: down[0].at, y1: down[1].at, score };
+      passed.push(found);
+      if (!best || score > best.score) best = found;
+    }
+  }
+  // An inner printed border can outscore the card around it. Step out once, not out to the desk.
+  if (best) {
+    const seed = best;
+    for (const other of passed) {
+      const contains = other.x0 <= seed.x0 + 3 && other.x1 >= seed.x1 - 3 && other.y0 <= seed.y0 + 3 && other.y1 >= seed.y1 - 3;
+      const growX = (other.x1 - other.x0) / Math.max(1, seed.x1 - seed.x0);
+      const growY = (other.y1 - other.y0) / Math.max(1, seed.y1 - seed.y0);
+      const bigger = (other.x1 - other.x0) * (other.y1 - other.y0);
+      const chosen = (best.x1 - best.x0) * (best.y1 - best.y0);
+      if (contains && bigger > chosen && growX <= 1.22 && growY <= 1.22 && Math.abs(growX - growY) < 0.12) best = other;
     }
   }
   return best;

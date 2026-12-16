@@ -441,6 +441,43 @@ function cropCheck(name: string, rgb: Uint8Array, aspects: number[]): { width: n
 }
 
 describe("the card crop", () => {
+  it("keeps the outer edge of a card, not an inner printed border", () => {
+    const rgb = paint(WIDTH, HEIGHT, () => [210, 118, 46]);
+    rect(rgb, WIDTH, 36, 24, 86, 132, [226, 124, 50]);
+    rect(rgb, WIDTH, 48, 44, 62, 96, [250, 250, 250]);
+    rect(rgb, WIDTH, 54, 52, 50, 80, [30, 70, 160]);
+    rect(rgb, WIDTH, 72, 86, 14, 14, [220, 24, 28]);
+    const crop = extractCard(rgb, WIDTH, HEIGHT);
+    assert.ok(crop, "outer found no card");
+    const ratio = crop.height / crop.width;
+    assert.ok(Math.abs(ratio - CARD_ASPECT) < 0.2, `outer aspect ${ratio.toFixed(2)}`);
+    let marker = 0;
+    let markerY = 0;
+    let edge = 0;
+    let orange = 0;
+    const band = Math.max(2, Math.round(Math.min(crop.width, crop.height) * 0.05));
+    for (let y = 0; y < crop.height; y += 1) {
+      for (let x = 0; x < crop.width; x += 1) {
+        const at = (y * crop.width + x) * 3;
+        const red = crop.rgb[at];
+        const green = crop.rgb[at + 1];
+        const blue = crop.rgb[at + 2];
+        if (red > 170 && green < 90 && blue < 90) {
+          marker += 1;
+          markerY += y;
+        }
+        if (x < band || y < band || x >= crop.width - band || y >= crop.height - band) {
+          edge += 1;
+          if (red > 180 && green < 170 && blue < 110) orange += 1;
+        }
+      }
+    }
+    assert.ok(marker > 10, "outer crop missed the card");
+    const dy = Math.abs(markerY / marker - crop.height / 2) / crop.height;
+    assert.ok(dy < 0.1, `outer center is off by ${(dy * 100).toFixed(0)}%`);
+    assert.ok(orange / edge > 0.4, `outer edge is ${(100 * orange / edge).toFixed(0)}% of the border`);
+  });
+
   it("crops a card on a striped keyboard to the card", () => {
     const rgb = stripes();
     placeCard(rgb, 46, 48, 70, 98);
