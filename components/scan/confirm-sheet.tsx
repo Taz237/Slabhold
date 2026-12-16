@@ -10,6 +10,7 @@ import type { ProductParallel } from "@/lib/cards/product-data";
 import type { SoldsState } from "@/lib/scan/comp";
 import { CONFIRM_COPY } from "@/lib/scan/confirm";
 import type { ScanMatch } from "@/lib/scan/match";
+import type { ScanSureHow } from "@/lib/scan/scan-sure";
 import { EMPTY_MISS_READ, MISS_COPY, hasMissRead, type MissRead } from "@/lib/scan/miss-finder";
 import { NOT_THIS_COPY } from "@/lib/scan/not-this-card";
 import { REVEAL_COPY, type RevealRead } from "@/lib/scan/reveal";
@@ -24,7 +25,7 @@ export type ConfirmSheetState =
    * photoVersion: the version the photo check picked for the top card (lib/scan/ai-check.ts). Only
    * ever one of the versions the picker shows, and only while the check is switched on.
    */
-  | { kind: "ready"; matches: ScanMatch[]; solds?: SoldsState; photoVersion?: ProductParallel }
+  | { kind: "ready"; matches: ScanMatch[]; solds?: SoldsState; photoVersion?: ProductParallel; how?: ScanSureHow }
   /** unpinned: what we found conflicts with the card's back, so nothing is shown ("We couldn't pin this one down"). */
   | {
       kind: "none";

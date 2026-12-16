@@ -44,8 +44,9 @@ import { downgradesPin, keepPinned, pinOf } from "@/lib/scan/pin";
 import { nameKey } from "@/lib/scan/player-lookup";
 import type { PhotoLook } from "@/lib/scan/photo-look";
 import { versionRereadSheet } from "@/lib/scan/version-reread";
-import type { RevealRead } from "@/lib/scan/reveal";
+import { matchIsSure, type RevealRead } from "@/lib/scan/reveal";
 import { showsRealSolds } from "@/lib/scan/review-ask";
+import { scanSureHowFrom, type ScanSureHow } from "@/lib/scan/scan-sure";
 import { HUB_COPY, scanReadFrom, sheetStateFrom, withGradeLine, withVersionLine, type ScanCapture } from "@/lib/scan/session";
 
 export type ScanHubDeps = {
@@ -472,6 +473,16 @@ export function ScanHub({
   const pictured = useRef<{ hash: string | null; source: FeedbackSource; confidence: PictureConfidence | null; proposed: NamedCard | null; hints: string[]; rejected: boolean } | null>(null);
   /** The cards on screen when the collector said "Not this card?". */
   const correcting = useRef<ScanMatch[] | null>(null);
+  /** Where the card on the sheet came from, so the result can say Matched, Check this or Not sure. */
+  function sheetHow(matches: readonly ScanMatch[]): ScanSureHow {
+    const picture = pictured.current;
+    return scanSureHowFrom({
+      source: picture?.source ?? null,
+      confidence: picture?.confidence ?? null,
+      rejected: picture?.rejected === true,
+      listShown: !matchIsSure(matches),
+    });
+  }
   // The guesses on the sheet, the scan they are for (as read, and as first scanned) and where it came from.
   const guesses = useRef<{ cards: NamedCard[]; capture: ScanCapture; scanned: ScanCapture; source: ScanSource | null } | null>(null);
   // Admins only, and only when the server sends it: the picture match's monthly count is nearly used up.
@@ -495,7 +506,8 @@ export function ScanHub({
         // The card is on the sheet from here: an early Add or "None of these" already knows this scan.
         shown.current = { capture, result };
         if (!capture.pickedLines?.length) missed.current = { capture, result, closest: 0 };
-        setSheet({ ...first, matches: withParallelHint(pickListRows(first.matches), pictured.current?.hints ?? []), solds: { status: "looking" } });
+        const listed = withParallelHint(pickListRows(first.matches), pictured.current?.hints ?? []);
+        setSheet({ ...first, matches: listed, solds: { status: "looking" }, how: sheetHow(listed) });
       }
       const solds = pickFirst ? null : await deps.solds(capture, result.matches, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
@@ -548,6 +560,7 @@ export function ScanHub({
       setSheet({
         kind: "ready",
         matches,
+        how: sheetHow(matches),
         solds: dropped
           ? { status: "done", comp: { status: "version" }, query: null }
           : solds
@@ -668,7 +681,12 @@ export function ScanHub({
       // The search itself failed (offline): nothing more to look up.
       if (!result || !online) {
         const state = sheetStateFrom(result, online);
-        setSheet(state.kind === "ready" ? { ...state, matches: pickListRows(state.matches) } : state);
+        if (state.kind === "ready") {
+          const listed = pickListRows(state.matches);
+          setSheet({ ...state, matches: listed, how: sheetHow(listed) });
+        } else {
+          setSheet(state);
+        }
         return;
       }
       // The front alone can't pin the card: ask for the back first. No sold search runs until
@@ -754,14 +772,14 @@ export function ScanHub({
       lastCapture.current = next;
       // The photo check's pick, read again like any pick: the sheet still says it came from the photo.
       const fromPhoto = photoPick.current === version && rows[0] ? { photoVersion: { name: version, serialRun: rows[0].serialRun } } : {};
-      setSheet({ kind: "ready", matches: rows, solds: { status: "looking" }, ...fromPhoto });
+      setSheet({ kind: "ready", matches: rows, solds: { status: "looking" }, ...fromPhoto, how: sheetHow(rows) });
       if (!deps.online()) {
-        setSheet({ ...versionRereadSheet(rows, null), ...fromPhoto });
+        setSheet({ ...versionRereadSheet(rows, null), ...fromPhoto, how: sheetHow(rows) });
         return;
       }
       const solds = await deps.solds(next, rows, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
-      setSheet({ ...versionRereadSheet(rows, solds), ...fromPhoto });
+      setSheet({ ...versionRereadSheet(rows, solds), ...fromPhoto, how: sheetHow(rows) });
     },
     [deps],
   );

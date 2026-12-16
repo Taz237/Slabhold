@@ -55,6 +55,8 @@ import { HitReplay, HitReveal, HitRow } from "@/components/scan/hit-reveal";
 import { NOT_THIS_COPY } from "@/lib/scan/not-this-card";
 import { matchWithChosenGrade, notSureVersion, QUICK_ADD_COPY } from "@/lib/scan/quick-add";
 import { PickCard } from "@/components/scan/pick-card";
+import { HeldValue } from "@/components/scan/scan-sure";
+import { compPricedAsValue, holdCardValue, scanSure, sureCardFrom, type ScanSureHow } from "@/lib/scan/scan-sure";
 import { RevealFields, RevealSpinCard, type RevealLanding } from "@/components/scan/scan-reveal";
 
 /**
@@ -218,6 +220,7 @@ export function CardPrice({
   photoVersion,
   arrive = false,
   hit = null,
+  how = null,
 }: {
   /**
    * The version the photo check picked for this card (lib/scan/ai-check.ts). It is picked exactly
@@ -242,6 +245,8 @@ export function CardPrice({
   onBack?: () => void;
   /** "Not this card?": the pick list and the search. */
   onNotThis?: () => void;
+  /** Where this card came from. Null: the sheet doesn't say how sure (older previews). */
+  how?: ScanSureHow | null;
 }) {
   const [rows, setRows] = useState(matches);
   const top = rows[0];
@@ -419,6 +424,9 @@ export function CardPrice({
   // Add still works (as "Parallel (not sure)"), never a blank row and a button that can't go on.
   const nothingToPick =
     versionOpen && !gradeAsk && !deferred && versionChoices.length === 0 && (versionList?.rows.length ?? 0) === 0 && stripOptions.length === 0;
+  const sure = how && top ? scanSure(sureCardFrom(top, pick), how) : null;
+  const holdValue = sure ? holdCardValue(sure.label) : false;
+  const priced = holdValue && compPricedAsValue(result, fromScan && solds?.status === "done" ? (solds.similar?.estimate ?? null) : null);
   // "Type the version": Add card opens with the parallel open, the serial as read.
   const typeVersion = () => {
     if (added) return;
@@ -457,6 +465,7 @@ export function CardPrice({
         rise={arrive ? SHEET_RISE : undefined}
         onPhotoTap={hitShown ? hit?.onReplay : undefined}
         photoTapLabel={HIT_COPY.replayCard}
+        sure={sure}
       />
       {hitShown && hit ? <HitRow hit={hit.hit} match={scanMatch} onReplay={hit.onReplay} onShare={hit.onShare} glow={hit.glow} /> : null}
       <SetNotes match={top} onSapphire={matchesKey([top]) === matchesKey([scanMatch]) ? onSapphire : undefined} />
@@ -473,11 +482,16 @@ export function CardPrice({
           // An unnumbered card whose sales were all another parallel: said plainly, never a Base price.
           note={fromScan?.status === "split" && fromScan.missing ? COMP_COPY.noBase : null}
           insertName={top.insertName}
+          hidePrices={holdValue}
           onChoose={choose}
         />
       ) : nothingToPick && target && result?.status === "version" ? (
         <ValueCard state="no-list" role="status" data-slot="no-version-list-value">
           <p className="text-sm font-medium">{COMP_COPY.noVersionList}</p>
+        </ValueCard>
+      ) : priced && top ? (
+        <ValueCard state="compare" role="status">
+          <HeldValue match={top} photo={photo} />
         </ValueCard>
       ) : target ? (
         <ValuePanel
@@ -687,6 +701,8 @@ export function useScanSteps(state: ConfirmSheetState) {
     pick: (next: number) => {
       if (matches?.[next]) setPicked(cardIdentity(matches[next]));
     },
+    /** The collector opened "Pick your card" from a card that had skipped the list. */
+    askedList: listAsked,
     backToList: () => {
       setPicked(null);
       setListAsked(true);
@@ -909,6 +925,7 @@ export function ScanSteps({
         onGrade={onGrade}
         onNotThis={onNotThis}
         onBack={steps.canPickAnother ? steps.backToList : undefined}
+        how={ready.how ? { ...ready.how, pickListShown: ready.how.pickListShown || steps.askedList } : null}
       />
       {replayed}
       </>

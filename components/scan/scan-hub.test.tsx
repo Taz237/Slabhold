@@ -178,8 +178,10 @@ describe("ScanHub with the native scanner", () => {
   it("goes from snap to sold prices with no tap in comp mode", async () => {
     const view = await mount("comp", nativeDeps());
     try {
+      // A slab label that already settled the card keeps its price. The label is Matched, not Not sure.
       await waitFor(() => text().includes("Based on 6 sales"));
-      assert.ok(text().includes("Recent sold prices"));
+      assert.ok(text().includes("Matched"));
+      assert.equal(text().includes("Not sure"), false);
     } finally {
       view.unmount();
     }
@@ -325,6 +327,7 @@ describe("ScanHub: identify, then last eBay solds", () => {
       assert.ok(text().includes("Luka Doncic"), "the identity shows while the search runs");
       release();
       await waitFor(() => text().includes("Last sales"));
+      assert.ok(text().includes("Matched"));
     } finally {
       view.unmount();
     }
@@ -692,7 +695,8 @@ describe("ScanHub: a slab's grader picked from \"Which grader?\"", () => {
       assert.doesNotMatch(text(), /\$\d/);
       assert.equal(scans.length, 1);
       await act(async () => button("PSA").click());
-      await waitFor(() => scans.length === 2 && !text().includes("Which grader?") && text().includes("$150"));
+      await waitFor(() => scans.length === 2 && !text().includes("Which grader?") && text().includes("Not sure"));
+      assert.doesNotMatch(text(), /\$\d/, "a grader alone does not price a card the checklist did not settle");
       // The same scan, with the pick as its first line.
       assert.equal(scans[1].gradeLine, "PSA 10");
       assert.deepEqual(scans[1].lines, ["PSA 10", ...scans[0].lines]);
@@ -733,12 +737,48 @@ describe("ScanHub: picking another version after a read", () => {
     try {
       await waitFor(() => text().includes("Pick your version"));
       await act(async () => button("X-Fractor").click());
+      await waitFor(() => pressed("X-Fractor") && text().includes("Not sure"));
+      assert.doesNotMatch(text(), /\$\d/, "no checklist card, so no price");
+      await act(async () => button("Base").click());
+      await waitFor(() => reads.length === 3);
+      assert.equal(reads[2], "BASE", "the label is read again with Base, not with X-Fractor");
+      assert.equal(pressed("Base"), true);
+      await act(async () => releaseBase());
+      assert.doesNotMatch(text(), /\$150/, "X-Fractor's $150 never shows under Base");
+      assert.doesNotMatch(text(), /\$\d/, "this fixture is not a checklist card, so Base has no price");
+      assert.equal(pressed("Base"), true);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("a checklist card: Base shows its own $60, and X-Fractor's $150 never shows under Base", async () => {
+    const reads: string[] = [];
+    let releaseBase: () => void = () => {};
+    const settled = () => [{ ...fixtures.PREVIEW_SLAB_VERSION, catalogId: "fixture-checklist" }];
+    const view = await mount(
+      "add",
+      nativeDeps({
+        identify: async () => result(settled()),
+        solds: async (capture, matches) => {
+          const last = capture.lines.at(-1) ?? "";
+          reads.push(last);
+          if (reads.length === 1) return waiting(matches);
+          if (last === "X-FRACTOR") return priced(matches, 15000, "X-Fractor");
+          await new Promise<void>((resolve) => (releaseBase = resolve));
+          return priced(matches, 6000, "Base");
+        },
+      }),
+    );
+    try {
+      await waitFor(() => text().includes("Pick your version"));
+      await act(async () => button("X-Fractor").click());
       await waitFor(() => text().includes("$150"));
       await act(async () => button("Base").click());
       await waitFor(() => reads.length === 3);
       assert.equal(reads[2], "BASE", "the label is read again with Base, not with X-Fractor");
       assert.equal(pressed("Base"), true);
-      assert.doesNotMatch(text(), /\$150/, "X-Fractor's price never shows under Base");
+      assert.doesNotMatch(text(), /\$150/, "X-Fractor's $150 never shows under Base");
       await act(async () => releaseBase());
       await waitFor(() => text().includes("$60"));
       assert.doesNotMatch(text(), /\$150/);
@@ -767,7 +807,8 @@ describe("ScanHub: picking another version after a read", () => {
       await act(async () => button("X-Fractor").click());
       await waitFor(() => text().includes("We couldn't load sold prices"));
       await act(async () => button("X-Fractor").click());
-      await waitFor(() => text().includes("$150"));
+      await waitFor(() => reads.length === 3 && text().includes("Not sure"));
+      assert.doesNotMatch(text(), /\$\d/);
       assert.deepEqual(reads.slice(1), ["X-FRACTOR", "X-FRACTOR"]);
       assert.equal(pressed("X-Fractor"), true);
     } finally {
@@ -825,7 +866,10 @@ describe("ScanHub comp: a grade change after a version read", () => {
     try {
       await waitFor(() => text().includes("Pick your version"));
       await act(async () => button("X-Fractor").click());
-      await waitFor(() => text().includes("$150"));
+      await waitFor(() => {
+        const chip = [...win.document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "X-Fractor");
+        return Boolean(chip && chip.getAttribute("aria-pressed") === "true" && text().includes("Not sure"));
+      });
       assert.equal(lookups.length, 0);
       const nine = [...win.document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "PSA 9");
       assert.ok(nine);
@@ -1867,6 +1911,50 @@ describe("Not this card", () => {
         await new Promise((resolve) => setTimeout(resolve, 40));
       });
       assert.equal(saved.filter((row) => row.wasCorrected).length, 0);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("a Not sure card, then a different card from Not this card, takes that card's label and price", async () => {
+    const raw = { ...fixtures.PREVIEW_SERIAL, grade: null };
+    const priced = (cents: number) => ({
+      comp: {
+        status: "ok" as const,
+        sales: [{ priceCents: cents, soldAt: "2026-11-10" }],
+        nSales: 1,
+        medianCents: cents,
+        lowCents: cents,
+        highCents: cents,
+        trend: null,
+        asOf: null,
+        source: "live" as const,
+        parallel: "",
+      },
+      query: "fixture",
+    });
+    const view = await mount(
+      "add",
+      nativeDeps({
+        scan: async () => ({ ...CAPTURE, kind: "card", image: null, lines: ["VICTOR WEMBANYAMA", "2023-24 PANINI PRIZM #136"] }),
+        picture: async () => null,
+        identify: async (capture) => result(capture.named ? [fixtures.PREVIEW_SLAB] : [raw, fixtures.PREVIEW_SLAB]),
+        solds: async (capture, matches) => ({ matches, ...(capture.named ? priced(22000) : priced(4000)) }),
+      }),
+    );
+    try {
+      await waitFor(() => text().includes("Not this card?") && text().includes("Not sure"));
+      assert.match(text(), /Compare with a sold listing/);
+      assert.doesNotMatch(text(), /\$\d/, "Not sure holds the first card's price back");
+      await act(async () => button("Not this card?").click());
+      await settle(() => text().includes("Tap your card, or search") && text().includes("Luka Doncic"));
+      const row = [...win.document.querySelectorAll("button")].find((node) => node.textContent?.includes("Luka Doncic"));
+      assert.ok(row);
+      await act(async () => row.click());
+      await waitFor(() => text().includes("Matched") && text().includes("$220"));
+      assert.equal(text().includes("Not sure"), false, "the label follows the picked card");
+      assert.doesNotMatch(text(), /\$40/, "the first card's price does not stay");
+      assert.ok(text().includes("Luka Doncic"));
     } finally {
       view.unmount();
     }
