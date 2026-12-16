@@ -153,6 +153,14 @@ function hubDeps(seen: Seen, overrides: Partial<ScanHubDeps> = {}): Partial<Scan
 
 const fresh = (): Seen => ({ pictures: 0, identified: [], saved: [] });
 
+const AGREED_SURENESS = { player: "sure", year: "sure", set: "sure", number: "sure", parallel: "sure" } as const;
+
+function pricedComp() {
+  const solds = fixtures.PREVIEW_SOLDS_SERIAL;
+  if (solds.status !== "done") throw new Error("preview solds");
+  return solds.comp;
+}
+
 describe("the hybrid scan", () => {
   it("uses a High answer as the card: Joel Embiid stays Joel Embiid over the back's bio", async () => {
     const seen = fresh();
@@ -323,6 +331,57 @@ describe("the hybrid scan", () => {
       assert.equal(win.document.querySelector("[data-scan-admin-notice]"), null);
     } finally {
       quiet.unmount();
+    }
+  });
+
+  it("a High picture match that agrees says Matched, and the value stays", async () => {
+    const seen = fresh();
+    const agreed = match({
+      parallel: "Blue",
+      serialRun: 150,
+      sureness: AGREED_SURENESS,
+      versions: [{ name: "Blue", serialRun: 150 }, { name: "Base", serialRun: null }],
+    });
+    const view = await mount(
+      hubDeps(seen, {
+        picture: async () => (seen.pictures++, step({ source: "cardsight", confidence: "High", use: EMBIID })),
+        identify: async (capture) => {
+          seen.identified.push(capture);
+          return result([agreed]);
+        },
+        solds: async (_capture, matches) => ({ matches, comp: pricedComp(), query: null }),
+        compLookup: async () => pricedComp(),
+      }),
+    );
+    try {
+      await waitFor(() => win.document.querySelector('[data-slot="value-price"]') !== null);
+      assert.match(text(), /Matched/);
+      await act(async () => button("Matched").click());
+      assert.match(text(), /The photo, the number and the version agree/);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("a text read says Not sure and does not show the sales as this card's value", async () => {
+    const seen = fresh();
+    const agreed = match({ parallel: "Blue", sureness: AGREED_SURENESS });
+    const view = await mount(
+      hubDeps(seen, {
+        picture: async () => step({ source: "none" }),
+        identify: async () => result([agreed]),
+        solds: async (_capture, matches) => ({ matches, comp: pricedComp(), query: null }),
+        compLookup: async () => pricedComp(),
+      }),
+    );
+    try {
+      await waitFor(() => win.document.querySelector('[data-slot="compare-instead"]') !== null);
+      assert.equal(win.document.querySelector('[data-slot="value-price"]'), null);
+      assert.match(text(), /Compare with a sold listing/);
+      await act(async () => button("Not sure").click());
+      assert.match(text(), /Read from the card's text/);
+    } finally {
+      view.unmount();
     }
   });
 });
