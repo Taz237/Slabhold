@@ -221,6 +221,42 @@ test("DCO-8 stays Aaron Judge's number, and HC99 stays Xavier Edwards's", async 
   assert.equal(edwards.number, "HC99");
 });
 
+test("HC99 with no copyright on Schwarber's Holiday back stays open", async () => {
+  const match = await scan(
+    ["KPHIS", "chrame", "ERPS", "Phillies", "KYLE SCHWARBER"],
+    ["HOLIDAY", "HC99", "MAJOR LEAGUE BATTING RECORD", "PHILADELPHIA PHILLIES® • OF", "X@TOPPS"],
+  );
+  const card = shown(match);
+  assert.equal(card.player, "Kyle Schwarber");
+  assert.equal(card.set, "Topps Holiday");
+  assert.equal(card.number, "");
+  assert.notEqual(match?.sureness.number, "sure");
+});
+
+test("H12 with no copyright on Schwarber's Holiday back stays open", async () => {
+  const match = await scan(
+    ["KPHIS", "chrame", "ERPS", "Phillies", "KYLE SCHWARBER"],
+    ["HOLIDAY", "H12", "MAJOR LEAGUE BATTING RECORD", "PHILADELPHIA PHILLIES® • OF", "X@TOPPS"],
+  );
+  const card = shown(match);
+  assert.equal(card.player, "Kyle Schwarber");
+  assert.equal(card.set, "Topps Holiday");
+  assert.equal(card.number, "");
+  assert.notEqual(match?.sureness.number, "sure");
+});
+
+test("BCP-91 with no year on Jenkins's Bowman Chrome back stays open", async () => {
+  const match = await scan(
+    ["BOWMAN CHROME", "1ST BOWMAN", "WALKER JENKINS", "MINNESOTA TWINS", "OF"],
+    ["BCP-91", "WALKER JENKINS", "OUTFIELD"],
+  );
+  const card = shown(match);
+  assert.equal(card.player, "Walker Jenkins");
+  assert.equal(card.set, "Bowman Chrome");
+  assert.equal(card.number, "");
+  assert.notEqual(match?.sureness.number, "sure");
+});
+
 test("HC99 is Xavier Edwards's code: on Schwarber's Holiday back the number stays open and 2026 stays", async () => {
   const match = await scan(
     ["KPHIS", "chrame", "ERPS", "Phillies", "30/50", "KYLE SCHWARBER"],
