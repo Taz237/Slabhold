@@ -46,10 +46,10 @@ describe("product data", () => {
 
   it("ships only official Panini checklist rows and the official Topps file", async () => {
     const data = await loadProductData();
-    assert.equal(raw.length, 59);
+    assert.equal(raw.length, 62);
     assert.equal(
       raw.reduce((sum, product) => sum + product.parallels.length, 0),
-      4377,
+      4562,
     );
     assert.ok(raw.every((product) => (product as { official?: boolean }).official === true));
     const keys = raw.map((product) => `${product.sport}|${product.yearLabel}|${product.product}`);
@@ -74,7 +74,7 @@ describe("product data", () => {
       topps.filter((product) => product.official !== true).map((product) => `${product.yearLabel} ${product.product}`),
 ["2024 Bowman", "2024-25 Bowman U Chrome", "2024 Bowman U Chrome", "2025-26 Bowman", "2025 Bowman Chrome Sapphire", "2025 Bowman Draft", "2025 Topps Chrome Sapphire", "2025 Topps Chrome Update", "2025 Bowman U Chrome", "2026 Topps", "2025 Topps Chrome", "2025-26 Bowman U Best", "2025 Topps Chrome Update Sapphire", "2025 Bowman U Best", "2025 Topps Resurgence", "2026-27 Topps"],
     );
-    assert.equal(data.length, 59 + 27);
+    assert.equal(data.length, 62 + 27);
   });
 
   it("lists Basketball 2023-24 Prizm parallels with Base first and the JSON runs", async () => {

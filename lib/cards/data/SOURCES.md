@@ -459,3 +459,29 @@ Notes:
   `versions` over. After a re-import of this file, add them back (lib/scan/version-list.test.ts
   fails if they go missing).
 
+## Baseball Prizm and Select print runs (2026-12-16)
+
+Base parallels only, from Panini's own checklist download
+(`POST https://support.paniniamerica.net/get-physical-checklist`, activity 8, which is baseball).
+A row is kept when that base card set has one print run for every card in it, or none. The run is
+the file's SEQUENCE. Autograph, signature, memorabilia, relic, jersey and patch card sets are not
+parallels of the base card, so they are not in the list. Insert parallels are not in the list
+either: a run that belongs to an insert is not copied onto the base card. The name is the card set
+with "Base Prizms " or "Base Set - " taken off. Select keeps the tier in the name, because the
+same color is a different run on Concourse, Premier and Diamond.
+
+| Product | Rows | Source |
+| --- | --- | --- |
+| 2025 Panini Prizm Baseball | 33 | https://support.paniniamerica.net/get-physical-checklist?activity=8&year=2025&brand=Panini&program=1448 |
+| 2026 Panini Prizm Baseball | 55 | https://support.paniniamerica.net/get-physical-checklist?activity=8&year=2026&brand=Panini&program=1541 |
+| 2025 Panini Select Baseball | 97 | https://support.paniniamerica.net/get-physical-checklist?activity=8&year=2025&brand=Panini&program=1483 |
+
+Notes:
+
+- 2025 and 2026 Prizm base Blue and Premium Box Set are both /199. A card that only shows /199 stays open, with both as choices.
+- The files have no base parallel numbered /87. That run stays open.
+- 2025 Select Concourse Gold, Gold Flash, Gold Ice and Gold Pulsar are all /10. /10 stays open, with those as choices.
+- 2026 Panini Select Baseball is not in this download. Program ids 1100 through 1899 were read on 2026-12-16. None is 2026 Select baseball.
+- 2025-26 Panini Immaculate Basketball and 2025-26 Panini One and One Basketball are not in the download either. The newest Immaculate and One and One basketball files it has are 2024-25. Cardboard Connection has no page for either (404 on 2026-12-16).
+- 2026-27 Topps Basketball Black /50 was checked again the same day. Cardboard Connection has no 2026-27 Topps Basketball page (404). topps.com, ripped.topps.com and beckett.com still could not be read from this machine. No row was added.
+

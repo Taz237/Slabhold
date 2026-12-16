@@ -22488,5 +22488,960 @@
     "serialRun": 13
    }
   ]
+ },
+ {
+  "sport": "Baseball",
+  "yearLabel": "2025",
+  "product": "Panini Prizm",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=8&year=2025&brand=Panini&program=1448",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black Finite",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Black Gold",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Black Gold Shimmer FOTL",
+    "serialRun": 3
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Pulsar",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Shimmer FOTL",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Cherry Blossom",
+    "serialRun": 20
+   },
+   {
+    "subset": "Base",
+    "name": "Glitter",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Shimmer FOTL",
+    "serialRun": 7
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Vinyl",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Green Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Green Pulsar",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Green Scope",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Mojo",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Orange Pulsar",
+    "serialRun": 399
+   },
+   {
+    "subset": "Base",
+    "name": "Orange Wave",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Pink Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premium Box Set",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Premium Box Set Gold",
+    "serialRun": 4
+   },
+   {
+    "subset": "Base",
+    "name": "Pulsar",
+    "serialRun": 499
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 299
+   },
+   {
+    "subset": "Base",
+    "name": "Red Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red Power",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Red Pulsar",
+    "serialRun": 399
+   },
+   {
+    "subset": "Base",
+    "name": "Ruby Wave",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Snakeskin",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "White Sparkle",
+    "serialRun": null
+   }
+  ]
+ },
+ {
+  "sport": "Baseball",
+  "yearLabel": "2026",
+  "product": "Panini Prizm",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=8&year=2026&brand=Panini&program=1541",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black Finite",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Black Gold",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Black Gold Shimmer FOTL",
+    "serialRun": 3
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Shimmer FOTL",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Cherry Blossom",
+    "serialRun": 20
+   },
+   {
+    "subset": "Base",
+    "name": "Circles Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Circles Blue",
+    "serialRun": 100
+   },
+   {
+    "subset": "Base",
+    "name": "Circles Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Circles Neon Green",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Circles Orange",
+    "serialRun": 185
+   },
+   {
+    "subset": "Base",
+    "name": "Circles Pink",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Circles Purple",
+    "serialRun": 50
+   },
+   {
+    "subset": "Base",
+    "name": "Circles Silver",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Forest Camo",
+    "serialRun": 15
+   },
+   {
+    "subset": "Base",
+    "name": "Genesis",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Glitter",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Ice",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Pulsar",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Shimmer FOTL",
+    "serialRun": 7
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Vinyl",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Green Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Green Scope",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Hyper",
+    "serialRun": 175
+   },
+   {
+    "subset": "Base",
+    "name": "Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Laces",
+    "serialRun": 125
+   },
+   {
+    "subset": "Base",
+    "name": "Lotus Flower",
+    "serialRun": 18
+   },
+   {
+    "subset": "Base",
+    "name": "Mojo",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": 249
+   },
+   {
+    "subset": "Base",
+    "name": "Orange Ice",
+    "serialRun": 399
+   },
+   {
+    "subset": "Base",
+    "name": "Orange Pulsar",
+    "serialRun": 399
+   },
+   {
+    "subset": "Base",
+    "name": "Orange Wave",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Panini Logo",
+    "serialRun": 20
+   },
+   {
+    "subset": "Base",
+    "name": "Pink Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premium Box Set",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Premium Box Set Gold",
+    "serialRun": 4
+   },
+   {
+    "subset": "Base",
+    "name": "Pulsar",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Ice",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Pulsar",
+    "serialRun": 135
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 299
+   },
+   {
+    "subset": "Base",
+    "name": "Red Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red Power",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Ruby Wave",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Snakeskin",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Teal Ice",
+    "serialRun": 225
+   },
+   {
+    "subset": "Base",
+    "name": "Tiger Stripe",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "White",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "White Knight",
+    "serialRun": 3
+   },
+   {
+    "subset": "Base",
+    "name": "White Sparkle",
+    "serialRun": null
+   }
+  ]
+ },
+ {
+  "sport": "Baseball",
+  "yearLabel": "2025",
+  "product": "Panini Select",
+  "manufacturer": "Panini",
+  "source": "https://support.paniniamerica.net/get-physical-checklist?activity=8&year=2025&brand=Panini&program=1483",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Concourse",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Black and Blue Prizms",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Black Finite Prizms",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Black Snakeskin Pulsar Prizms",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Bronze Prizms",
+    "serialRun": 125
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Gold Flash Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Gold Ice Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Gold Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Gold Pulsar Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Gold Vinyl Prizms",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Green Flash Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Green Prizms",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Ice Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Light Blue Prizms",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Mojo Prizms FOTL",
+    "serialRun": 6
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Neon Green Prizms",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Orange Flash Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Orange Pulsar Prizms",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Peacock Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Pink and Purple Prizms",
+    "serialRun": 225
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Purple Ice Prizms",
+    "serialRun": 175
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Purple Prizms",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Red and Blue Prizms",
+    "serialRun": 399
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Red and Green Ice Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Red Flash Prizms",
+    "serialRun": 299
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Red Ice Prizms",
+    "serialRun": 299
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Red Prizms",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Silver Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Silver Wave Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Tie-Dye Prizms",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Tiger Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Tri-Color Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse White Ice Prizms",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse White Prizms",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Concourse Zebra Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Black Finite Prizms",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Black Snakeskin Pulsar Prizms",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Blue Pulsar Prizms",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Gold Flash Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Gold Ice Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Gold Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Gold Pulsar Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Gold Vinyl Prizms",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Green Flash Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Green Prizms",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Ice Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Mojo Prizms FOTL",
+    "serialRun": 3
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Orange Flash Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Orange Pulsar Prizms",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Peacock Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Red and Blue Prizms",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Red and Green Ice Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Red Flash Prizms",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Silver Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Silver Prizms Die-Cut",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Silver Wave Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Tie-Dye Prizms",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Tiger Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level White Ice Prizms",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Diamond Level Zebra Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Black and Blue Prizms",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Black Finite Prizms",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Black Snakeskin Pulsar Prizms",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Blue Prizms",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Blue Pulsar Prizms",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Bronze Prizms",
+    "serialRun": 125
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Gold Flash Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Gold Ice Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Gold Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Gold Pulsar Prizms",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Gold Vinyl Prizms",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Green Flash Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Green Prizms",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Ice Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Maroon Prizms",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Mojo Prizms FOTL",
+    "serialRun": 4
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Orange Flash Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Orange Prizms",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Orange Pulsar Prizms",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Peacock Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Pink and Purple Prizms",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Purple Ice Prizms",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Purple Prizms",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Red and Blue Prizms",
+    "serialRun": 249
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Red and Green Ice Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Red Flash Prizms",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Red Ice Prizms",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Silver Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Silver Wave Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Tie-Dye Prizms",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Tiger Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Tri-Color Prizms",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level White Ice Prizms",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level White Prizms",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Premier Level Zebra Prizms",
+    "serialRun": null
+   }
+  ]
  }
 ]
