@@ -744,7 +744,44 @@ describe("ScanHub: picking another version after a read", () => {
       assert.equal(reads[2], "BASE", "the label is read again with Base, not with X-Fractor");
       assert.equal(pressed("Base"), true);
       await act(async () => releaseBase());
-      assert.doesNotMatch(text(), /\$\d/);
+      assert.doesNotMatch(text(), /\$150/, "X-Fractor's $150 never shows under Base");
+      assert.doesNotMatch(text(), /\$\d/, "this fixture is not a checklist card, so Base has no price");
+      assert.equal(pressed("Base"), true);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("a checklist card: Base shows its own $60, and X-Fractor's $150 never shows under Base", async () => {
+    const reads: string[] = [];
+    let releaseBase: () => void = () => {};
+    const settled = () => [{ ...fixtures.PREVIEW_SLAB_VERSION, catalogId: "fixture-checklist" }];
+    const view = await mount(
+      "add",
+      nativeDeps({
+        identify: async () => result(settled()),
+        solds: async (capture, matches) => {
+          const last = capture.lines.at(-1) ?? "";
+          reads.push(last);
+          if (reads.length === 1) return waiting(matches);
+          if (last === "X-FRACTOR") return priced(matches, 15000, "X-Fractor");
+          await new Promise<void>((resolve) => (releaseBase = resolve));
+          return priced(matches, 6000, "Base");
+        },
+      }),
+    );
+    try {
+      await waitFor(() => text().includes("Pick your version"));
+      await act(async () => button("X-Fractor").click());
+      await waitFor(() => text().includes("$150"));
+      await act(async () => button("Base").click());
+      await waitFor(() => reads.length === 3);
+      assert.equal(reads[2], "BASE", "the label is read again with Base, not with X-Fractor");
+      assert.equal(pressed("Base"), true);
+      assert.doesNotMatch(text(), /\$150/, "X-Fractor's $150 never shows under Base");
+      await act(async () => releaseBase());
+      await waitFor(() => text().includes("$60"));
+      assert.doesNotMatch(text(), /\$150/);
       assert.equal(pressed("Base"), true);
     } finally {
       view.unmount();
