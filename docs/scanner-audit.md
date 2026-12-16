@@ -180,3 +180,7 @@ Notes from the first live scan of a 2026-27 Topps #277 blue /150. The Nov 16 pip
 **Parallel chips.** For base #277 the checklist has two blue parallels printed to /150: Blue Rainbow and Blue Holo Foil. They are different cards, not two names for one. There is no base "Blue" /150 and no base "Blue Foil" /150. Those extra chips are how sold titles are worded, and they stay as separate rows to tap. When the scan reads a color and a print run and more than one checklist parallel at that run carries the color, sold titles do not pick one. The collector taps. `colorRunAmbiguous` in `lib/scan/match.ts`.
 
 **One guess on the pick list.** A High picture match with one card and a card number is the card. Medium or Low, even with a single guess, is the pick list on purpose: we don't confirm a card the picture match wasn't sure of. `picturePlan` in `lib/scan/picture.ts`.
+
+## Slab label parallels, Dec 16
+
+A multi-word parallel on the label is that parallel when the card's checklist has the name. "Red Ice" stays Red Ice when the list also has Red and True Red. A color the label does not say is never filled in: if the checklist has no Red Ice, the version stays open. "Autograph - Blue" is a signed Blue, and the color after the dash is the parallel. AU, Auto, Autograph, Signature and Signed on a label mark the card signed. A signed slab whose card number was not read stays signed, and the number stays blank.
