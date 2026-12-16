@@ -280,17 +280,26 @@ export function colorDistance(query: PhotoRecord, train: PhotoRecord, pairs: rea
     for (let i = 0; i < COLOR_CELLS; i += 1) {
       const queryColor = gridSample(query.color, query.width, query.height, qx0 + ((qx1 - qx0) * (i + 0.5)) / COLOR_CELLS, qy0 + ((qy1 - qy0) * (j + 0.5)) / COLOR_CELLS);
       const trainColor = gridSample(train.color, train.width, train.height, cx0 + ((cx1 - cx0) * (i + 0.5)) / COLOR_CELLS, cy0 + ((cy1 - cy0) * (j + 0.5)) / COLOR_CELLS);
-      const queryLab = labAB(queryColor[0], queryColor[1], queryColor[2]);
-      const trainLab = labAB(trainColor[0], trainColor[1], trainColor[2]);
+      const queryLab = scaledLab(queryColor[0], queryColor[1], queryColor[2], brightnessScale(query.color));
+      const trainLab = scaledLab(trainColor[0], trainColor[1], trainColor[2], brightnessScale(train.color));
       total += Math.hypot(queryLab[0] - trainLab[0], queryLab[1] - trainLab[1]);
     }
   }
   return total / (COLOR_CELLS * COLOR_CELLS);
 }
 
-function cellLab(grid: Uint8Array, index: number): [number, number] {
-  const at = index * 3;
-  return labAB(grid[at], grid[at + 1], grid[at + 2]);
+/** One scale for the whole grid, so a dim photo and a bright one of the same card can agree. Hue stays. */
+function brightnessScale(grid: Uint8Array): number {
+  let sum = 0;
+  const pixels = grid.length / 3;
+  for (let i = 0; i < grid.length; i += 3) sum += 0.299 * grid[i] + 0.587 * grid[i + 1] + 0.114 * grid[i + 2];
+  const mean = pixels ? sum / pixels : 128;
+  return 128 / Math.max(12, mean);
+}
+
+function scaledLab(red: number, green: number, blue: number, scale: number): [number, number] {
+  const clamp = (value: number) => Math.max(0, Math.min(255, value * scale));
+  return labAB(clamp(red), clamp(green), clamp(blue));
 }
 
 /** Which cell the other card's grid uses after a quarter turn. The crop's "up" is not the card's up. */
@@ -310,13 +319,17 @@ function turnedIndex(index: number, turn: number): number {
  */
 export function cardColorDistance(query: Uint8Array, train: Uint8Array): number | null {
   if (query.length !== COLOR_BYTES || train.length !== COLOR_BYTES) return null;
+  const queryScale = brightnessScale(query);
+  const trainScale = brightnessScale(train);
   let best = Infinity;
   const cells = COLOR_GRID * COLOR_GRID;
   for (let turn = 0; turn < 4; turn += 1) {
     let total = 0;
     for (let i = 0; i < cells; i += 1) {
-      const left = cellLab(query, i);
-      const right = cellLab(train, turnedIndex(i, turn));
+      const leftAt = i * 3;
+      const rightAt = turnedIndex(i, turn) * 3;
+      const left = scaledLab(query[leftAt], query[leftAt + 1], query[leftAt + 2], queryScale);
+      const right = scaledLab(train[rightAt], train[rightAt + 1], train[rightAt + 2], trainScale);
       total += Math.hypot(left[0] - right[0], left[1] - right[1]);
     }
     best = Math.min(best, total / cells);

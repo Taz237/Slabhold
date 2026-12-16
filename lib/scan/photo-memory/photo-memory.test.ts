@@ -284,6 +284,78 @@ describe("a shared background", () => {
   });
 });
 
+/** The drawn card, shrunk into a slab case on the keyboard. */
+function cardInSlab(source: Uint8Array, tilt: number): Uint8Array {
+  const rgb = keyboard();
+  rect(rgb, WIDTH, 36, 18, 90, 160, [228, 230, 234]);
+  rect(rgb, WIDTH, 36, 18, 90, 16, [250, 250, 252]);
+  const faceW = 72;
+  const faceH = 100;
+  for (let y = 0; y < faceH; y += 1) {
+    for (let x = 0; x < faceW; x += 1) {
+      const from = ((y + 20) * WIDTH + (x + 18)) * 3;
+      const to = ((y + 42) * WIDTH + (x + 46)) * 3;
+      rgb[to] = source[from];
+      rgb[to + 1] = source[from + 1];
+      rgb[to + 2] = source[from + 2];
+    }
+  }
+  return tilt === 0 ? rgb : warp(rgb, tilt, 1, 0, 0);
+}
+
+function dimPhoto(rgb: Uint8Array): Uint8Array {
+  const out = new Uint8Array(rgb.length);
+  for (let i = 0; i < rgb.length; i += 1) out[i] = Math.round(rgb[i] * 0.4 + 5);
+  return out;
+}
+
+/** The drawn card on the keyboard, with a hand over its top-left corner. */
+function cardOnKeyboard(source: Uint8Array, hand: boolean): Uint8Array {
+  const rgb = keyboard();
+  const faceW = 84;
+  const faceH = 118;
+  for (let y = 0; y < faceH; y += 1) {
+    for (let x = 0; x < faceW; x += 1) {
+      const from = ((y + 16) * WIDTH + (x + 16)) * 3;
+      const to = ((y + 40) * WIDTH + (x + 38)) * 3;
+      rgb[to] = source[from];
+      rgb[to + 1] = source[from + 1];
+      rgb[to + 2] = source[from + 2];
+    }
+  }
+  if (hand) rect(rgb, WIDTH, 20, 22, 36, 40, [214, 156, 122]);
+  return rgb;
+}
+
+describe("a card in a real photo", () => {
+  it("matches the same card in a slab on a keyboard, and not a different card in one", () => {
+    const straight = mustRecord(cardInSlab(CARD, 0));
+    const tilted = mustRecord(cardInSlab(CARD, (6 * Math.PI) / 180));
+    const same = comparePhotos(straight, tilted);
+    assert.equal(same.match, true, `slab inliers ${same.inliers} color ${same.color}`);
+    assert.ok(same.inliers >= MATCH_MIN_INLIERS);
+    assert.ok(same.color !== null && same.color <= COLOR_VETO);
+
+    const other = mustRecord(cardInSlab(colorize(drawOther()), 0));
+    const different = comparePhotos(straight, other);
+    assert.equal(different.match, false, `different slab inliers ${different.inliers} color ${different.color}`);
+  });
+
+  it("matches a dim photo of the same card", () => {
+    const score = comparePhotos(mustRecord(CARD), mustRecord(dimPhoto(CARD)));
+    assert.equal(score.match, true, `dim inliers ${score.inliers} color ${score.color}`);
+    assert.ok(score.color !== null && score.color <= COLOR_VETO);
+  });
+
+  it("matches when a hand covers one corner", () => {
+    const bare = mustRecord(cardOnKeyboard(CARD, false));
+    const held = mustRecord(cardOnKeyboard(CARD, true));
+    const score = comparePhotos(bare, held);
+    assert.equal(score.match, true, `hand inliers ${score.inliers} color ${score.color}`);
+    assert.ok(score.color !== null && score.color <= COLOR_VETO);
+  });
+});
+
 describe("the decision", () => {
   it("matches a rotated, scaled, shifted copy, and not a different drawing or a recolor", () => {
     const original = mustRecord(CARD);
