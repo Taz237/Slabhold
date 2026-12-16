@@ -50,6 +50,8 @@ A saved card has a player, year, set, number, parallel and a grade (or raw).
 
 **What gets shown.** 3 or more sales: the median as "Estimated value". 2 sales: a range. 1 sale: "Last sold". None: "No sales found yet". Tiles and small previews use short forms so they fit at 390px (`shortPriceText`): "Last sold $38.00 on Dec 2" shows as "$38 · Dec 2", "$31.00–$80.00 from 2 sales" as "$31–$80", and "$412.00" as "$412". Real cents stay. The card page, share text and screen readers keep the full wording.
 
+**Where it sold.** The scan result's sale row and the card page's last-sold line can add the marketplace after the date ("Nov 28 · eBay") only when that sale's own record carries a marketplace name. Nothing is filled in. Stored sold rows have no marketplace column. The listing `platform` is a fixed "eBay" label, and "trawl", "quick-comp", and "collections" are where we fetched the price, not where it sold. Until a marketplace is stored on the sale, collectors see the date only. Storing one would need a database change.
+
 **Caching.** Stored value: about 5 minutes in the browser. Sold list result: 45 minutes. Sold batch: 6 hours. Similar-cards context: 45 minutes.
 
 ## Root causes
