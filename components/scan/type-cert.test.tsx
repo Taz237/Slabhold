@@ -26,6 +26,15 @@ expose("Element", win.Element);
 expose("IS_REACT_ACT_ENVIRONMENT", true);
 
 let TypeCert: ComponentType<{ grade: ScanGrade | null; onSave: (grade: ScanGrade) => void }>;
+let CardPrice: ComponentType<{
+  photo: string | null;
+  matches: ScanMatch[];
+  solds?: { status: "done"; comp: { status: "none" }; query: null };
+  lookup: () => Promise<{ status: "none" }>;
+  onAdd: (match: ScanMatch, options: { save: boolean }) => void;
+  onScanAnother: () => void;
+  onSearch: () => void;
+}>;
 let CompSheet: ComponentType<{
   photo: string | null;
   state: ConfirmSheetState;
@@ -40,7 +49,7 @@ let fixtures: typeof import("@/lib/scan/preview-fixtures");
 
 before(async () => {
   ({ TypeCert } = await import("./type-cert"));
-  ({ CompSheet, ADD_SUCCESS_MS } = await import("./comp-sheet"));
+  ({ CardPrice, CompSheet, ADD_SUCCESS_MS } = await import("./comp-sheet"));
   fixtures = await import("@/lib/scan/preview-fixtures");
 });
 
@@ -133,6 +142,56 @@ describe("Type the cert number", () => {
       assert.equal(added[0]?.grade?.certNumber, "87654321");
       assert.equal(added[0]?.grade?.company, "PSA");
       assert.equal(added[0]?.grade?.number, "10");
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+
+  it("tapping another card drops the typed cert, so Add does not grade that card", async () => {
+    const added: ScanMatch[] = [];
+    const { createRoot } = await import("react-dom/client");
+    const host = win.document.createElement("div");
+    win.document.body.appendChild(host);
+    const root = createRoot(host);
+    const slab: ScanMatch = { ...fixtures.PREVIEW_SLAB, grade: { ...fixtures.PREVIEW_SLAB.grade!, certNumber: "" } };
+    const raw: ScanMatch = { ...fixtures.PREVIEW_SERIAL, grade: null };
+    await act(async () => {
+      root.render(
+        createElement(CardPrice, {
+          photo: null,
+          matches: [slab, raw],
+          solds: { status: "done", comp: { status: "none" }, query: null },
+          lookup: async () => ({ status: "none" as const }),
+          onAdd: (match) => added.push(match),
+          onScanAnother: () => {},
+          onSearch: () => {},
+        }),
+      );
+    });
+    try {
+      await act(async () => button("Type the cert number")?.click());
+      const input = host.querySelector("input");
+      assert.ok(input);
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(win.HTMLInputElement.prototype, "value")?.set;
+        setter?.call(input, "87654321");
+        input.dispatchEvent(new win.Event("input", { bubbles: true }));
+      });
+      await act(async () => button("Save cert")?.click());
+      assert.match(host.textContent ?? "", /4321/);
+      const other = [...host.querySelectorAll("button")].find((node) => node.textContent?.includes(raw.playerName));
+      assert.ok(other, `the other card: ${host.textContent?.slice(0, 400)}`);
+      await act(async () => (other as HTMLElement).click());
+      assert.match(host.textContent ?? "", new RegExp(raw.playerName));
+      assert.doesNotMatch(host.textContent ?? "", /4321/, "the typed cert does not move to the other card");
+      assert.equal(host.textContent?.includes("Cert"), false);
+      await act(async () => button("Add to my collection")?.click());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, ADD_SUCCESS_MS + 40));
+      });
+      assert.equal(added[0]?.playerName, raw.playerName);
+      assert.equal(added[0]?.grade, null);
     } finally {
       act(() => root.unmount());
       host.remove();

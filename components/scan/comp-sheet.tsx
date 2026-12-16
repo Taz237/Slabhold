@@ -347,6 +347,8 @@ export function CardPrice({
     setRows(next);
     setPick(initialChoice(next[0]));
     setGrade(scanCompGrade(next[0]));
+    // A cert typed for the card on screen does not belong to the one just picked.
+    setTyped(null);
     setPicked(false);
     setElsewhere(false);
   }
