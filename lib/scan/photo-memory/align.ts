@@ -1,0 +1,306 @@
+import { COLOR_CELLS, COLOR_GRID, COLOR_VETO, MATCH_MIN_INLIERS, MIN_BOX_PX, RANSAC_PX, RATIO_DENOMINATOR, RATIO_NUMERATOR } from "./constants";
+import type { PhotoRecord } from "./features";
+
+/**
+ * Line two records up and decide. The score is how many corners agree after a rotation,
+ * scale, and shift. Color can only refuse. It never makes a match on its own.
+ */
+
+export type PointPair = { qx: number; qy: number; cx: number; cy: number };
+
+export type Similarity = {
+  scale: number;
+  angle: number;
+  tx: number;
+  ty: number;
+  inliers: number;
+  inlierPairs: PointPair[];
+};
+
+const POP = new Uint8Array(256);
+for (let i = 0; i < 256; i += 1) POP[i] = POP[i >> 1] + (i & 1);
+
+function hamming(left: Uint8Array, leftAt: number, right: Uint8Array, rightAt: number, limit: number): number {
+  let count = 0;
+  for (let i = 0; i < 32; i += 8) {
+    count += POP[left[leftAt + i] ^ right[rightAt + i]];
+    count += POP[left[leftAt + i + 1] ^ right[rightAt + i + 1]];
+    count += POP[left[leftAt + i + 2] ^ right[rightAt + i + 2]];
+    count += POP[left[leftAt + i + 3] ^ right[rightAt + i + 3]];
+    count += POP[left[leftAt + i + 4] ^ right[rightAt + i + 4]];
+    count += POP[left[leftAt + i + 5] ^ right[rightAt + i + 5]];
+    count += POP[left[leftAt + i + 6] ^ right[rightAt + i + 6]];
+    count += POP[left[leftAt + i + 7] ^ right[rightAt + i + 7]];
+    if (count > limit) return count;
+  }
+  return count;
+}
+
+export type RatioMatch = { queryIndex: number; trainIndex: number; distance: number };
+
+/** Corners whose nearest neighbor is clearly nearer than the second. */
+export function ratioMatches(query: PhotoRecord, train: PhotoRecord): RatioMatch[] {
+  const matches: RatioMatch[] = [];
+  const queryCount = query.xs.length;
+  const trainCount = train.xs.length;
+  if (queryCount === 0 || trainCount < 2) return matches;
+  for (let i = 0; i < queryCount; i += 1) {
+    let best = 257;
+    let second = 257;
+    let bestAt = -1;
+    const queryAt = i * 32;
+    for (let j = 0; j < trainCount; j += 1) {
+      const distance = hamming(query.descriptors, queryAt, train.descriptors, j * 32, second);
+      if (distance > second) continue;
+      if (distance < best) {
+        second = best;
+        best = distance;
+        bestAt = j;
+      } else if (distance < second) second = distance;
+    }
+    if (bestAt >= 0 && best * RATIO_NUMERATOR < second * RATIO_DENOMINATOR) {
+      matches.push({ queryIndex: i, trainIndex: bestAt, distance: best });
+    }
+  }
+  return matches;
+}
+
+type Model = { scos: number; ssin: number; scale: number; angle: number; tx: number; ty: number };
+
+function fromTwo(left: PointPair, right: PointPair): Model | null {
+  const dx = right.qx - left.qx;
+  const dy = right.qy - left.qy;
+  const du = right.cx - left.cx;
+  const dv = right.cy - left.cy;
+  const denom = dx * dx + dy * dy;
+  if (denom < 16) return null;
+  const scos = (dx * du + dy * dv) / denom;
+  const ssin = (dx * dv - dy * du) / denom;
+  const scale = Math.hypot(scos, ssin);
+  if (!Number.isFinite(scale) || scale < 0.4 || scale > 2.5) return null;
+  return {
+    scos,
+    ssin,
+    scale,
+    angle: Math.atan2(ssin, scos),
+    tx: left.cx - (scos * left.qx - ssin * left.qy),
+    ty: left.cy - (ssin * left.qx + scos * left.qy),
+  };
+}
+
+function projectError(model: Model, pair: PointPair): number {
+  const x = model.scos * pair.qx - model.ssin * pair.qy + model.tx;
+  const y = model.ssin * pair.qx + model.scos * pair.qy + model.ty;
+  return Math.hypot(x - pair.cx, y - pair.cy);
+}
+
+function solve4(matrix: number[], target: number[]): number[] | null {
+  const m = matrix.slice();
+  const y = target.slice();
+  for (let col = 0; col < 4; col += 1) {
+    let pivot = col;
+    let best = Math.abs(m[col * 4 + col]);
+    for (let row = col + 1; row < 4; row += 1) {
+      const value = Math.abs(m[row * 4 + col]);
+      if (value > best) {
+        best = value;
+        pivot = row;
+      }
+    }
+    if (best < 1e-9) return null;
+    if (pivot !== col) {
+      for (let k = 0; k < 4; k += 1) {
+        const swap = m[col * 4 + k];
+        m[col * 4 + k] = m[pivot * 4 + k];
+        m[pivot * 4 + k] = swap;
+      }
+      const swap = y[col];
+      y[col] = y[pivot];
+      y[pivot] = swap;
+    }
+    const div = m[col * 4 + col];
+    for (let k = col; k < 4; k += 1) m[col * 4 + k] /= div;
+    y[col] /= div;
+    for (let row = 0; row < 4; row += 1) {
+      if (row === col) continue;
+      const factor = m[row * 4 + col];
+      if (factor === 0) continue;
+      for (let k = col; k < 4; k += 1) m[row * 4 + k] -= factor * m[col * 4 + k];
+      y[row] -= factor * y[col];
+    }
+  }
+  return y;
+}
+
+function fitPairs(pairs: readonly PointPair[]): Model | null {
+  if (pairs.length < 2) return null;
+  const xtx = new Array<number>(16).fill(0);
+  const xty = new Array<number>(4).fill(0);
+  const add = (row: number[], value: number) => {
+    for (let i = 0; i < 4; i += 1) {
+      xty[i] += row[i] * value;
+      for (let j = 0; j < 4; j += 1) xtx[i * 4 + j] += row[i] * row[j];
+    }
+  };
+  for (const pair of pairs) {
+    add([pair.qx, -pair.qy, 1, 0], pair.cx);
+    add([pair.qy, pair.qx, 0, 1], pair.cy);
+  }
+  const solved = solve4(xtx, xty);
+  if (!solved) return null;
+  const [scos, ssin, tx, ty] = solved;
+  const scale = Math.hypot(scos, ssin);
+  if (!Number.isFinite(scale) || scale < 0.4 || scale > 2.5) return null;
+  return { scos, ssin, scale, angle: Math.atan2(ssin, scos), tx, ty };
+}
+
+function inlierIndexes(model: Model, pairs: readonly PointPair[]): number[] {
+  const indexes: number[] = [];
+  for (let i = 0; i < pairs.length; i += 1) {
+    if (projectError(model, pairs[i]) <= RANSAC_PX) indexes.push(i);
+  }
+  return indexes;
+}
+
+function rngOf(pairs: readonly PointPair[]): () => number {
+  let seed = 2166136261 ^ pairs.length;
+  const mix = (value: number) => {
+    seed ^= value | 0;
+    seed = Math.imul(seed, 16777619);
+  };
+  const step = Math.max(1, Math.floor(pairs.length / 8));
+  for (let i = 0; i < pairs.length; i += step) {
+    mix(Math.round(pairs[i].qx * 10));
+    mix(Math.round(pairs[i].qy * 10));
+    mix(Math.round(pairs[i].cx * 10));
+    mix(Math.round(pairs[i].cy * 10));
+  }
+  let state = seed >>> 0 || 1;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function similarityFrom(model: Model, inliers: number, pairs: PointPair[]): Similarity {
+  return { scale: model.scale, angle: model.angle, tx: model.tx, ty: model.ty, inliers, inlierPairs: pairs };
+}
+
+/** The similarity that lines the query points up with the candidate, plus how many agree. */
+export function recoverSimilarity(pairs: readonly PointPair[]): Similarity | null {
+  if (pairs.length < 3) return null;
+  const rng = rngOf(pairs);
+  let bestModel: Model | null = null;
+  let best: number[] = [];
+  const iterations = Math.min(200, Math.max(48, pairs.length * 3));
+  for (let attempt = 0; attempt < iterations; attempt += 1) {
+    const i = Math.floor(rng() * pairs.length);
+    let j = Math.floor(rng() * (pairs.length - 1));
+    if (j >= i) j += 1;
+    const model = fromTwo(pairs[i], pairs[j]);
+    if (!model) continue;
+    const indexes = inlierIndexes(model, pairs);
+    if (indexes.length > best.length) {
+      best = indexes;
+      bestModel = model;
+      if (indexes.length >= MATCH_MIN_INLIERS && indexes.length > pairs.length * 0.8) break;
+    }
+  }
+  if (!bestModel || best.length < 3) return bestModel ? similarityFrom(bestModel, best.length, best.map((index) => pairs[index])) : null;
+  const refit = fitPairs(best.map((index) => pairs[index])) ?? bestModel;
+  let refined = inlierIndexes(refit, pairs);
+  const finalFit = fitPairs(refined.map((index) => pairs[index])) ?? refit;
+  refined = inlierIndexes(finalFit, pairs);
+  return similarityFrom(finalFit, refined.length, refined.map((index) => pairs[index]));
+}
+
+function pivot(channel: number): number {
+  const value = channel / 255;
+  return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+}
+
+function labAB(red: number, green: number, blue: number): [number, number] {
+  const r = pivot(red);
+  const g = pivot(green);
+  const b = pivot(blue);
+  const x = (r * 0.4124564 + g * 0.3575761 + b * 0.1804375) / 0.95047;
+  const y = r * 0.2126729 + g * 0.7151522 + b * 0.072175;
+  const z = (r * 0.0193339 + g * 0.119192 + b * 0.9503041) / 1.08883;
+  const f = (t: number) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+  const fx = f(x);
+  const fy = f(y);
+  const fz = f(z);
+  return [500 * (fx - fy), 200 * (fy - fz)];
+}
+
+function gridSample(grid: Uint8Array, width: number, height: number, x: number, y: number): [number, number, number] {
+  const gx = (x / width) * COLOR_GRID - 0.5;
+  const gy = (y / height) * COLOR_GRID - 0.5;
+  const x0 = Math.max(0, Math.min(COLOR_GRID - 1, Math.floor(gx)));
+  const y0 = Math.max(0, Math.min(COLOR_GRID - 1, Math.floor(gy)));
+  const x1 = Math.min(COLOR_GRID - 1, x0 + 1);
+  const y1 = Math.min(COLOR_GRID - 1, y0 + 1);
+  const fx = Math.max(0, Math.min(1, gx - Math.floor(gx)));
+  const fy = Math.max(0, Math.min(1, gy - Math.floor(gy)));
+  const at = (yy: number, xx: number, channel: number) => grid[(yy * COLOR_GRID + xx) * 3 + channel];
+  const mix = (channel: number) => {
+    const top = at(y0, x0, channel) * (1 - fx) + at(y0, x1, channel) * fx;
+    const bottom = at(y1, x0, channel) * (1 - fx) + at(y1, x1, channel) * fx;
+    return top * (1 - fy) + bottom * fy;
+  };
+  return [mix(0), mix(1), mix(2)];
+}
+
+/** Average Lab a/b distance over a 4 by 4 grid on the inlier box. Null when the box is too small to trust. */
+export function colorDistance(query: PhotoRecord, train: PhotoRecord, pairs: readonly PointPair[]): number | null {
+  if (pairs.length < 4) return null;
+  let qx0 = Infinity;
+  let qy0 = Infinity;
+  let qx1 = -Infinity;
+  let qy1 = -Infinity;
+  let cx0 = Infinity;
+  let cy0 = Infinity;
+  let cx1 = -Infinity;
+  let cy1 = -Infinity;
+  for (const pair of pairs) {
+    qx0 = Math.min(qx0, pair.qx);
+    qy0 = Math.min(qy0, pair.qy);
+    qx1 = Math.max(qx1, pair.qx);
+    qy1 = Math.max(qy1, pair.qy);
+    cx0 = Math.min(cx0, pair.cx);
+    cy0 = Math.min(cy0, pair.cy);
+    cx1 = Math.max(cx1, pair.cx);
+    cy1 = Math.max(cy1, pair.cy);
+  }
+  if (qx1 - qx0 < MIN_BOX_PX || qy1 - qy0 < MIN_BOX_PX || cx1 - cx0 < MIN_BOX_PX || cy1 - cy0 < MIN_BOX_PX) return null;
+  let total = 0;
+  for (let j = 0; j < COLOR_CELLS; j += 1) {
+    for (let i = 0; i < COLOR_CELLS; i += 1) {
+      const queryColor = gridSample(query.color, query.width, query.height, qx0 + ((qx1 - qx0) * (i + 0.5)) / COLOR_CELLS, qy0 + ((qy1 - qy0) * (j + 0.5)) / COLOR_CELLS);
+      const trainColor = gridSample(train.color, train.width, train.height, cx0 + ((cx1 - cx0) * (i + 0.5)) / COLOR_CELLS, cy0 + ((cy1 - cy0) * (j + 0.5)) / COLOR_CELLS);
+      const queryLab = labAB(queryColor[0], queryColor[1], queryColor[2]);
+      const trainLab = labAB(trainColor[0], trainColor[1], trainColor[2]);
+      total += Math.hypot(queryLab[0] - trainLab[0], queryLab[1] - trainLab[1]);
+    }
+  }
+  return total / (COLOR_CELLS * COLOR_CELLS);
+}
+
+export type PhotoScore = { inliers: number; color: number | null; match: boolean };
+
+export function comparePhotos(query: PhotoRecord, train: PhotoRecord): PhotoScore {
+  const matches = ratioMatches(query, train);
+  const pairs = matches.map((match) => ({
+    qx: query.xs[match.queryIndex],
+    qy: query.ys[match.queryIndex],
+    cx: train.xs[match.trainIndex],
+    cy: train.ys[match.trainIndex],
+  }));
+  const fit = recoverSimilarity(pairs);
+  const inliers = fit?.inliers ?? 0;
+  const color = fit ? colorDistance(query, train, fit.inlierPairs) : null;
+  const match = inliers >= MATCH_MIN_INLIERS && color !== null && color <= COLOR_VETO;
+  return { inliers, color, match };
+}

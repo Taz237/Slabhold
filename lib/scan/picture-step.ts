@@ -3,6 +3,7 @@ import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { decideHolidayNumber, holidayProductName, holidaySignalsFor } from "./holiday-number";
 import type { ScanMatch } from "./match";
 import { namedCardFrom, namedKey, numberDisagreement, type NamedCard } from "./named-card";
+import { memoryForHash } from "./photo-memory/session";
 import { PICK_LIST_MAX, picturePlan, type FeedbackSource, type PictureAnswer, type PictureConfidence, type PictureGrade, type ScanFeedback } from "./picture";
 
 /**
@@ -138,7 +139,8 @@ export function feedbackFor(input: {
   const { match } = input;
   if (!input.hash || !match.playerName.trim() || !/^\d{4}(-\d{2})?$/.test(match.yearLabel.trim()) || !match.setBrand.trim()) return null;
   const changed = Boolean(input.proposed) && namedKey(input.proposed!) !== namedKey({ playerName: match.playerName, yearLabel: match.yearLabel, setBrand: match.setBrand, cardNumber: match.cardNumber });
-  return {
+  const memory = memoryForHash(input.hash);
+  const feedback: ScanFeedback = {
     hash: input.hash,
     playerName: match.playerName.trim(),
     sport: match.sport,
@@ -153,4 +155,6 @@ export function feedbackFor(input: {
     wasCorrected: input.found || input.rejected || changed,
     confidence: input.confidence,
   };
+  if (memory) feedback.memory = memory;
+  return feedback;
 }

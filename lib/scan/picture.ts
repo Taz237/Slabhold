@@ -1,3 +1,4 @@
+import { photoMemoryWireFrom, type PhotoMemoryWire } from "./photo-memory/wire";
 import { isPhotoHash } from "./photo-hash";
 
 /**
@@ -147,6 +148,8 @@ export type ScanFeedback = {
   source: FeedbackSource;
   wasCorrected: boolean;
   confidence: PictureConfidence | null;
+  /** Corners and colors for a later photo of this card. Absent when the phone could not build them. */
+  memory?: PhotoMemoryWire;
 };
 
 /** A confirmed scan from a request body. Null without a photo hash, a player, a year and a set. */
@@ -168,5 +171,7 @@ export function scanFeedbackFrom(body: unknown): ScanFeedback | null {
     confidence: isPictureConfidence(row.confidence) ? row.confidence : null,
   };
   if (!feedback.hash || !feedback.playerName || !/^\d{4}(-\d{2})?$/.test(feedback.yearLabel) || !feedback.setBrand) return null;
+  const memory = photoMemoryWireFrom(row.memory);
+  if (memory) feedback.memory = memory;
   return feedback;
 }

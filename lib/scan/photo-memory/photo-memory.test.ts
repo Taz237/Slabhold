@@ -1,0 +1,429 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { HASH_MATCH_MAX_DISTANCE } from "../photo-hash";
+import { scanFeedbackFrom } from "../picture";
+import { respondFeedback, respondIdentify, type IdentifyRouteDeps } from "../picture-respond";
+import { feedbackFor } from "../picture-step";
+import { COLOR_VETO, MATCH_MIN_INLIERS, THUMB_LONG_SIDE } from "./constants";
+import { evaluatePhotoMemory, formatPhotoMemoryReport } from "./eval";
+import { buildPhotoRecord, fastCorners, packPhotoRecord, unpackPhotoRecord, type PhotoRecord } from "./features";
+import { comparePhotos, ratioMatches, recoverSimilarity } from "./align";
+import { clearPhotoMemoryCache, notePhotoMemory } from "./session";
+import { feedbackRow, insertScanFeedback, matchPhotoMemoryRows, shouldRetryWithoutPhotoMemory } from "./store";
+import { embedPhotoMemory, jpegPayload, photoMemoryWireFrom, readPhotoMemory, wireFromRecord } from "./wire";
+
+/**
+ * Aligned photo memory, on drawings made here. No real photos, no network, no database.
+ * A rotated, scaled, shifted copy of one drawing must match. A different drawing must not.
+ * A recolored copy lines up and is then refused: color only vetoes.
+ */
+
+const WIDTH = 160;
+const HEIGHT = 200;
+
+function paint(width: number, height: number, fill: (x: number, y: number) => [number, number, number]): Uint8Array {
+  const rgb = new Uint8Array(width * height * 3);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const [r, g, b] = fill(x, y);
+      const at = (y * width + x) * 3;
+      rgb[at] = r;
+      rgb[at + 1] = g;
+      rgb[at + 2] = b;
+    }
+  }
+  return rgb;
+}
+
+function rect(rgb: Uint8Array, width: number, x: number, y: number, w: number, h: number, color: [number, number, number]): void {
+  const x1 = Math.min(width, x + w);
+  const height = rgb.length / 3 / width;
+  const y1 = Math.min(height, y + h);
+  for (let yy = Math.max(0, y); yy < y1; yy += 1) {
+    for (let xx = Math.max(0, x); xx < x1; xx += 1) {
+      const at = (yy * width + xx) * 3;
+      rgb[at] = color[0];
+      rgb[at + 1] = color[1];
+      rgb[at + 2] = color[2];
+    }
+  }
+}
+
+/** A card-like face: a border and blocks that are not a repeated grid, so corners stay distinct. */
+function drawCard(): Uint8Array {
+  const rgb = paint(WIDTH, HEIGHT, () => [16, 16, 16]);
+  rect(rgb, WIDTH, 12, 14, WIDTH - 24, HEIGHT - 28, [214, 214, 214]);
+  const blocks: [number, number, number, number, number][] = [
+    [22, 26, 46, 22, 28],
+    [78, 24, 18, 54, 36],
+    [110, 30, 34, 16, 48],
+    [24, 62, 28, 40, 22],
+    [60, 70, 52, 14, 58],
+    [124, 64, 20, 36, 32],
+    [20, 112, 36, 18, 44],
+    [68, 100, 22, 48, 26],
+    [100, 108, 44, 20, 40],
+    [28, 148, 70, 12, 34],
+    [112, 146, 16, 32, 52],
+    [36, 170, 24, 16, 30],
+    [80, 166, 48, 18, 46],
+  ];
+  for (const [x, y, w, h, value] of blocks) rect(rgb, WIDTH, x, y, w, h, [value, value, value]);
+  for (let i = 0; i < 36; i += 1) rect(rgb, WIDTH, 40 + i, 78 + Math.floor(i / 2), 2, 2, [12, 12, 12]);
+  return rgb;
+}
+
+/** Another face. Same canvas, none of the same blocks. */
+function drawOther(): Uint8Array {
+  const rgb = paint(WIDTH, HEIGHT, () => [40, 40, 40]);
+  rect(rgb, WIDTH, 18, 18, WIDTH - 36, HEIGHT - 36, [180, 180, 180]);
+  rect(rgb, WIDTH, 30, 40, 100, 8, [20, 20, 20]);
+  rect(rgb, WIDTH, 30, 60, 8, 90, [20, 20, 20]);
+  rect(rgb, WIDTH, 50, 120, 80, 8, [20, 20, 20]);
+  rect(rgb, WIDTH, 90, 70, 40, 40, [70, 70, 70]);
+  rect(rgb, WIDTH, 40, 150, 20, 20, [90, 90, 90]);
+  return rgb;
+}
+
+/**
+ * The same gray (so the corners stay put) with a different chroma. A luminance-preserving
+ * recolor is what a parallel looks like to the veto: the drawing lines up, the color does not.
+ */
+function colorize(rgb: Uint8Array): Uint8Array {
+  const out = new Uint8Array(rgb.length);
+  const dr = 40;
+  const dg = -20;
+  const db = -2;
+  for (let i = 0; i < rgb.length; i += 3) {
+    const gray = Math.round(0.299 * rgb[i] + 0.587 * rgb[i + 1] + 0.114 * rgb[i + 2]);
+    out[i] = Math.max(0, Math.min(255, gray + dr));
+    out[i + 1] = Math.max(0, Math.min(255, gray + dg));
+    out[i + 2] = Math.max(0, Math.min(255, gray + db));
+  }
+  return out;
+}
+
+/** Rotate, scale, and shift around the center. Out-of-frame pixels stay the background. */
+function warp(rgb: Uint8Array, angle: number, scale: number, tx: number, ty: number): Uint8Array {
+  const out = new Uint8Array(rgb.length);
+  const background = [rgb[0], rgb[1], rgb[2]];
+  for (let i = 0; i < out.length; i += 3) {
+    out[i] = background[0];
+    out[i + 1] = background[1];
+    out[i + 2] = background[2];
+  }
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  const inv = 1 / scale;
+  const cx = WIDTH / 2;
+  const cy = HEIGHT / 2;
+  for (let y = 0; y < HEIGHT; y += 1) {
+    for (let x = 0; x < WIDTH; x += 1) {
+      const dx = x - cx - tx;
+      const dy = y - cy - ty;
+      const sx = cx + (cos * dx + sin * dy) * inv;
+      const sy = cy + (-sin * dx + cos * dy) * inv;
+      if (sx < 0 || sy < 0 || sx > WIDTH - 1 || sy > HEIGHT - 1) continue;
+      const x0 = Math.floor(sx);
+      const y0 = Math.floor(sy);
+      const x1 = Math.min(x0 + 1, WIDTH - 1);
+      const y1 = Math.min(y0 + 1, HEIGHT - 1);
+      const fx = sx - x0;
+      const fy = sy - y0;
+      const at = (y * WIDTH + x) * 3;
+      for (let channel = 0; channel < 3; channel += 1) {
+        const i00 = rgb[(y0 * WIDTH + x0) * 3 + channel];
+        const i10 = rgb[(y0 * WIDTH + x1) * 3 + channel];
+        const i01 = rgb[(y1 * WIDTH + x0) * 3 + channel];
+        const i11 = rgb[(y1 * WIDTH + x1) * 3 + channel];
+        const value = (i00 * (1 - fx) + i10 * fx) * (1 - fy) + (i01 * (1 - fx) + i11 * fx) * fy;
+        out[at + channel] = Math.round(value);
+      }
+    }
+  }
+  return out;
+}
+
+function mustRecord(rgb: Uint8Array): PhotoRecord {
+  const record = buildPhotoRecord(WIDTH, HEIGHT, rgb);
+  assert.ok(record, "the drawing produced no photo record");
+  return record;
+}
+
+const CARD = drawCard();
+const CARD_RECORD = () => mustRecord(CARD);
+
+describe("FAST corners", () => {
+  it("finds the four corners of a bright square and nothing on a blank image", () => {
+    const blank = paint(WIDTH, HEIGHT, () => [0, 0, 0]);
+    assert.deepEqual(fastCorners(blank, WIDTH, HEIGHT), []);
+    const square = paint(WIDTH, HEIGHT, () => [0, 0, 0]);
+    rect(square, WIDTH, 40, 50, 70, 80, [255, 255, 255]);
+    const corners = fastCorners(square, WIDTH, HEIGHT);
+    const near = (x: number, y: number) => corners.some((corner) => Math.abs(corner.x - x) <= 4 && Math.abs(corner.y - y) <= 4);
+    assert.equal(near(40, 50), true, "top left");
+    assert.equal(near(109, 50), true, "top right");
+    assert.equal(near(40, 129), true, "bottom left");
+    assert.equal(near(109, 129), true, "bottom right");
+  });
+});
+
+describe("descriptor packing", () => {
+  it("packs and unpacks to the same bytes", () => {
+    const record = CARD_RECORD();
+    const packed = packPhotoRecord(record);
+    const again = unpackPhotoRecord(packed, record.color);
+    assert.ok(again);
+    assert.deepEqual(packPhotoRecord(again), packed);
+    assert.deepEqual(again.color, record.color);
+    assert.deepEqual(again.xs, record.xs);
+    assert.deepEqual(again.ys, record.ys);
+    assert.equal(again.descriptors.length, record.descriptors.length);
+    assert.deepEqual(again.descriptors, record.descriptors);
+  });
+});
+
+describe("the ratio test", () => {
+  it("keeps a clear nearest corner and drops an ambiguous one", () => {
+    const base = CARD_RECORD();
+    const train = unpackPhotoRecord(packPhotoRecord(base), base.color);
+    assert.ok(train);
+    const clear = ratioMatches(base, train);
+    assert.ok(clear.length >= MATCH_MIN_INLIERS, `identical drawings matched ${clear.length} corners`);
+
+    const ambiguous = unpackPhotoRecord(packPhotoRecord(base), base.color);
+    assert.ok(ambiguous);
+    // A second copy of every descriptor, one bit flipped and one far, is not what we test here.
+    // Two equally good train corners: copy the descriptors so each query has two distance-0 hits.
+    const doubled = unpackPhotoRecord(packPhotoRecord(base), base.color);
+    assert.ok(doubled);
+    const count = doubled.xs.length;
+    const descriptors = new Uint8Array(count * 2 * 32);
+    descriptors.set(doubled.descriptors, 0);
+    descriptors.set(doubled.descriptors, count * 32);
+    doubled.xs = [...doubled.xs, ...doubled.xs];
+    doubled.ys = [...doubled.ys, ...doubled.ys];
+    doubled.angles = [...doubled.angles, ...doubled.angles];
+    doubled.descriptors = descriptors;
+    assert.equal(ratioMatches(base, doubled).length, 0);
+  });
+});
+
+describe("RANSAC", () => {
+  it("recovers a known rotation, scale, and shift and ignores outliers", () => {
+    const angle = (15 * Math.PI) / 180;
+    const scale = 1.2;
+    const tx = 8;
+    const ty = -5;
+    const scos = scale * Math.cos(angle);
+    const ssin = scale * Math.sin(angle);
+    const pairs = [];
+    for (let i = 0; i < 36; i += 1) {
+      const qx = 20 + (i % 6) * 22;
+      const qy = 18 + Math.floor(i / 6) * 24;
+      pairs.push({ qx, qy, cx: scos * qx - ssin * qy + tx, cy: ssin * qx + scos * qy + ty });
+    }
+    for (let i = 0; i < 14; i += 1) pairs.push({ qx: 30 + i * 9, qy: 40 + (i % 5) * 17, cx: 10 + i * 3, cy: 180 - i * 4 });
+    const fit = recoverSimilarity(pairs);
+    assert.ok(fit);
+    assert.ok(Math.abs(fit.scale - scale) < 0.02, `scale ${fit.scale}`);
+    assert.ok(Math.abs(fit.angle - angle) < 0.02, `angle ${fit.angle}`);
+    assert.ok(Math.abs(fit.tx - tx) < 0.5, `tx ${fit.tx}`);
+    assert.ok(Math.abs(fit.ty - ty) < 0.5, `ty ${fit.ty}`);
+    assert.ok(fit.inliers >= 36);
+  });
+});
+
+describe("the decision", () => {
+  it("matches a rotated, scaled, shifted copy, and not a different drawing or a recolor", () => {
+    const original = mustRecord(CARD);
+    const moved = mustRecord(warp(CARD, (10 * Math.PI) / 180, 1.12, 6, -4));
+    const same = comparePhotos(original, moved);
+    assert.equal(same.match, true, `inliers ${same.inliers} color ${same.color}`);
+    assert.ok(same.inliers >= MATCH_MIN_INLIERS);
+    assert.ok(same.color !== null && same.color <= COLOR_VETO);
+
+    const other = comparePhotos(original, mustRecord(drawOther()));
+    assert.equal(other.match, false, `different drawing inliers ${other.inliers}`);
+    assert.ok(other.inliers < MATCH_MIN_INLIERS);
+
+    const recolored = mustRecord(colorize(CARD));
+    const veto = comparePhotos(original, recolored);
+    assert.ok(veto.inliers >= MATCH_MIN_INLIERS, `recolor should still line up, inliers ${veto.inliers}`);
+    assert.ok(veto.color !== null && veto.color > COLOR_VETO, `color ${veto.color}`);
+    assert.equal(veto.match, false);
+  });
+
+  it("says nothing when two different cards both line up", () => {
+    const record = mustRecord(CARD);
+    const wire = wireFromRecord(record);
+    const row = (player: string, parallel: string) => ({
+      player_name: player,
+      sport: "Basketball",
+      year_label: "2019-20",
+      set_brand: "Panini Prizm",
+      card_number: "15",
+      parallel,
+      feature_version: 1,
+      photo_features: wire.features,
+      photo_color: wire.color,
+    });
+    assert.equal(matchPhotoMemoryRows(record, [row("Joel Embiid", "Silver"), row("Tyrese Maxey", "")]), null);
+    const one = matchPhotoMemoryRows(record, [row("Joel Embiid", "Silver"), row("Joel Embiid", "Silver")]);
+    assert.deepEqual(one, { playerName: "Joel Embiid", year: "2019-20", setBrand: "Panini Prizm", cardNumber: "15", sport: "Basketball" });
+  });
+});
+
+describe("saving a confirmation", () => {
+  const hash = "c0ffee00c0ffee01";
+  const match = { playerName: "Joel Embiid", sport: "Basketball", yearLabel: "2019-20", setBrand: "Panini Prizm", cardNumber: "15", parallel: "Silver", grade: null };
+
+  it("attaches the record for that photo and ignores a record that is not one", () => {
+    clearPhotoMemoryCache();
+    try {
+      const wire = wireFromRecord(CARD_RECORD());
+      notePhotoMemory(hash, wire);
+      const saved = feedbackFor({ hash, match, source: "ocr", proposed: null, rejected: false, found: false, confidence: null });
+      assert.deepEqual(saved?.memory, wire);
+      assert.equal(feedbackFor({ ...{ hash: "0123456789abcdef", match, source: "ocr" as const, proposed: null, rejected: false, found: false, confidence: null } })?.memory, undefined);
+      const parsed = scanFeedbackFrom({ ...saved, memory: { version: 1, features: "@@@", color: "nope" } });
+      assert.equal(parsed?.memory, undefined);
+      assert.equal(parsed?.playerName, "Joel Embiid");
+      assert.equal(photoMemoryWireFrom({ version: 2, features: wire.features, color: wire.color }), null);
+    } finally {
+      clearPhotoMemoryCache();
+    }
+  });
+
+  it("retries the save without the record when the new columns are not there yet", async () => {
+    const wire = wireFromRecord(CARD_RECORD());
+    const feedback = scanFeedbackFrom({
+      hash,
+      playerName: "Joel Embiid",
+      sport: "Basketball",
+      yearLabel: "2019-20",
+      setBrand: "Panini Prizm",
+      cardNumber: "15",
+      parallel: "Silver",
+      gradeCompany: "",
+      grade: "",
+      source: "ocr",
+      wasCorrected: false,
+      confidence: null,
+      memory: wire,
+    });
+    assert.ok(feedback?.memory);
+    const row = feedbackRow("user-1", feedback);
+    assert.ok(row);
+    assert.equal(typeof row.photo_features, "string");
+    const seen: Record<string, unknown>[] = [];
+    await insertScanFeedback(async (body) => {
+      seen.push(body);
+      if (seen.length === 1) return { error: { code: "PGRST204", message: "Could not find the 'photo_features' column of 'scan_feedback' in the schema cache" } };
+      return { error: null };
+    }, row);
+    assert.equal(seen.length, 2);
+    assert.equal("photo_features" in seen[1], false);
+    assert.equal(seen[1].image_hash !== undefined, true);
+    assert.equal(shouldRetryWithoutPhotoMemory({ code: "23514", message: 'violates check constraint "scan_feedback_text_clean"' }), false);
+    await assert.rejects(
+      insertScanFeedback(async () => ({ error: { code: "23514", message: 'violates check constraint "scan_feedback_text_clean"' } }), row),
+    );
+  });
+});
+
+describe("the identify route", () => {
+  it("uses an aligned record from the photo comment and still asks with the old fingerprint distance", async () => {
+    const record = CARD_RECORD();
+    const wire = wireFromRecord(record);
+    const jpeg = embedPhotoMemory(new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02, 0xff, 0xd9]), jpegPayload(record));
+    assert.deepEqual(readPhotoMemory(jpeg), wire);
+    const jpegBytes = new ArrayBuffer(jpeg.byteLength);
+    new Uint8Array(jpegBytes).set(jpeg);
+    const form = new FormData();
+    form.set("image", new Blob([jpegBytes], { type: "image/jpeg" }), "front.jpg");
+    form.set("hash", "a1b2c3d4e5f60718");
+    const request = new Request("http://localhost/api/scan/identify", { method: "POST", body: form });
+    let aligned = 0;
+    let asked = 0;
+    const deps: IdentifyRouteDeps = {
+      enabled: () => true,
+      userId: async () => "user-1",
+      allow: async () => true,
+      isAdmin: () => false,
+      apiKey: () => "test-key",
+      remember: async (_hash, distance) => {
+        assert.equal(distance, HASH_MATCH_MAX_DISTANCE);
+        return null;
+      },
+      rememberAligned: async (memory) => {
+        aligned += 1;
+        assert.equal(memory.features, wire.features);
+        return { playerName: "Joel Embiid", year: "2019-20", setBrand: "Panini Prizm", cardNumber: "15", sport: "Basketball" };
+      },
+      count: async () => 1,
+      ask: async () => {
+        asked += 1;
+        return {};
+      },
+      now: () => Date.UTC(2026, 11, 16),
+    };
+    const response = await respondIdentify(request, deps);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      source: "memory",
+      card: { playerName: "Joel Embiid", year: "2019-20", setBrand: "Panini Prizm", cardNumber: "15", sport: "Basketball" },
+    });
+    assert.equal(aligned, 1);
+    assert.equal(asked, 0);
+  });
+
+  it("keeps the confirmation when the record is garbage", async () => {
+    const body = {
+      hash: "a1b2c3d4e5f60718",
+      playerName: "Joel Embiid",
+      yearLabel: "2019-20",
+      setBrand: "Panini Prizm",
+      memory: { version: 1, features: "zzzz", color: "zzzz" },
+    };
+    let stored: unknown = null;
+    const response = await respondFeedback(new Request("http://localhost/api/scan/feedback", { method: "POST", body: JSON.stringify(body) }), {
+      enabled: () => true,
+      userId: async () => "user-1",
+      allow: async () => true,
+      save: async (_userId, feedback) => {
+        stored = feedback;
+      },
+    });
+    assert.equal(response.status, 200);
+    assert.equal((stored as { memory?: unknown }).memory, undefined);
+    assert.equal((stored as { playerName: string }).playerName, "Joel Embiid");
+  });
+});
+
+describe("the eval core", () => {
+  it("matches the shifted copy, matches no different drawing, and prints the thumbnail size", () => {
+    assert.equal(THUMB_LONG_SIDE, 200);
+    const moved = warp(CARD, (8 * Math.PI) / 180, 1.08, 4, -3);
+    const red = colorize(CARD);
+    const other = drawOther();
+    const report = evaluatePhotoMemory({
+      photos: [
+        { id: "a", w: WIDTH, h: HEIGHT, rgb: CARD },
+        { id: "a2", w: WIDTH, h: HEIGHT, rgb: moved },
+        { id: "red", w: WIDTH, h: HEIGHT, rgb: red },
+        { id: "b", w: WIDTH, h: HEIGHT, rgb: other },
+      ],
+      sameGroups: { card: ["a", "a2"] },
+      lookalikes: [["a", "red"]],
+    });
+    assert.equal(report.sameMatched, 1);
+    assert.equal(report.samePairs, 1);
+    assert.equal(report.differentMatched, 0);
+    assert.equal(report.lookalikes[0]?.match, false);
+    const text = formatPhotoMemoryReport(report);
+    assert.equal(text.startsWith("THUMB_LONG_SIDE=200\n"), true);
+    assert.match(text, /SAME_MATCHED=1/);
+    assert.match(text, /DIFFERENT_MATCHED=0/);
+  });
+});

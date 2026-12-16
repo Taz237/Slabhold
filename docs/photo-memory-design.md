@@ -1,0 +1,186 @@
+# Photo memory
+
+When a collector confirms a scan, we remember that photo. The next time they photograph the same card, we should be able to name it right away.
+
+Today that memory is one rough fingerprint of the whole photo. It only recognizes a picture that is almost the same pixels: the same distance, the same angle, the same crop. Tilt the card, step closer, or shoot from the side, and it looks like a card we have never seen. On 71 test photos, only 2 of the 6 same-card pairs were close enough. Those two were near-identical reshoots. The other four were the same card from a new angle, and they missed.
+
+This change keeps a small description of each confirmed photo and lines the new photo up with it before comparing. Shift, turn, and size are allowed. Color is only a veto: a look-alike parallel (the same design in another color) must not become a match.
+
+A wrong card is worse than no card. A wrong match puts the wrong card, and the wrong price, in someone's collection. If we are not sure, we say nothing, and the scan reads the card the way it does today.
+
+**The database change is not applied.** Until someone reviews and applies the migration, a scan behaves exactly as it does now. No new error, and the old fingerprint still works.
+
+## What a collector gets
+
+After the migration is applied, a card they have already confirmed can be recognized from a new photo, including one taken at a different angle, distance, or tilt. When the photos do not line up strongly enough, or the colors look like a different parallel, we do not guess. The scan continues as it does today.
+
+Until the migration is applied, nothing changes for anyone.
+
+No new charge comes with this. We do not store the photo, we do not call a new service, and the amount of data is capped so it stays inside the database we already have. The numbers are below.
+
+## What the phone makes
+
+The phone already shrinks the photo twice: once to a small JPEG (about 1024px on the long side) to send, and once to a 72 by 64 gray image for the old fingerprint. This adds a third draw, from the same photo, on the same canvas.
+
+- Long side **200 pixels**. The other side follows the photo's shape. We scale up or down so the long side is exactly 200.
+- Smoothing is on, at high quality (`imageSmoothingEnabled`, `imageSmoothingQuality = "high"`).
+- From those pixels the phone builds the record below. The server never decodes a photo. There is no image library on the server, and we are not adding one. The phone already has the pixels.
+
+The record:
+
+1. A gray copy of that thumbnail.
+2. Up to **200 corners** (FAST), taken at three scales (the thumbnail, and about 20% closer and farther) and spread over the frame so one bright edge cannot take every slot. A small change in distance still shares corners.
+3. A **256-bit** descriptor on each corner (rotated BRIEF), so a turned photo still matches. The gray image is blurred a little first, so resampling a turned photo does not flip the bits.
+4. A **16 by 16 color grid** of the whole thumbnail (RGB, 768 bytes).
+
+The old 64-bit fingerprint is unchanged and is still sent.
+
+The scan screen is owned by other open pull requests, so this change does not edit it. Two things it already does carry the new record:
+
+- The JPEG it already uploads gets a short comment (a JPEG COM segment in the header) holding the record. The server reads that comment when it looks the photo up. The picture service still receives a normal JPEG.
+- When the collector confirms, the screen already posts the confirmation object built for that photo's fingerprint. We attach the same record to that object, looked up by the fingerprint, so it is stored with the confirmed card.
+
+If the phone cannot build a record, it sends the fingerprint only, as today.
+
+## What the server stores
+
+On `public.scan_feedback`, three new columns, all nullable. Existing rows are not rewritten. The old `image_hash` column stays.
+
+| Column | Type | What it is |
+| --- | --- | --- |
+| `photo_features` | `bytea` | The corners. See the byte layout. At most 7,606 bytes. |
+| `photo_color` | `bytea` | The 16 by 16 RGB grid. Exactly 768 bytes. |
+| `feature_version` | `smallint` | `1` for this layout. Null when there is no record. |
+
+All three are null, or all three are set. A row that fails the shape check is saved without the record (the confirmed card and the fingerprint still save).
+
+### Byte layout (version 1)
+
+Little-endian.
+
+`photo_features`:
+
+- `uint16` width, `uint16` height, `uint16` count
+- then `count` corners, 38 bytes each:
+  - `uint16` x, `uint16` y (pixels on the thumbnail)
+  - `uint16` angle (0 to 65535 once around the circle)
+  - 32 bytes, the descriptor
+
+Count is 12 to 200. Fewer than 12 corners is not stored (the fingerprint still is).
+
+`photo_color`: 16 rows of 16 cells, each cell 3 bytes RGB, the average of that cell of the thumbnail. 768 bytes.
+
+### How big it is
+
+A full record is 7,606 + 768 + 2 = **8,376 bytes**. Call it **8.4 KB** per confirmation. Postgres stores values this size beside the row; the extra overhead is small next to the 8.4 KB, on the order of a few hundred bytes. The budget below uses 8.4 KB so it is not optimistic.
+
+The database plan in use is Supabase's Free plan: **500 MB** for the database (about **42 MB** used today) and **1 GB** of file storage.
+
+| Featured confirmations | Just the records | Database, with today's 42 MB |
+| --- | --- | --- |
+| 1,000 | 8.4 MB | about 50 MB of 500 MB |
+| 10,000 | 84 MB | about 126 MB |
+| 20,000 (the cap) | 168 MB | about 210 MB |
+| 50,000, if there were no cap | 419 MB | about 461 MB, near the line |
+| 100,000, if there were no cap | 838 MB | over 500 MB |
+
+File storage stays unused by this. We never store the photo. The 1 GB file allowance is untouched.
+
+### The cap
+
+Two limits, enforced in the database when a row with a record is inserted. They clear the record only. They never delete the row and never change the confirmed card or the fingerprint.
+
+- **3 records per confirmed card.** The card is the player, the year, the set, the card number, and the parallel. A silver and a base of the same number each get their own 3, because they are different cards and different prices. A 4th confirmation of that same card clears the record on the oldest of the four.
+- **20,000 records in the whole table.** Past that, the oldest records are cleared.
+
+20,000 times 8.4 KB is about 168 MB of records. With the 42 MB already used, the database sits near 210 MB of 500 MB. There is room left for everything else.
+
+Concurrent confirms can briefly go a few rows past a cap. The next insert pulls it back.
+
+### Paid cost
+
+None. No new service, no stored photo file, no extra call to Trawl or to the picture-match service. A memory hit is the point: it avoids a picture-match call. The cap keeps the bytes inside the database plan we already have, so this does not create an ongoing paid cost. Applying the migration does not, by itself, add a bill.
+
+## What the server compares
+
+Pure TypeScript, no new packages. The same code runs in the eval script.
+
+1. **FAST-9** corners on the gray thumbnail, and on the same thumbnail resized about 20% up and 20% down. A pixel is a corner when 9 pixels in a row on the radius-3 circle are all brighter, or all darker, than the center by 20. The score is the strongest threshold that still sees the corner. Neighbors lose to a stronger one. Coordinates are written back in the original thumbnail's pixels. The 200 we keep are the strongest across those three scales.
+2. **Orientation** is the brightness centroid of a radius-15 patch on a lightly blurred copy, so the descriptor can turn with the photo.
+3. **BRIEF**, 256 bits. The 256 pairs of sample points are fixed, from seed `0x5A1B10D`, inside a 31 by 31 patch. Each pair is rotated by the corner's angle. A bit is 1 when the first sample is darker than the second.
+4. **Match.** Hamming distance. A corner matches when its best distance is strictly under 0.8 times the second best (Lowe's ratio).
+5. **RANSAC** fits a similarity: rotation, scale, and shift. Two corners propose a fit; inliers are corners that land within **3 pixels**. The score is the inlier count. Scale outside 0.4 to 2.5 is rejected (both photos are already the whole frame at the same long side).
+6. **Color veto, only.** Over the box of inlier corners, 4 by 4 cells are read from each photo's 16 by 16 grid, converted to Lab, and compared on **a and b only** (brightness is ignored, so a darker reshoot is not punished). The score is the average distance in that a/b plane. Color never creates a match. It only refuses one.
+
+### The line we ship
+
+Open beats wrong. The offline OpenCV run on the 71 photos, at 200px, scored the six same-card pairs at 182, 187, 47, 29, 24, and 14 inliers. The best different-card pair scored 24. "More than 24" would take 4 of the 6 and 0 wrong, but 24 is a tie with a different card.
+
+We ship **28 inliers**. That is 4 above the best different-card score. It would have kept 182, 187, 47, and 29, and dropped 24 and 14. Three of those four are comfortable. 29 is the close one, which is why the margin is there.
+
+Color veto is **4.5**. On that same OpenCV run, same cards differed by about 0.2 to 3.7 and look-alike parallels by about 2 to 5. 4.5 sits above the same-card range, so a real reshoot is not thrown out for color, and it catches the clearer look-alikes. The ones in the overlap (about 2 to 3.7) have to fail the inlier line instead. We do not lower the inlier line to catch them.
+
+This TypeScript is not OpenCV. The counts on the real 71 photos will not be identical. **Do not apply the migration until `scripts/photo-memory-eval.ts` has been run on those photos and `DIFFERENT_MATCHED` is 0.** If a different card scores 28 or more, raise `MATCH_MIN_INLIERS` in `lib/scan/photo-memory/constants.ts` and run it again. A miss is acceptable. A wrong match is not.
+
+If two different confirmed cards both clear the line for one scan, we say nothing.
+
+A match also needs a color grid and an inlier box at least 16 pixels on each side. No color means we cannot veto a look-alike, so we do not match.
+
+### Which rows a scan looks at
+
+A scan never compares against the whole table.
+
+1. The old fingerprint check runs first (`match_scan_feedback`, same distance as today). A near-identical photo still hits that and stops. That path is unchanged.
+2. Otherwise we load featured rows only:
+   - if the request includes the player read off the card (`player` on the identify form), the newest **80** featured rows for that player;
+   - if it does not, the newest **80** featured rows overall.
+
+The database function refuses a limit above 80, so a bug cannot widen it. The scan screen does not send the player yet (other pull requests own that screen), so the newest 80 is what runs. The player filter is already accepted for when the screen sends it. A card confirmed earlier than those 80 can still match on the old fingerprint when the new photo is nearly the same. A new angle of an older card starts matching once the read player is sent, or while that card is still inside the newest 80.
+
+80 rows is the time budget. On the machine that ran the tests, building one record (three scales, about 170 corners) took about a tenth of a second, and comparing two records took about 1.3 milliseconds. Eighty candidates are about a tenth of a second. Building 71 records and comparing all 2,485 pairs is about ten seconds, under the two-minute line. The eval script is that same function. A scan that finds nothing here continues to the picture service, then to the text reader, as today.
+
+### If the migration is not applied
+
+- Saving tries the new columns. If the database says they are not there, we save the fingerprint and the confirmed card exactly as today.
+- The aligned lookup calls `list_scan_photo_memory`. If that function is not there, the error is ignored.
+- The collector sees no error. The old fingerprint path is the one that runs.
+
+## Tests
+
+Unit tests in `lib/scan/photo-memory/photo-memory.test.ts`, on drawings made in the test (no real photos, no network):
+
+- FAST finds the four corners of a bright square and finds nothing on a blank image.
+- Packing a record and unpacking it returns the same bytes.
+- The ratio test keeps a clear match and drops an ambiguous one.
+- RANSAC recovers a known rotation, scale, and shift, and ignores outliers.
+- A rotated, scaled, shifted copy of a drawn card matches. A different drawing does not. A recolored copy of the same drawing lines up and is then refused by the color veto.
+- Two different confirmed cards both lining up means no answer.
+- A confirmation posted with a bad record still saves, without the record.
+- A save that hits a database without the new columns retries without them.
+
+`scripts/photo-memory-eval.ts` runs this same compare. A CI test runs it on a tiny synthetic set and requires zero wrong matches.
+
+The scanner bake-off (`lib/scan/bakeoff.test.ts`) is run unchanged and must stay at 0 wrong. This change does not touch the text reader.
+
+## Overlap with pull requests 463 to 471
+
+463 is already on main (the shared comp cache). This branch starts after it and does not edit those files.
+
+464, 465, 466, 467, 468, 469, 470, and 471 are still open and are expected to merge first. This change does not edit any file they edit:
+
+- not `lib/scan/photo-hash.ts`, `lib/scan/photo-hash.test.ts`, or `lib/scan/picture.test.ts` (469)
+- not `lib/scan/match.ts`, `lib/scan/version-list.ts`, `lib/scan/bakeoff.test.ts`, or `lib/cards/checklists.ts` (464, 468, 471)
+- not `components/scan/` (465, 466, 467, 470)
+- not `docs/scanner-audit.md` or `docs/pricing-deep-dive.md`
+
+The fingerprint constant those pull requests tighten (6 bits down to 4) is read from `photo-hash.ts` and not copied here, so their change still applies when they merge.
+
+## Files
+
+- `lib/scan/photo-memory/` is the compare, the record, the phone cache, and the save/lookup helpers.
+- `lib/scan/photo-prep-browser.ts` draws the 200px thumbnail and attaches the record.
+- `lib/scan/picture-step.ts` adds the record to the confirmation the screen already posts.
+- `lib/scan/picture.ts` and `lib/scan/picture-respond.ts` accept and check the record.
+- `lib/scan/picture-server.ts` stores it and runs the aligned lookup, and falls back when the columns or the function are missing.
+- `supabase/migrations/20261216143000_scan_feedback_photo_memory.sql` is the unapplied migration.
+- `scripts/photo-memory-eval.ts` is the offline eval.

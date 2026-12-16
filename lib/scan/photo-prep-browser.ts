@@ -1,3 +1,7 @@
+import { thumbSize } from "./photo-memory/constants";
+import { recordFromRgba } from "./photo-memory/features";
+import { notePhotoMemory } from "./photo-memory/session";
+import { embedPhotoMemory, jpegPayload, wireFromRecord, type PhotoMemoryWire } from "./photo-memory/wire";
 import { dHashFromPixels } from "./photo-hash";
 
 /** The long side of the photo sent for the picture match. */
@@ -12,6 +16,8 @@ export type PreppedPhoto = {
   upload: Blob | null;
   /** The photo's 64-bit fingerprint (photo-hash.ts), 16 hex characters. Null when it couldn't be read. */
   hash: string | null;
+  /** Corners and colors of a 200px thumbnail. Null when they could not be built. Also written into the JPEG. */
+  memory: PhotoMemoryWire | null;
 };
 
 function canvasOf(image: HTMLImageElement, width: number, height: number): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D } | null {
@@ -28,8 +34,20 @@ function canvasOf(image: HTMLImageElement, width: number, height: number): { can
  * The scan's front photo, made ready on the phone with the canvas: a smaller JPEG to send, and
  * its fingerprint. The fingerprint is worked out here, so the server never needs to keep a photo.
  */
+function thumbCanvas(image: HTMLImageElement, width: number, height: number): { canvas: HTMLCanvasElement; context: CanvasRenderingContext2D } | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  if (!context) return null;
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(image, 0, 0, width, height);
+  return { canvas, context };
+}
+
 export async function prepPhoto(dataUrl: string): Promise<PreppedPhoto> {
-  const none: PreppedPhoto = { upload: null, hash: null };
+  const none: PreppedPhoto = { upload: null, hash: null, memory: null };
   if (typeof document === "undefined" || typeof Image === "undefined" || !dataUrl.startsWith("data:image/")) return none;
   const image = new Image();
   image.decoding = "async";
@@ -39,8 +57,21 @@ export async function prepPhoto(dataUrl: string): Promise<PreppedPhoto> {
   if (!naturalWidth || !naturalHeight) return none;
   const small = canvasOf(image, HASH_READ_WIDTH, HASH_READ_HEIGHT);
   const hash = small ? dHashFromPixels(small.context.getImageData(0, 0, HASH_READ_WIDTH, HASH_READ_HEIGHT)) : null;
+  const thumbSizePx = thumbSize(naturalWidth, naturalHeight);
+  const thumb = thumbCanvas(image, thumbSizePx.width, thumbSizePx.height);
+  const record = thumb ? recordFromRgba(thumb.context.getImageData(0, 0, thumbSizePx.width, thumbSizePx.height).data, thumbSizePx.width, thumbSizePx.height) : null;
   const scale = Math.min(1, UPLOAD_LONG_SIDE / Math.max(naturalWidth, naturalHeight));
   const sized = canvasOf(image, Math.max(1, Math.round(naturalWidth * scale)), Math.max(1, Math.round(naturalHeight * scale)));
-  const upload = sized ? await new Promise<Blob | null>((resolve) => sized.canvas.toBlob(resolve, "image/jpeg", UPLOAD_QUALITY)) : null;
-  return { upload, hash };
+  const blob = sized ? await new Promise<Blob | null>((resolve) => sized.canvas.toBlob(resolve, "image/jpeg", UPLOAD_QUALITY)) : null;
+  const memory = hash && record ? wireFromRecord(record) : null;
+  if (hash && memory) notePhotoMemory(hash, memory);
+  let upload = blob;
+  if (blob && record) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const embedded = embedPhotoMemory(bytes, jpegPayload(record));
+    const copy = new ArrayBuffer(embedded.byteLength);
+    new Uint8Array(copy).set(embedded);
+    upload = new Blob([copy], { type: "image/jpeg" });
+  }
+  return { upload, hash, memory };
 }
