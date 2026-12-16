@@ -66,6 +66,19 @@ export type MatchCard = {
    * list, an empty borderRivalRuns says nothing, so a title may not skip "Border".
    */
   borderListChecked?: boolean;
+  /**
+   * Sellers shorten a checklist parallel by leaving a finish word out. "Blue Foil" is
+   * "Blue Holo Foil" when that is the only parallel at this run whose name contains those
+   * words. `name` is the checklist spelling. `finish` is the holo and foil words in it.
+   * `rivals` are the other parallels at the same run, as word lists. A title may leave a
+   * finish word out only while the words it keeps still name this parallel and not a rival.
+   * Missing when those words fit more than one parallel, or there is no list.
+   */
+  finishAlias?: {
+    name: string;
+    finish: readonly string[];
+    rivals: readonly (readonly string[])[];
+  };
   gradeQualifier?: string | null;
   isRookie?: boolean;
   /** Used so a WNBA Prizm card can keep WNBA titles. */
@@ -1134,7 +1147,17 @@ function wordAfterCardNumber(
 export function titleHasDisallowedParallel(
   title: string,
   parallel?: string,
-  identity?: { setBrand?: string; playerName?: string; cardNumber?: string; colorWordsOnly?: boolean; borderOptional?: boolean },
+  identity?: {
+    setBrand?: string;
+    playerName?: string;
+    cardNumber?: string;
+    colorWordsOnly?: boolean;
+    borderOptional?: boolean;
+    /** Finish words of this card's checklist parallel that a title may leave out, when what remains still names it alone. */
+    finishWords?: readonly string[];
+    /** Other parallels at the same run, as word lists. */
+    rivalWordSets?: readonly (readonly string[])[];
+  },
 ): boolean {
   const lower = joinParallelSpellings(title.toLowerCase());
   const scan = stripSetAndPlayer(lower, identity);
@@ -1192,7 +1215,16 @@ export function titleHasDisallowedParallel(
     if (identity?.colorWordsOnly) words = words.filter((word) => SEARCH_COLOR_WORDS.has(word));
     // The team name is not the parallel: "Red Sox" alone does not make it the Red.
     const named = stripTeamNames(lower);
-    if (words.length > 0 && words.some((word) => !titleHasParallelWord(named, word))) {
+    const finish = new Set(identity?.finishWords ?? []);
+    // "Blue Foil" is Blue Holo Foil when no other parallel at this run contains those words.
+    // "Holo" may be missing. "Blue" alone still fits Blue Rainbow, so that title stays out.
+    if (finish.size > 0 && !identity?.colorWordsOnly) {
+      const core = words.filter((word) => !finish.has(word));
+      if (core.some((word) => !titleHasParallelWord(named, word))) return true;
+      const covered = words.filter((word) => titleHasParallelWord(named, word));
+      const rivals = identity?.rivalWordSets ?? [];
+      if (rivals.some((rival) => covered.every((word) => rival.includes(word)))) return true;
+    } else if (words.length > 0 && words.some((word) => !titleHasParallelWord(named, word))) {
       return true;
     }
   }
@@ -1448,6 +1480,8 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
   const hasYear = !(card.yearLabel?.trim() || card.year > 0) || titleHasYear(title, card);
   const parallelName =
     canonicalParallelName(card.setBrand, card.parallel ?? "") || card.parallel;
+  // "Blue Foil" is matched as the checklist's "Blue Holo Foil" when that shortening is unique.
+  const parallelForFilter = card.finishAlias?.name ?? parallelName;
   const hasSet =
     titleHasSetName(title, card.setBrand) ||
     insertRelatedSets(title, card.setBrand, parallelName).some((name) => titleHasSetName(title, name));
@@ -1488,18 +1522,20 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
   const runNamesParallel = card.runUnique === true && printsOwnRun && !numberless && !parallelIsBase(card.parallel);
   if (
     !runNamesParallel &&
-    titleHasDisallowedParallel(finishFree, parallelName, {
+    titleHasDisallowedParallel(finishFree, parallelForFilter, {
       setBrand: card.setBrand,
       playerName: card.playerName,
       cardNumber: card.cardNumber,
       colorWordsOnly: card.colorRunUnique === true && printsOwnRun && !numberless,
       borderOptional: borderMayBeSkipped(card, printsOwnRun),
+      finishWords: card.finishAlias?.finish,
+      rivalWordSets: card.finishAlias?.rivals,
     })
   ) {
     return false;
   }
   // A title naming another parallel on the card's own product list is that parallel's sale.
-  if (!runNamesParallel && titleNamesOtherParallel(finishFree, card)) return false;
+  if (!runNamesParallel && titleNamesOtherParallel(finishFree, { ...card, parallel: parallelForFilter })) return false;
   const runOpen = card.anyRun === true && !card.serialRun && !parallelIsBase(card.parallel);
   if (!runOpen && !titleSerialOk(title, card.serialRun, card.runFromChecklist === true)) return false;
 

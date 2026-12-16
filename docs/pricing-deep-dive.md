@@ -166,6 +166,25 @@ Kept: with and without "#", with and without "Jr.", with no first name, "Sand Gl
 
 Still dropped: Black Sandglitter, Black, plain Sand Glitter, Orange Sand Glitter /25, Gold Rainbow Foil, plain Gold, base, PSA 10 (the card is raw), lots, Topps Chrome, autos, a /25 run, the next card number, last year's card, another player.
 
+### The Philon Blue Foil /150 missed a sale
+
+The card is saved as Blue Foil, numbered /150, raw. The checklist for 2026-27 Topps basketball lists two different blue parallels at /150: Blue Rainbow and Blue Holo Foil. It does not list a parallel named Blue Foil, and it does not list a plain Blue /150. Sellers write the holo card both ways, "Blue Foil" and "Blue Holo Foil".
+
+The sale already on the card is Nov 7, $25, titled "2026-27 Topps Flagship Labaron Philon Jr. #277 Blue Foil RC /150 COLOR MATCH". That title says Blue Foil, so it was kept. A title that says Blue Holo Foil was thrown out, because the extra word Holo was read as a different parallel. That is the missing sale. We do not have the Nov 28 listing's exact words. The wording the old rule dropped, and this rule keeps, is a title like "2026-27 Topps Philon Jr Blue Holo Foil #277 /150".
+
+For a card saved as Blue Foil or as Blue Holo Foil, with the sport saved as basketball:
+
+- Kept: "Blue Foil /150", "Blue Holo Foil /150", "Blue Holo /150", the Nov 7 title with "color match", "#'d 87/150", the year written "2026", "Flagship" left out when Topps is still in the title, and a title that names the parallel and leaves the run off. The checklist prints Blue Holo Foil to /150 only.
+- Still dropped: "Blue Rainbow /150", "Blue Rainbow Foil /150", "Blue /150" (that could be either blue), "Royal Blue /150", "Blue Foilboard /150" (one word, so it does not say foil), "Topps Series 1" (read as a different Topps set), Topps Chrome, a slab, a lot, another run, another number, another year, another player. "Blue Foil Board" as two words is kept: it does say foil, and blue plus foil is only the holo card.
+
+"Gold /50" is still dropped for Gold Holo Foil. Five gold parallels share /50. "Gold Foil /50" is still dropped too, because Season Tip Off Gold Foil is also gold and foil at /50. "Purple /250" is still dropped. "Purple Foil /250" is kept for Purple Holo Foil, the same shortening, because Purple Rainbow does not say foil.
+
+2026 Topps baseball also has Blue Holo Foil /150, and Blue Rainbow Foil /150 beside it. "Blue Foil" could be either, so those titles stay out of the baseball card. A card with no sport saved stays out too, because both lists are in that year. Open beats a wrong price.
+
+The search sent out is still `2026 Topps Philon 277 Blue`. No second search was added. A title that leaves out Topps, or the year, or the card number, can pass the matcher if it is already in the results, but the search itself does not return it. "Topps Series 1" does come back, and it is still dropped.
+
+The scan is unchanged. A photo that only shows blue and /150 still asks which one. A Blue Rainbow sale is never this card's price.
+
 ### Still open
 
 - Scanner note: the Target exclusive black parallel of 2026-27 Topps sells as "Target BLACK OUT". The checklist has no "Black Out" row yet, so the scanner cannot name it and the matcher only knows "Black" (/75). Add the row from an official source, then a scanner fixture.
