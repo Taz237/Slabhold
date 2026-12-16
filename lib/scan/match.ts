@@ -571,11 +571,16 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   const initialCode = lockedName
     ? [read.back, read.front].flatMap((side) => side?.letterCodes ?? []).find((code) => code.split("-")[1] === initialsOf(lockedName)) ?? ""
     : "";
-  const cardNumber = backNumber || read.front.cardNumber || initialCode;
+  let cardNumber = backNumber || read.front.cardNumber || initialCode;
   // A product line that names a product we list only part of ("DONRUSS ELITE"): the front's logo
   // read ("DONRUSS") is that same card, never the shorter set.
   const productLine = sides.map((side) => side.productText ?? "").find(Boolean) ?? "";
   const holidaySet = holidayProductName(productLine) ?? (backPrintsHoliday(sides) ? "Topps Holiday" : null);
+  // H48 and HC48 are Topps Holiday numbers. On any other set they are not the card #.
+  if (!cardNumber && holidaySet) {
+    const holidayNumber = printedHolidayNumber(sides);
+    if (holidayNumber) cardNumber = holidayNumber;
+  }
   const merged = mergedSetNames(sides, cardNumber);
   // "2026 TOPPS HOLIDAY BASEBALL" is Topps Holiday, not flagship Topps. Chrome in that line is a signal, not a different product.
   const setNames = holidaySet
@@ -653,16 +658,25 @@ export function toppsMarkLine(line: string): boolean {
   return parts.length > 0 && parts.length <= 2 && parts.some((part) => TOPPS_MARK_WORD.test(part));
 }
 
-/**
- * The back names Topps Holiday: "from 2026 Topps Holiday", or a line that is only HOLIDAY
- * beside the Topps logo or the Topps legal line. Chrome in that line is not a different set.
- */
 /** "X@TOPPS": one stray letter glued onto the logo. The logo itself still has to match. */
 function gluedToppsMark(line: string): boolean {
   const parts = line.trim().split(/\s+/);
   return parts.length === 1 && /^[a-z]/i.test(parts[0]) && toppsMarkLine(parts[0].slice(1));
 }
 
+/** H48 or HC48 alone on a line. One of them, or none. */
+function printedHolidayNumber(sides: readonly RawCardRead[]): string {
+  const found = sides.flatMap((side) => side.lines).flatMap((line) => {
+    const match = /^(HC|H)(\d{1,4})$/i.exec(line.trim());
+    return match ? [`${match[1].toUpperCase()}${match[2]}`] : [];
+  });
+  return found.length === 1 ? found[0] : "";
+}
+
+/**
+ * The back names Topps Holiday: "from 2026 Topps Holiday", or a line that is only HOLIDAY
+ * beside the Topps logo or the Topps legal line. Chrome in that line is not a different set.
+ */
 function backPrintsHoliday(sides: readonly RawCardRead[]): boolean {
   const lines = sides.flatMap((side) => side.lines);
   if (lines.some((line) => /\btopps\s+holiday\b/i.test(line))) return true;
@@ -1540,33 +1554,57 @@ function withBackNumberByChecklist(evidence: Evidence, checklists: readonly Chec
   return found.length === 1 ? { ...evidence, cardNumber: found[0], numberFromFront: false } : evidence;
 }
 
+/** 81CRA-LP: digits, letters, a hyphen, initials. Not BP-27, BCP-91 or US1. */
+const MIXED_BACK_CODE = /^\d{2}[a-z]{2,6}-[a-z]{2,4}$/i;
+
 /**
- * The card printed a code the loaded checklists give to someone else (81CRA-DP on Philon's card).
- * The number stays open. It is not kept, and it is not swapped for a code of his that was not printed.
+ * A back code like 81CRA-LP is the card # only when a loaded checklist for the set and years
+ * already read lists it for this player. A made-up code, or someone else's, stays open, and the
+ * year the card already showed is left alone. The checklist's own spelling is kept.
  */
-function dropCodeThatIsNotHis(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
+function keepMixedCodeOnlyWhenListed(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
   const code = evidence.cardNumber.trim();
+  if (!MIXED_BACK_CODE.test(code)) return evidence;
   const setBrand = evidence.setNames[0] ?? "";
   const years = checklistYears(evidence);
-  // 81CRA-DP: digits, letters, a hyphen, initials. A near name is still being checked against it.
-  // Only an exact name, on the set and years the card already read, can rule one of these out.
-  // BP-27, BCP-91 and US1 stay as read: those codes were already the card #.
-  if (!/^\d{2}[a-z]{2,6}-[a-z]{2,4}$/i.test(code) || !name || !setBrand || years.length === 0 || !evidence.players.some((hit) => hit.score === 1)) return evidence;
   const key = checklistNumberKey(code);
-  let listed = false;
-  let his = false;
-  for (const product of checklists) {
-    if (evidence.sport && product.sport.toLowerCase() !== evidence.sport.toLowerCase()) continue;
-    if (!years.some((yearLabel) => sameChecklistProduct(product, { yearLabel, setBrand }))) continue;
-    for (const section of product.sections) {
-      for (const [number, player] of section.cards) {
-        if (checklistNumberKey(number) !== key) continue;
-        listed = true;
-        if (namesAgree(player, name)) his = true;
+  let printed = "";
+  if (name && setBrand && years.length > 0) {
+    for (const product of checklists) {
+      if (evidence.sport && product.sport.toLowerCase() !== evidence.sport.toLowerCase()) continue;
+      if (!years.some((yearLabel) => sameChecklistProduct(product, { yearLabel, setBrand }))) continue;
+      for (const section of product.sections) {
+        for (const [number, player] of section.cards) {
+          if (checklistNumberKey(number) !== key || !namesAgree(player, name)) continue;
+          printed = number;
+        }
       }
     }
   }
-  return listed && !his ? { ...evidence, cardNumber: "", numberFromFront: false } : evidence;
+  return { ...evidence, cardNumber: printed, ...(printed ? {} : { numberFromFront: false }) };
+}
+
+/**
+ * H12 or HC48 printed with no Holiday line: the number only when a Topps Holiday checklist
+ * lists that code for this player. The set itself is not guessed from the code.
+ */
+function holidayCodeListedForPlayer(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
+  if (evidence.cardNumber || !name || holidayProductName(evidence.setNames[0] ?? "")) return evidence;
+  const bare = [...new Set(evidence.codeHints.filter((code) => /^(?:HC|H)\d{1,4}$/i.test(code)))];
+  if (bare.length !== 1) return evidence;
+  const key = checklistNumberKey(bare[0]);
+  let printed = "";
+  for (const product of checklists) {
+    if (holidayProductName(product.product) !== "Topps Holiday") continue;
+    if (evidence.sport && product.sport.toLowerCase() !== evidence.sport.toLowerCase()) continue;
+    for (const section of product.sections) {
+      for (const [number, player] of section.cards) {
+        if (checklistNumberKey(number) !== key || !namesAgree(player, name)) continue;
+        printed = number;
+      }
+    }
+  }
+  return printed ? { ...evidence, cardNumber: printed } : evidence;
 }
 
 /**
@@ -1581,11 +1619,14 @@ function withChecklistNumber(
   frontText = "",
 ): Evidence {
   // A slab's label prints its #: its checklist only ever backs the name (withLookedUpPlayer).
-  if (!checklists?.length || evidence.slab) return evidence;
+  if (evidence.slab) return evidence;
   const name = bestPlayerName(evidence);
   const printedCode = evidence.cardNumber;
-  evidence = dropCodeThatIsNotHis(evidence, checklists, name);
+  // A mixed code with no checklist to check is not the card #: never shown as sure.
+  evidence = keepMixedCodeOnlyWhenListed(evidence, checklists ?? [], name);
   const droppedForeign = Boolean(printedCode) && evidence.cardNumber !== printedCode;
+  if (!checklists?.length) return evidence;
+  evidence = holidayCodeListedForPlayer(evidence, checklists, name);
   evidence = withSetFromProspectCode(evidence, checklists, name);
   evidence = withSetFromChromeProspectCode(evidence, checklists, name);
   evidence = withNumberFromInsertName(evidence, checklists, name, frontText);

@@ -81,9 +81,46 @@ test("the same back read once, and a front that saved the wrong code: still 81CR
 
 test("a code the checklist gives to someone else stays open, and is not replaced with one of his", async () => {
   const back = PHILON_BACK.map((line) => (line === "81CRA-LP" ? "81CRA-DP" : line));
-  const card = shown(await scan(PHILON_FRONT, back));
+  const match = await scan(PHILON_FRONT, back);
+  const card = shown(match);
   assert.equal(card.player, "Labaron Philon Jr.");
+  assert.equal(card.year, "2026-27");
   assert.equal(card.number, "");
+  assert.notEqual(match?.sureness.number, "sure");
+});
+
+test("a made-up code on Philon's back stays open, and the 2026-27 year stays", async () => {
+  const back = PHILON_BACK.map((line) => (line === "81CRA-LP" ? "23CRA-XX" : line));
+  const match = await scan(PHILON_FRONT, back);
+  const card = shown(match);
+  assert.equal(card.player, "Labaron Philon Jr.");
+  assert.equal(card.year, "2026-27");
+  assert.equal(card.set, "Topps");
+  assert.equal(card.number, "");
+  assert.notEqual(match?.sureness.number, "sure");
+});
+
+test("a made-up code on a Wembanyama back stays open", async () => {
+  const match = await scan(
+    ["VICTOR WEMBANYAMA", "SPURS", "PRIZM"],
+    ["22XYZ-VW", "2023-24 PANINI - PRIZM BASKETBALL", "© 2024 Panini America, Inc."],
+  );
+  const card = shown(match);
+  assert.equal(card.player, "Victor Wembanyama");
+  assert.equal(card.number, "");
+  assert.notEqual(match?.sureness.number, "sure");
+});
+
+test("a bare H12 on a Topps back that is not Holiday stays open", async () => {
+  const match = await scan(
+    ["MIKE TROUT", "ANGELS", "TOPPS"],
+    ["H12", "MIKE TROUT", "© 2012 THE TOPPS COMPANY, INC."],
+  );
+  const card = shown(match);
+  assert.equal(card.player, "Mike Trout");
+  assert.equal(card.set, "Topps");
+  assert.equal(card.number, "");
+  assert.notEqual(match?.sureness.number, "sure");
 });
 
 const ANTHONY_FRONT = ["38", "RC", "ANOHLNK"];

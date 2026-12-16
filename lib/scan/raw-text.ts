@@ -1125,8 +1125,8 @@ function jerseyLine(line: string, matched: string): boolean {
 
 /** Auto and relic checklists number with letters: CPA-KG, BCPA-MC, RA-JW. */
 const LETTER_CODE = /\b(CPA|BCPA|BPA|CDA|BDA|CRA|RPA|RA|FSA)\s?[-–—‐]\s?([A-Z]{2,4})\b/;
-/** A known checklist code printed with no hyphen, alone on its line: US1, USC150, HC48, H48. */
-const BARE_CODE_LINE = /^(US|USC|BCP|BP|BDC|BD|HMT|HC|H|T)(\d{1,4})$/;
+/** A known checklist code printed with no hyphen, alone on its line: US1, USC150. H48 and HC48 are Holiday only, decided later. */
+const BARE_CODE_LINE = /^(US|USC|BCP|BP|BDC|BD|HMT|T)(\d{1,4})$/;
 /** Digits and letters, a hyphen, letters, alone on its line: 81CRA-LP. */
 const MIXED_CODE_LINE = /^(\d{2}[A-Z]{2,6})-([A-Z]{2,4})$/;
 /** A card # printed alone on a line with no # in front, the way Topps backs print it. */
@@ -1247,6 +1247,12 @@ function readCodeHints(lines: readonly string[]): string[] {
     if (!hints.includes(code)) hints.push(code);
   };
   const trimmed = lines.map((line) => line.trim());
+  for (const line of trimmed) {
+    const holiday = /^(HC|H)(\d{1,4})$/i.exec(line);
+    if (!holiday) continue;
+    const code = `${holiday[1].toUpperCase()}${holiday[2]}`;
+    if (!hints.includes(code)) hints.push(code);
+  }
   trimmed.forEach((line, index) => {
     const loose = LOOSE_CODE_LINE.exec(line);
     if (loose) add(loose[1], loose[2]);
