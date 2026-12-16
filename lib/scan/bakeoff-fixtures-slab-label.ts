@@ -1,3 +1,4 @@
+import type { ChecklistProduct } from "@/lib/cards/checklists";
 import type { BakeoffCase } from "./bakeoff-fixtures";
 
 /**
@@ -31,6 +32,18 @@ const CARD_FRONT = ["RATED ROOKIE", "PUKA NACUA", "RAMS", "WR", "OPTIC"];
 const CARD_BOXES = [box(0.62), box(0.12), box(0.08), box(0.05, 0.6, 0.1), box(0.7, 0.6, 0.2)];
 
 const NACUA = { player: "Puka Nacua", year: "2023", set: "Donruss Optic", number: "238", run: null } as const;
+
+function prizmVersions(versions: [string, number | null][]): ChecklistProduct {
+  return {
+    sport: "Basketball",
+    yearLabel: "2022-23",
+    product: "Panini Prizm",
+    source: "fixture",
+    read: "2026-12-16",
+    teams: ["Houston Rockets"],
+    sections: [{ name: "Base", cards: [["228", "Jabari Smith Jr.", 0]], versions }],
+  };
+}
 
 export const SLAB_LABEL_BAKEOFF_CASES: BakeoffCase[] = [
   {
@@ -336,5 +349,65 @@ export const SLAB_LABEL_BAKEOFF_CASES: BakeoffCase[] = [
     confidences: Array(6).fill(1),
     sources: Array(6).fill("label"),
     truth: { player: "Michael Jordan", year: "1986-87", set: "Fleer", number: "57", run: null, parallel: "Base", grade: "PSA 8", cert: "12345678" },
+  },
+  {
+    name: "Slab label: Jabari Smith Jr. Red Ice PSA 9, longer than Red and True Red",
+    kind: "slab",
+    front: ["PSA", "2022 PANINI PRIZM", "#228", "JABARI SMITH JR.", "Red Ice", "MINT 9", "12345678"],
+    back: null,
+    checklist: [prizmVersions([["Base", null], ["Red", 299], ["True Red", 75], ["Red Ice", null]])],
+    truth: { player: "Jabari Smith Jr.", year: "2022-23", set: "Panini Prizm", number: "228", parallel: "Red Ice", run: null, grade: "PSA 9", cert: "12345678", sport: "Basketball" },
+  },
+  {
+    name: "Slab label: Jabari Smith Jr. Red Ice PSA 9, the checklist has Red and True Red but not Red Ice",
+    kind: "slab",
+    front: ["PSA", "2022 PANINI PRIZM", "#228", "JABARI SMITH JR.", "Red Ice", "MINT 9", "87654321"],
+    back: null,
+    checklist: [prizmVersions([["Base", null], ["Red", 299], ["True Red", 75]])],
+    asks: ["parallel"],
+    truth: { player: "Jabari Smith Jr.", year: "2022-23", set: "Panini Prizm", number: "228", parallel: "Red Ice", run: null, grade: "PSA 9", cert: "87654321", sport: "Basketball" },
+  },
+  {
+    name: "Slab label: James Harden Autograph - Blue PSA 9",
+    kind: "slab",
+    front: ["PSA", "2009-10 UPPER DECK DRAFT EDITION", "#40", "JAMES HARDEN", "Autograph - Blue", "MINT 9", "22334455"],
+    back: null,
+    checklist: [
+      {
+        sport: "Basketball",
+        yearLabel: "2009-10",
+        product: "Upper Deck",
+        source: "fixture",
+        read: "2026-12-16",
+        teams: ["Oklahoma City Thunder"],
+        sections: [{ name: "Base", cards: [["40", "James Harden", 0]], versions: [["Base", null], ["Blue", null], ["Red", null]] }],
+      },
+    ],
+    truth: { player: "James Harden", year: "2009-10", set: "Upper Deck", number: "40", parallel: "Blue", run: null, auto: true, grade: "PSA 9", cert: "22334455", sport: "Basketball" },
+  },
+];
+
+/** A signed slab with no card number. Not in the slab-label set: that set requires a named parallel. */
+export const SLAB_AUTO_BAKEOFF_CASES: BakeoffCase[] = [
+  {
+    name: "Slab label: Makai Lemon 2026 Inception, signed, no card number",
+    kind: "slab",
+    front: ["PSA", "2026 TOPPS INCEPTION", "MAKAI LEMON", "AU", "GEM MT 10", "99887766"],
+    back: null,
+    checklist: [
+      {
+        sport: "Football",
+        yearLabel: "2026",
+        product: "Topps Inception",
+        source: "fixture",
+        read: "2026-12-16",
+        teams: ["Philadelphia Eagles"],
+        sections: [
+          { name: "Base", cards: [["12", "Makai Lemon", 0]] },
+          { name: "Rookie Autograph Variations", cards: [["RAV-ML", "Makai Lemon", 0]] },
+        ],
+      },
+    ],
+    truth: { player: "Makai Lemon", year: "2026", set: "Topps Inception", number: "", parallel: "", run: null, auto: true, grade: "PSA 10", cert: "99887766", sport: "Football" },
   },
 ];

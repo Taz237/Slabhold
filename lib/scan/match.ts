@@ -231,9 +231,16 @@ function certLike(word: string): boolean {
   return (word.match(/\d/g)?.length ?? 0) >= 4;
 }
 
+/**
+ * "Autograph - Blue", "AU/BLUE", "Signature - Blue": the parallel is the part after the dash.
+ * The auto word is a flag, read apart from this. A dash in any other line ("LIGHT IT UP-HOLO") is left as printed.
+ */
+const AUTO_TAIL = /\b(?:autographed|autographs|autograph|autos|auto|signatures|signature|signed|au)\b\s*[-–—/]\s*(.+)$/i;
+
 /** The parallel words on a slab's variety line: no flags, subset names, stray numbers, or a trailing "Prizm". */
 function slabParallelWords(varietyText: string): string[] {
-  const all = words(varietyText).flatMap((word) => LABEL_SHORT_FORMS[word] ?? [word]);
+  const tail = AUTO_TAIL.exec(varietyText);
+  const all = words(tail ? tail[1] : varietyText).flatMap((word) => LABEL_SHORT_FORMS[word] ?? [word]);
   // "TICKET" is Contenders' Rookie Ticket subset, except after another word: Championship, Playoff,
   // Cracked Ice and Super Bowl Ticket are parallels, and keep the word.
   const parallelTicket = (index: number) => all[index] === "ticket" && index > 0 && !["rookie", "rc"].includes(all[index - 1]);
@@ -328,6 +335,11 @@ type Evidence = {
   runUnsure?: boolean;
   /** Slab: the variety line with flag words removed. Raw: parallel words. */
   parallelWords: string[];
+  /**
+   * Slab: the one checklist section that lists versions for this card. A label names one of them
+   * when its words contain that name. Missing when no single section's list is this card's.
+   */
+  listedVersions?: readonly ProductParallel[];
   /** Slab: the variety is the version the collector picked ("Which version?"), not a read of the label. */
   versionPicked?: boolean;
   /**
@@ -444,6 +456,9 @@ function labelInDoubt(label: SlabLabelRead): boolean {
   return !label.yearLabel || !(label.setName || label.setText) || !label.playerText || !graded;
 }
 
+/** A grader's word for a signed card, as its own word on the label. Never "auction", never after FACSIMILE. */
+const AUTO_LABEL_WORD = /^(?:autographed|autographs|autograph|autos|auto|signatures|signature|signed|au)$/;
+
 /**
  * A label's variety names a signed card: SIGNATURES anywhere in it ("LEGACY SIGNATURES"), or
  * SIGNATURE or SIGNED as its last word. Never after FACSIMILE: that signature is printed on.
@@ -489,7 +504,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
       ...(label.bareNumber && !label.cardNumber && label.bareNumberBaseOnly ? { labelBareNumberBaseOnly: true as const } : {}),
       isRookie: label.isRookie,
       // "FACSIMILE AUTO" is a signature printed on the card: never signed by that word.
-      isAuto: Boolean(label.autoGrade) || variety.some((word, index) => word.startsWith("auto") && variety[index - 1] !== "facsimile") || labelSaysSigned(variety),
+      isAuto: Boolean(label.autoGrade) || variety.some((word, index) => AUTO_LABEL_WORD.test(word) && variety[index - 1] !== "facsimile") || labelSaysSigned(variety),
       ...(variety.some((word) => RELIC_LABEL_WORD.test(word)) ? { isRelic: true } : {}),
       grade: {
         company: label.grader,
@@ -921,22 +936,26 @@ function withLabelNumber(evidence: Evidence, checklists: readonly ChecklistProdu
  * such name wins ("Super Bowl Downtown" over "Downtown"); two as long, and nothing is taken.
  */
 function withLabelInsert(evidence: Evidence, checklists: readonly ChecklistProduct[] | null | undefined): Evidence {
-  if (!evidence.slab || evidence.versionPicked || !evidence.cardNumber || evidence.parallelWords.length === 0 || !checklists?.length) return evidence;
+  const attach = (next: Evidence): Evidence => {
+    const lists = labelVersionLists(next, checklists);
+    return lists.length === 1 ? { ...next, listedVersions: lists[0] } : next;
+  };
+  if (!evidence.slab || evidence.versionPicked || !evidence.cardNumber || evidence.parallelWords.length === 0 || !checklists?.length) return attach(evidence);
   const name = bestPlayerName(evidence);
   const setBrand = evidence.setNames[0] ?? "";
-  if (!name || !setBrand || !evidence.yearLabel) return evidence;
+  if (!name || !setBrand || !evidence.yearLabel) return attach(evidence);
   const sectionWords = (section: string) => words(section).filter((word) => !FLAG_WORDS.has(word));
   const named = playersAt(checklists, { yearLabel: evidence.yearLabel, setBrand, cardNumber: evidence.cardNumber, sport: evidence.sport || undefined })
     .filter((hit) => !isBaseSection(hit.section) && !NOT_INSERT_NAME.test(hit.section) && namesAgree(hit.player, name))
     .map((hit) => ({ section: hit.section, own: sectionWords(hit.section) }))
     .filter(({ own }) => own.length > 0 && own.every((word) => evidence.parallelWords.includes(word)));
-  if (named.length === 0) return evidence;
+  if (named.length === 0) return attach(evidence);
   const longest = Math.max(...named.map(({ own }) => own.length));
   const picked = [...new Set(named.filter(({ own }) => own.length === longest).map(({ section }) => section))];
-  if (picked.length !== 1) return evidence;
+  if (picked.length !== 1) return attach(evidence);
   const own = sectionWords(picked[0]);
   const rest = evidence.parallelWords.filter((word) => !own.includes(word));
-  return { ...evidence, insertSection: picked[0].replace(/[!?.]+$/, "").trim(), parallelWords: rest, ...(rest.length === 0 ? { insertOnLabel: true } : {}) };
+  return attach({ ...evidence, insertSection: picked[0].replace(/[!?.]+$/, "").trim(), parallelWords: rest, ...(rest.length === 0 ? { insertOnLabel: true } : {}) });
 }
 
 /**
@@ -1399,6 +1418,32 @@ export function sectionVersionsFor(
     }
   }
   return found.length === 1 ? found[0] : [];
+}
+
+/**
+ * Version lists for the sections that have this player at this card #. Empty lists are skipped.
+ * One list: that is the card's. Two (a base card and an autograph at the same number): none, so
+ * neither section's colors are treated as the other's.
+ */
+function labelVersionLists(evidence: Evidence, checklists: readonly ChecklistProduct[] | null | undefined): ProductParallel[][] {
+  if (!evidence.slab || !checklists?.length || !evidence.cardNumber || !evidence.yearLabel) return [];
+  const playerName = bestPlayerName(evidence);
+  const setBrand = evidence.setNames[0] ?? "";
+  if (!playerName || !setBrand) return [];
+  const sport = evidence.sport || evidence.players.find((hit) => hit.score === 1)?.sport || "";
+  const number = checklistNumberKey(evidence.cardNumber);
+  const lists: ProductParallel[][] = [];
+  for (const product of checklists) {
+    if (!sameChecklistProduct(product, { yearLabel: evidence.yearLabel, setBrand })) continue;
+    if (sport && product.sport.toLowerCase() !== sport.toLowerCase()) continue;
+    for (const section of product.sections) {
+      if (!section.versions?.length) continue;
+      if (!section.cards.some(([cardNumber, player]) => checklistNumberKey(cardNumber) === number && namesAgree(player, playerName))) continue;
+      if (section.versionCards && !section.versionCards.some((item) => checklistNumberKey(item) === number)) continue;
+      lists.push(section.versions.map(([name, serialRun]) => ({ name, serialRun })));
+    }
+  }
+  return lists;
 }
 
 /** A section whose name says its cards are signed: Autographs, Signatures, Signed, or a name ending in Signature. Never "Signature Moves". */
@@ -2107,7 +2152,25 @@ function coveringLabel(options: ProductParallel[], printed: readonly string[]): 
   });
   if (covering.length <= 1) return covering;
   const longest = Math.max(...covering.map((option) => words(option.name).length));
-  return covering.filter((option) => words(option.name).length === longest);
+  const longestOnes = covering.filter((option) => words(option.name).length === longest);
+  // "Red/Ice" and "Red-Ice" are one parallel: the label named it, so one spelling is kept.
+  const keys = new Set(longestOnes.map((option) => parallelWordKey(option.name)));
+  return keys.size === 1 ? [longestOnes[0]] : longestOnes;
+}
+
+/** A parallel's words, hyphens and slashes aside, in one order. "Red/Ice" and "Red Ice" share a key. */
+function parallelWordKey(name: string): string {
+  return words(parallelMatchKey(name))
+    .filter((word) => word !== "and")
+    .slice()
+    .sort()
+    .join(" ");
+}
+
+/** Every word of the parallel is on the label. "Red Ice" is in "Red Ice". "True Red" is not. */
+function containedInLabel(name: string, shown: readonly string[]): boolean {
+  const own = words(parallelMatchKey(name)).filter((word) => word !== "and" && !LABEL_OPTIONAL_WORDS.has(word));
+  return own.length > 0 && own.every((word) => shown.includes(word));
 }
 
 /** Colors a set pairs with a pattern ("Red Stars", "Blue Hyper", "Green Pulsar"). Silver stands alone. */
@@ -2408,6 +2471,13 @@ function pickParallel(
   const runOf = (option: ProductParallel | undefined) => option?.serialRun ?? null;
 
   if (evidence.slab) {
+    // The card's own checklist versions join the set's list when the label contains them.
+    // "Red Ice" is then on the list a 2022-23 Prizm slab is matched against, ahead of Red and True Red.
+    if (evidence.listedVersions?.length && evidence.parallelWords.length > 0) {
+      const have = new Set(checklist.map((option) => parallelWordKey(option.name)));
+      const extra = evidence.listedVersions.filter((option) => containedInLabel(option.name, evidence.parallelWords) && !have.has(parallelWordKey(option.name)));
+      if (extra.length > 0) checklist = [...checklist, ...extra];
+    }
     // A serial stamped on the label ("432/499", "/99") is the card's run.
     const labelRun = evidence.serial ? Number(evidence.serial.run) : null;
     if (evidence.parallelWords.length === 0) {
@@ -2455,7 +2525,9 @@ function pickParallel(
       });
       // A color alone, on a set we have only the family's general list for: that list can't show
       // the patterns this year's colors pair with (Red Stars, Blue Hyper), so it is asked too.
-      const colorAlone = !ownList && own.length === 1 && PAIRING_COLORS.has(own[0]);
+      // The card's own checklist is that list: "Blue" on it is Blue.
+      const onCardList = evidence.listedVersions?.some((option) => parallelWordKey(option.name) === parallelWordKey(named[0].name)) ?? false;
+      const colorAlone = !ownList && !onCardList && own.length === 1 && PAIRING_COLORS.has(own[0]);
       if (!colorAlone && ruledOut) return { parallel: named[0].name, sureness: "sure", serialRun: labelRun ?? runOf(named[0]), options: named };
       return { parallel: "", sureness: "unsure", serialRun: labelRun, options: [named[0], ...longer].slice(0, MAX_PARALLEL_OPTIONS) };
     }
