@@ -200,3 +200,11 @@ The "Your card" sheet says how sure the read is, under the name. One tap opens o
 No database change. The matcher is unchanged. Bake-off, All with the checklist: 1701 of 1800 right, 99 open, 0 wrong, before and after. Every line 0 wrong.
 
 **Type the cert number.** On a slab whose label didn't give a cert, Your card offers "Type the cert number". The collector types the number and picks the grader and grade. It is saved on the card's existing cert field when they add the card. No grading company is contacted. Bake-off unchanged: All with the checklist, 1701 of 1800 right, 99 open, 0 wrong.
+
+## Serial and finish on a raw card, Dec 16
+
+On a raw card, the stamped print run and a finish word that was actually read are used before a parallel is named. A slab label is unchanged.
+
+A print run such as 24/150 is never called Base. The choices are the parallels on our list that are printed to that run. If exactly one of them fits and nothing else that was read disagrees, that is the version. If more than one fits, they stay on the pick list and nothing is filled in. Blue Rainbow and Blue Holo Foil stay two different cards. If that print run is not on our list, the /N stays on the card and the version stays open.
+
+Refractor, chrome, prizm, holo, and foil count only when those words were read. Chrome or Prizm as the name of the set does not count, and a border color is not a finish. If the version we would have named is the paper card and the read says a chrome finish (or the other way around, the word paper), we switch to the matching chrome or paper version when the list has exactly one at that run. If it has none, or more than one, the version stays open. Open still beats a wrong price.
