@@ -1,4 +1,9 @@
--- UNAPPLIED. Needs review before running.
+-- Applied to production 2026-12-15 (QA Guard fixed copy).
+-- QA Guard fixed copy (PR #455): adds lock_timeout, closes the id sequence to browser roles,
+-- and refuses control / invisible / direction-changing characters, untrimmed text and 7+ digit runs in scan_feedback text.
+
+-- QA: no begin/commit here (the apply wrapper owns the transaction); lock_timeout stays local to it.
+set local lock_timeout = '5s';
 -- Do not `supabase db push` this, and do not apply it with the Supabase CLI.
 --
 -- The scanner's learning loop and its picture-match counter (lib/scan/picture-server.ts).
@@ -52,7 +57,20 @@ create table if not exists public.scan_feedback (
   grade text not null default '' check (char_length(grade) <= 12),
   source text not null check (source in ('cardsight', 'memory', 'ocr', 'pick_list')),
   was_corrected boolean not null default false,
-  cardsight_confidence text check (cardsight_confidence in ('High', 'Medium', 'Low'))
+  cardsight_confidence text check (cardsight_confidence in ('High', 'Medium', 'Low')),
+  -- QA: text is trimmed, has no control, invisible or direction-changing characters, and no run of
+  -- 7+ digits (a cert or phone number), the same rule as the other scan tables.
+  constraint scan_feedback_text_clean check (
+    player_name = btrim(player_name) and player_name !~ E'[\u0001-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]'
+    and sport = btrim(sport) and sport !~ E'[\u0001-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]'
+    and set_brand = btrim(set_brand) and set_brand !~ E'[\u0001-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]'
+    and card_number = btrim(card_number) and card_number !~ E'[\u0001-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]'
+    and parallel = btrim(parallel) and parallel !~ E'[\u0001-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]'
+    and grade_company = btrim(grade_company) and grade_company !~ E'[\u0001-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]'
+    and grade = btrim(grade) and grade !~ E'[\u0001-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]'
+    and player_name !~ '[0-9]{7,}' and sport !~ '[0-9]{7,}' and set_brand !~ '[0-9]{7,}'
+    and card_number !~ '[0-9]{7,}' and parallel !~ '[0-9]{7,}' and grade_company !~ '[0-9]{7,}' and grade !~ '[0-9]{7,}'
+  )
 );
 
 create index if not exists scan_feedback_image_hash_idx on public.scan_feedback (image_hash);
@@ -64,6 +82,8 @@ alter table public.scan_feedback enable row level security;
 -- No policies: nobody reads or writes a row from the browser, their own included.
 -- The Next.js server does both with the service role.
 revoke all on public.scan_feedback from public, anon, authenticated;
+-- QA: prod's default privileges also give anon and authenticated ALL on the new identity sequence.
+revoke all on sequence public.scan_feedback_id_seq from public, anon, authenticated;
 grant select, insert, delete on public.scan_feedback to service_role;
 
 create or replace function public.match_scan_feedback(p_hash bigint, p_max_distance int)
@@ -100,7 +120,7 @@ revoke all on function public.match_scan_feedback(bigint, int) from public, anon
 grant execute on function public.match_scan_feedback(bigint, int) to service_role;
 
 create table if not exists public.scan_cardsight_calls (
-  month date primary key,
+  month date primary key check (month = date_trunc('month', month)::date),
   calls int not null default 0 check (calls >= 0)
 );
 
