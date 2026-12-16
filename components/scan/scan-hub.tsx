@@ -36,6 +36,7 @@ import type { ChecklistCacheReader } from "@/lib/cards/checklist-load";
 import type { ScanMatch, ScanMatchResult, ScanRead, SoldTitle } from "@/lib/scan/match";
 import { withParallelHint, type NamedCard } from "@/lib/scan/named-card";
 import type { FeedbackSource, PictureConfidence, ScanFeedback } from "@/lib/scan/picture";
+import { correctionFeedback, notThisClosest } from "@/lib/scan/not-this-card";
 import { feedbackFor, type PictureStep } from "@/lib/scan/picture-step";
 import { readyToSave } from "@/lib/scan/confirm";
 import { EMPTY_MISS_READ, missReadFromMatch, type MissFinishPath, type MissRead } from "@/lib/scan/miss-finder";
@@ -43,8 +44,9 @@ import { downgradesPin, keepPinned, pinOf } from "@/lib/scan/pin";
 import { nameKey } from "@/lib/scan/player-lookup";
 import type { PhotoLook } from "@/lib/scan/photo-look";
 import { versionRereadSheet } from "@/lib/scan/version-reread";
-import type { RevealRead } from "@/lib/scan/reveal";
+import { matchIsSure, type RevealRead } from "@/lib/scan/reveal";
 import { showsRealSolds } from "@/lib/scan/review-ask";
+import { scanSureHowFrom, type ScanSureHow } from "@/lib/scan/scan-sure";
 import { HUB_COPY, scanReadFrom, sheetStateFrom, withGradeLine, withVersionLine, type ScanCapture } from "@/lib/scan/session";
 
 export type ScanHubDeps = {
@@ -469,6 +471,18 @@ export function ScanHub({
   const photoPick = useRef<string | null>(null);
   // The picture match for the scan on the sheet: the photo's fingerprint, where the card came from and what was proposed.
   const pictured = useRef<{ hash: string | null; source: FeedbackSource; confidence: PictureConfidence | null; proposed: NamedCard | null; hints: string[]; rejected: boolean } | null>(null);
+  /** The cards on screen when the collector said "Not this card?". */
+  const correcting = useRef<ScanMatch[] | null>(null);
+  /** Where the card on the sheet came from, so the result can say Matched, Check this or Not sure. */
+  function sheetHow(matches: readonly ScanMatch[]): ScanSureHow {
+    const picture = pictured.current;
+    return scanSureHowFrom({
+      source: picture?.source ?? null,
+      confidence: picture?.confidence ?? null,
+      rejected: picture?.rejected === true,
+      listShown: !matchIsSure(matches),
+    });
+  }
   // The guesses on the sheet, the scan they are for (as read, and as first scanned) and where it came from.
   const guesses = useRef<{ cards: NamedCard[]; capture: ScanCapture; scanned: ScanCapture; source: ScanSource | null } | null>(null);
   // Admins only, and only when the server sends it: the picture match's monthly count is nearly used up.
@@ -492,7 +506,8 @@ export function ScanHub({
         // The card is on the sheet from here: an early Add or "None of these" already knows this scan.
         shown.current = { capture, result };
         if (!capture.pickedLines?.length) missed.current = { capture, result, closest: 0 };
-        setSheet({ ...first, matches: withParallelHint(pickListRows(first.matches), pictured.current?.hints ?? []), solds: { status: "looking" } });
+        const listed = withParallelHint(pickListRows(first.matches), pictured.current?.hints ?? []);
+        setSheet({ ...first, matches: listed, solds: { status: "looking" }, how: sheetHow(listed) });
       }
       const solds = pickFirst ? null : await deps.solds(capture, result.matches, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
@@ -545,6 +560,7 @@ export function ScanHub({
       setSheet({
         kind: "ready",
         matches,
+        how: sheetHow(matches),
         solds: dropped
           ? { status: "done", comp: { status: "version" }, query: null }
           : solds
@@ -578,6 +594,8 @@ export function ScanHub({
       closest.current = null;
       photoPick.current = null;
       guesses.current = null;
+      // A new photo is not a correction of the card the last sheet showed.
+      if (source !== null) correcting.current = null;
       // A new scan (not a re-read of the one on the sheet) asks the picture match once, on its front photo.
       const fresh = source !== null && options.picture !== false && !scanned.named;
       if (fresh) pictured.current = null;
@@ -663,7 +681,12 @@ export function ScanHub({
       // The search itself failed (offline): nothing more to look up.
       if (!result || !online) {
         const state = sheetStateFrom(result, online);
-        setSheet(state.kind === "ready" ? { ...state, matches: pickListRows(state.matches) } : state);
+        if (state.kind === "ready") {
+          const listed = pickListRows(state.matches);
+          setSheet({ ...state, matches: listed, how: sheetHow(listed) });
+        } else {
+          setSheet(state);
+        }
         return;
       }
       // The front alone can't pin the card: ask for the back first. No sold search runs until
@@ -749,14 +772,14 @@ export function ScanHub({
       lastCapture.current = next;
       // The photo check's pick, read again like any pick: the sheet still says it came from the photo.
       const fromPhoto = photoPick.current === version && rows[0] ? { photoVersion: { name: version, serialRun: rows[0].serialRun } } : {};
-      setSheet({ kind: "ready", matches: rows, solds: { status: "looking" }, ...fromPhoto });
+      setSheet({ kind: "ready", matches: rows, solds: { status: "looking" }, ...fromPhoto, how: sheetHow(rows) });
       if (!deps.online()) {
-        setSheet({ ...versionRereadSheet(rows, null), ...fromPhoto });
+        setSheet({ ...versionRereadSheet(rows, null), ...fromPhoto, how: sheetHow(rows) });
         return;
       }
       const solds = await deps.solds(next, rows, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
-      setSheet({ ...versionRereadSheet(rows, solds), ...fromPhoto });
+      setSheet({ ...versionRereadSheet(rows, solds), ...fromPhoto, how: sheetHow(rows) });
     },
     [deps],
   );
@@ -764,6 +787,32 @@ export function ScanHub({
   /** A card picked from the closest choices: the same scan, read again as that card, with its sold prices. */
   const pickClosest = useCallback(
     (index: number) => {
+      const correction = correcting.current;
+      if (correction) {
+        const card = correction[index];
+        correcting.current = null;
+        if (!card) return;
+        const sent = correctionFeedback({ hash: pictured.current?.hash ?? null, match: card, confidence: pictured.current?.confidence ?? null });
+        if (sent) deps.feedback(sent);
+        if (pictured.current) pictured.current = { ...pictured.current, source: "pick_list", rejected: true };
+        const capture = lastCapture.current;
+        if (!capture) return;
+        void identify(
+          {
+            ...capture,
+            named: {
+              playerName: card.playerName,
+              sport: card.sport,
+              yearLabel: card.yearLabel,
+              setBrand: card.setBrand,
+              setKnown: card.catalogId != null,
+              cardNumber: card.cardNumber,
+            },
+          },
+          null,
+        );
+        return;
+      }
       // One of the picture match's guesses: the collector's tap is the answer, and the scan is read as that card.
       const guessed = guesses.current;
       if (guessed) {
@@ -781,8 +830,16 @@ export function ScanHub({
       pickedClosest.current = found.open === "set" ? null : { readKey: found.readKey, card };
       void identify(withPickedCard(capture, card), null);
     },
-    [identify],
+    [deps, identify],
   );
+
+  /** "Not this card?" on the result: the pick list and the search, nothing pre-picked. */
+  function openNotThis() {
+    if (sheet?.kind !== "ready" || sheet.matches.length === 0) return;
+    correcting.current = sheet.matches;
+    guesses.current = null;
+    setSheet({ kind: "none", offline: false, ...notThisClosest(sheet.matches) });
+  }
 
   /** "None of these" on the guesses: the same scan goes on the way it always has, from the card's own text. */
   const noneOfThese = useCallback(() => {
@@ -793,6 +850,8 @@ export function ScanHub({
   }, [identify]);
 
   const startScan = useCallback(async () => {
+    // Scan again drops the correction. A cancelled camera does too.
+    correcting.current = null;
     let capture: ScanOutcome = null;
     setError(null);
     try {
@@ -953,6 +1012,7 @@ export function ScanHub({
   const closeSheet = () => {
     run.current?.abort();
     waitingBack.current = null;
+    correcting.current = null;
     setSheet(null);
   };
 
@@ -1090,6 +1150,7 @@ export function ScanHub({
           onScanBack={() => void scanBack()}
           onSkipBack={skipBack}
           onPickClosest={pickClosest}
+          onNotThis={openNotThis}
           onNoneOfThese={noneOfThese}
           onClose={closeSheet}
         />

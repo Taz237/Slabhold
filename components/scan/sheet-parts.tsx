@@ -13,6 +13,8 @@ import type { ProductParallel } from "@/lib/cards/product-data";
 import { isUnnamedLabel } from "@/lib/scan/scan-sales";
 import { VERSION_COPY, versionRowsShown, type VersionRow } from "@/lib/scan/version-list";
 import { ListingThumb } from "@/components/scan/listing-photo";
+import { ScanSureLabel } from "@/components/scan/scan-sure";
+import type { ScanSure } from "@/lib/scan/scan-sure";
 
 /** The scanner's bottom sheet: a labelled modal dialog with a grabber, a title and Close. */
 export function SheetFrame({
@@ -154,6 +156,7 @@ export function CardHero({
   rise,
   onPhotoTap,
   photoTapLabel,
+  sure = null,
 }: {
   photo: string | null;
   match: ScanMatch;
@@ -162,6 +165,8 @@ export function CardHero({
   /** A hit: tapping the card replays its effect. */
   onPhotoTap?: () => void;
   photoTapLabel?: string;
+  /** How sure this result is. Null on a sheet that doesn't say (a preview with no read behind it). */
+  sure?: ScanSure | null;
 }) {
   const grade = gradeLabel(match.grade);
   const cert = maskCert(match.grade?.certNumber ?? "");
@@ -227,6 +232,7 @@ export function CardHero({
         </p>
         {match.subset ? <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{match.subset}</p> : null}
         {match.playerNew ? <p className="mt-1 text-xs leading-5 text-zinc-500 dark:text-zinc-400">{CONFIRM_COPY.playerNew}</p> : null}
+        {sure ? <ScanSureLabel sure={sure} /> : null}
         {grade || cert || match.isRookie || match.isAuto || match.isRelic || match.firstBowman || match.serialRun ? (
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {match.serialRun ? (
@@ -253,9 +259,11 @@ export function CardHero({
             {match.isRelic ? <span className={`${heroTag} bg-zinc-900/[0.05] text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300`}>Patch</span> : null}
           </div>
         ) : null}
-        <div className="mt-2 empty:hidden">
-          <ListingThumb match={match} scan={photo} label />
-        </div>
+        {sure?.label === "Not sure" ? null : (
+          <div className="mt-2 empty:hidden">
+            <ListingThumb match={match} scan={photo} label />
+          </div>
+        )}
       </div>
     </div>
   );
@@ -509,6 +517,7 @@ export function VersionList({
   looking = false,
   note = null,
   insertName,
+  hidePrices = false,
   onChoose,
 }: {
   /** One quiet line under the title: "No recent Base sales". */
@@ -520,6 +529,8 @@ export function VersionList({
   looking?: boolean;
   /** The card is this insert: its plain version reads as the insert, never "Base". */
   insertName?: string;
+  /** Not sure: keep the sale count, and don't put a dollar on the row as this card's value. */
+  hidePrices?: boolean;
   onChoose: (next: ParallelPick) => void;
 }) {
   const [all, setAll] = useState(false);
@@ -560,7 +571,7 @@ export function VersionList({
                 <span className="flex shrink-0 items-center gap-1 text-right">
                   {row.nSales > 0 ? (
                     <span id={salesId}>
-                      {row.lastPriceCents != null ? <span className="block font-mono text-sm font-medium tabular-nums">{money(row.lastPriceCents / 100)}</span> : null}
+                      {row.lastPriceCents != null && !hidePrices ? <span className="block font-mono text-sm font-medium tabular-nums">{money(row.lastPriceCents / 100)}</span> : null}
                       <span className="block font-mono text-xs text-zinc-500 tabular-nums dark:text-zinc-400">{soldCount(row.nSales)}</span>
                     </span>
                   ) : looking ? (

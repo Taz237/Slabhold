@@ -43,7 +43,7 @@ import {
 } from "@/lib/scan/comp";
 import { CONFIRM_COPY, GRADER_CHOICES, confirmMatch, gradeNumberChoices, initialChoice, matchesKey, promoteMatch, readyToSave, versionLabel, type ParallelPick } from "@/lib/scan/confirm";
 import type { ScanEstimate } from "@/lib/scan/estimate";
-import type { ScanMatch } from "@/lib/scan/match";
+import type { ScanGrade, ScanMatch } from "@/lib/scan/match";
 import type { ProductParallel } from "@/lib/cards/product-data";
 import { isUnnamedRunLabel } from "@/lib/scan/scan-sales";
 import { versionChoicesFor, versionFromSerial, versionRows } from "@/lib/scan/version-list";
@@ -52,8 +52,13 @@ import { haptic } from "@/lib/ios/haptics";
 import { HIT_COPY, hitFor, hitPlan, type Hit, type HitPlan } from "@/lib/scan/hit";
 import { firstHitPending, hitRevealsOn, markFirstHit, recordLateHit, recordScan, reducedMotion, webglAvailable } from "@/lib/scan/hit-store";
 import { HitReplay, HitReveal, HitRow } from "@/components/scan/hit-reveal";
+import { NOT_THIS_COPY } from "@/lib/scan/not-this-card";
 import { matchWithChosenGrade, notSureVersion, QUICK_ADD_COPY } from "@/lib/scan/quick-add";
+import { certEntryOpen } from "@/lib/scan/type-cert";
+import { TypeCert } from "@/components/scan/type-cert";
 import { PickCard } from "@/components/scan/pick-card";
+import { HeldValue } from "@/components/scan/scan-sure";
+import { compPricedAsValue, holdCardValue, scanSure, sureCardFrom, type ScanSureHow } from "@/lib/scan/scan-sure";
 import { RevealFields, RevealSpinCard, type RevealLanding } from "@/components/scan/scan-reveal";
 
 /**
@@ -213,9 +218,11 @@ export function CardPrice({
   onVersion,
   onGrade,
   onBack,
+  onNotThis,
   photoVersion,
   arrive = false,
   hit = null,
+  how = null,
 }: {
   /**
    * The version the photo check picked for this card (lib/scan/ai-check.ts). It is picked exactly
@@ -238,9 +245,16 @@ export function CardPrice({
   onVersion?: (version: string, rows: ScanMatch[]) => void;
   onGrade?: (grade: string) => void;
   onBack?: () => void;
+  /** "Not this card?": the pick list and the search. */
+  onNotThis?: () => void;
+  /** Where this card came from. Null: the sheet doesn't say how sure (older previews). */
+  how?: ScanSureHow | null;
 }) {
   const [rows, setRows] = useState(matches);
   const top = rows[0];
+  /** A cert the collector typed, with the grader and grade they picked. */
+  const [typed, setTyped] = useState<ScanGrade | null>(null);
+  const shown = top && typed ? { ...top, grade: typed } : top;
   // A read serial that exactly one checklist version fits picks it; anything less stays open.
   const [pick, setPick] = useState<ParallelPick>(() => (top ? (initialChoice(top) ?? versionFromSerial(top)) : null));
   // Null: a slab whose grader or grade wasn't read. It is asked ("Which grader?"), and nothing is
@@ -342,6 +356,8 @@ export function CardPrice({
     setRows(next);
     setPick(initialChoice(next[0]));
     setGrade(scanCompGrade(next[0]));
+    // A cert typed for the card on screen does not belong to the one just picked.
+    setTyped(null);
     setPicked(false);
     setElsewhere(false);
   }
@@ -377,9 +393,10 @@ export function CardPrice({
       return;
     }
     // Nothing to pick: added as "Parallel (not sure)" with its run kept, never blocked and never Base.
-    const result = nothingToPick ? { match: notSureVersion(top) } : confirmMatch(top, pick, top.serialNo);
+    const card = shown ?? top;
+    const result = nothingToPick ? { match: notSureVersion(card) } : confirmMatch(card, pick, card.serialNo);
     // A numbered card whose own number didn't read still adds: the number can be filled in later.
-    const read = "match" in result ? result.match : pick ? { ...top, parallel: pick.name, serialRun: pick.serialRun, serialNo: "", sureness: { ...top.sureness, parallel: "sure" as const } } : top;
+    const read = "match" in result ? result.match : pick ? { ...card, parallel: pick.name, serialRun: pick.serialRun, serialNo: "", sureness: { ...card.sureness, parallel: "sure" as const } } : card;
     // The grade the Grade chip shows is the grade saved: a slab set to Raw saves raw, and the reverse.
     const match = matchWithChosenGrade(read, grade);
     const save = readyToSave(match);
@@ -415,6 +432,9 @@ export function CardPrice({
   // Add still works (as "Parallel (not sure)"), never a blank row and a button that can't go on.
   const nothingToPick =
     versionOpen && !gradeAsk && !deferred && versionChoices.length === 0 && (versionList?.rows.length ?? 0) === 0 && stripOptions.length === 0;
+  const sure = how && top ? scanSure(sureCardFrom(top, pick), how) : null;
+  const holdValue = sure ? holdCardValue(sure.label) : false;
+  const priced = holdValue && compPricedAsValue(result, fromScan && solds?.status === "done" ? (solds.similar?.estimate ?? null) : null);
   // "Type the version": Add card opens with the parallel open, the serial as read.
   const typeVersion = () => {
     if (added) return;
@@ -449,10 +469,11 @@ export function CardPrice({
     <div className={`space-y-6 [&_button]:scroll-mb-32 ${arrive ? SHEET_RISE_REST : ""}`} data-arrive={arrive ? "" : undefined}>
       <CardHero
         photo={photo}
-        match={top}
+        match={shown}
         rise={arrive ? SHEET_RISE : undefined}
         onPhotoTap={hitShown ? hit?.onReplay : undefined}
         photoTapLabel={HIT_COPY.replayCard}
+        sure={sure}
       />
       {hitShown && hit ? <HitRow hit={hit.hit} match={scanMatch} onReplay={hit.onReplay} onShare={hit.onShare} glow={hit.glow} /> : null}
       <SetNotes match={top} onSapphire={matchesKey([top]) === matchesKey([scanMatch]) ? onSapphire : undefined} />
@@ -469,11 +490,16 @@ export function CardPrice({
           // An unnumbered card whose sales were all another parallel: said plainly, never a Base price.
           note={fromScan?.status === "split" && fromScan.missing ? COMP_COPY.noBase : null}
           insertName={top.insertName}
+          hidePrices={holdValue}
           onChoose={choose}
         />
       ) : nothingToPick && target && result?.status === "version" ? (
         <ValueCard state="no-list" role="status" data-slot="no-version-list-value">
           <p className="text-sm font-medium">{COMP_COPY.noVersionList}</p>
+        </ValueCard>
+      ) : priced && top ? (
+        <ValueCard state="compare" role="status">
+          <HeldValue match={top} photo={photo} />
         </ValueCard>
       ) : target ? (
         <ValuePanel
@@ -583,7 +609,26 @@ export function CardPrice({
 
       {onBack ? null : <OtherMatches rows={rows} onPromote={promote} photo={photo} />}
 
+      {top && certEntryOpen(top) && !typed ? (
+        <TypeCert
+          grade={top.grade}
+          onSave={(next) => {
+            setTyped(next);
+            const label = scanCompGrade({ grade: next });
+            if (label) setGrade(label);
+          }}
+        />
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-center gap-x-1">
+        {onNotThis ? (
+          <>
+            <QuietButton onClick={onNotThis}>{NOT_THIS_COPY.link}</QuietButton>
+            <span aria-hidden className="text-zinc-300 dark:text-white/20">
+              ·
+            </span>
+          </>
+        ) : null}
         <QuietButton onClick={onScanAnother}>{COMP_COPY.next}</QuietButton>
         <span aria-hidden className="text-zinc-300 dark:text-white/20">
           ·
@@ -675,6 +720,8 @@ export function useScanSteps(state: ConfirmSheetState) {
     pick: (next: number) => {
       if (matches?.[next]) setPicked(cardIdentity(matches[next]));
     },
+    /** The collector opened "Pick your card" from a card that had skipped the list. */
+    askedList: listAsked,
     backToList: () => {
       setPicked(null);
       setListAsked(true);
@@ -699,6 +746,7 @@ export function ScanSteps({
   onSapphire,
   onVersion,
   onGrade,
+  onNotThis,
 }: {
   state: Extract<ConfirmSheetState, { kind: "matching" | "ready" }>;
   steps: ReturnType<typeof useScanSteps>;
@@ -711,6 +759,7 @@ export function ScanSteps({
   onSapphire?: () => void;
   onVersion?: (version: string, rows: ScanMatch[]) => void;
   onGrade?: (grade: string) => void;
+  onNotThis?: () => void;
 }) {
   const ready = state.kind === "ready" ? state : null;
   const key = ready ? matchesKey(ready.matches) : "";
@@ -893,7 +942,9 @@ export function ScanSteps({
         photoVersion={index === 0 ? ready.photoVersion : undefined}
         // The grade is the scanned slab's own: a row picked from the list is read again as that slab too.
         onGrade={onGrade}
+        onNotThis={onNotThis}
         onBack={steps.canPickAnother ? steps.backToList : undefined}
+        how={ready.how ? { ...ready.how, pickListShown: ready.how.pickListShown || steps.askedList } : null}
       />
       {replayed}
       </>
