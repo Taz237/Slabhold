@@ -84,6 +84,67 @@ describe("scan sure label", () => {
     assert.equal(holdCardValue(slab.label), false);
   });
 
+  const TEXT = { from: "text" as const, confidence: null, pickListShown: false };
+
+  it("a grader and cert, with the set and player guessed from sold titles, is not Matched and holds the price", () => {
+    const slab = scanSure(
+      {
+        ...AGREED,
+        grade: { company: "PSA", certNumber: "12345678" },
+        playerSource: "sales",
+        setSource: "sales",
+        catalogId: "sold-guess",
+      },
+      TEXT,
+    );
+    assert.notEqual(slab.label, "Matched");
+    assert.equal(holdCardValue(slab.label), true);
+  });
+
+  it("a label whose set and card number match one checklist card keeps the price", () => {
+    const slab = scanSure(
+      {
+        ...AGREED,
+        grade: { company: "", certNumber: "" },
+        catalogId: null,
+        versions: [],
+        labelMatches: { setNumber: 1 },
+      },
+      TEXT,
+    );
+    assert.ok(slab.label === "Matched" || slab.label === "Check this");
+    assert.equal(holdCardValue(slab.label), false);
+  });
+
+  it("a label whose player, set and year match one checklist card keeps the price", () => {
+    const slab = scanSure(
+      {
+        ...AGREED,
+        grade: { company: "", certNumber: "" },
+        catalogId: null,
+        versions: [],
+        playerSource: undefined,
+        labelMatches: { playerSetYear: 1 },
+      },
+      TEXT,
+    );
+    assert.ok(slab.label === "Matched" || slab.label === "Check this");
+    assert.equal(holdCardValue(slab.label), false);
+  });
+
+  it("two checklist matches are not a confident slab, and the price stays held back", () => {
+    const slab = scanSure(
+      {
+        ...AGREED,
+        grade: { company: "PSA", certNumber: "12345678" },
+        labelMatches: { setNumber: 2 },
+      },
+      TEXT,
+    );
+    assert.notEqual(slab.label, "Matched");
+    assert.equal(holdCardValue(slab.label), true);
+  });
+
   it("a slab read only from text, with the version still open, says Check this and keeps the price", () => {
     const slab = scanSure(
       {
@@ -91,6 +152,7 @@ describe("scan sure label", () => {
         parallel: "",
         sureness: { ...AGREED.sureness, parallel: "unsure" },
         grade: { company: "PSA", certNumber: "" },
+        labelMatches: { setNumber: 1 },
         parallelOptions: [
           { name: "Blue", serialRun: 150 },
           { name: "Blue Ice", serialRun: 150 },

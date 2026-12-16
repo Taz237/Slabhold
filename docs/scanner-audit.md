@@ -187,6 +187,6 @@ The "Your card" sheet says how sure the read is, under the name. One tap opens o
 
 - **Matched.** The picture match was High, or this photo was already confirmed, and the card number and version agree with the checklist. "The photo, the number and the version agree."
 - **Check this.** The pick list was shown, or the version is not sure. The line names the versions when two fit, for example "Blue and Blue Ice /150 both fit this card."
-- **Not sure.** A raw card came from the text read only, or the player, year, set or card number is missing. The sheet does not show a price as this card's value. It shows "Compare with a sold listing" instead. A slab whose label already settled the card (the grader or cert was read, or the set, number, or player matches a checklist card) is never Not sure: it says Matched or Check this and keeps the price, even when the picture match returned nothing.
+- **Not sure.** A raw card came from the text read only, or the player, year, set or card number is missing. The sheet does not show a price as this card's value. It shows "Compare with a sold listing" instead. A slab keeps that price only when the label matches exactly one checklist card, by set and card number or by player, set and year. A grader or cert alone does not, and a player guessed from sold titles does not. Two checklist matches do not.
 
 No database change. The matcher is unchanged. Bake-off, All with the checklist: 1701 of 1800 right, 99 open, 0 wrong, before and after. Every line 0 wrong.

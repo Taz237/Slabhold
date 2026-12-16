@@ -62,10 +62,22 @@ export type ScanSureCard = {
   versions?: readonly { name: string }[];
   /** A slab carries a grade. Absent or null: a raw card. */
   grade?: { company: string; certNumber: string } | null;
-  /** Set when this card came from a checklist row. */
+  /** Set when this card came from one checklist row. */
   catalogId?: string | null;
-  /** The player was placed by a checklist, or by sold titles. */
+  /** The player was placed by a checklist, or by sold titles. Sold titles never settle a slab. */
   playerSource?: "checklist" | "sales";
+  /** The set was named by sold titles, not by the label. */
+  setSource?: "sales";
+  /** More than one of his cards on the checklist, when the number is still open. */
+  cardChoices?: readonly unknown[];
+  /** More than one set the label could be. */
+  setChoices?: readonly unknown[];
+  /**
+   * How many checklist cards the label itself matched. Only 1 is a confident slab.
+   * setNumber: set + card number. playerSetYear: player + set + year.
+   * Left out: counted from the fields above, and only when those already say so.
+   */
+  labelMatches?: { setNumber?: number; playerSetYear?: number };
 };
 
 export type ScanSure = { label: ScanSureLabel; why: string };
@@ -107,13 +119,39 @@ export function versionFitWhy(card: Pick<ScanSureCard, "parallel" | "parallelOpt
 }
 
 /**
- * A slab label is confident when the grader or cert was read, or the set, number, or player
- * matches a checklist card. A raw card is never this.
+ * Counts already on the card. A grader or cert is not a count: it only says the card is a slab.
+ * One checklist row (catalogId) plus a label set and number is set + number.
+ * A checklist player, with that set and year, is player + set + year. A sold-titles player is not.
+ * Two or more choices means the label did not match exactly one card.
+ */
+function derivedLabelMatches(card: ScanSureCard): { setNumber: number; playerSetYear: number } {
+  const many = (card.cardChoices?.length ?? 0) > 1 || (card.setChoices?.length ?? 0) > 1;
+  if (many) return { setNumber: 2, playerSetYear: card.playerSource === "sales" ? 0 : 2 };
+  const setFromLabel = card.setSource !== "sales" && card.sureness.set === "sure" && Boolean(card.setBrand.trim());
+  const numberFromLabel = card.sureness.number === "sure" && Boolean(card.cardNumber.trim());
+  const oneRow = card.catalogId != null;
+  const setNumber = oneRow && setFromLabel && numberFromLabel ? 1 : 0;
+  const playerFromChecklist = card.playerSource === "checklist" && card.sureness.player === "sure" && Boolean(card.playerName.trim());
+  const yearFromLabel = card.sureness.year === "sure" && Boolean(card.yearLabel.trim());
+  const onePlayer = oneRow || card.cardChoices?.length === 1;
+  const playerSetYear = playerFromChecklist && setFromLabel && yearFromLabel && onePlayer ? 1 : 0;
+  return { setNumber, playerSetYear };
+}
+
+/**
+ * A slab label is confident only when it matches exactly one checklist card, by set + card number
+ * or by player + set + year. A grader, a cert, or a player guessed from sold titles does not count.
+ * A raw card is never this.
  */
 function confidentSlab(card: ScanSureCard): boolean {
   if (!card.grade) return false;
-  if (card.grade.company.trim() || card.grade.certNumber.trim()) return true;
-  return card.catalogId != null || card.playerSource === "checklist" || (card.versions?.length ?? 0) > 0;
+  const told = card.labelMatches;
+  const counts = told
+    ? { setNumber: told.setNumber ?? 0, playerSetYear: told.playerSetYear ?? 0 }
+    : derivedLabelMatches(card);
+  const playerSetYear = card.playerSource === "sales" ? 0 : counts.playerSetYear;
+  if (counts.setNumber > 1 || playerSetYear > 1) return false;
+  return counts.setNumber === 1 || playerSetYear === 1;
 }
 
 function likelyWhy(card: ScanSureCard): string | null {
