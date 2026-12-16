@@ -1,11 +1,13 @@
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
 import { startPostgres } from "@/lib/test/postgres";
 
 /**
  * The learning loop's migration, on a throwaway local Postgres (never the live database): rows
- * are server-only, a photo is matched by how many bits its fingerprint differs, and the month's
- * picture-match count can't pass its limit.
+ * are server-only, a photo is matched by how many bits its fingerprint differs, the month's
+ * picture-match count can't pass its limit, and text fields stay trimmed, with no control,
+ * invisible or direction-changing characters and no run of 7 digits.
  */
 
 const setupSql = `
@@ -15,6 +17,8 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 grant usage on schema public to anon, authenticated, service_role;
+-- Production grants every new sequence to the browser roles. The migration takes the id sequence back.
+alter default privileges in schema public grant all on sequences to public, anon, authenticated, service_role;
 `;
 
 const ADA = "11111111-1111-1111-1111-111111111111";
@@ -58,8 +62,30 @@ begin
       raise exception '% called count_cardsight_call', r;
     exception when insufficient_privilege then null;
     end;
+    begin
+      perform nextval('public.scan_feedback_id_seq');
+      raise exception '% used the id sequence', r;
+    exception when insufficient_privilege then null;
+    end;
     reset role;
   end loop;
+end
+$$;
+
+-- The id sequence is closed to browser roles, and still usable by the server role.
+do $$
+begin
+  if has_sequence_privilege('anon', 'public.scan_feedback_id_seq', 'USAGE')
+     or has_sequence_privilege('anon', 'public.scan_feedback_id_seq', 'SELECT')
+     or has_sequence_privilege('anon', 'public.scan_feedback_id_seq', 'UPDATE')
+     or has_sequence_privilege('authenticated', 'public.scan_feedback_id_seq', 'USAGE')
+     or has_sequence_privilege('authenticated', 'public.scan_feedback_id_seq', 'SELECT')
+     or has_sequence_privilege('authenticated', 'public.scan_feedback_id_seq', 'UPDATE') then
+    raise exception 'a browser role can use the id sequence';
+  end if;
+  if not has_sequence_privilege('service_role', 'public.scan_feedback_id_seq', 'USAGE') then
+    raise exception 'the server role cannot use the id sequence';
+  end if;
 end
 $$;
 
@@ -181,6 +207,40 @@ begin
     raise exception 'a bad year was saved';
   exception when check_violation then null;
   end;
+  begin
+    insert into public.scan_feedback (user_id, image_hash, player_name, year_label, set_brand, source) values ('${ADA}', 1, ' Joel Embiid', '2019-20', 'Panini Prizm', 'ocr');
+    raise exception 'untrimmed text was saved';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.scan_feedback (user_id, image_hash, player_name, year_label, set_brand, card_number, source) values ('${ADA}', 1, 'Joel Embiid', '2019-20', 'Panini Prizm', '1234567', 'ocr');
+    raise exception 'a 7-digit run was saved';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.scan_feedback (user_id, image_hash, player_name, year_label, set_brand, source) values ('${ADA}', 1, 'Joel' || chr(7) || 'Embiid', '2019-20', 'Panini Prizm', 'ocr');
+    raise exception 'a control character was saved';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.scan_feedback (user_id, image_hash, player_name, year_label, set_brand, parallel, source) values ('${ADA}', 1, 'Joel Embiid', '2019-20', 'Panini Prizm', 'Silver' || chr(8203), 'ocr');
+    raise exception 'an invisible character was saved';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.scan_feedback (user_id, image_hash, player_name, year_label, set_brand, source) values ('${ADA}', 1, 'Joel' || chr(8238) || 'Embiid', '2019-20', 'Panini Prizm', 'ocr');
+    raise exception 'a direction-changing character was saved';
+  exception when check_violation then null;
+  end;
+  -- A normal line is saved: trimmed text, a hyphen, and six digits. Seven digits are refused above.
+  insert into public.scan_feedback (user_id, image_hash, player_name, sport, year_label, set_brand, card_number, parallel, grade_company, grade, source)
+  values ('${ADA}', 2, 'Shai Gilgeous-Alexander', 'Basketball', '2024-25', 'Panini Prizm', '123456', 'Silver', 'PSA', '10', 'ocr');
+  if not exists (
+    select 1 from public.scan_feedback
+    where user_id = '${ADA}' and image_hash = 2 and player_name = 'Shai Gilgeous-Alexander' and card_number = '123456' and parallel = 'Silver' and grade = '10'
+  ) then
+    raise exception 'a normal line of text was refused';
+  end if;
 end
 $$;
 
@@ -202,6 +262,11 @@ begin
   -- A new month starts from nothing.
   n := public.count_cardsight_call(date '2027-01-01', 3);
   if n <> 1 then raise exception 'a new month counted %', n; end if;
+  begin
+    perform public.count_cardsight_call(date '2026-12-15', 3);
+    raise exception 'a mid-month count was saved';
+  exception when check_violation then null;
+  end;
 end
 $$;
 reset role;
@@ -219,15 +284,26 @@ $$;
 
 const MIGRATION = "supabase/migrations/20261215120000_scan_feedback.sql";
 
+/** The file has no begin/commit of its own. Apply wraps it in one transaction, which set local lock_timeout needs, so the test does too. */
+const inOneTransaction = (file: string) => `begin;\n\\i ${join(process.cwd(), file)}\ncommit;\n`;
+
 describe("scan feedback migration (postgres)", () => {
   const stops: Array<() => void> = [];
   after(() => stops.forEach((stop) => stop()));
+
+  it("records that the fixed copy was applied, and sets the lock timeout inside the apply transaction", () => {
+    const sql = readFileSync(join(process.cwd(), MIGRATION), "utf8");
+    const first = sql.split("\n", 1)[0];
+    if (first !== "-- Applied to production 2026-12-15 (QA Guard fixed copy).") throw new Error(`header: ${first}`);
+    if (/^\s*(begin|commit|start transaction|rollback)\s*;/im.test(sql)) throw new Error("the file opens its own transaction");
+    if (!/^set local lock_timeout = '5s';$/m.test(sql)) throw new Error("missing lock_timeout");
+  });
 
   it("keeps rows server-only, matches a photo within a few bits, prefers the card more collectors confirmed, and stops the count at its limit", { timeout: 120_000 }, async () => {
     const db = await startPostgres("pgscanfeedback-");
     stops.push(db.stop);
     db.run(setupSql, "setup");
-    db.runFile(join(process.cwd(), MIGRATION), "scan feedback migration");
+    db.run(inOneTransaction(MIGRATION), "scan feedback migration");
     db.run(behaviorSql, "behavior");
   });
 
@@ -235,7 +311,7 @@ describe("scan feedback migration (postgres)", () => {
     const db = await startPostgres("pgscanfeedback2-");
     stops.push(db.stop);
     db.run(setupSql, "setup");
-    db.runFile(join(process.cwd(), MIGRATION), "scan feedback migration");
+    db.run(inOneTransaction(MIGRATION), "scan feedback migration");
     const results = await db.runAtOnce(Array.from({ length: 8 }, () => "set role service_role; select public.count_cardsight_call(date '2026-12-01', 5);"));
     const counts = results.map((result) => Number(result.stdout.trim().split("\n").pop())).sort((a, b) => a - b);
     if (results.some((result) => result.status !== 0)) throw new Error(results.map((result) => result.stderr).join("\n"));
@@ -246,7 +322,7 @@ describe("scan feedback migration (postgres)", () => {
     const db = await startPostgres("pgscanfeedback3-");
     stops.push(db.stop);
     db.run(setupSql, "setup");
-    db.runFile(join(process.cwd(), MIGRATION), "scan feedback migration");
-    db.runFile(join(process.cwd(), MIGRATION), "scan feedback migration again");
+    db.run(inOneTransaction(MIGRATION), "scan feedback migration");
+    db.run(inOneTransaction(MIGRATION), "scan feedback migration again");
   });
 });
