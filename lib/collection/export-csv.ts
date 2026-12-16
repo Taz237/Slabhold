@@ -48,8 +48,26 @@ export function csvField(value: string): string {
   return value;
 }
 
+/** Excel and Sheets treat a cell starting with one of these as a formula. */
+const FORMULA_START = /^[=+\-@\t\r]/;
+
+/**
+ * Quote a text cell, then prefix one that could run as a formula.
+ * The apostrophe is outside the quotes, so the price column is never passed here.
+ */
+export function csvTextField(value: string): string {
+  const quoted = csvField(value);
+  if (FORMULA_START.test(value)) return `'${quoted}`;
+  return quoted;
+}
+
+/** Trim spaces. A leading tab or carriage return stays, so it can be prefixed. */
+function trimSpaces(value: string): string {
+  return value.replace(/^[ \u00a0]+|[ \u00a0]+$/g, "");
+}
+
 function yearCell(card: SportsCard): string {
-  const label = card.yearLabel.trim();
+  const label = trimSpaces(card.yearLabel);
   if (label) return label;
   if (card.year > 0) return String(card.year);
   return "";
@@ -57,7 +75,7 @@ function yearCell(card: SportsCard): string {
 
 function numberCell(card: SportsCard): string {
   if (card.noNumber) return "";
-  const number = card.cardNumber.trim();
+  const number = trimSpaces(card.cardNumber);
   if (!number || number === "—") return "";
   return number;
 }
@@ -100,20 +118,19 @@ function amountCell(amount: number | null): string {
 
 function rowCells(card: SportsCard, value: CardValueResult | null | undefined): string[] {
   const grade = gradeCells(card);
-  const cells = [
-    card.playerName.trim(),
+  const text = [
+    trimSpaces(card.playerName),
     yearCell(card),
-    card.setBrand.trim(),
+    trimSpaces(card.setBrand),
     numberCell(card),
-    card.parallel.trim(),
+    trimSpaces(card.parallel),
     serialCell(card),
     grade.grader,
     grade.grade,
-    card.certNumber.trim(),
+    trimSpaces(card.certNumber),
     dateCell(card.createdAt),
-    amountCell(lastShownAmount(card, value)),
-  ];
-  return cells;
+  ].map(csvTextField);
+  return [...text, amountCell(lastShownAmount(card, value))];
 }
 
 /**
@@ -125,7 +142,7 @@ export function buildCollectionCsv(
   now: Date,
 ): CollectionExportFile | null {
   if (rows.length === 0) return null;
-  const lines = [COLLECTION_EXPORT_HEADER, ...rows.map(({ card, value }) => rowCells(card, value).map(csvField).join(","))];
+  const lines = [COLLECTION_EXPORT_HEADER, ...rows.map(({ card, value }) => rowCells(card, value).join(","))];
   return {
     filename: collectionExportFilename(now),
     text: `\uFEFF${lines.join("\r\n")}\r\n`,

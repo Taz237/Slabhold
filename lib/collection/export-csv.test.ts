@@ -154,4 +154,41 @@ describe("collection CSV", () => {
   it("does not build a file when the collection is empty", () => {
     assert.equal(buildCollectionCsv([], WHEN), null);
   });
+
+  it("prefixes a text cell that could run as a formula, and leaves the price a number", () => {
+    const formula = card({
+      id: "formula",
+      playerName: '=HYPERLINK("http://evil.example","click")',
+      year: 2024,
+      yearLabel: "@2024",
+      setBrand: "+1",
+      cardNumber: "\t12",
+      parallel: "-Red",
+      conditionType: "raw",
+      grade: "Raw",
+      certNumber: "\r8844",
+      createdAt: "2026-01-02T00:00:00.000Z",
+    });
+    const file = buildCollectionCsv([{ card: formula, value: ok(12.5) }], WHEN);
+    assert.ok(file);
+    const row = file.text.slice(1).split("\r\n")[1];
+    assert.equal(
+      row,
+      [
+        `'"=HYPERLINK(""http://evil.example"",""click"")"`,
+        "'@2024",
+        "'+1",
+        "'\t12",
+        "'-Red",
+        "",
+        "",
+        "",
+        `'"\r8844"`,
+        "2026-01-02",
+        "12.50",
+      ].join(","),
+    );
+    assert.match(row, /,12\.50$/);
+    assert.doesNotMatch(row, /'12\.50/);
+  });
 });
