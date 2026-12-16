@@ -575,7 +575,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   // A product line that names a product we list only part of ("DONRUSS ELITE"): the front's logo
   // read ("DONRUSS") is that same card, never the shorter set.
   const productLine = sides.map((side) => side.productText ?? "").find(Boolean) ?? "";
-  const holidaySet = holidayProductName(productLine);
+  const holidaySet = holidayProductName(productLine) ?? (backPrintsHoliday(sides) ? "Topps Holiday" : null);
   const merged = mergedSetNames(sides, cardNumber);
   // "2026 TOPPS HOLIDAY BASEBALL" is Topps Holiday, not flagship Topps. Chrome in that line is a signal, not a different product.
   const setNames = holidaySet
@@ -651,6 +651,24 @@ const TOPPS_MARK_WORD = /^[^a-z0-9]*[tl1i]?[oe0]pps[^a-z0-9]*$/i;
 export function toppsMarkLine(line: string): boolean {
   const parts = line.trim().split(/\s+/).filter(Boolean);
   return parts.length > 0 && parts.length <= 2 && parts.some((part) => TOPPS_MARK_WORD.test(part));
+}
+
+/**
+ * The back names Topps Holiday: "from 2026 Topps Holiday", or a line that is only HOLIDAY
+ * beside the Topps logo or the Topps legal line. Chrome in that line is not a different set.
+ */
+/** "X@TOPPS": one stray letter glued onto the logo. The logo itself still has to match. */
+function gluedToppsMark(line: string): boolean {
+  const parts = line.trim().split(/\s+/);
+  return parts.length === 1 && /^[a-z]/i.test(parts[0]) && toppsMarkLine(parts[0].slice(1));
+}
+
+function backPrintsHoliday(sides: readonly RawCardRead[]): boolean {
+  const lines = sides.flatMap((side) => side.lines);
+  if (lines.some((line) => /\btopps\s+holiday\b/i.test(line))) return true;
+  const holiday = lines.some((line) => /^[^a-z0-9]*holiday[^a-z0-9]*$/i.test(line.trim()));
+  const topps = lines.some((line) => TOPPS_LEGAL.test(line) || toppsMarkLine(line) || gluedToppsMark(line));
+  return holiday && topps;
 }
 
 /**
@@ -1523,6 +1541,35 @@ function withBackNumberByChecklist(evidence: Evidence, checklists: readonly Chec
 }
 
 /**
+ * The card printed a code the loaded checklists give to someone else (81CRA-DP on Philon's card).
+ * The number stays open. It is not kept, and it is not swapped for a code of his that was not printed.
+ */
+function dropCodeThatIsNotHis(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
+  const code = evidence.cardNumber.trim();
+  const setBrand = evidence.setNames[0] ?? "";
+  const years = checklistYears(evidence);
+  // 81CRA-DP: digits, letters, a hyphen, initials. A near name is still being checked against it.
+  // Only an exact name, on the set and years the card already read, can rule one of these out.
+  // BP-27, BCP-91 and US1 stay as read: those codes were already the card #.
+  if (!/^\d{2}[a-z]{2,6}-[a-z]{2,4}$/i.test(code) || !name || !setBrand || years.length === 0 || !evidence.players.some((hit) => hit.score === 1)) return evidence;
+  const key = checklistNumberKey(code);
+  let listed = false;
+  let his = false;
+  for (const product of checklists) {
+    if (evidence.sport && product.sport.toLowerCase() !== evidence.sport.toLowerCase()) continue;
+    if (!years.some((yearLabel) => sameChecklistProduct(product, { yearLabel, setBrand }))) continue;
+    for (const section of product.sections) {
+      for (const [number, player] of section.cards) {
+        if (checklistNumberKey(number) !== key) continue;
+        listed = true;
+        if (namesAgree(player, name)) his = true;
+      }
+    }
+  }
+  return listed && !his ? { ...evidence, cardNumber: "", numberFromFront: false } : evidence;
+}
+
+/**
  * No card # read, but the back has bare numbers and the card names its player: a number is the card
  * # when the checklist for the year and set the card read has this player at it. Exactly one such
  * number, or the # stays open. A jersey or an age the checklist doesn't put him at never counts.
@@ -1536,6 +1583,9 @@ function withChecklistNumber(
   // A slab's label prints its #: its checklist only ever backs the name (withLookedUpPlayer).
   if (!checklists?.length || evidence.slab) return evidence;
   const name = bestPlayerName(evidence);
+  const printedCode = evidence.cardNumber;
+  evidence = dropCodeThatIsNotHis(evidence, checklists, name);
+  const droppedForeign = Boolean(printedCode) && evidence.cardNumber !== printedCode;
   evidence = withSetFromProspectCode(evidence, checklists, name);
   evidence = withSetFromChromeProspectCode(evidence, checklists, name);
   evidence = withNumberFromInsertName(evidence, checklists, name, frontText);
@@ -1551,7 +1601,7 @@ function withChecklistNumber(
   let next = evidence;
   // No # read, or one read off the front that isn't his on this checklist (a jersey number, a
   // draft pick): the back is where the # lives, so the one bare number there that is his is the #.
-  if ((!next.cardNumber || (next.numberFromFront && !his(next.cardNumber))) && numbersToCheck(next).length > 0) {
+  if (!droppedForeign && (!next.cardNumber || (next.numberFromFront && !his(next.cardNumber))) && numbersToCheck(next).length > 0) {
     const numbers = numbersToCheck(next).filter(his);
     // A back read cell by cell (more bare numbers than a clean back prints): a stat can land on one
     // of his insert or variation numbers, so only his base card's number counts there, and only one.
@@ -1565,7 +1615,7 @@ function withChecklistNumber(
   }
   // The # read isn't his on this checklist (a lone "3" whose "RC" read on its own line, a bio's #),
   // and exactly one loose code is: that code is the card #.
-  if (!(next.cardNumber && his(next.cardNumber)) && next.codeHints.length > 0) {
+  if (!droppedForeign && !(next.cardNumber && his(next.cardNumber)) && next.codeHints.length > 0) {
     const codes = next.codeHints.filter(his);
     if (codes.length === 1) next = { ...next, cardNumber: codes[0] };
   }
@@ -2861,7 +2911,14 @@ function withBackedNearPlayer(
       if (!printedSet || !set || BARE_MAKER_SET.has(printedSet) || !sameSet(set, printedSet)) return false;
       return !evidence.yearLabel || !item.read.yearLabel || sameSeason(item.read.yearLabel, evidence.yearLabel);
     });
-  const backed = (hit: RawPlayerHit) => hit.score === 1 || (Boolean(hit.team) && cardTeams.includes(hit.team!)) || titled(hit.name);
+  // "AARON JONES" is Aaron Jones Sr. when the card prints that name and nothing else to check:
+  // no set, no card #. A missing Jr. beside a real card # stays a near match for the checklist.
+  const suffixOnly = (hit: RawPlayerHit) => {
+    const bare = withoutSuffix(hit.name);
+    return bare !== hit.name && normInterest(hit.line) === normInterest(bare);
+  };
+  const nothingElse = !evidence.setNames[0] && !evidence.setText && !evidence.cardNumber;
+  const backed = (hit: RawPlayerHit) => hit.score === 1 || (Boolean(hit.team) && cardTeams.includes(hit.team!)) || titled(hit.name) || (nothingElse && suffixOnly(hit));
   const players = evidence.players.filter(backed);
   if (players.length === evidence.players.length) return evidence;
   if (players.length > 0) return { ...evidence, players };

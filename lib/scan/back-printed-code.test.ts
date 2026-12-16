@@ -1,0 +1,186 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { loadChecklistsFor } from "@/lib/cards/checklist-load";
+import { loadProductData } from "@/lib/cards/product-data";
+import { SCAN_DIRECTORY } from "@/lib/players/scan-directory";
+import { settleCapture } from "./alternates";
+import { rankScanMatches, scanChecklistKey, type ScanMatch } from "./match";
+import { scanReadFrom, type ScanCapture } from "./session";
+
+/**
+ * Missed scans whose backs already print the set and the card code.
+ * Typed lines from those reads. Real checklist files. Nothing here is a network call.
+ * A code the checklist gives to someone else stays open, and a stat line is never the player.
+ */
+
+const products = loadProductData();
+
+async function scan(lines: string[], backLines: string[]): Promise<ScanMatch | undefined> {
+  const capture: ScanCapture = { lines, backLines, image: null, kind: "card" };
+  const read = scanReadFrom(settleCapture(capture, SCAN_DIRECTORY), SCAN_DIRECTORY);
+  const key = scanChecklistKey(read, SCAN_DIRECTORY);
+  const checklists = key ? await loadChecklistsFor(key) : [];
+  return rankScanMatches(read, [], { directory: SCAN_DIRECTORY, products: await products, soldTitles: [], checklists }).matches[0];
+}
+
+const shown = (match: ScanMatch | undefined) => ({
+  player: match?.playerName ?? "",
+  year: match?.yearLabel ?? "",
+  set: match?.setBrand ?? "",
+  number: match?.cardNumber ?? "",
+  parallel: match?.parallel ?? "",
+  run: match?.serialRun ?? null,
+});
+
+const PHILON_FRONT = ["PHILA", "TOPPS CERTIFIED AUTO", "LABARON", "PHILON JR.", "76ers", "76ers"];
+const PHILON_BACK = [
+  "Lopps",
+  "81CRA-LP",
+  "81CRA-LP",
+  "Career...",
+  "25-26 ALABAMA",
+  "YEAR School",
+  "APPEARING ON THIS CARD.",
+  "COLLEGE RECORD",
+  "TOPPS GUARANTEES THE AUTHENTICITY OF THE AUTOGRAPH(S)",
+  "HT: 6'4i WT: 177 DRAFT: 76ERS #1, 2026",
+  "LABARON PHILON JR.",
+  "ACQ: VIA DRAFT BORN: 11-24-05, MOBILE, AL",
+  "® & © 2026 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED.",
+];
+
+test("Labaron Philon Jr.: the back prints 81CRA-LP, and that is his 2026-27 Topps code", async () => {
+  const match = await scan(PHILON_FRONT, PHILON_BACK);
+  assert.deepEqual(shown(match), {
+    player: "Labaron Philon Jr.",
+    year: "2026-27",
+    set: "Topps",
+    number: "81CRA-LP",
+    parallel: "",
+    run: null,
+  });
+});
+
+test("the same back read once, and a front that saved the wrong code: still 81CRA-LP, never 81BR-19, WR-LP or LU", async () => {
+  const once = PHILON_BACK.filter((line, index) => line !== "81CRA-LP" || index === PHILON_BACK.indexOf("81CRA-LP"));
+  const wrFront = ["PHILA", "PHILA", "TOPPS CERTIFIED AUTOO", "LABARON", "PHILON JR", "76ers", "LABARON", "PHILON JR."];
+  const luFront = ["PHILA", "TOPPS CERTIFIED AUTOGRAPH /SSU", "LABARON", "PHILON JR.", "PHILON JR.", "76ers"];
+  for (const [lines, back] of [
+    [PHILON_FRONT, once],
+    [wrFront, once],
+    [luFront, once],
+  ] as const) {
+    const card = shown(await scan([...lines], [...back]));
+    assert.equal(card.player, "Labaron Philon Jr.");
+    assert.equal(card.year, "2026-27");
+    assert.equal(card.set, "Topps");
+    assert.equal(card.number, "81CRA-LP");
+  }
+});
+
+test("a code the checklist gives to someone else stays open, and is not replaced with one of his", async () => {
+  const back = PHILON_BACK.map((line) => (line === "81CRA-LP" ? "81CRA-DP" : line));
+  const card = shown(await scan(PHILON_FRONT, back));
+  assert.equal(card.player, "Labaron Philon Jr.");
+  assert.equal(card.number, "");
+});
+
+const ANTHONY_FRONT = ["38", "RC", "ANOHLNK"];
+const ANTHONY_BACK = [
+  "DCO-16",
+  "ANTHONY",
+  "ROMAN",
+  "Boston Red Sox®",
+  "outfielder",
+  "Die-Cut Ornament Card",
+  "from 2026 Topps Holiday",
+  "Mega Baseball!",
+  "® & © 2026 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED. TOPPS IS A REGISTERED TRADEMARK",
+];
+
+test("Roman Anthony: the back names him, the set and DCO-16, which 2026 Topps Holiday lists", async () => {
+  const card = shown(await scan(ANTHONY_FRONT, ANTHONY_BACK));
+  assert.equal(card.player, "Roman Anthony");
+  assert.equal(card.year, "2026");
+  assert.equal(card.set, "Topps Holiday");
+  assert.equal(card.number, "DCO-16");
+  assert.equal(card.parallel, "");
+});
+
+test("the same Holiday back with no code read: the set is named, and the number stays open", async () => {
+  const back = ANTHONY_BACK.filter((line) => line !== "DCO-16");
+  const card = shown(await scan(["38", "RC", "REDS", "ANTHONY"], back));
+  assert.equal(card.player, "Roman Anthony");
+  assert.equal(card.year, "2026");
+  assert.equal(card.set, "Topps Holiday");
+  assert.equal(card.number, "");
+});
+
+test("Kyle Schwarber: HOLIDAY, HC48, chrome and /50 is 2026 Topps Holiday HC48, parallel open", async () => {
+  const card = shown(
+    await scan(
+      ["KPHIS", "chrame", "ERPS", "Phillies", "30/50", "KYLE SCHWARBER"],
+      [
+        "25 PHILLES",
+        "24 PHILLIES",
+        "HOLIDAY",
+        "HC48",
+        "MAJOR LEAGUE BATTING RECORD",
+        "PHILADELPHIA PHILLIES® • OF",
+        "X@TOPPS",
+      ],
+    ),
+  );
+  assert.deepEqual(card, {
+    player: "Kyle Schwarber",
+    year: "2026",
+    set: "Topps Holiday",
+    number: "HC48",
+    parallel: "",
+    run: 50,
+  });
+});
+
+test("MAJ. LEA. TOTALS is a stat line, never the player, and YR CLUB is not a set", async () => {
+  const card = shown(
+    await scan(
+      ["Phillies", "KYLE", "SCHWARBER"],
+      [
+        "24_ PHILLIES",
+        "MAJ. LEA. TOTALS",
+        "23 PHILLIES",
+        "22 PHILLIES",
+        "YR CLUB",
+        "MAJOR LEAGUE BATTING RECORD",
+        "AB",
+      ],
+    ),
+  );
+  assert.equal(card.player, "Kyle Schwarber");
+  assert.notEqual(card.player, "Maj. Lea. Totals");
+  assert.equal(card.set, "");
+  assert.notEqual(card.set, "Topps Stadium Club");
+});
+
+test("Aaron Jones: the name is printed, and 2017 Leaf is not loaded so the set and the code stay open", async () => {
+  const card = shown(
+    await scan(
+      ["Keaf", "Ar. l.д", "DRAFT", "AARON JONES", "RUNNING BACK"],
+      [
+        "A-AJ1",
+        "DRAFT",
+        "The autograph on the front of this card is",
+        "guaranteed authentic by Leaf Trading Cards.",
+        "AARON JONES",
+        "Jones, a 5'10\" and 215-pound running back for",
+        "the UTEP Miners, is a native of El Paso, Texas,",
+        "©2017 Leaf Trading Cards. Printed in the USA. This card is solely",
+      ],
+    ),
+  );
+  assert.equal(card.player, "Aaron Jones Sr.");
+  assert.equal(card.set, "");
+  assert.equal(card.number, "");
+  assert.equal(card.year, "2017");
+});
