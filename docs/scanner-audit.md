@@ -181,4 +181,16 @@ Notes from the first live scan of a 2026-27 Topps #277 blue /150. The Nov 16 pip
 
 **One guess on the pick list.** A High picture match with one card and a card number is the card. Medium or Low, even with a single guess, is the pick list on purpose: we don't confirm a card the picture match wasn't sure of. `picturePlan` in `lib/scan/picture.ts`.
 
+**Not this card.** On Your card, "Not this card?" opens the pick list and the search. A card they pick is saved on the existing scan feedback path as a correction (`was_corrected`, source `pick_list`). A card they find in search is saved the same way, on add. No new column. A photo with no fingerprint still opens the list and stores nothing. Closing the sheet, Scan again, or a new photo clears that correction, so a pick on the next scan is not saved as one. Bake-off unchanged: All with the checklist, 1701 of 1800 right, 99 open, 0 wrong.
+
+## How sure, on the result (Dec 16)
+
+The "Your card" sheet says how sure the read is, under the name. One tap opens one line.
+
+- **Matched.** The picture match was High, or this photo was already confirmed, and the card number and version agree with the checklist. "The photo, the number and the version agree."
+- **Check this.** The pick list was shown, or the version is not sure. The line names the versions when two fit, for example "Blue and Blue Ice /150 both fit this card."
+- **Not sure.** A raw card came from the text read only, or the player, year, set or card number is missing. The sheet does not show a price as this card's value. It shows "Compare with a sold listing" instead. A slab keeps that price only when the label matches exactly one checklist card, by set and card number or by player, set and year. A grader or cert alone does not, and a player guessed from sold titles does not. Two checklist matches do not.
+
+No database change. The matcher is unchanged. Bake-off, All with the checklist: 1701 of 1800 right, 99 open, 0 wrong, before and after. Every line 0 wrong.
+
 **Type the cert number.** On a slab whose label didn't give a cert, Your card offers "Type the cert number". The collector types the number and picks the grader and grade. It is saved on the card's existing cert field when they add the card. No grading company is contacted. Bake-off unchanged: All with the checklist, 1701 of 1800 right, 99 open, 0 wrong.
