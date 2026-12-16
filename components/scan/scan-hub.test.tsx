@@ -175,13 +175,13 @@ describe("ScanHub with the native scanner", () => {
     }
   });
 
-  it("goes from snap to the result with no tap in comp mode", async () => {
+  it("goes from snap to sold prices with no tap in comp mode", async () => {
     const view = await mount("comp", nativeDeps());
     try {
-      // A text read is Not sure, so the sales are not shown as this card's value.
-      await waitFor(() => text().includes("Not sure") && text().includes("Compare with a sold listing"));
-      assert.doesNotMatch(text(), /\$\d/);
-      assert.equal(text().includes("Based on 6 sales"), false);
+      // A slab label that already settled the card keeps its price. The label is Matched, not Not sure.
+      await waitFor(() => text().includes("Based on 6 sales"));
+      assert.ok(text().includes("Matched"));
+      assert.equal(text().includes("Not sure"), false);
     } finally {
       view.unmount();
     }
@@ -326,10 +326,8 @@ describe("ScanHub: identify, then last eBay solds", () => {
       await waitFor(() => text().includes("Looking up last solds…"));
       assert.ok(text().includes("Luka Doncic"), "the identity shows while the search runs");
       release();
-      // The text read is Not sure, so the sales that come back are not shown as the card's value.
-      await waitFor(() => text().includes("Compare with a sold listing"));
-      assert.equal(text().includes("Last sales"), false);
-      assert.doesNotMatch(text(), /\$\d/);
+      await waitFor(() => text().includes("Last sales"));
+      assert.ok(text().includes("Matched"));
     } finally {
       view.unmount();
     }
@@ -697,8 +695,7 @@ describe("ScanHub: a slab's grader picked from \"Which grader?\"", () => {
       assert.doesNotMatch(text(), /\$\d/);
       assert.equal(scans.length, 1);
       await act(async () => button("PSA").click());
-      await waitFor(() => scans.length === 2 && !text().includes("Which grader?") && text().includes("Not sure"));
-      assert.doesNotMatch(text(), /\$\d/, "a text read doesn't show the grade's sales as the card's value");
+      await waitFor(() => scans.length === 2 && !text().includes("Which grader?") && text().includes("$150"));
       // The same scan, with the pick as its first line.
       assert.equal(scans[1].gradeLine, "PSA 10");
       assert.deepEqual(scans[1].lines, ["PSA 10", ...scans[0].lines]);
@@ -739,14 +736,15 @@ describe("ScanHub: picking another version after a read", () => {
     try {
       await waitFor(() => text().includes("Pick your version"));
       await act(async () => button("X-Fractor").click());
-      await waitFor(() => pressed("X-Fractor") && text().includes("Not sure"));
-      assert.doesNotMatch(text(), /\$\d/, "a text read doesn't show a version's sales as the value");
+      await waitFor(() => text().includes("$150"));
       await act(async () => button("Base").click());
       await waitFor(() => reads.length === 3);
       assert.equal(reads[2], "BASE", "the label is read again with Base, not with X-Fractor");
       assert.equal(pressed("Base"), true);
+      assert.doesNotMatch(text(), /\$150/, "X-Fractor's price never shows under Base");
       await act(async () => releaseBase());
-      assert.doesNotMatch(text(), /\$\d/);
+      await waitFor(() => text().includes("$60"));
+      assert.doesNotMatch(text(), /\$150/);
       assert.equal(pressed("Base"), true);
     } finally {
       view.unmount();
@@ -772,8 +770,7 @@ describe("ScanHub: picking another version after a read", () => {
       await act(async () => button("X-Fractor").click());
       await waitFor(() => text().includes("We couldn't load sold prices"));
       await act(async () => button("X-Fractor").click());
-      await waitFor(() => reads.length === 3 && text().includes("Not sure"));
-      assert.doesNotMatch(text(), /\$\d/);
+      await waitFor(() => text().includes("$150"));
       assert.deepEqual(reads.slice(1), ["X-FRACTOR", "X-FRACTOR"]);
       assert.equal(pressed("X-Fractor"), true);
     } finally {
@@ -833,7 +830,7 @@ describe("ScanHub comp: a grade change after a version read", () => {
       await act(async () => button("X-Fractor").click());
       await waitFor(() => {
         const chip = [...win.document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "X-Fractor");
-        return Boolean(chip && chip.getAttribute("aria-pressed") === "true" && text().includes("Not sure"));
+        return Boolean(chip && chip.getAttribute("aria-pressed") === "true" && text().includes("$150"));
       });
       assert.equal(lookups.length, 0);
       const nine = [...win.document.querySelectorAll("button")].find((node) => node.textContent?.trim() === "PSA 9");

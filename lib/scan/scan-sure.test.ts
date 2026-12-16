@@ -65,6 +65,43 @@ describe("scan sure label", () => {
     assert.equal(holdCardValue(sure.label), true);
   });
 
+  it("a raw card read only from text stays Not sure, and the value stays held back", () => {
+    const raw = scanSure({ ...AGREED, grade: null, catalogId: null }, { from: "text", confidence: null, pickListShown: false });
+    assert.equal(raw.label, "Not sure");
+    assert.equal(holdCardValue(raw.label), true);
+  });
+
+  it("a slab read only from text, with a confident label, says Matched and keeps the price", () => {
+    const slab = scanSure(
+      {
+        ...AGREED,
+        grade: { company: "PSA", certNumber: "12345678" },
+        catalogId: "checklist-15",
+      },
+      { from: "text", confidence: null, pickListShown: false },
+    );
+    assert.equal(slab.label, "Matched");
+    assert.equal(holdCardValue(slab.label), false);
+  });
+
+  it("a slab read only from text, with the version still open, says Check this and keeps the price", () => {
+    const slab = scanSure(
+      {
+        ...AGREED,
+        parallel: "",
+        sureness: { ...AGREED.sureness, parallel: "unsure" },
+        grade: { company: "PSA", certNumber: "" },
+        parallelOptions: [
+          { name: "Blue", serialRun: 150 },
+          { name: "Blue Ice", serialRun: 150 },
+        ],
+      },
+      { from: "text", confidence: null, pickListShown: false },
+    );
+    assert.equal(slab.label, "Check this");
+    assert.equal(holdCardValue(slab.label), false);
+  });
+
   it("Not sure: a key field is missing, even on a High picture match", () => {
     const noYear = scanSure({ ...AGREED, yearLabel: "", sureness: { ...AGREED.sureness, year: "unsure" } }, HIGH);
     assert.equal(noYear.label, "Not sure");

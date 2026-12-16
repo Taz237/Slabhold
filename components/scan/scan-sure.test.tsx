@@ -51,15 +51,15 @@ after(() => win.close());
 
 const PHOTO = "data:image/png;base64,iVBORw0KGgo=";
 
-async function mount(how: ScanSureHow) {
+async function mount(how: ScanSureHow, match = fixtures.PREVIEW_SERIAL, solds = fixtures.PREVIEW_SOLDS_SERIAL) {
   const { createRoot } = await import("react-dom/client");
   const host = win.document.createElement("div");
   win.document.body.appendChild(host);
   const root = createRoot(host);
   const state: ConfirmSheetState = {
     kind: "ready",
-    matches: [fixtures.PREVIEW_SERIAL],
-    solds: fixtures.PREVIEW_SOLDS_SERIAL,
+    matches: [match],
+    solds,
     how,
   };
   await act(async () => {
@@ -125,6 +125,20 @@ describe("how sure, on the result", () => {
       assert.equal(card?.dataset.state, "compare");
       assert.equal(card?.querySelector('[data-slot="compare-instead"]')?.textContent, "Compare with a sold listing");
       assert.doesNotMatch(card?.textContent ?? "", /\$\d/);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("a slab read only from text, with a confident label, says Matched and shows the price", async () => {
+    const view = await mount({ from: "text", confidence: null, pickListShown: false }, fixtures.PREVIEW_SLAB, fixtures.PREVIEW_SOLDS);
+    try {
+      const names = [...view.host.querySelectorAll("button")].map((node) => node.textContent?.trim());
+      assert.ok(names.includes("Matched") || names.includes("Check this"));
+      assert.equal(names.includes("Not sure"), false);
+      const price = view.host.querySelector<HTMLElement>('[data-slot="value-price"]');
+      assert.match(price?.textContent ?? "", /^\$\d/);
+      assert.equal(view.host.querySelector('[data-slot="compare-instead"]'), null);
     } finally {
       view.unmount();
     }

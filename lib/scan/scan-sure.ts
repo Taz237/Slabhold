@@ -5,10 +5,12 @@ import { isNotSureParallel } from "@/lib/value/match-confidence";
  * Pure. The sheet (components/scan/scan-sure.tsx) draws it. The hub says where the card came from.
  *
  *   Matched     the picture match was High (or this photo was already confirmed) and the number
- *               and version agree with the checklist.
+ *               and version agree with the checklist. A slab whose label already settled the card
+ *               counts the same way when its number and version agree, even with no picture match.
  *   Check this  the pick list was shown, or the version is not sure.
- *   Not sure    the card came from the text read only, or a key field is missing.
+ *   Not sure    a raw card came from the text read only, or a key field is missing.
  *               The sheet then does not show a price as this card's value.
+ *               A slab with a confident label is never Not sure.
  */
 
 export const SCAN_SURE_COPY = {
@@ -30,6 +32,7 @@ export const SCAN_SURE_COPY = {
   yearLikely: "The year isn't sure yet",
   setLikely: "The set isn't sure yet",
   playerLikely: "The player isn't sure yet",
+  labelAgrees: "The label's number and version agree",
 } as const;
 
 export type ScanSureLabel = (typeof SCAN_SURE_COPY)["matched"] | (typeof SCAN_SURE_COPY)["check"] | (typeof SCAN_SURE_COPY)["unsure"];
@@ -57,6 +60,12 @@ export type ScanSureCard = {
   parallelOptions?: readonly { name: string; serialRun?: number | null }[];
   /** Checklist versions for this card. Empty or left out: nothing to disagree with. */
   versions?: readonly { name: string }[];
+  /** A slab carries a grade. Absent or null: a raw card. */
+  grade?: { company: string; certNumber: string } | null;
+  /** Set when this card came from a checklist row. */
+  catalogId?: string | null;
+  /** The player was placed by a checklist, or by sold titles. */
+  playerSource?: "checklist" | "sales";
 };
 
 export type ScanSure = { label: ScanSureLabel; why: string };
@@ -97,6 +106,16 @@ export function versionFitWhy(card: Pick<ScanSureCard, "parallel" | "parallelOpt
   return SCAN_SURE_COPY.versionOpen;
 }
 
+/**
+ * A slab label is confident when the grader or cert was read, or the set, number, or player
+ * matches a checklist card. A raw card is never this.
+ */
+function confidentSlab(card: ScanSureCard): boolean {
+  if (!card.grade) return false;
+  if (card.grade.company.trim() || card.grade.certNumber.trim()) return true;
+  return card.catalogId != null || card.playerSource === "checklist" || (card.versions?.length ?? 0) > 0;
+}
+
 function likelyWhy(card: ScanSureCard): string | null {
   if (card.sureness.player === "likely") return SCAN_SURE_COPY.playerLikely;
   if (card.sureness.year === "likely") return SCAN_SURE_COPY.yearLikely;
@@ -110,20 +129,24 @@ function likelyWhy(card: ScanSureCard): string | null {
  * High picture (or a photo already confirmed) whose number and version agree.
  */
 export function scanSure(card: ScanSureCard, how: ScanSureHow): ScanSure {
+  const slab = confidentSlab(card);
   const missing = missingWhy(card);
-  if (missing) return { label: SCAN_SURE_COPY.unsure, why: missing };
-  if (how.from === "text") return { label: SCAN_SURE_COPY.unsure, why: SCAN_SURE_COPY.fromText };
+  // A confident slab label is never "Not sure", even when the picture match returned nothing.
+  if (missing && !slab) return { label: SCAN_SURE_COPY.unsure, why: missing };
+  if (how.from === "text" && !slab) return { label: SCAN_SURE_COPY.unsure, why: SCAN_SURE_COPY.fromText };
   const versionOk = versionAgrees(card);
   if (how.pickListShown || how.from === "pick" || !versionOk) {
     return { label: SCAN_SURE_COPY.check, why: versionOk ? SCAN_SURE_COPY.pickList : versionFitWhy(card) };
   }
   const pictured = (how.from === "picture" && how.confidence === "High") || how.from === "memory";
-  if (pictured && numberAgrees(card)) {
-    const likely = likelyWhy(card);
-    if (likely) return { label: SCAN_SURE_COPY.check, why: likely };
+  if ((pictured || slab) && numberAgrees(card)) {
+    if (!slab) {
+      const likely = likelyWhy(card);
+      if (likely) return { label: SCAN_SURE_COPY.check, why: likely };
+    }
     return {
       label: SCAN_SURE_COPY.matched,
-      why: how.from === "memory" ? SCAN_SURE_COPY.remembered : SCAN_SURE_COPY.photoAgrees,
+      why: how.from === "memory" ? SCAN_SURE_COPY.remembered : slab && how.from !== "picture" ? SCAN_SURE_COPY.labelAgrees : SCAN_SURE_COPY.photoAgrees,
     };
   }
   if (how.confidence && how.confidence !== "High") return { label: SCAN_SURE_COPY.check, why: SCAN_SURE_COPY.photoUnsure };
