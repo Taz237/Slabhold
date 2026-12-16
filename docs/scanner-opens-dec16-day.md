@@ -10,11 +10,11 @@ The 93 opens are what remained after `docs/scanner-opens-dec16.md`. The front-on
 
 What a printed code can fill, when exactly one loaded checklist row has that player at that code:
 
-- 1ST BOWMAN and BP-27, Aidan Miller, and the team missed or read as PHILLIES. The year is 2024, and it is likely. Bowman was already on the card.
+- 1ST BOWMAN and BP-27, Aidan Miller, with the team missed, read as PHILLIES, or read in full. The year is 2024, and it is likely. Bowman was already on the card.
 - BCP-220, Roman Anthony, and no year anywhere. Bowman Chrome, 2023, both likely. Bowman Chrome Sapphire repeats the code and is not a second set.
-- A line that is only a year, and it is not that year, fills nothing. `2025` with BP-27, or `2025` with BCP-220, leaves the year open.
+- A line that is only a year, and it is not that year, fills nothing. `2025`, `2025-26`, `2025/26`, or `2025.` with BP-27, or `2025` with BCP-220, leaves the year open. A year printed with the brand, such as `2024 BOWMAN`, stays sure.
 - The same code in a second loaded year, or on two sets (BCP-71 is on Bowman and on Bowman Sapphire), stays open.
 
 A year we have not loaded can still look like the only year. Gilbert BP-58, Druw Jones BCP-249 and Brendan McKay BD-100, with the later year taken out of the list, come back likely, not sure. With every loaded year they stay open.
 
-Known follow-up, already on main, not changed here: Logan Gilbert BP-58 with the full team read and no year comes back as 2020 sure, because the base section is preferred over the later year's row.
+Logan Gilbert BP-58 with the full team read and no year still comes back as 2020, because the base section is preferred over the later year's row. That choice was already on main. The year is likely now, not sure.

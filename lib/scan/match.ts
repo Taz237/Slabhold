@@ -800,18 +800,27 @@ function cardYears(evidence: Evidence): string[] {
  * No year printed, no © year and no stats: the year of the set whose checklist has this player at
  * this # (the card's own, or one bare number on its back). Exactly one year and #, or nothing changes.
  */
-/** A line that is only a year: "2025", not "2025 TOPPS" and not a © line. */
-const LONE_YEAR = /^(?:19|20)\d{2}$/;
+/**
+ * A line that is only a year: "2025", "2025-26", "2025/26", or "2025." Trailing spaces and
+ * punctuation do not count. "2025 TOPPS" and a © line are not only a year.
+ */
+function loneYearStart(line: string): string | null {
+  const text = line.trim().replace(/[.,;:!?]+$/g, "").trim().replace("/", "-");
+  const span = /^((?:19|20)\d{2})-(\d{2})$/.exec(text);
+  if (span) return span[1];
+  if (/^(?:19|20)\d{2}$/.test(text)) return text;
+  return null;
+}
 
 /**
- * A year printed alone on the front or the back. When it is not the year a checklist is about to
- * fill, that fill does not happen: the year stays open.
+ * A year printed alone on the front or the back. When its year is not the one a checklist is about
+ * to fill, that fill does not happen: the year stays open.
  */
 function loneYearDisagrees(lines: readonly string[], yearLabel: string): boolean {
-  const start = /^(\d{4})/.exec(yearLabel)?.[1] ?? "";
+  const fill = /^(\d{4})/.exec(yearLabel)?.[1] ?? "";
   return lines.some((line) => {
-    const text = line.trim();
-    return LONE_YEAR.test(text) && text !== start;
+    const start = loneYearStart(line);
+    return start != null && start !== fill;
   });
 }
 
@@ -834,7 +843,8 @@ function withYearFromChecklists(evidence: Evidence, checklists: readonly Checkli
   if (!pick) return evidence;
   const [yearLabel, cardNumber] = [...pick][0].split("|");
   if (loneYearDisagrees(lines, yearLabel)) return evidence;
-  return { ...evidence, yearLabel, cardNumber };
+  // The year came from the checklist, not from print. Likely, never sure.
+  return { ...evidence, yearLabel, cardNumber, seasonFromChecklist: true };
 }
 
 /** "2024" is the 2024-25 season. */
