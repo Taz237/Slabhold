@@ -4,6 +4,9 @@ import { consumeRateLimit } from "@/lib/comps/rate-limit";
 import { isAdmin } from "@/lib/safety/admin";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { scanPreviewAllowed } from "./confirm";
+import { CANDIDATE_LIMIT } from "./photo-memory/constants";
+import { feedbackRow, insertScanFeedback, matchPhotoMemoryRows } from "./photo-memory/store";
+import { recordFromWire, type PhotoMemoryWire } from "./photo-memory/wire";
 import { hashToBigintText } from "./photo-hash";
 import type { PictureCard, ScanFeedback } from "./picture";
 import type { FeedbackRouteDeps, IdentifyRouteDeps } from "./picture-respond";
@@ -14,6 +17,8 @@ import type { FeedbackRouteDeps, IdentifyRouteDeps } from "./picture-respond";
  * the X-API-Key header of that one call. The two tables come from
  * supabase/migrations/20261215120000_scan_feedback.sql; until it is applied every read and write
  * here fails quietly, and the scan reads the card's text as before.
+ * Photo records are the extra columns in 20261216143000_scan_feedback_photo_memory.sql.
+ * Until that file is applied, the aligned lookup finds nothing and the save writes the fingerprint only.
  */
 
 const CARDSIGHT_URL = "https://api.cardsight.ai/v1/identify/card";
@@ -56,26 +61,23 @@ async function countCall(month: string, limit: number): Promise<number | "stop" 
   return data < 0 ? "stop" : data;
 }
 
+async function rememberAligned(memory: PhotoMemoryWire, player: string): Promise<PictureCard | null> {
+  const query = recordFromWire(memory);
+  const client = createSupabaseAdmin();
+  if (!query || !client) return null;
+  const { data, error } = await client.rpc("list_scan_photo_memory", { p_player: player, p_limit: CANDIDATE_LIMIT });
+  if (error || !Array.isArray(data)) return null;
+  return matchPhotoMemoryRows(query, data);
+}
+
 async function saveFeedback(userId: string, feedback: ScanFeedback): Promise<void> {
   const client = createSupabaseAdmin();
-  const hash = hashToBigintText(feedback.hash);
-  if (!client || hash === null) throw new Error("not stored");
-  const { error } = await client.from("scan_feedback").insert({
-    user_id: userId,
-    image_hash: hash,
-    player_name: feedback.playerName,
-    sport: feedback.sport,
-    year_label: feedback.yearLabel,
-    set_brand: feedback.setBrand,
-    card_number: feedback.cardNumber,
-    parallel: feedback.parallel,
-    grade_company: feedback.gradeCompany,
-    grade: feedback.grade,
-    source: feedback.source,
-    was_corrected: feedback.wasCorrected,
-    cardsight_confidence: feedback.confidence,
-  });
-  if (error) throw new Error("not stored");
+  const row = feedbackRow(userId, feedback);
+  if (!client || !row) throw new Error("not stored");
+  await insertScanFeedback(async (body) => {
+    const { error } = await client.from("scan_feedback").insert(body);
+    return { error: error ? { message: error.message, code: error.code } : null };
+  }, row);
 }
 
 export function serverIdentifyDeps(userId: () => Promise<string | null>): IdentifyRouteDeps {
@@ -86,6 +88,7 @@ export function serverIdentifyDeps(userId: () => Promise<string | null>): Identi
     isAdmin: (id) => isAdmin(id),
     apiKey: () => process.env.CARDSIGHT_API_KEY?.trim() ?? "",
     remember,
+    rememberAligned,
     count: countCall,
     ask: askCardSight,
     now: Date.now,

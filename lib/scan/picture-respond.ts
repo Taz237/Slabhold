@@ -1,4 +1,5 @@
 import { pictureAnswerFromCardSight } from "./cardsight";
+import { jpegWithoutPhotoMemory, readPhotoMemory, type PhotoMemoryWire } from "./photo-memory/wire";
 import { HASH_MATCH_MAX_DISTANCE, isPhotoHash } from "./photo-hash";
 import { scanFeedbackFrom, type PictureAnswer, type PictureCard, type ScanFeedback } from "./picture";
 
@@ -44,6 +45,11 @@ export type IdentifyRouteDeps = Gate & {
   apiKey: () => string;
   /** The card collectors confirmed for a photo within this many bits. Null: none, or the table isn't there yet. */
   remember: (hash: string, maxDistance: number) => Promise<PictureCard | null>;
+  /**
+   * The card whose stored photo lines up with this one. Null: none, not sure, or the columns
+   * are not there yet. Absent until the server is ready to try it.
+   */
+  rememberAligned?: (memory: PhotoMemoryWire, player: string) => Promise<PictureCard | null>;
   /**
    * Adds this call to the month's count before it is made. The new count, "stop" when the month
    * is at the limit, or "unavailable" when it couldn't be counted (the table isn't there yet).
@@ -93,6 +99,23 @@ export async function respondIdentify(request: Request, deps: IdentifyRouteDeps)
   if (!(image instanceof Blob) || image.size === 0) return Response.json({ error: "A photo is required" }, { status: 400 });
   if (image.size > MAX_PHOTO_BYTES) return Response.json({ error: "That photo is too large" }, { status: 413 });
   const hash = form?.get("hash");
+  const playerField = form?.get("player");
+  const player = typeof playerField === "string" ? playerField.trim().slice(0, 80) : "";
+  let embedded: PhotoMemoryWire | null = null;
+  let askImage: Blob = image;
+  try {
+    const bytes = new Uint8Array(await image.arrayBuffer());
+    embedded = readPhotoMemory(bytes);
+    const clean = jpegWithoutPhotoMemory(bytes);
+    if (clean) {
+      const copy = new ArrayBuffer(clean.byteLength);
+      new Uint8Array(copy).set(clean);
+      askImage = new Blob([copy], { type: image.type || "image/jpeg" });
+    }
+  } catch {
+    embedded = null;
+    askImage = image;
+  }
   const started = deps.now();
   const answer = (body: PictureAnswer, notice = false) => Response.json(notice ? { ...body, notice: CARDSIGHT_NOTICE } : body, { headers: PRIVATE });
 
@@ -102,6 +125,14 @@ export async function respondIdentify(request: Request, deps: IdentifyRouteDeps)
     if (card) {
       deps.log?.({ source: "memory" });
       return answer({ source: "memory", card });
+    }
+    // A new angle misses the fingerprint. Line the photos up when we have a record to line up.
+    if (embedded && deps.rememberAligned) {
+      const aligned = await deps.rememberAligned(embedded, player).catch(() => null);
+      if (aligned) {
+        deps.log?.({ source: "memory" });
+        return answer({ source: "memory", card: aligned });
+      }
     }
   }
 
@@ -119,7 +150,7 @@ export async function respondIdentify(request: Request, deps: IdentifyRouteDeps)
   }
   let body: unknown;
   try {
-    body = await withTimeout((signal) => deps.ask(image, apiKey, signal), deps.timeoutMs ?? CARDSIGHT_TIMEOUT_MS);
+    body = await withTimeout((signal) => deps.ask(askImage, apiKey, signal), deps.timeoutMs ?? CARDSIGHT_TIMEOUT_MS);
   } catch (error) {
     // The reason only (a status or "timeout"): never the key, never the photo.
     deps.log?.({ source: "none", reason: error instanceof Error && /^(timeout|status \d{3})$/.test(error.message) ? error.message : "error", calls: counted, ms: deps.now() - started });
