@@ -558,6 +558,46 @@ describe("the card crop", () => {
   });
 });
 
+describe("cards that look alike", () => {
+  it("does not line a different card up past the match line when the colors are close", () => {
+    const paintFace = (kind: "one" | "other", x: number, y: number) => {
+      const rgb = keyboard();
+      const face: [number, number, number] = kind === "one" ? [196, 150, 72] : [188, 142, 78];
+      for (let yy = 0; yy < 110; yy += 1) {
+        for (let xx = 0; xx < 78; xx += 1) {
+          const at = ((y + yy) * WIDTH + (x + xx)) * 3;
+          rgb[at] = face[0];
+          rgb[at + 1] = face[1];
+          rgb[at + 2] = face[2];
+        }
+      }
+      const blocks: [number, number, number, number][] =
+        kind === "one"
+          ? [
+              [8, 10, 24, 18],
+              [40, 16, 20, 36],
+              [12, 48, 50, 14],
+              [18, 74, 28, 24],
+            ]
+          : [
+              [10, 8, 16, 40],
+              [36, 12, 30, 16],
+              [14, 60, 48, 12],
+              [44, 78, 22, 20],
+            ];
+      for (const [bx, by, bw, bh] of blocks) rect(rgb, WIDTH, x + bx, y + by, bw, bh, [28, 24, 20]);
+      return rgb;
+    };
+    const left = mustRecord(paintFace("one", 40, 36));
+    const right = mustRecord(paintFace("one", 48, 44));
+    const same = comparePhotos(left, right);
+    assert.equal(same.match, true, `same look-alike inliers ${same.inliers} color ${same.color}`);
+    const different = comparePhotos(left, mustRecord(paintFace("other", 42, 40)));
+    assert.ok(different.inliers < MATCH_MIN_INLIERS, `different card lined up with ${different.inliers} points`);
+    assert.equal(different.match, false, `different card matched on color ${different.color}`);
+  });
+});
+
 describe("color under a different light", () => {
   it("matches a warm or cool photo with glare, and not a different card in a similar tint", () => {
     const original = mustRecord(CARD);
