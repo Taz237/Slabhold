@@ -46,10 +46,10 @@ describe("product data", () => {
 
   it("ships Panini checklist rows and the official Topps file", async () => {
     const data = await loadProductData();
-    assert.equal(raw.length, 60);
+    assert.equal(raw.length, 63);
     assert.equal(
       raw.reduce((sum, product) => sum + product.parallels.length, 0),
-      4430,
+      4615,
     );
     // Every Panini row is the maker's CSV, except 2022-23 Prizm basketball, which is the
     // Cardboard Connection base parallel list (no Panini CSV for that year is in the repo).
@@ -89,7 +89,7 @@ describe("product data", () => {
       topps.filter((product) => product.official !== true).map((product) => `${product.yearLabel} ${product.product}`),
 ["2024 Bowman", "2024-25 Bowman U Chrome", "2024 Bowman U Chrome", "2025-26 Bowman", "2025 Bowman Chrome Sapphire", "2025 Bowman Draft", "2025 Topps Chrome Sapphire", "2025 Topps Chrome Update", "2025 Bowman U Chrome", "2026 Topps", "2025 Topps Chrome", "2025-26 Bowman U Best", "2025 Topps Chrome Update Sapphire", "2025 Bowman U Best", "2025 Topps Resurgence", "2026-27 Topps"],
     );
-    assert.equal(data.length, 60 + 27);
+    assert.equal(data.length, 63 + 27);
   });
 
   it("lists Basketball 2023-24 Prizm parallels with Base first and the JSON runs", async () => {
