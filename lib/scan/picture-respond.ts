@@ -1,5 +1,5 @@
 import { pictureAnswerFromCardSight } from "./cardsight";
-import { readPhotoMemory, type PhotoMemoryWire } from "./photo-memory/wire";
+import { jpegWithoutPhotoMemory, readPhotoMemory, type PhotoMemoryWire } from "./photo-memory/wire";
 import { HASH_MATCH_MAX_DISTANCE, isPhotoHash } from "./photo-hash";
 import { scanFeedbackFrom, type PictureAnswer, type PictureCard, type ScanFeedback } from "./picture";
 
@@ -101,7 +101,21 @@ export async function respondIdentify(request: Request, deps: IdentifyRouteDeps)
   const hash = form?.get("hash");
   const playerField = form?.get("player");
   const player = typeof playerField === "string" ? playerField.trim().slice(0, 80) : "";
-  const embedded = await image.arrayBuffer().then((buffer) => readPhotoMemory(new Uint8Array(buffer))).catch(() => null);
+  let embedded: PhotoMemoryWire | null = null;
+  let askImage: Blob = image;
+  try {
+    const bytes = new Uint8Array(await image.arrayBuffer());
+    embedded = readPhotoMemory(bytes);
+    const clean = jpegWithoutPhotoMemory(bytes);
+    if (clean) {
+      const copy = new ArrayBuffer(clean.byteLength);
+      new Uint8Array(copy).set(clean);
+      askImage = new Blob([copy], { type: image.type || "image/jpeg" });
+    }
+  } catch {
+    embedded = null;
+    askImage = image;
+  }
   const started = deps.now();
   const answer = (body: PictureAnswer, notice = false) => Response.json(notice ? { ...body, notice: CARDSIGHT_NOTICE } : body, { headers: PRIVATE });
 
@@ -136,7 +150,7 @@ export async function respondIdentify(request: Request, deps: IdentifyRouteDeps)
   }
   let body: unknown;
   try {
-    body = await withTimeout((signal) => deps.ask(image, apiKey, signal), deps.timeoutMs ?? CARDSIGHT_TIMEOUT_MS);
+    body = await withTimeout((signal) => deps.ask(askImage, apiKey, signal), deps.timeoutMs ?? CARDSIGHT_TIMEOUT_MS);
   } catch (error) {
     // The reason only (a status or "timeout"): never the key, never the photo.
     deps.log?.({ source: "none", reason: error instanceof Error && /^(timeout|status \d{3})$/.test(error.message) ? error.message : "error", calls: counted, ms: deps.now() - started });

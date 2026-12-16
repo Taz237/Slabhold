@@ -1,4 +1,4 @@
-import { COLOR_CELLS, COLOR_GRID, COLOR_VETO, MATCH_MIN_INLIERS, MIN_BOX_PX, RANSAC_PX, RATIO_DENOMINATOR, RATIO_NUMERATOR } from "./constants";
+import { COLOR_BYTES, COLOR_CELLS, COLOR_GRID, COLOR_VETO, MATCH_MIN_INLIERS, MIN_BOX_PX, RANSAC_PX, RATIO_DENOMINATOR, RATIO_NUMERATOR } from "./constants";
 import type { PhotoRecord } from "./features";
 
 /**
@@ -288,6 +288,42 @@ export function colorDistance(query: PhotoRecord, train: PhotoRecord, pairs: rea
   return total / (COLOR_CELLS * COLOR_CELLS);
 }
 
+function cellLab(grid: Uint8Array, index: number): [number, number] {
+  const at = index * 3;
+  return labAB(grid[at], grid[at + 1], grid[at + 2]);
+}
+
+/** Which cell the other card's grid uses after a quarter turn. The crop's "up" is not the card's up. */
+function turnedIndex(index: number, turn: number): number {
+  const x = index % COLOR_GRID;
+  const y = Math.floor(index / COLOR_GRID);
+  const last = COLOR_GRID - 1;
+  if (turn === 1) return x * COLOR_GRID + (last - y);
+  if (turn === 2) return (last - y) * COLOR_GRID + (last - x);
+  if (turn === 3) return (last - x) * COLOR_GRID + y;
+  return index;
+}
+
+/**
+ * How far the two cropped cards are in color, over the whole card, trying each quarter turn.
+ * This is the card itself, not the desk around it.
+ */
+export function cardColorDistance(query: Uint8Array, train: Uint8Array): number | null {
+  if (query.length !== COLOR_BYTES || train.length !== COLOR_BYTES) return null;
+  let best = Infinity;
+  const cells = COLOR_GRID * COLOR_GRID;
+  for (let turn = 0; turn < 4; turn += 1) {
+    let total = 0;
+    for (let i = 0; i < cells; i += 1) {
+      const left = cellLab(query, i);
+      const right = cellLab(train, turnedIndex(i, turn));
+      total += Math.hypot(left[0] - right[0], left[1] - right[1]);
+    }
+    best = Math.min(best, total / cells);
+  }
+  return best;
+}
+
 export type PhotoScore = { inliers: number; color: number | null; match: boolean };
 
 export function comparePhotos(query: PhotoRecord, train: PhotoRecord): PhotoScore {
@@ -300,7 +336,9 @@ export function comparePhotos(query: PhotoRecord, train: PhotoRecord): PhotoScor
   }));
   const fit = recoverSimilarity(pairs);
   const inliers = fit?.inliers ?? 0;
-  const color = fit ? colorDistance(query, train, fit.inlierPairs) : null;
-  const match = inliers >= MATCH_MIN_INLIERS && color !== null && color <= COLOR_VETO;
+  const face = cardColorDistance(query.color, train.color);
+  const box = fit ? colorDistance(query, train, fit.inlierPairs) : null;
+  const color = face;
+  const match = inliers >= MATCH_MIN_INLIERS && face !== null && face <= COLOR_VETO && (box === null || box <= COLOR_VETO);
   return { inliers, color, match };
 }

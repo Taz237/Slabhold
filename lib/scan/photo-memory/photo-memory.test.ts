@@ -10,7 +10,7 @@ import { buildPhotoRecord, fastCorners, packPhotoRecord, unpackPhotoRecord, type
 import { comparePhotos, ratioMatches, recoverSimilarity } from "./align";
 import { clearPhotoMemoryCache, notePhotoMemory } from "./session";
 import { feedbackRow, insertScanFeedback, matchPhotoMemoryRows, shouldRetryWithoutPhotoMemory } from "./store";
-import { embedPhotoMemory, jpegPayload, photoMemoryWireFrom, readPhotoMemory, wireFromRecord } from "./wire";
+import { embedPhotoMemory, jpegPayload, jpegWithoutPhotoMemory, photoMemoryWireFrom, readPhotoMemory, wireFromRecord } from "./wire";
 
 /**
  * Aligned photo memory, on drawings made here. No real photos, no network, no database.
@@ -234,6 +234,56 @@ describe("RANSAC", () => {
   });
 });
 
+function keyboard(): Uint8Array {
+  const rgb = paint(WIDTH, HEIGHT, () => [168, 168, 168]);
+  for (let row = 0; row < 12; row += 1) {
+    for (let col = 0; col < 8; col += 1) rect(rgb, WIDTH, 6 + col * 19 + (row % 2) * 4, 8 + row * 16, 14, 10, [90, 92, 96]);
+  }
+  return rgb;
+}
+
+/** A small card face pasted onto the shared keyboard. Two faces, one background. */
+function cardOnDesk(kind: "gold" | "green", x: number, y: number): Uint8Array {
+  const rgb = keyboard();
+  const face: [number, number, number] = kind === "gold" ? [210, 170, 40] : [40, 90, 70];
+  const blocks: [number, number, number, number][] =
+    kind === "gold"
+      ? [
+          [8, 12, 28, 16],
+          [44, 18, 18, 36],
+          [14, 48, 52, 12],
+          [22, 78, 26, 28],
+        ]
+      : [
+          [10, 14, 18, 48],
+          [40, 10, 34, 16],
+          [16, 70, 58, 12],
+          [50, 90, 22, 22],
+        ];
+  for (let yy = 0; yy < 120; yy += 1) {
+    for (let xx = 0; xx < 84; xx += 1) {
+      const at = ((y + yy) * WIDTH + (x + xx)) * 3;
+      if (at < 0 || at + 2 >= rgb.length) continue;
+      rgb[at] = face[0];
+      rgb[at + 1] = face[1];
+      rgb[at + 2] = face[2];
+    }
+  }
+  for (const [bx, by, bw, bh] of blocks) rect(rgb, WIDTH, x + bx, y + by, bw, bh, [24, 24, 24]);
+  return rgb;
+}
+
+describe("a shared background", () => {
+  it("does not match two different cards sitting on the same keyboard", () => {
+    const gold = buildPhotoRecord(WIDTH, HEIGHT, cardOnDesk("gold", 36, 32));
+    const green = buildPhotoRecord(WIDTH, HEIGHT, cardOnDesk("green", 40, 36));
+    assert.ok(gold, "the gold card was not found");
+    assert.ok(green, "the green card was not found");
+    const score = comparePhotos(gold, green);
+    assert.equal(score.match, false, `inliers ${score.inliers} color ${score.color}`);
+  });
+});
+
 describe("the decision", () => {
   it("matches a rotated, scaled, shifted copy, and not a different drawing or a recolor", () => {
     const original = mustRecord(CARD);
@@ -378,6 +428,38 @@ describe("the identify route", () => {
     assert.equal(asked, 0);
   });
 
+  it("sends the picture match the photo without the record", async () => {
+    const original = new Uint8Array([0xff, 0xd8, 0xff, 0xda, 0x00, 0x02, 0xff, 0xd9]);
+    const jpeg = embedPhotoMemory(original, jpegPayload(CARD_RECORD()));
+    const stripped = jpegWithoutPhotoMemory(jpeg);
+    assert.ok(stripped);
+    assert.deepEqual(stripped, original);
+    const bytes = new ArrayBuffer(jpeg.byteLength);
+    new Uint8Array(bytes).set(jpeg);
+    const form = new FormData();
+    form.set("image", new Blob([bytes], { type: "image/jpeg" }), "front.jpg");
+    form.set("hash", "a1b2c3d4e5f60718");
+    let sent: Uint8Array | null = null;
+    const response = await respondIdentify(new Request("http://localhost/api/scan/identify", { method: "POST", body: form }), {
+      enabled: () => true,
+      userId: async () => "user-1",
+      allow: async () => true,
+      isAdmin: () => false,
+      apiKey: () => "test-key",
+      remember: async () => null,
+      rememberAligned: async () => null,
+      count: async () => 1,
+      ask: async (image) => {
+        sent = new Uint8Array(await image.arrayBuffer());
+        return {};
+      },
+      now: () => Date.UTC(2026, 11, 16),
+    });
+    assert.equal(response.status, 200);
+    assert.ok(sent);
+    assert.deepEqual(sent, original);
+  });
+
   it("keeps the confirmation when the record is garbage", async () => {
     const body = {
       hash: "a1b2c3d4e5f60718",
@@ -425,5 +507,9 @@ describe("the eval core", () => {
     assert.equal(text.startsWith("THUMB_LONG_SIDE=200\n"), true);
     assert.match(text, /SAME_MATCHED=1/);
     assert.match(text, /DIFFERENT_MATCHED=0/);
+    assert.equal(report.margin, report.sameLow !== null && report.differentHigh !== null ? report.sameLow - report.differentHigh : null);
+    assert.match(text, /SAME_LOW=\d+/);
+    assert.match(text, /DIFFERENT_HIGH=\d+/);
+    assert.match(text, new RegExp(`MARGIN=${report.margin}`));
   });
 });

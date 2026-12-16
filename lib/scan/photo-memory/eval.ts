@@ -25,6 +25,11 @@ export type EvalReport = {
   sameMatched: number;
   differentPairs: number;
   differentMatched: number;
+  /** Lowest inlier count among same-card pairs, and the highest among different cards. */
+  sameLow: number | null;
+  differentHigh: number | null;
+  /** sameLow minus differentHigh. Positive means every same card scored above every different card. */
+  margin: number | null;
   skipped: string[];
 };
 
@@ -84,6 +89,8 @@ export function evaluatePhotoMemory(input: EvalInput): EvalReport {
   }
   same.sort((left, right) => (left.group ?? "").localeCompare(right.group ?? "") || left.a.localeCompare(right.a) || left.b.localeCompare(right.b));
   const topDifferent = [...different].sort((left, right) => right.inliers - left.inliers || (left.color ?? 999) - (right.color ?? 999) || left.a.localeCompare(right.a)).slice(0, 10);
+  const sameLow = same.length ? Math.min(...same.map((row) => row.inliers)) : null;
+  const differentHigh = different.length ? Math.max(...different.map((row) => row.inliers)) : null;
   const lookalikes = input.lookalikes.map(([left, right]) => pair(left, right, scoreOf(records.get(left) ?? null, records.get(right) ?? null)));
   return {
     same,
@@ -93,6 +100,9 @@ export function evaluatePhotoMemory(input: EvalInput): EvalReport {
     sameMatched: same.filter((row) => row.match).length,
     differentPairs: different.length,
     differentMatched: different.filter((row) => row.match).length,
+    sameLow,
+    differentHigh,
+    margin: sameLow === null || differentHigh === null ? null : sameLow - differentHigh,
     skipped,
   };
 }
@@ -113,5 +123,8 @@ export function formatPhotoMemoryReport(report: EvalReport): string {
   lines.push(`SAME_MATCHED=${report.sameMatched}`);
   lines.push(`DIFFERENT_PAIRS=${report.differentPairs}`);
   lines.push(`DIFFERENT_MATCHED=${report.differentMatched}`);
+  lines.push(`SAME_LOW=${report.sameLow === null ? "na" : report.sameLow}`);
+  lines.push(`DIFFERENT_HIGH=${report.differentHigh === null ? "na" : report.differentHigh}`);
+  lines.push(`MARGIN=${report.margin === null ? "na" : report.margin}`);
   return `${lines.join("\n")}\n`;
 }

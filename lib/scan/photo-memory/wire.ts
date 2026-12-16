@@ -117,6 +117,36 @@ function payloadFromComment(comment: Uint8Array): PhotoMemoryWire | null {
   return { version: FEATURE_VERSION, features: encodeBase64(features), color: encodeBase64(color) };
 }
 
+/**
+ * The JPEG with our comment taken back out. Null when there is no comment, so the caller keeps
+ * the original bytes. The picture-match service must see the photo exactly as the phone drew it.
+ */
+export function jpegWithoutPhotoMemory(jpeg: Uint8Array): Uint8Array | null {
+  if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 4 < jpeg.length) {
+    if (jpeg[i] !== 0xff) return null;
+    const start = i;
+    while (i < jpeg.length && jpeg[i] === 0xff) i += 1;
+    if (i >= jpeg.length) return null;
+    const marker = jpeg[i];
+    i += 1;
+    if (marker === 0xd9 || marker === 0xda) return null;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (i + 1 >= jpeg.length) return null;
+    const length = (jpeg[i] << 8) | jpeg[i + 1];
+    if (length < 2 || i + length > jpeg.length) return null;
+    if (marker === 0xfe && payloadFromComment(jpeg.subarray(i + 2, i + length))) {
+      const out = new Uint8Array(jpeg.length - (i + length - start));
+      out.set(jpeg.subarray(0, start), 0);
+      out.set(jpeg.subarray(i + length), start);
+      return out;
+    }
+    i += length;
+  }
+  return null;
+}
+
 /** The record tucked into the JPEG the phone already uploads. Null when there isn't one. */
 export function readPhotoMemory(jpeg: Uint8Array): PhotoMemoryWire | null {
   if (jpeg.length < 4 || jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return null;

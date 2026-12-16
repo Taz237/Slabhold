@@ -139,7 +139,12 @@ export function feedbackFor(input: {
   const { match } = input;
   if (!input.hash || !match.playerName.trim() || !/^\d{4}(-\d{2})?$/.test(match.yearLabel.trim()) || !match.setBrand.trim()) return null;
   const changed = Boolean(input.proposed) && namedKey(input.proposed!) !== namedKey({ playerName: match.playerName, yearLabel: match.yearLabel, setBrand: match.setBrand, cardNumber: match.cardNumber });
-  const memory = memoryForHash(input.hash);
+  let memory: ReturnType<typeof memoryForHash> = null;
+  try {
+    memory = memoryForHash(input.hash);
+  } catch {
+    memory = null;
+  }
   const feedback: ScanFeedback = {
     hash: input.hash,
     playerName: match.playerName.trim(),

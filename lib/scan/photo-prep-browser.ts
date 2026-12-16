@@ -57,21 +57,31 @@ export async function prepPhoto(dataUrl: string): Promise<PreppedPhoto> {
   if (!naturalWidth || !naturalHeight) return none;
   const small = canvasOf(image, HASH_READ_WIDTH, HASH_READ_HEIGHT);
   const hash = small ? dHashFromPixels(small.context.getImageData(0, 0, HASH_READ_WIDTH, HASH_READ_HEIGHT)) : null;
-  const thumbSizePx = thumbSize(naturalWidth, naturalHeight);
-  const thumb = thumbCanvas(image, thumbSizePx.width, thumbSizePx.height);
-  const record = thumb ? recordFromRgba(thumb.context.getImageData(0, 0, thumbSizePx.width, thumbSizePx.height).data, thumbSizePx.width, thumbSizePx.height) : null;
   const scale = Math.min(1, UPLOAD_LONG_SIDE / Math.max(naturalWidth, naturalHeight));
   const sized = canvasOf(image, Math.max(1, Math.round(naturalWidth * scale)), Math.max(1, Math.round(naturalHeight * scale)));
   const blob = sized ? await new Promise<Blob | null>((resolve) => sized.canvas.toBlob(resolve, "image/jpeg", UPLOAD_QUALITY)) : null;
-  const memory = hash && record ? wireFromRecord(record) : null;
-  if (hash && memory) notePhotoMemory(hash, memory);
+  // The record is optional. A failure here must not drop the photo or the fingerprint.
+  // The comment rides in the upload our server reads, and is removed before the picture-match service.
   let upload = blob;
-  if (blob && record) {
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    const embedded = embedPhotoMemory(bytes, jpegPayload(record));
-    const copy = new ArrayBuffer(embedded.byteLength);
-    new Uint8Array(copy).set(embedded);
-    upload = new Blob([copy], { type: "image/jpeg" });
+  let memory: PhotoMemoryWire | null = null;
+  try {
+    const thumbSizePx = thumbSize(naturalWidth, naturalHeight);
+    const thumb = thumbCanvas(image, thumbSizePx.width, thumbSizePx.height);
+    const record = thumb ? recordFromRgba(thumb.context.getImageData(0, 0, thumbSizePx.width, thumbSizePx.height).data, thumbSizePx.width, thumbSizePx.height) : null;
+    if (hash && record) {
+      memory = wireFromRecord(record);
+      notePhotoMemory(hash, memory);
+      if (blob) {
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const embedded = embedPhotoMemory(bytes, jpegPayload(record));
+        const copy = new ArrayBuffer(embedded.byteLength);
+        new Uint8Array(copy).set(embedded);
+        upload = new Blob([copy], { type: "image/jpeg" });
+      }
+    }
+  } catch {
+    upload = blob;
+    memory = null;
   }
   return { upload, hash, memory };
 }

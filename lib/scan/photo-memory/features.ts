@@ -1,4 +1,5 @@
 import { grayOf } from "../photo-hash";
+import { extractCard } from "./card";
 import {
   BRIEF_BITS,
   COLOR_BYTES,
@@ -326,9 +327,7 @@ export function unpackPhotoRecord(features: Uint8Array, color: Uint8Array): Phot
   return { width, height, xs, ys, angles, descriptors, color: new Uint8Array(color) };
 }
 
-/** The record for one RGB thumbnail (width * height * 3 bytes, row by row). Null with too few corners. */
-export function buildPhotoRecord(width: number, height: number, rgb: Uint8Array): PhotoRecord | null {
-  if (width < 16 || height < 16 || rgb.length < width * height * 3) return null;
+function recordFromCard(rgb: Uint8Array, width: number, height: number): PhotoRecord | null {
   const gray = grayImage(rgb, width, height);
   const points = pyramidPoints(gray, width, height);
   if (points.length < MIN_KEYPOINTS) return null;
@@ -339,6 +338,21 @@ export function buildPhotoRecord(width: number, height: number, rgb: Uint8Array)
   for (let i = 0; i < points.length; i += 1) descriptors.set(points[i].descriptor, i * 32);
   const color = colorGrid(rgb, width, height);
   return unpackPhotoRecord(packPhotoRecord({ width, height, xs, ys, angles, descriptors, color }), color);
+}
+
+/**
+ * The record for one RGB thumbnail of the whole photo. The card is found and pulled out first.
+ * No card, or anything that throws: null. The scan keeps going on the old fingerprint.
+ */
+export function buildPhotoRecord(width: number, height: number, rgb: Uint8Array): PhotoRecord | null {
+  try {
+    if (width < 16 || height < 16 || rgb.length < width * height * 3) return null;
+    const card = extractCard(rgb, width, height);
+    if (!card) return null;
+    return recordFromCard(card.rgb, card.width, card.height);
+  } catch {
+    return null;
+  }
 }
 
 /** Three scales, so a photo taken a little closer still shares corners with one taken farther away. */

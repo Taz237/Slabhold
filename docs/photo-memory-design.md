@@ -26,19 +26,21 @@ The phone already shrinks the photo twice: once to a small JPEG (about 1024px on
 - Smoothing is on, at high quality (`imageSmoothingEnabled`, `imageSmoothingQuality = "high"`).
 - From those pixels the phone builds the record below. The server never decodes a photo. There is no image library on the server, and we are not adding one. The phone already has the pixels.
 
-The record:
+Before any corners are taken, the phone finds the card. The corners of the photo are the desk. The card is the one solid region that is not that color, stood up into a rectangle. The keyboard, the hand and the desk are not in the record. If no card rectangle is there, there is no record. A miss is fine. Building the record is wrapped so a failure cannot drop the photo or the fingerprint.
 
-1. A gray copy of that thumbnail.
-2. Up to **200 corners** (FAST), taken at three scales (the thumbnail, and about 20% closer and farther) and spread over the frame so one bright edge cannot take every slot. A small change in distance still shares corners.
-3. A **256-bit** descriptor on each corner (rotated BRIEF), so a turned photo still matches. The gray image is blurred a little first, so resampling a turned photo does not flip the bits.
-4. A **16 by 16 color grid** of the whole thumbnail (RGB, 768 bytes).
+The record, from the card only:
 
-The old 64-bit fingerprint is unchanged and is still sent.
+1. A gray copy of the cropped card.
+2. Up to **200 corners** (FAST) on that crop, at three scales (and about 20% closer and farther).
+3. A **256-bit** descriptor on each corner (rotated BRIEF). The gray image is blurred a little first.
+4. A **16 by 16 color grid of the cropped card** (RGB, 768 bytes). Not of the desk.
+
+The old 64-bit fingerprint is still of the whole photo, and is unchanged.
 
 The scan screen is owned by other open pull requests, so this change does not edit it. Two things it already does carry the new record:
 
-- The JPEG it already uploads gets a short comment (a JPEG COM segment in the header) holding the record. The server reads that comment when it looks the photo up. The picture service still receives a normal JPEG.
-- When the collector confirms, the screen already posts the confirmation object built for that photo's fingerprint. We attach the same record to that object, looked up by the fingerprint, so it is stored with the confirmed card.
+- The JPEG it already uploads gets a short comment holding the record, so our server can read it. That comment is removed before the picture-match service is called. The service gets the same JPEG the phone drew, with nothing added.
+- When the collector confirms, the screen already posts the confirmation object built for that photo's fingerprint. We attach the record to that object.
 
 If the phone cannot build a record, it sends the fingerprint only, as today.
 
@@ -105,26 +107,29 @@ None. No new service, no stored photo file, no extra call to Trawl or to the pic
 
 Pure TypeScript, no new packages. The same code runs in the eval script.
 
-1. **FAST-9** corners on the gray thumbnail, and on the same thumbnail resized about 20% up and 20% down. A pixel is a corner when 9 pixels in a row on the radius-3 circle are all brighter, or all darker, than the center by 20. The score is the strongest threshold that still sees the corner. Neighbors lose to a stronger one. Coordinates are written back in the original thumbnail's pixels. The 200 we keep are the strongest across those three scales.
-2. **Orientation** is the brightness centroid of a radius-15 patch on a lightly blurred copy, so the descriptor can turn with the photo.
-3. **BRIEF**, 256 bits. The 256 pairs of sample points are fixed, from seed `0x5A1B10D`, inside a 31 by 31 patch. Each pair is rotated by the corner's angle. A bit is 1 when the first sample is darker than the second.
-4. **Match.** Hamming distance. A corner matches when its best distance is strictly under 0.8 times the second best (Lowe's ratio).
-5. **RANSAC** fits a similarity: rotation, scale, and shift. Two corners propose a fit; inliers are corners that land within **3 pixels**. The score is the inlier count. Scale outside 0.4 to 2.5 is rejected (both photos are already the whole frame at the same long side).
-6. **Color veto, only.** Over the box of inlier corners, 4 by 4 cells are read from each photo's 16 by 16 grid, converted to Lab, and compared on **a and b only** (brightness is ignored, so a darker reshoot is not punished). The score is the average distance in that a/b plane. Color never creates a match. It only refuses one.
+0. **The card, first.** The corners of the thumbnail are treated as the desk. Pixels that are not that color, and that form one solid card-shaped region, are the card. That region is stood up (rotation included) and everything else is dropped. No such region: the photo has no record, and it cannot match one. The first eval matched the desk. This is the fix.
+1. **FAST-9** corners on the cropped card, and on that crop resized about 20% up and 20% down. A pixel is a corner when 9 pixels in a row on the radius-3 circle are all brighter, or all darker, than the center by 20. The 200 we keep are the strongest across those three scales.
+2. **Orientation** is the brightness centroid of a radius-15 patch on a lightly blurred copy.
+3. **BRIEF**, 256 bits. The 256 pairs are fixed, from seed `0x5A1B10D`. Each pair is rotated by the corner's angle.
+4. **Match.** Hamming distance. A corner matches when its best distance is strictly under 0.8 times the second best.
+5. **RANSAC** fits a similarity: rotation, scale, and shift. Inliers land within **3 pixels**. The score is the inlier count.
+6. **The card's own color, as a second check.** The 16 by 16 grid of the cropped card is compared in Lab a and b, trying each quarter turn because the crop does not know which way is up. The whole card has to agree. Color never creates a match. A second, tighter look at the inlier box can still refuse a look-alike.
 
 ### The line we ship
 
-Open beats wrong. The offline OpenCV run on the 71 photos, at 200px, scored the six same-card pairs at 182, 187, 47, 29, 24, and 14 inliers. The best different-card pair scored 24. "More than 24" would take 4 of the 6 and 0 wrong, but 24 is a tie with a different card.
+Open beats wrong. The first run of this code on the 71 photos, before the card was cropped out, was **3 of 6 same-card matches and 3 wrong matches**:
 
-We ship **28 inliers**. That is 4 above the best different-card score. It would have kept 182, 187, 47, and 29, and dropped 24 and 14. Three of those four are comfortable. 29 is the close one, which is why the margin is there.
+| Pair | What they are | Inliers | Color |
+| --- | --- | --- | --- |
+| c063 vs c065 | Philon gold vs Philon New School Green Rainbow | 35 | 0.67 |
+| c063 vs c066 | Philon gold vs Anthony Richardson slab | 30 | 0.89 |
+| c065 vs c066 | the green insert vs the slab | 36 | 1.63 |
 
-Color veto is **4.5**. On that same OpenCV run, same cards differed by about 0.2 to 3.7 and look-alike parallels by about 2 to 5. 4.5 sits above the same-card range, so a real reshoot is not thrown out for color, and it catches the clearer look-alikes. The ones in the overlap (about 2 to 3.7) have to fail the inlier line instead. We do not lower the inlier line to catch them.
+The corners and the color check were landing on the shared desk, keyboard and hand. That run is not good enough, and the migration must not be applied on it.
 
-This TypeScript is not OpenCV. The counts on the real 71 photos will not be identical. **Do not apply the migration until `scripts/photo-memory-eval.ts` has been run on those photos and `DIFFERENT_MATCHED` is 0.** If a different card scores 28 or more, raise `MATCH_MIN_INLIERS` in `lib/scan/photo-memory/constants.ts` and run it again. A miss is acceptable. A wrong match is not.
+The line is still **28 inliers**, and the card color must be **4.5 or under**. Those numbers are not a claim about the 71 photos after the crop. The 71-photo file is not in this workspace, so this change has not been scored on it. Run `npx tsx scripts/photo-memory-eval.ts thumbs-200.json` again. It now prints `SAME_LOW`, `DIFFERENT_HIGH` and `MARGIN` (the lowest same-card inlier count minus the highest different-card inlier count). **Do not apply the migration unless `DIFFERENT_MATCHED` is 0.** A positive margin is the clear gap we want. Fewer than 3 of 6 same-card matches, with zero wrong, is an acceptable result. A wrong match is not.
 
 If two different confirmed cards both clear the line for one scan, we say nothing.
-
-A match also needs a color grid and an inlier box at least 16 pixels on each side. No color means we cannot veto a look-alike, so we do not match.
 
 ### Which rows a scan looks at
 
@@ -153,8 +158,10 @@ Unit tests in `lib/scan/photo-memory/photo-memory.test.ts`, on drawings made in 
 - Packing a record and unpacking it returns the same bytes.
 - The ratio test keeps a clear match and drops an ambiguous one.
 - RANSAC recovers a known rotation, scale, and shift, and ignores outliers.
-- A rotated, scaled, shifted copy of a drawn card matches. A different drawing does not. A recolored copy of the same drawing lines up and is then refused by the color veto.
+- A rotated, scaled, shifted copy of a drawn card matches. A different drawing does not. A recolored copy of the same drawing lines up and is then refused by the color of the card.
+- Two different cards on the same drawn keyboard do not match. That is the desk failure from the 71 photos.
 - Two different confirmed cards both lining up means no answer.
+- The picture-match service is handed the original JPEG, with the record comment removed.
 - A confirmation posted with a bad record still saves, without the record.
 - A save that hits a database without the new columns retries without them.
 
@@ -177,7 +184,7 @@ The fingerprint constant those pull requests tighten (6 bits down to 4) is read 
 
 ## Files
 
-- `lib/scan/photo-memory/` is the compare, the record, the phone cache, and the save/lookup helpers.
+- `lib/scan/photo-memory/` is the card crop, the compare, the record, the phone cache, and the save/lookup helpers.
 - `lib/scan/photo-prep-browser.ts` draws the 200px thumbnail and attaches the record.
 - `lib/scan/picture-step.ts` adds the record to the confirmation the screen already posts.
 - `lib/scan/picture.ts` and `lib/scan/picture-respond.ts` accept and check the record.
