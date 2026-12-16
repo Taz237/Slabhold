@@ -284,8 +284,8 @@ describe("POST /api/scan/identify", () => {
       ),
     );
     assert.deepEqual(body, { source: "memory", card: { playerName: "Joel Embiid", year: "2019-20", setBrand: "Panini Prizm", cardNumber: "15", sport: "Basketball" } });
-    // Within 6 bits, and no call made or counted.
-    assert.deepEqual(seen, [[HASH, 6]]);
+    // Within 4 bits, and no call made or counted.
+    assert.deepEqual(seen, [[HASH, 4]]);
     assert.equal(calls.ask, 0);
     assert.equal(calls.count, 0);
   });

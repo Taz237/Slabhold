@@ -3,6 +3,8 @@ import { onlyParallelAtRun, type ProductRecord } from "@/lib/cards/product-data"
 import { cardSales, listingsFromTitles, poolListings } from "@/lib/comps/card-sales";
 import { filterPriceOutliers } from "@/lib/comps/stats";
 import type { CleanedSale, TrawlSoldResult } from "@/lib/comps/types";
+import type { CachedLiveSearch } from "./live-search";
+import { checkedAtFor, fetchedAtForSales, latestCheck } from "./updated-at";
 import type { QuickCompIdentity } from "@/lib/quick-comp/identity";
 import type { CardValueSale } from "@/lib/value/types";
 import { isAuthenticGrade, summarizeSales, type ScanCompResult, type ScanCompSource } from "./comp";
@@ -48,7 +50,7 @@ export type ScanCompDeps = {
   /** Cached sold listings whose titles name the player. Filtered to this card here. */
   soldCache?: (playerName: string) => Promise<SoldTitle[]>;
   /** A live eBay search this scan already ran, from the shared cache. Never Trawl. */
-  liveCache?: (query: string) => Promise<TrawlSoldResult[] | null>;
+  liveCache?: (query: string) => Promise<TrawlSoldResult[] | CachedLiveSearch | null>;
   /** The player directory, so a re-filtered live search groups sales by parallel like the scan did. */
   directory?: readonly IndexedDirectoryPlayer[];
   /** The checklist files, to tell when the print run alone names the parallel (the only one at that run). */
@@ -111,20 +113,27 @@ export async function lookupScanComp(
   // Another parallel or grade on the same scan: the live search already ran, so filter it again.
   const queries = [...new Set([...(options.queries ?? []), ...(options.query ? [options.query] : [])])];
   let live: TrawlSoldResult[] | null = null;
+  let liveAt: string | null = null;
   if (queries.length > 0 && deps.liveCache) {
     try {
-      live = await cachedSearches(queries, deps.liveCache);
+      const hit = await cachedSearches(queries, deps.liveCache);
+      if (hit) {
+        live = hit.results;
+        liveAt = hit.fetchedAt;
+      }
     } catch {
       live = null;
     }
   }
 
+  let savedItems: { title: string; price: number; soldAt: string | null; fetchedAt: string | null }[] = [];
   let saved: TrawlSoldResult[] = [];
   if (deps.soldCache) {
     sources += 1;
     try {
       const titles = await deps.soldCache(identity.playerName);
-      saved = listingsFromTitles(titles.map((item) => ({ title: item.title, price: Number(item.price), soldAt: item.soldAt ?? null })));
+      savedItems = titles.map((item) => ({ title: item.title, price: Number(item.price), soldAt: item.soldAt ?? null, fetchedAt: item.fetchedAt ?? null }));
+      saved = listingsFromTitles(savedItems);
     } catch {
       failures += 1;
     }
@@ -133,7 +142,7 @@ export async function lookupScanComp(
   if (untitled.length > 0) {
     const result = summarizeSales(
       filterPriceOutliers(untitled.map((comp) => ({ price: comp.soldPrice, soldAt: comp.soldDate }))),
-      { asOf: quickAt, source: "quick-comp" },
+      { asOf: checkedAtFor("quick-comp", { quickAt }), source: "quick-comp" },
     );
     if (result.status === "ok") return result;
   }
@@ -145,8 +154,9 @@ export async function lookupScanComp(
       : cardSales(scanMatchCard(identity, options.serialRun, products), pool);
     if (priced && priced.count > 0) {
       const source = poolSource(priced.sales, { quick, live: live ?? [] });
-      const ids = new Set(priced.sales.map((sale) => sale.itemId));
-      const asOf = source === "quick-comp" ? quickAt : newestSoldAt(pool.filter((listing) => ids.has(listing.item_id)).map((listing) => ({ soldAt: listing.date_sold || null })));
+      const ids = priced.sales.map((sale) => sale.itemId);
+      // "Updated" is when these sales were checked. A sale day stays on the sale line.
+      const asOf = checkedAtFor(source, { quickAt, liveAt, savedAt: fetchedAtForSales(savedItems, saved, ids) });
       const result = scanCompFromCardSales(priced, { asOf, source });
       if (result.status === "ok") return result;
     }
@@ -159,7 +169,7 @@ export async function lookupScanComp(
     // Collections are the last resort, priced with the one outlier pass.
     const result = summarizeSales(
       filterPriceOutliers(sales.filter((sale) => !isSelfReported(sale.source))),
-      { asOf: newest(sales), source: "collections" },
+      { asOf: null, source: "collections" },
     );
     if (result.status === "ok") return result;
   } catch {
@@ -184,36 +194,32 @@ function poolSource(
  * The scan's searches read back from the shared cache, as one list with each sale once (the same
  * listing can answer two searches). Null when none of them is cached.
  */
-async function cachedSearches(queries: readonly string[], read: (query: string) => Promise<TrawlSoldResult[] | null>): Promise<TrawlSoldResult[] | null> {
-  const answers = await Promise.all(queries.map((query) => read(query).catch(() => null)));
+function liveHit(value: TrawlSoldResult[] | CachedLiveSearch | null): { results: TrawlSoldResult[]; fetchedAt: string | null } | null {
+  if (!value) return null;
+  if (Array.isArray(value)) return { results: value, fetchedAt: null };
+  if (!Array.isArray(value.results)) return null;
+  return { results: value.results, fetchedAt: value.fetchedAt ?? null };
+}
+
+async function cachedSearches(
+  queries: readonly string[],
+  read: (query: string) => Promise<TrawlSoldResult[] | CachedLiveSearch | null>,
+): Promise<{ results: TrawlSoldResult[]; fetchedAt: string | null } | null> {
+  const answers = await Promise.all(queries.map((query) => read(query).then(liveHit).catch(() => null)));
   if (answers.every((answer) => answer === null)) return null;
   const seen = new Set<string>();
   const out: TrawlSoldResult[] = [];
-  for (const result of answers.flatMap((answer) => answer ?? [])) {
+  for (const result of answers.flatMap((answer) => answer?.results ?? [])) {
     const key = `${result.item_id}|${result.date_sold}`;
     if (seen.has(key)) continue;
     seen.add(key);
     out.push(result);
   }
-  return out;
-}
-
-function newestSoldAt(sales: readonly { soldAt: string | null }[]): string | null {
-  let best: string | null = null;
-  for (const sale of sales) if (sale.soldAt && (!best || sale.soldAt > best)) best = sale.soldAt;
-  return best;
+  return { results: out, fetchedAt: latestCheck(answers.map((answer) => answer?.fetchedAt)) };
 }
 
 /** A collector's own entered price is not a sale anyone can check. */
 function isSelfReported(source: string | null | undefined): boolean {
   const value = (source ?? "").trim().toLowerCase();
   return value === "self" || value === "owner" || value === "reported";
-}
-
-function newest(sales: readonly CardValueSale[]): string | null {
-  let best: string | null = null;
-  for (const sale of sales) {
-    if (sale.soldAt && (!best || sale.soldAt > best)) best = sale.soldAt;
-  }
-  return best;
 }
