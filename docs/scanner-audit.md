@@ -198,3 +198,5 @@ The "Your card" sheet says how sure the read is, under the name. One tap opens o
 - **Not sure.** A raw card came from the text read only, or the player, year, set or card number is missing. The sheet does not show a price as this card's value. It shows "Compare with a sold listing" instead. A slab keeps that price only when the label matches exactly one checklist card, by set and card number or by player, set and year. A grader or cert alone does not, and a player guessed from sold titles does not. Two checklist matches do not.
 
 No database change. The matcher is unchanged. Bake-off, All with the checklist: 1701 of 1800 right, 99 open, 0 wrong, before and after. Every line 0 wrong.
+
+**Type the cert number.** On a slab whose label didn't give a cert, Your card offers "Type the cert number". The collector types the number and picks the grader and grade. It is saved on the card's existing cert field when they add the card. No grading company is contacted. Bake-off unchanged: All with the checklist, 1701 of 1800 right, 99 open, 0 wrong.
