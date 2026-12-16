@@ -43,7 +43,7 @@ import {
 } from "@/lib/scan/comp";
 import { CONFIRM_COPY, GRADER_CHOICES, confirmMatch, gradeNumberChoices, initialChoice, matchesKey, promoteMatch, readyToSave, versionLabel, type ParallelPick } from "@/lib/scan/confirm";
 import type { ScanEstimate } from "@/lib/scan/estimate";
-import type { ScanMatch } from "@/lib/scan/match";
+import type { ScanGrade, ScanMatch } from "@/lib/scan/match";
 import type { ProductParallel } from "@/lib/cards/product-data";
 import { isUnnamedRunLabel } from "@/lib/scan/scan-sales";
 import { versionChoicesFor, versionFromSerial, versionRows } from "@/lib/scan/version-list";
@@ -53,6 +53,8 @@ import { HIT_COPY, hitFor, hitPlan, type Hit, type HitPlan } from "@/lib/scan/hi
 import { firstHitPending, hitRevealsOn, markFirstHit, recordLateHit, recordScan, reducedMotion, webglAvailable } from "@/lib/scan/hit-store";
 import { HitReplay, HitReveal, HitRow } from "@/components/scan/hit-reveal";
 import { matchWithChosenGrade, notSureVersion, QUICK_ADD_COPY } from "@/lib/scan/quick-add";
+import { certEntryOpen } from "@/lib/scan/type-cert";
+import { TypeCert } from "@/components/scan/type-cert";
 import { PickCard } from "@/components/scan/pick-card";
 import { RevealFields, RevealSpinCard, type RevealLanding } from "@/components/scan/scan-reveal";
 
@@ -241,6 +243,9 @@ export function CardPrice({
 }) {
   const [rows, setRows] = useState(matches);
   const top = rows[0];
+  /** A cert the collector typed, with the grader and grade they picked. */
+  const [typed, setTyped] = useState<ScanGrade | null>(null);
+  const shown = top && typed ? { ...top, grade: typed } : top;
   // A read serial that exactly one checklist version fits picks it; anything less stays open.
   const [pick, setPick] = useState<ParallelPick>(() => (top ? (initialChoice(top) ?? versionFromSerial(top)) : null));
   // Null: a slab whose grader or grade wasn't read. It is asked ("Which grader?"), and nothing is
@@ -377,9 +382,10 @@ export function CardPrice({
       return;
     }
     // Nothing to pick: added as "Parallel (not sure)" with its run kept, never blocked and never Base.
-    const result = nothingToPick ? { match: notSureVersion(top) } : confirmMatch(top, pick, top.serialNo);
+    const card = shown ?? top;
+    const result = nothingToPick ? { match: notSureVersion(card) } : confirmMatch(card, pick, card.serialNo);
     // A numbered card whose own number didn't read still adds: the number can be filled in later.
-    const read = "match" in result ? result.match : pick ? { ...top, parallel: pick.name, serialRun: pick.serialRun, serialNo: "", sureness: { ...top.sureness, parallel: "sure" as const } } : top;
+    const read = "match" in result ? result.match : pick ? { ...card, parallel: pick.name, serialRun: pick.serialRun, serialNo: "", sureness: { ...card.sureness, parallel: "sure" as const } } : card;
     // The grade the Grade chip shows is the grade saved: a slab set to Raw saves raw, and the reverse.
     const match = matchWithChosenGrade(read, grade);
     const save = readyToSave(match);
@@ -449,7 +455,7 @@ export function CardPrice({
     <div className={`space-y-6 [&_button]:scroll-mb-32 ${arrive ? SHEET_RISE_REST : ""}`} data-arrive={arrive ? "" : undefined}>
       <CardHero
         photo={photo}
-        match={top}
+        match={shown}
         rise={arrive ? SHEET_RISE : undefined}
         onPhotoTap={hitShown ? hit?.onReplay : undefined}
         photoTapLabel={HIT_COPY.replayCard}
@@ -582,6 +588,17 @@ export function CardPrice({
       )}
 
       {onBack ? null : <OtherMatches rows={rows} onPromote={promote} photo={photo} />}
+
+      {top && certEntryOpen(top) && !typed ? (
+        <TypeCert
+          grade={top.grade}
+          onSave={(next) => {
+            setTyped(next);
+            const label = scanCompGrade({ grade: next });
+            if (label) setGrade(label);
+          }}
+        />
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-center gap-x-1">
         <QuietButton onClick={onScanAnother}>{COMP_COPY.next}</QuietButton>
