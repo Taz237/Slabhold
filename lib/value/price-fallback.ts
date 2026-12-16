@@ -8,6 +8,7 @@ import {
   NOT_ENOUGH_SALES_LABEL,
   VALUE_UNAVAILABLE_LABEL,
 } from "@/lib/value/format";
+import { saleMarketplace } from "@/lib/value/last-sold-place";
 import { saleSpan, salesCountLabel, type SaleSpan } from "@/lib/value/sale-span";
 import type { CardValueResult, CardValueSale, CardValueSimilar } from "@/lib/value/types";
 
@@ -35,7 +36,14 @@ export type PriceSale = CardValueSale;
 
 export type PriceRead =
   | { kind: "estimate"; text: string; isEstimate: true; showEbaySold: false }
-  | { kind: "last_sale"; text: string; isEstimate: false; showEbaySold: false }
+  | {
+      kind: "last_sale";
+      text: string;
+      isEstimate: false;
+      showEbaySold: false;
+      /** Set only when this sale's own record names a marketplace. */
+      marketplace?: string;
+    }
   | { kind: "range"; text: string; isEstimate: false; showEbaySold: false }
   | {
       kind: "none";
@@ -423,19 +431,13 @@ export function resolvePriceRead(input: {
 
   if (list && list.length === 1 && singleSaleTrusted(input.card, value, list)) {
     const day = saleDayLabel(list[0].soldAt);
-    if (day) {
-      return {
-        kind: "last_sale",
-        text: `Last sold ${money(list[0].price)} on ${day}`,
-        isEstimate: false,
-        showEbaySold: false,
-      };
-    }
+    const place = day ? saleMarketplace(list[0]) : null;
     return {
       kind: "last_sale",
-      text: `Last sold ${money(list[0].price)}`,
+      text: day ? `Last sold ${money(list[0].price)} on ${day}` : `Last sold ${money(list[0].price)}`,
       isEstimate: false,
       showEbaySold: false,
+      ...(place ? { marketplace: place } : {}),
     };
   }
 

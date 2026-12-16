@@ -44,14 +44,29 @@ describe("product data", () => {
     assert.equal(optic2024.find((item) => item.name === "Team Logo")?.serialRun, 32);
   });
 
-  it("ships only official Panini checklist rows and the official Topps file", async () => {
+  it("ships Panini checklist rows and the official Topps file", async () => {
     const data = await loadProductData();
-    assert.equal(raw.length, 62);
+    assert.equal(raw.length, 63);
     assert.equal(
       raw.reduce((sum, product) => sum + product.parallels.length, 0),
-      4562,
+      4615,
     );
-    assert.ok(raw.every((product) => (product as { official?: boolean }).official === true));
+    // Every Panini row is the maker's CSV, except 2022-23 Prizm basketball, which is the
+    // Cardboard Connection base parallel list (no Panini CSV for that year is in the repo).
+    const hobby = raw.filter((product) => (product as { official?: boolean }).official !== true);
+    assert.deepEqual(
+      hobby.map((product) => `${product.yearLabel} ${product.sport} ${product.product}`),
+      ["2022-23 Basketball Panini Prizm"],
+    );
+    assert.equal(
+      (hobby[0] as { source?: string }).source,
+      "https://www.cardboardconnection.com/2022-23-panini-prizm-basketball-nba-cards",
+    );
+    assert.ok(
+      raw
+        .filter((product) => (product as { official?: boolean }).official !== false)
+        .every((product) => (product as { official?: boolean }).official === true),
+    );
     const keys = raw.map((product) => `${product.sport}|${product.yearLabel}|${product.product}`);
     assert.equal(new Set(keys).size, keys.length);
     const topps = JSON.parse(
@@ -74,7 +89,7 @@ describe("product data", () => {
       topps.filter((product) => product.official !== true).map((product) => `${product.yearLabel} ${product.product}`),
 ["2024 Bowman", "2024-25 Bowman U Chrome", "2024 Bowman U Chrome", "2025-26 Bowman", "2025 Bowman Chrome Sapphire", "2025 Bowman Draft", "2025 Topps Chrome Sapphire", "2025 Topps Chrome Update", "2025 Bowman U Chrome", "2026 Topps", "2025 Topps Chrome", "2025-26 Bowman U Best", "2025 Topps Chrome Update Sapphire", "2025 Bowman U Best", "2025 Topps Resurgence", "2026-27 Topps"],
     );
-    assert.equal(data.length, 62 + 27);
+    assert.equal(data.length, 63 + 27);
   });
 
   it("lists Basketball 2023-24 Prizm parallels with Base first and the JSON runs", async () => {

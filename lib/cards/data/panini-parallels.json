@@ -1741,6 +1741,281 @@
  },
  {
   "sport": "Basketball",
+  "yearLabel": "2022-23",
+  "product": "Panini Prizm",
+  "manufacturer": "Panini",
+  "source": "https://www.cardboardconnection.com/2022-23-panini-prizm-basketball-nba-cards",
+  "official": false,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Wave",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Choice Blue Yellow and Green",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Choice Tiger Stripe",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Fast Break",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Green Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Green Wave",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Hyper",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Pink Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Pulsar",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red Ice",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red White and Blue",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Ruby Wave",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Silver",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red Sparkle",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "White Sparkle",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": 299
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": 199
+   },
+   {
+    "subset": "Base",
+    "name": "Fast Break Blue",
+    "serialRun": 150
+   },
+   {
+    "subset": "Base",
+    "name": "Premium Factory Set",
+    "serialRun": 150
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Ice",
+    "serialRun": 149
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Sparkle",
+    "serialRun": 144
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Ice",
+    "serialRun": 125
+   },
+   {
+    "subset": "Base",
+    "name": "Fast Break Red",
+    "serialRun": 100
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": 99
+   },
+   {
+    "subset": "Base",
+    "name": "Choice Red",
+    "serialRun": 88
+   },
+   {
+    "subset": "Base",
+    "name": "Fast Break Purple",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Red Power",
+    "serialRun": 75
+   },
+   {
+    "subset": "Base",
+    "name": "Orange Wave",
+    "serialRun": 60
+   },
+   {
+    "subset": "Base",
+    "name": "Fast Break Pink",
+    "serialRun": 50
+   },
+   {
+    "subset": "Base",
+    "name": "Choice Blue",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": 49
+   },
+   {
+    "subset": "Base",
+    "name": "Pink Pulsar",
+    "serialRun": 42
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Shimmer FOTL",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Pulsar",
+    "serialRun": 35
+   },
+   {
+    "subset": "Base",
+    "name": "Green Pulsar",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Mojo",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Sparkle",
+    "serialRun": 24
+   },
+   {
+    "subset": "Base",
+    "name": "Choice Purple",
+    "serialRun": 20
+   },
+   {
+    "subset": "Base",
+    "name": "Fast Break Bronze",
+    "serialRun": 20
+   },
+   {
+    "subset": "Base",
+    "name": "Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Shimmer FOTL",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Wave",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Green Sparkle",
+    "serialRun": 8
+   },
+   {
+    "subset": "Base",
+    "name": "Choice Green",
+    "serialRun": 8
+   },
+   {
+    "subset": "Base",
+    "name": "Lucky Envelopes",
+    "serialRun": 8
+   },
+   {
+    "subset": "Base",
+    "name": "Black Gold",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Fast Break Neon Green",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Green Shimmer FOTL",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Choice Nebula",
+    "serialRun": 1
+   }
+  ]
+ },
+ {
+  "sport": "Basketball",
   "yearLabel": "2023-24",
   "product": "Panini Prizm",
   "manufacturer": "Panini",

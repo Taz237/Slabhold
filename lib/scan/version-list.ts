@@ -66,7 +66,8 @@ export function versionChoicesFor(match: ScanMatch): ProductParallel[] {
  */
 export function versionFromSerial(match: ScanMatch): ParallelPick {
   // A slab's version is read again from its label once the collector picks: never picked for them here.
-  if (match.grade || !runRead(match) || !match.versions?.length) return null;
+  // A finish or a shared color left the version open on purpose: do not fill it back in from the run.
+  if (match.grade || !runRead(match) || !match.versions?.length || match.colorRunOpen) return null;
   const fits = match.versions.filter((option) => option.serialRun === match.serialRun);
   if (fits.length !== 1 || match.versions.some((option) => option.runVaries)) return null;
   return { name: fits[0].name, serialRun: fits[0].serialRun };

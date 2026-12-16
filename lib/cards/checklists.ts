@@ -23,7 +23,8 @@ export type ChecklistSection = {
   cards: ChecklistRow[];
   /**
    * Every version of this section's cards, with its print run (null: unnumbered), as the source
-   * lists them: ["Base", 399], ["Green", 10]. Only for "Which version?": it never names a parallel.
+   * lists them: ["Base", 399], ["Green", 10]. "Which version?" lists these. A slab label names one
+   * only when the label's own words contain that name (lib/scan/match.ts).
    */
   versions?: [name: string, serialRun: number | null][];
   /** The card #s the versions are for, when the section's print runs change card to card. None: every card. */
