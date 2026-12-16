@@ -34,12 +34,16 @@ describe("the photo's fingerprint (dHash)", () => {
   it("gives the same card almost the same hash, and another card a far one", () => {
     const card = (x: number, y: number) => 128 + 100 * Math.sin(x / 9) * Math.cos(y / 7);
     const first = dHashFromPixels(photo(72, 64, card));
-    // The same card again: a little brighter, with a little noise.
+    // The same card again: a little brighter, with a little noise. A near-identical reshoot.
     const again = dHashFromPixels(photo(72, 64, (x, y) => card(x, y) + 6 + ((x * 7 + y * 13) % 5)));
     const other = dHashFromPixels(photo(72, 64, (x, y) => 128 + 100 * Math.cos(x / 5) * Math.sin(y / 3)));
     assert.ok(first && again && other);
-    assert.ok(hammingDistance(first, again) <= HASH_MATCH_MAX_DISTANCE, `same card: ${hammingDistance(first, again)} bits apart`);
-    assert.ok(hammingDistance(first, other) > HASH_MATCH_MAX_DISTANCE, `another card: ${hammingDistance(first, other)} bits apart`);
+    const same = hammingDistance(first, again);
+    const different = hammingDistance(first, other);
+    // Near-identical reshoots land in the 0 to 3 band. A different picture stays far outside the match line.
+    assert.ok(same <= 3, `same card: ${same} bits apart`);
+    assert.ok(same <= HASH_MATCH_MAX_DISTANCE, `same card: ${same} bits apart`);
+    assert.ok(different > HASH_MATCH_MAX_DISTANCE, `another card: ${different} bits apart`);
   });
 
   it("counts the bits that differ", () => {
@@ -49,8 +53,20 @@ describe("the photo's fingerprint (dHash)", () => {
     assert.equal(hammingDistance("nope", "0000000000000000"), 64);
   });
 
-  it("starts with a match line of 6 bits", () => {
-    assert.equal(HASH_MATCH_MAX_DISTANCE, 6);
+  it("matches a photo 4 bits away and refuses one 5 bits away", () => {
+    const base = "0000000000000000";
+    const fourBits = "000000000000000f";
+    const fiveBits = "000000000000001f";
+    assert.equal(hammingDistance(base, fourBits), 4);
+    assert.equal(hammingDistance(base, fiveBits), 5);
+    // The same line the scan uses: bits apart, then the match limit.
+    const remembered = (left: string, right: string) => hammingDistance(left, right) <= HASH_MATCH_MAX_DISTANCE;
+    assert.equal(remembered(base, fourBits), true);
+    assert.equal(remembered(base, fiveBits), false);
+  });
+
+  it("matches a nearly identical photo, at most 4 bits apart", () => {
+    assert.equal(HASH_MATCH_MAX_DISTANCE, 4);
   });
 
   it("is stored as a signed 64-bit number, as text", () => {
