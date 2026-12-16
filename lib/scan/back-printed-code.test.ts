@@ -136,6 +136,42 @@ const ANTHONY_BACK = [
   "® & © 2026 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED. TOPPS IS A REGISTERED TRADEMARK",
 ];
 
+test("DCO-99 is not on the 2026 Holiday list: the number stays open and 2026 Topps Holiday stays", async () => {
+  const back = ANTHONY_BACK.map((line) => (line === "DCO-16" ? "DCO-99" : line));
+  const match = await scan(ANTHONY_FRONT, back);
+  const card = shown(match);
+  assert.equal(card.player, "Roman Anthony");
+  assert.equal(card.year, "2026");
+  assert.equal(card.set, "Topps Holiday");
+  assert.equal(card.number, "");
+  assert.notEqual(match?.sureness.number, "sure");
+});
+
+test("DCO-8 is Aaron Judge's code: on Anthony's back the number stays open and the year stays", async () => {
+  const back = ANTHONY_BACK.map((line) => (line === "DCO-16" ? "DCO-8" : line));
+  const match = await scan(ANTHONY_FRONT, back);
+  const card = shown(match);
+  assert.equal(card.player, "Roman Anthony");
+  assert.equal(card.year, "2026");
+  assert.equal(card.set, "Topps Holiday");
+  assert.equal(card.number, "");
+  assert.notEqual(match?.sureness.number, "sure");
+});
+
+test("HC99 is Xavier Edwards's code: on Schwarber's Holiday back the number stays open and 2026 stays", async () => {
+  const match = await scan(
+    ["KPHIS", "chrame", "ERPS", "Phillies", "30/50", "KYLE SCHWARBER"],
+    ["25 PHILLES", "24 PHILLIES", "HOLIDAY", "HC99", "MAJOR LEAGUE BATTING RECORD", "X@TOPPS", "© 2026 THE TOPPS COMPANY, INC."],
+  );
+  const card = shown(match);
+  assert.equal(card.player, "Kyle Schwarber");
+  assert.equal(card.year, "2026");
+  assert.equal(card.set, "Topps Holiday");
+  assert.equal(card.number, "");
+  assert.equal(card.run, 50);
+  assert.notEqual(match?.sureness.number, "sure");
+});
+
 test("Roman Anthony: the back names him, the set and DCO-16, which 2026 Topps Holiday lists", async () => {
   const card = shown(await scan(ANTHONY_FRONT, ANTHONY_BACK));
   assert.equal(card.player, "Roman Anthony");

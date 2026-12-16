@@ -1599,34 +1599,37 @@ function withBackNumberByChecklist(evidence: Evidence, checklists: readonly Chec
   return found.length === 1 ? { ...evidence, cardNumber: found[0], numberFromFront: false } : evidence;
 }
 
-/** 81CRA-LP: digits, letters, a hyphen, initials. Not BP-27, BCP-91 or US1. */
-const MIXED_BACK_CODE = /^\d{2}[a-z]{2,6}-[a-z]{2,4}$/i;
-
 /**
- * A back code like 81CRA-LP is the card # only when a loaded checklist for the set and years
- * already read lists it for this player. A made-up code, or someone else's, stays open, and the
- * year the card already showed is left alone. The checklist's own spelling is kept.
+ * A code read off the back (81CRA-LP, DCO-16, HC48, H12) is the card # only when a loaded
+ * checklist for the set that was read, and the year when one was read, lists that exact code
+ * for this player. A missing code or someone else's stays open. The year and the set are not
+ * touched. A plain number is not a code. With no checklist loaded for the set, the printed
+ * code is left as it is: there is nothing to check it against.
  */
-function keepMixedCodeOnlyWhenListed(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
+function keepBackCodeOnlyWhenListed(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
   const code = evidence.cardNumber.trim();
-  if (!MIXED_BACK_CODE.test(code)) return evidence;
   const setBrand = evidence.setNames[0] ?? "";
-  const years = checklistYears(evidence);
+  // A code with both a letter and a digit: 81CRA-LP, DCO-16, HC48, H12, BP-27. A letters-only
+  // autograph code (CPA-KG) is left to its own check. No exact player yet: the code can still name him.
+  if (!code || !/[a-z]/i.test(code) || !/\d/.test(code) || !setBrand || !name || checklists.length === 0 || !evidence.players.some((hit) => hit.score === 1)) return evidence;
+  const years = evidence.yearLabel ? [evidence.yearLabel] : checklistYears(evidence);
   const key = checklistNumberKey(code);
+  let sawList = false;
   let printed = "";
-  if (name && setBrand && years.length > 0) {
-    for (const product of checklists) {
-      if (evidence.sport && product.sport.toLowerCase() !== evidence.sport.toLowerCase()) continue;
-      if (!years.some((yearLabel) => sameChecklistProduct(product, { yearLabel, setBrand }))) continue;
-      for (const section of product.sections) {
-        for (const [number, player] of section.cards) {
-          if (checklistNumberKey(number) !== key || !namesAgree(player, name)) continue;
-          printed = number;
-        }
+  for (const product of checklists) {
+    if (checklistPhrase(product.product) !== checklistPhrase(setBrand)) continue;
+    if (years.length > 0 && !years.some((yearLabel) => sameSeason(product.yearLabel, yearLabel))) continue;
+    if (evidence.sport && product.sport.toLowerCase() !== evidence.sport.toLowerCase()) continue;
+    sawList = true;
+    for (const section of product.sections) {
+      for (const [number, player] of section.cards) {
+        if (checklistNumberKey(number) !== key || !namesAgree(player, name)) continue;
+        printed = number;
       }
     }
   }
-  return { ...evidence, cardNumber: printed, ...(printed ? {} : { numberFromFront: false }) };
+  if (!sawList || printed) return printed ? { ...evidence, cardNumber: printed } : evidence;
+  return { ...evidence, cardNumber: "", numberFromFront: false };
 }
 
 /**
@@ -1668,7 +1671,7 @@ function withChecklistNumber(
   const name = bestPlayerName(evidence);
   const printedCode = evidence.cardNumber;
   // A mixed code with no checklist to check is not the card #: never shown as sure.
-  evidence = keepMixedCodeOnlyWhenListed(evidence, checklists ?? [], name);
+  evidence = keepBackCodeOnlyWhenListed(evidence, checklists ?? [], name);
   const droppedForeign = Boolean(printedCode) && evidence.cardNumber !== printedCode;
   if (!checklists?.length) return evidence;
   evidence = holidayCodeListedForPlayer(evidence, checklists, name);
@@ -1722,7 +1725,8 @@ function withChecklistNumber(
     );
     if (!made(copyright) && seasons.size === 1) next = { ...next, yearLabel: [...seasons][0] };
   }
-  return next;
+  // A code a later step put back still has to be this player's. The year and the set stay.
+  return keepBackCodeOnlyWhenListed(next, checklists, name);
 }
 
 /**
