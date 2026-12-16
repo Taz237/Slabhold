@@ -52,13 +52,12 @@ export function csvField(value: string): string {
 const FORMULA_START = /^[=+\-@\t\r]/;
 
 /**
- * Quote a text cell, then prefix one that could run as a formula.
- * The apostrophe is outside the quotes, so the price column is never passed here.
+ * A text cell that could run as a formula gets an apostrophe inside the cell,
+ * before the text, and is then quoted. The price column is never passed here.
  */
 export function csvTextField(value: string): string {
-  const quoted = csvField(value);
-  if (FORMULA_START.test(value)) return `'${quoted}`;
-  return quoted;
+  const text = FORMULA_START.test(value) ? `'${value}` : value;
+  return csvField(text);
 }
 
 /** Trim spaces. A leading tab or carriage return stays, so it can be prefixed. */
