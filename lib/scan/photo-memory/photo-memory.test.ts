@@ -472,6 +472,19 @@ describe("the card crop", () => {
     assert.ok(label / (crop.width * crop.height) < 0.12, `label fills ${((100 * label) / (crop.width * crop.height)).toFixed(0)}% of the crop`);
   });
 
+  it("straightens a card that is tilted 33 degrees", () => {
+    const rgb = paint(WIDTH, HEIGHT, () => [96, 98, 102]);
+    for (let row = 0; row < 12; row += 1) {
+      for (let col = 0; col < 9; col += 1) rect(rgb, WIDTH, 2 + col * 18, 4 + row * 16, 12, 9, [42, 44, 48]);
+    }
+    placeCard(rgb, 50, 48, 58, 82);
+    const tilt = (33 * Math.PI) / 180;
+    const crop = cropCheck("tilt", warp(rgb, tilt, 1, 0, 0), [CARD_ASPECT]);
+    const found = (((crop.angle * 180) / Math.PI) % 90 + 90) % 90;
+    const error = Math.min(Math.abs(found - 33), 90 - Math.abs(found - 33));
+    assert.ok(error < 4, `tilt is off by ${error.toFixed(1)} degrees`);
+  });
+
   it("crops a slab tilted 12 degrees to the card or the case", () => {
     const rgb = paint(WIDTH, HEIGHT, (_x, y) => (Math.floor(y / 7) % 2 === 0 ? [70, 72, 76] : [150, 152, 156]));
     rect(rgb, WIDTH, 50, 36, 60, 106, [206, 214, 222]);

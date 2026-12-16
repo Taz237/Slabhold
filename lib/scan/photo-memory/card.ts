@@ -13,7 +13,7 @@ const SLAB_ASPECT = 5.3 / 3;
 /** A strip thinner than about half a card's width for its height. */
 const THIN_ASPECT = CARD_ASPECT * 2;
 
-export type CardCrop = { rgb: Uint8Array; width: number; height: number };
+export type CardCrop = { rgb: Uint8Array; width: number; height: number; angle: number };
 
 type Side = { at: number; strength: number };
 type Found = { angle: number; x0: number; x1: number; y0: number; y1: number; score: number };
@@ -266,7 +266,8 @@ function findRectangle(mag: Uint16Array, rgb: Uint8Array, width: number, height:
     if (found) coarse.push(found);
   }
   coarse.sort((left, right) => right.score - left.score);
-  const seeds = coarse.slice(0, 1);
+  // The best coarse angle can be the desk. Keep the next ones so a real tilt is still refined.
+  const seeds = coarse.slice(0, 3);
   let best: Found | null = seeds[0] ?? null;
   for (const seed of seeds) {
     const center = (seed.angle * 180) / Math.PI;
@@ -281,8 +282,8 @@ function findRectangle(mag: Uint16Array, rgb: Uint8Array, width: number, height:
 }
 
 /** Landscape crops are turned so the long side is vertical. A sideways photo then matches an upright one. */
-function toPortrait(rgb: Uint8Array, width: number, height: number): CardCrop {
-  if (height >= width) return { rgb, width, height };
+function toPortrait(rgb: Uint8Array, width: number, height: number, angle: number): CardCrop {
+  if (height >= width) return { rgb, width, height, angle };
   const out = new Uint8Array(width * height * 3);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
@@ -295,7 +296,7 @@ function toPortrait(rgb: Uint8Array, width: number, height: number): CardCrop {
       out[to + 2] = rgb[from + 2];
     }
   }
-  return { rgb: out, width: height, height: width };
+  return { rgb: out, width: height, height: width, angle };
 }
 
 function sampleRgb(rgb: Uint8Array, width: number, height: number, x: number, y: number): [number, number, number] {
@@ -354,5 +355,5 @@ export function extractCard(rgb: Uint8Array, width: number, height: number): Car
       out[at + 2] = Math.round(b);
     }
   }
-  return toPortrait(out, cropW, cropH);
+  return toPortrait(out, cropW, cropH, found.angle);
 }
