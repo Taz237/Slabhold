@@ -184,6 +184,7 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
             <PickCard
               matches={none.closest.cards}
               onPick={onPickClosest!}
+              photo={photo}
               choices
               body={closestBodyOf(none.closest)}
               {...closestListProps(none.closest)}
@@ -208,7 +209,7 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
       ) : null}
       {none && guess && none.closest ? (
         <div className="space-y-6" data-guess="list">
-          <PickCard matches={none.closest.cards} onPick={onPickClosest!} choices body={closestBodyOf(none.closest)} {...closestListProps(none.closest)} />
+          <PickCard matches={none.closest.cards} onPick={onPickClosest!} photo={photo} choices body={closestBodyOf(none.closest)} {...closestListProps(none.closest)} />
           <div className="flex">
             <button type="button" onClick={onNoneOfThese} className={secondButton}>
               {CONFIRM_COPY.noneOfThese}
@@ -225,6 +226,7 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
             <PickCard
               matches={none.closest.cards}
               onPick={onPickClosest!}
+              photo={photo}
               choices
               body={closestBodyOf(none.closest)}
               {...closestListProps(none.closest)}

@@ -169,3 +169,13 @@ Ranked by how many real scans each fixes against the work it takes.
 3. **More Trawl usage.** The version picker makes one sold lookup per version a collector opens (same cost as changing the grade: 2 credits on a miss, shared cache for 6 hours, inside the existing 10 a day cap). No new kind of call. Raising the caps or searching more pages would cost more and is not proposed.
 
 No SQL in this PR, and fixes A to F need none.
+
+## Scan sheet, Dec 16
+
+Notes from the first live scan of a 2026-27 Topps #277 blue /150. The Nov 16 pipeline above is unchanged except where this says so.
+
+**Pick list photo.** "Is it one of these?" already draws the collector's crop above the list. The row under it was the empty thumb (a dash) because the list was not given that photo. The row now uses the same crop. A sold photo of that exact card still wins when the search had one.
+
+**Parallel chips.** For base #277 the checklist has two blue parallels printed to /150: Blue Rainbow and Blue Holo Foil. They are different cards, not two names for one. There is no base "Blue" /150 and no base "Blue Foil" /150. Those extra chips are how sold titles are worded, and they stay as separate rows to tap. When the scan reads a color and a print run and more than one checklist parallel at that run carries the color, sold titles do not pick one. The collector taps. `colorRunAmbiguous` in `lib/scan/match.ts`.
+
+**One guess on the pick list.** A High picture match with one card and a card number is the card. Medium or Low, even with a single guess, is the pick list on purpose: we don't confirm a card the picture match wasn't sure of. `picturePlan` in `lib/scan/picture.ts`.

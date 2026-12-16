@@ -188,6 +188,18 @@ describe("the hybrid scan", () => {
     }
   });
 
+  it("the pick list row shows the collector's photo, not an empty box", async () => {
+    const seen = fresh();
+    const view = await mount(hubDeps(seen, { picture: async () => step({ source: "cardsight", confidence: "Medium", choices: [EMBIID] }) }));
+    try {
+      await waitFor(() => text().includes("Is it one of these?"));
+      const img = win.document.querySelector<HTMLImageElement>('[data-guess="list"] [data-thumb="own"] img');
+      assert.equal(img?.getAttribute("src"), PHOTO);
+    } finally {
+      view.unmount();
+    }
+  });
+
   it("shows the pick list for a less sure answer, and a tap is the answer", async () => {
     const seen = fresh();
     const view = await mount(hubDeps(seen, { picture: async () => step({ source: "cardsight", confidence: "Medium", choices: [EMBIID, OTHER] }) }));

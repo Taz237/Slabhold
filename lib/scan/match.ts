@@ -134,6 +134,11 @@ export type ScanMatch = {
    */
   runRead?: number;
   /**
+   * The card showed a color and a print run, and more than one checklist parallel at that run
+   * carries the color. Sold titles must not name one of them: the collector taps.
+   */
+  colorRunOpen?: boolean;
+  /**
    * The card # is open and the checklist for this year and set lists this player at more than one:
    * his cards there, to pick from. Never an answer, and never priced until one is picked.
    */
@@ -173,6 +178,8 @@ export type SoldTitle = {
   /** The grader and grade the listing was saved with, when known. Null for raw. */
   grader?: string | null;
   grade?: string | null;
+  /** When this listing was saved. The scan's price ignores a batch older than 6 hours. */
+  fetchedAt?: string | null;
 };
 
 export type RankOptions = {
@@ -1933,6 +1940,30 @@ type ParallelPick = {
 
 const COLOR_WORDS = new Set(["red", "pink", "magenta", "fuchsia", "purple", "blue", "aqua", "green", "yellow", "orange", "gold", "black", "silver", "bronze", "white"]);
 
+/** Colors the card itself showed: a printed color word, and the photo's border when it has one. */
+function colorsTheCardShowed(evidence: Pick<Evidence, "parallelWords" | "border">): string[] {
+  const colors = evidence.parallelWords.filter((word) => COLOR_WORDS.has(word));
+  const border = evidence.border?.toLowerCase() ?? "";
+  if (COLOR_WORDS.has(border) && !colors.includes(border)) colors.push(border);
+  return colors;
+}
+
+/**
+ * A color on the card and a print run, with more than one checklist parallel at that run carrying
+ * the color. "Blue" and /150 on 2026-27 Topps is Blue Rainbow and Blue Holo Foil: neither is named.
+ */
+export function colorRunAmbiguous(versions: readonly ProductParallel[], run: number | null, colors: readonly string[]): boolean {
+  if (run == null || colors.length === 0) return false;
+  const wanted = new Set(colors.map((color) => color.toLowerCase()));
+  let fits = 0;
+  for (const option of versions) {
+    if (option.serialRun !== run) continue;
+    if (words(option.name).some((word) => wanted.has(word))) fits += 1;
+    if (fits > 1) return true;
+  }
+  return false;
+}
+
 /** "PINK RED" → "Pink/Red" (colors only, the way eBay lists them); "GREEN REFRACTOR" → "Green Refractor". */
 export function parallelLabel(colorWords: readonly string[]): string {
   const list = colorWords.flatMap((phrase) => words(phrase));
@@ -2335,7 +2366,8 @@ function pickParallel(
       return { parallel: option.name, sureness: "likely", serialRun: run, options: [option], source: "card" };
     }
   }
-  if (!printedColor && soldColor && named.length === 0) {
+  // Sold titles must not name one blue /150 when the card only showed "blue" and the list has several.
+  if (!printedColor && soldColor && named.length === 0 && !colorRunAmbiguous(fitsRun.length > 0 ? fitsRun : checklist, run, colorsTheCardShowed(evidence))) {
     const fromList = longestNamed(fitsRun.length > 0 ? fitsRun : checklist, words(soldColor));
     const label = parallelLabel([soldColor]);
     // Titles skip "Border" and "Refractor": "Sky Blue" is the list's Sky Blue Border when only one
@@ -2978,6 +3010,7 @@ export function rankScanMatches(
     // The run as the card showed it, for the hit reveal alone: nothing above or below reads it.
     const readSerialRun = evidence.serial && !evidence.runUnsure ? Number(evidence.serial.run) : null;
     const cardRun = readSerialRun != null && Number.isInteger(readSerialRun) && readSerialRun > 0 ? readSerialRun : null;
+    const colorRunOpen = !parallel.parallel && colorRunAmbiguous(versions.length > 0 ? versions : tierList, parallel.serialRun, colorsTheCardShowed(evidence));
     const match: ScanMatch = {
       catalogId: rowId ?? card.catalogId,
       playerName: card.playerName,
@@ -3006,6 +3039,7 @@ export function rankScanMatches(
       ...(read.kind === "raw" && [read.front, read.back].some((side) => side?.firstBowman) ? { firstBowman: true } : {}),
       ...(!evidence.slab && !inDirectory && card.playerName && compactName(card.playerName) === compactName(evidence.playerText) ? { playerNew: true } : {}),
       ...(parallel.source ? { parallelSource: parallel.source } : {}),
+      ...(colorRunOpen ? { colorRunOpen: true } : {}),
       ...(evidence.runUnsure ? { runUnsure: true } : {}),
       ...(cardRun != null ? { runRead: cardRun } : {}),
       ...(evidence.lookedUp && compactName(card.playerName) === compactName(evidence.lookedUp.name) ? { playerSource: evidence.lookedUp.source } : {}),

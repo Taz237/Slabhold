@@ -1,3 +1,4 @@
+import { CACHE_TTL_MS } from "@/lib/comps/cache-ttl";
 import { listedParallelNames } from "@/lib/comps/known-run";
 import { readSaysReprint } from "./reprint";
 import type { CatalogCard } from "@/lib/card-catalog";
@@ -50,8 +51,9 @@ export type LadderLog =
  * listings we already saved), then:
  *
  * 1. Cache first. When the card is pinned down and Quick Comp's shared cache
- *    or our saved sold listings already have sales for it, those show: no cap
- *    spent, no Trawl.
+ *    or our saved sold listings already have sales for it, and that batch was
+ *    fetched within 6 hours, those show: no cap spent, no Trawl. An older batch
+ *    is not the price. The live search below refreshes it.
  * 2. Otherwise one live eBay sold search through Trawl, built from what we
  *    know (a partial identity is fine). It spends Quick Comp's caps (10 a day,
  *    and the shared 5 an hour) only on a miss, right before Trawl. The same
@@ -173,6 +175,19 @@ function listedFor(products: readonly ProductRecord[] | null, match: Pick<ScanMa
   return listedParallelNames(products, { yearLabel: match.yearLabel, year: 0, setBrand: match.setBrand, cardNumber: match.cardNumber, sport: match.sport });
 }
 
+/**
+ * A saved batch is still the scan's price only inside the shared 6-hour window. No clock (tests
+ * that don't set one): undated batches stay, as they always have. A dated batch older than the
+ * window is ignored, and the live search runs.
+ */
+function batchIsFresh(fetchedAt: string | null | undefined, now: number | null): boolean {
+  if (now == null || !fetchedAt) return true;
+  const at = new Date(fetchedAt).getTime();
+  if (Number.isNaN(at)) return false;
+  const age = now - at;
+  return age <= CACHE_TTL_MS && age >= -60_000;
+}
+
 async function cachedComp(
   top: ScanMatch,
   identity: QuickCompIdentity,
@@ -187,18 +202,21 @@ async function cachedComp(
   const versionOpen = !top.parallel && top.serialRun == null && (Boolean(top.insertName) || Boolean(top.isRelic));
   // Pricing fix 8: Quick Comp's cache and the saved sold titles are one pool, each sale once,
   // filtered like a live sale (titles only, junk and grades out) and priced by the card page's matcher.
+  const now = deps.now?.() ?? null;
   let quick: TrawlSoldResult[] = [];
   let quickAt: string | null = null;
   try {
     const cached = await deps.quickCompCache(identity);
-    if (cached && !cached.sample && cached.comps.length > 0) {
+    if (cached && !cached.sample && cached.comps.length > 0 && batchIsFresh(cached.fetchedAt, now)) {
       quick = listingsFromTitles(cached.comps.filter((comp) => comp.title?.trim()).map((comp) => ({ title: comp.title!, price: comp.soldPrice, soldAt: comp.soldDate })));
       quickAt = cached.fetchedAt;
     }
   } catch {
     // A failed cache read leaves the saved listings, then a live search.
   }
-  const saved = listingsFromTitles(titles.map((item) => ({ title: item.title, price: Number(item.price), soldAt: item.soldAt ?? null })));
+  const saved = listingsFromTitles(
+    titles.filter((item) => batchIsFresh(item.fetchedAt, now)).map((item) => ({ title: item.title, price: Number(item.price), soldAt: item.soldAt ?? null })),
+  );
   const pool = poolListings(quick, saved);
   if (pool.length === 0) return null;
   if (versionOpen) {
@@ -460,6 +478,11 @@ async function lookupSolds(
     return { matches, comp: { status: "split", groups: groups.map(groupSummary) }, query: usedQuery, queries: answered };
   }
   if (!best.parallel && !isMajority(leader, found.kept.length)) {
+    return { matches, comp: { status: "split", groups: groups.map(groupSummary) }, query: usedQuery, queries: answered };
+  }
+  // The card showed a color and a print run that fits more than one parallel (blue /150 is Blue
+  // Rainbow and Blue Holo Foil). A sales majority must not pick one. The groups stay, to tap.
+  if (!best.parallel && best.colorRunOpen) {
     return { matches, comp: { status: "split", groups: groups.map(groupSummary) }, query: usedQuery, queries: answered };
   }
   // A colored group takes the card's parallel chip. A Base majority, or a numbered card's sales that

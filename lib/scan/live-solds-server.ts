@@ -34,6 +34,7 @@ export const serverLiveSoldsDeps: LiveSoldsDeps = {
   products: loadProductData,
   checklists: loadChecklistsFor,
   cachedTitles: searchCachedSoldTitles,
+  now: () => Date.now(),
   quickCompCache: serverScanCompDeps.quickCompCache,
   liveSearch: makeLiveSearch({
     source: getCompsSource,
