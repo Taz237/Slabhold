@@ -212,3 +212,7 @@ Refractor, chrome, prizm, holo, and foil count only when those words were read. 
 ## Remembered photos
 
 When a collector confirms a card, we keep a fingerprint of that photo and can hand the same card back on a later scan. That only happens for a nearly identical photo: 4 bits apart or closer. A reshoot that looks the same is usually 0 to 3 bits apart, so it still matches. Two different slabs photographed on the same stand were 5 bits apart, and the old limit of 6 could return the wrong card. A new angle of the same card is 14 bits or more apart, so recognizing it from a fresh photo needs a later change. The database still allows a distance up to 16. The app is what asks for 4, and that is the line that decides.
+
+## Slab label parallels, Dec 16
+
+A multi-word parallel on the label is that parallel when the card's checklist has the name. "Red Ice" stays Red Ice when the list also has Red and True Red. A color the label does not say is never filled in: if the checklist has no Red Ice, the version stays open. "Autograph - Blue" is a signed Blue, and the color after the dash is the parallel. AU, Auto, Autograph, Signature and Signed on a label mark the card signed. A signed slab whose card number was not read stays signed, and the number stays blank.
