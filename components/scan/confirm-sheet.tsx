@@ -11,6 +11,7 @@ import type { SoldsState } from "@/lib/scan/comp";
 import { CONFIRM_COPY } from "@/lib/scan/confirm";
 import type { ScanMatch } from "@/lib/scan/match";
 import { EMPTY_MISS_READ, MISS_COPY, hasMissRead, type MissRead } from "@/lib/scan/miss-finder";
+import { NOT_THIS_COPY } from "@/lib/scan/not-this-card";
 import { REVEAL_COPY, type RevealRead } from "@/lib/scan/reveal";
 
 export type ConfirmSheetState =
@@ -46,6 +47,8 @@ export type ConfirmSheetState =
          * with "None of these" under it, which goes on with the scan as the card's text reads.
          */
         guess?: true;
+        /** "Not this card?" on the result: the list is a correction, nothing is pre-picked. */
+        correct?: true;
       };
       /**
        * What the scan did read (player, year, set, card #): chips to fix, and the words "Find your
@@ -88,6 +91,8 @@ type Props = {
   onFind?: FindCards;
   /** One tap on a search result: add that card. */
   onAddFound?: (match: ScanMatch) => void;
+  /** "Not this card?" on Your card: open the pick list and the search. */
+  onNotThis?: () => void;
   onClose: () => void;
 };
 
@@ -100,7 +105,8 @@ const NO_LOOKUP: CompLookup = async () => ({ status: "unavailable" });
  * opens that card's price screen, Quick Comp style, with a big Add to collection.
  */
 /** The line over the choices: what was read, and what is still open. */
-export function closestBodyOf(closest: { player: string; read?: string; open?: "set"; guess?: true }): string {
+export function closestBodyOf(closest: { player: string; read?: string; open?: "set"; guess?: true; correct?: true }): string {
+  if (closest.correct) return NOT_THIS_COPY.body;
   if (closest.guess) return CONFIRM_COPY.guessBody;
   if (closest.open === "set") return closest.read ? `We read ${closest.player}, ${closest.read}, ${CONFIRM_COPY.closestSetBody}` : `We read ${closest.player}, ${CONFIRM_COPY.closestSetBody}`;
   return closest.read ? `We read ${closest.player}, ${closest.read}, ${CONFIRM_COPY.closestNumberBody}` : `We read ${closest.player}, ${CONFIRM_COPY.closestBody}`;
@@ -115,7 +121,7 @@ function closestListProps(closest: { cards: ScanMatch[]; confirmed: boolean[]; o
   };
 }
 
-export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, state, onConfirm, onStepByStep, onRetake, onSapphire, onVersion, onGrade, onScanBack, onSkipBack, onPickClosest, onNoneOfThese, onFind, onAddFound, onClose }: Props) {
+export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, state, onConfirm, onStepByStep, onRetake, onSapphire, onVersion, onGrade, onScanBack, onSkipBack, onPickClosest, onNoneOfThese, onFind, onAddFound, onNotThis, onClose }: Props) {
   const steps = useScanSteps(state);
   // "Search" on the no-read screen: the finder opens with empty chips and the keyboard up.
   const [searchingOn, setSearchingOn] = useState<ConfirmSheetState | null>(null);
@@ -159,6 +165,7 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
           onSapphire={onSapphire}
           onVersion={onVersion}
           onGrade={onGrade}
+          onNotThis={onNotThis}
         />
       ) : null}
       {state.kind === "back" || (none && (choices || noRead || !finder)) ? <RevealCard photo={photo} /> : null}

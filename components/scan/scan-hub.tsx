@@ -36,6 +36,7 @@ import type { ChecklistCacheReader } from "@/lib/cards/checklist-load";
 import type { ScanMatch, ScanMatchResult, ScanRead, SoldTitle } from "@/lib/scan/match";
 import { withParallelHint, type NamedCard } from "@/lib/scan/named-card";
 import type { FeedbackSource, PictureConfidence, ScanFeedback } from "@/lib/scan/picture";
+import { correctionFeedback, notThisClosest } from "@/lib/scan/not-this-card";
 import { feedbackFor, type PictureStep } from "@/lib/scan/picture-step";
 import { readyToSave } from "@/lib/scan/confirm";
 import { EMPTY_MISS_READ, missReadFromMatch, type MissFinishPath, type MissRead } from "@/lib/scan/miss-finder";
@@ -469,6 +470,8 @@ export function ScanHub({
   const photoPick = useRef<string | null>(null);
   // The picture match for the scan on the sheet: the photo's fingerprint, where the card came from and what was proposed.
   const pictured = useRef<{ hash: string | null; source: FeedbackSource; confidence: PictureConfidence | null; proposed: NamedCard | null; hints: string[]; rejected: boolean } | null>(null);
+  /** The cards on screen when the collector said "Not this card?". */
+  const correcting = useRef<ScanMatch[] | null>(null);
   // The guesses on the sheet, the scan they are for (as read, and as first scanned) and where it came from.
   const guesses = useRef<{ cards: NamedCard[]; capture: ScanCapture; scanned: ScanCapture; source: ScanSource | null } | null>(null);
   // Admins only, and only when the server sends it: the picture match's monthly count is nearly used up.
@@ -764,6 +767,32 @@ export function ScanHub({
   /** A card picked from the closest choices: the same scan, read again as that card, with its sold prices. */
   const pickClosest = useCallback(
     (index: number) => {
+      const correction = correcting.current;
+      if (correction) {
+        const card = correction[index];
+        correcting.current = null;
+        if (!card) return;
+        const sent = correctionFeedback({ hash: pictured.current?.hash ?? null, match: card, confidence: pictured.current?.confidence ?? null });
+        if (sent) deps.feedback(sent);
+        if (pictured.current) pictured.current = { ...pictured.current, source: "pick_list", rejected: true };
+        const capture = lastCapture.current;
+        if (!capture) return;
+        void identify(
+          {
+            ...capture,
+            named: {
+              playerName: card.playerName,
+              sport: card.sport,
+              yearLabel: card.yearLabel,
+              setBrand: card.setBrand,
+              setKnown: card.catalogId != null,
+              cardNumber: card.cardNumber,
+            },
+          },
+          null,
+        );
+        return;
+      }
       // One of the picture match's guesses: the collector's tap is the answer, and the scan is read as that card.
       const guessed = guesses.current;
       if (guessed) {
@@ -781,8 +810,16 @@ export function ScanHub({
       pickedClosest.current = found.open === "set" ? null : { readKey: found.readKey, card };
       void identify(withPickedCard(capture, card), null);
     },
-    [identify],
+    [deps, identify],
   );
+
+  /** "Not this card?" on the result: the pick list and the search, nothing pre-picked. */
+  function openNotThis() {
+    if (sheet?.kind !== "ready" || sheet.matches.length === 0) return;
+    correcting.current = sheet.matches;
+    guesses.current = null;
+    setSheet({ kind: "none", offline: false, ...notThisClosest(sheet.matches) });
+  }
 
   /** "None of these" on the guesses: the same scan goes on the way it always has, from the card's own text. */
   const noneOfThese = useCallback(() => {
@@ -1090,6 +1127,7 @@ export function ScanHub({
           onScanBack={() => void scanBack()}
           onSkipBack={skipBack}
           onPickClosest={pickClosest}
+          onNotThis={openNotThis}
           onNoneOfThese={noneOfThese}
           onClose={closeSheet}
         />

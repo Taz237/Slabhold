@@ -1739,3 +1739,47 @@ describe("every scan ends with a card added: the miss path", () => {
     }
   });
 });
+
+describe("Not this card", () => {
+  it("opens the pick list and search, and a pick is saved as a correction", async () => {
+    const saved: { wasCorrected: boolean; source: string; hash: string; cardNumber: string; gradeCompany: string }[] = [];
+    const view = await mount(
+      "add",
+      nativeDeps({
+        scan: async () => ({ ...CAPTURE, image: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }),
+        picture: async () => ({
+          hash: "a1b2c3d4e5f60718",
+          notice: null,
+          source: "cardsight",
+          confidence: "High",
+          use: { playerName: "Luka Doncic", sport: "Basketball", yearLabel: "2018-19", setBrand: "Panini Prizm", setKnown: true, cardNumber: "280" },
+          choices: [],
+          hints: [],
+          slab: null,
+        }),
+        feedback: (row) => saved.push(row),
+        identify: async (capture) =>
+          result([
+            capture.named
+              ? { ...fixtures.PREVIEW_SLAB, playerName: capture.named.playerName, yearLabel: capture.named.yearLabel, setBrand: capture.named.setBrand, cardNumber: capture.named.cardNumber }
+              : fixtures.PREVIEW_SLAB,
+          ]),
+      }),
+    );
+    try {
+      await waitFor(() => text().includes("Not this card?"));
+      await act(async () => button("Not this card?").click());
+      assert.match(text(), /Tap your card, or search/);
+      assert.ok(win.document.querySelector("input"), "the search");
+      await waitFor(() => saved.length === 1);
+      assert.equal(saved[0].wasCorrected, true);
+      assert.equal(saved[0].source, "pick_list");
+      assert.equal(saved[0].hash, "a1b2c3d4e5f60718");
+      assert.equal(saved[0].cardNumber, "280");
+      assert.equal(saved[0].gradeCompany, "PSA");
+      assert.equal("certNumber" in saved[0], false);
+    } finally {
+      view.unmount();
+    }
+  });
+});
