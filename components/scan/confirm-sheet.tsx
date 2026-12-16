@@ -41,6 +41,11 @@ export type ConfirmSheetState =
         read?: string;
         /** The set is what's open: one row per set that fits, each with its set name. */
         open?: "set";
+        /**
+         * The picture match's guesses (up to 5), which may name different players: a list to tap
+         * with "None of these" under it, which goes on with the scan as the card's text reads.
+         */
+        guess?: true;
       };
       /**
        * What the scan did read (player, year, set, card #): chips to fix, and the words "Find your
@@ -77,6 +82,8 @@ type Props = {
   onSkipBack?: () => void;
   /** A card picked from the closest choices: the scan is read again as that card. */
   onPickClosest?: (index: number) => void;
+  /** "None of these" under the picture match's guesses: go on with the scan as its text reads. */
+  onNoneOfThese?: () => void;
   /** "Find your card": the catalog search. None (a preview with no search): the miss keeps "Add it step by step". */
   onFind?: FindCards;
   /** One tap on a search result: add that card. */
@@ -93,21 +100,22 @@ const NO_LOOKUP: CompLookup = async () => ({ status: "unavailable" });
  * opens that card's price screen, Quick Comp style, with a big Add to collection.
  */
 /** The line over the choices: what was read, and what is still open. */
-export function closestBodyOf(closest: { player: string; read?: string; open?: "set" }): string {
+export function closestBodyOf(closest: { player: string; read?: string; open?: "set"; guess?: true }): string {
+  if (closest.guess) return CONFIRM_COPY.guessBody;
   if (closest.open === "set") return closest.read ? `We read ${closest.player}, ${closest.read}, ${CONFIRM_COPY.closestSetBody}` : `We read ${closest.player}, ${CONFIRM_COPY.closestSetBody}`;
   return closest.read ? `We read ${closest.player}, ${closest.read}, ${CONFIRM_COPY.closestNumberBody}` : `We read ${closest.player}, ${CONFIRM_COPY.closestBody}`;
 }
 
 /** The list's name, and the notes over its rows: what other collectors picked, and a Hoops or Bowman row kept last. */
-function closestListProps(closest: { cards: ScanMatch[]; confirmed: boolean[]; open?: "set" }) {
+function closestListProps(closest: { cards: ScanMatch[]; confirmed: boolean[]; open?: "set"; guess?: true }) {
   return {
-    label: closest.open === "set" ? CONFIRM_COPY.closestSetList : CONFIRM_COPY.closestList,
+    label: closest.guess ? CONFIRM_COPY.guessList : closest.open === "set" ? CONFIRM_COPY.closestSetList : CONFIRM_COPY.closestList,
     notes: closest.confirmed.map((yes) => (yes ? CONFIRM_COPY.closestConfirmed : null)),
     quiet: closest.cards.map((card) => (card.otherBrand ? CONFIRM_COPY.otherBrand : null)),
   };
 }
 
-export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, state, onConfirm, onStepByStep, onRetake, onSapphire, onVersion, onGrade, onScanBack, onSkipBack, onPickClosest, onFind, onAddFound, onClose }: Props) {
+export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, state, onConfirm, onStepByStep, onRetake, onSapphire, onVersion, onGrade, onScanBack, onSkipBack, onPickClosest, onNoneOfThese, onFind, onAddFound, onClose }: Props) {
   const steps = useScanSteps(state);
   // "Search" on the no-read screen: the finder opens with empty chips and the keyboard up.
   const [searchingOn, setSearchingOn] = useState<ConfirmSheetState | null>(null);
@@ -115,7 +123,9 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
   const searching = searchingOn === state;
   const none = state.kind === "none" ? state : null;
   const choices = Boolean(none?.closest?.cards.length && onPickClosest);
-  const finder = Boolean(none && !none.offline && onFind && onAddFound);
+  // The picture match's guesses: the list and "None of these". The search comes after, if they tap it.
+  const guess = Boolean(choices && none?.closest?.guess && onNoneOfThese);
+  const finder = Boolean(none && !none.offline && onFind && onAddFound) && !guess;
   // Nothing was read and nothing can be offered: one calm line, Scan again and Search.
   const noRead = Boolean(none && finder && !choices && !none.unpinned && !hasMissRead(none.read) && !searching);
   const title =
@@ -196,7 +206,20 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
           </div>
         </div>
       ) : null}
-      {none && !finder ? (
+      {none && guess && none.closest ? (
+        <div className="space-y-6" data-guess="list">
+          <PickCard matches={none.closest.cards} onPick={onPickClosest!} choices body={closestBodyOf(none.closest)} {...closestListProps(none.closest)} />
+          <div className="flex">
+            <button type="button" onClick={onNoneOfThese} className={secondButton}>
+              {CONFIRM_COPY.noneOfThese}
+            </button>
+          </div>
+          <div className="flex justify-center">
+            <QuietButton onClick={onRetake}>{MISS_COPY.scanAgain}</QuietButton>
+          </div>
+        </div>
+      ) : null}
+      {none && !finder && !guess ? (
         choices && none.closest ? (
           <div className="space-y-6">
             <PickCard
