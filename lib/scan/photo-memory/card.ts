@@ -237,6 +237,9 @@ function searchAngle(mag: Uint16Array, rgb: Uint8Array, width: number, height: n
       const coverX = spanX / Math.max(1, frame.maxX - frame.minX);
       const coverY = spanY / Math.max(1, frame.maxY - frame.minY);
       if (coverX > 0.94 && coverY > 0.94) continue;
+      // A short side is not a card edge. Skip it before walking the four sides.
+      const weakLine = Math.min(across[0].strength, across[1].strength, down[0].strength, down[1].strength);
+      if (weakLine < Math.min(spanX, spanY) * 0.28) continue;
       const sides = [
         segmentRun(mag, width, height, angle, diag, across[0].at, down[0].at, across[1].at, down[0].at, cut),
         segmentRun(mag, width, height, angle, diag, across[0].at, down[1].at, across[1].at, down[1].at, cut),
@@ -274,7 +277,7 @@ function findRectangle(mag: Uint16Array, rgb: Uint8Array, width: number, height:
   const cut = edgeCut(mag);
   const diag = Math.ceil(Math.hypot(width, height));
   const bins = diag * 2 + 8;
-  // Coarse every 9°, then a fine pass around the best angle.
+  // Coarse every 9°, then a fine pass around the top three angles.
   const coarse: Found[] = [];
   for (let step = 0; step < 10; step += 1) {
     const found = searchAngle(mag, rgb, width, height, (step * 9 * Math.PI) / 180, 2, diag, bins, cut);

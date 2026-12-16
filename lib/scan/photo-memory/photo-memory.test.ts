@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { HASH_MATCH_MAX_DISTANCE } from "../photo-hash";
+import { grayOf, HASH_MATCH_MAX_DISTANCE } from "../photo-hash";
 import { scanFeedbackFrom } from "../picture";
 import { respondFeedback, respondIdentify, type IdentifyRouteDeps } from "../picture-respond";
 import { feedbackFor } from "../picture-step";
 import { COLOR_VETO, MATCH_MIN_INLIERS, THUMB_LONG_SIDE } from "./constants";
 import { evaluatePhotoMemory, formatPhotoMemoryReport } from "./eval";
-import { extractCard } from "./card";
+import { extractCard, type CardCrop } from "./card";
 import { buildPhotoRecord, fastCorners, packPhotoRecord, unpackPhotoRecord, type PhotoRecord } from "./features";
 import { comparePhotos, ratioMatches, recoverSimilarity } from "./align";
 import { clearPhotoMemoryCache, notePhotoMemory } from "./session";
@@ -145,6 +145,82 @@ function warp(rgb: Uint8Array, angle: number, scale: number, tx: number, ty: num
   return out;
 }
 
+/** The FAST-9 rule, written out again so a quicker reject cannot drop a real corner. */
+function fullFast9(rgb: Uint8Array, width: number, height: number): string[] {
+  const circleX = [0, 1, 2, 3, 3, 3, 2, 1, 0, -1, -2, -3, -3, -3, -2, -1];
+  const circleY = [-3, -3, -2, -1, 0, 1, 2, 3, 3, 3, 2, 1, 0, -1, -2, -3];
+  const gray = new Uint8Array(width * height);
+  for (let i = 0; i < gray.length; i += 1) {
+    const at = i * 3;
+    gray[i] = Math.max(0, Math.min(255, Math.round(grayOf(rgb[at], rgb[at + 1], rgb[at + 2]))));
+  }
+  const hasRun = (ring: number[], center: number, threshold: number) => {
+    for (const sign of [1, -1]) {
+      let run = 0;
+      for (let i = 0; i < 16 + 9 - 1; i += 1) {
+        if ((ring[i & 15] - center) * sign > threshold) {
+          run += 1;
+          if (run >= 9) return true;
+        } else {
+          run = 0;
+          if (i >= 15) break;
+        }
+      }
+    }
+    return false;
+  };
+  const scores = new Uint16Array(width * height);
+  const ring = new Array<number>(16);
+  for (let y = 3; y < height - 3; y += 1) {
+    for (let x = 3; x < width - 3; x += 1) {
+      const center = gray[y * width + x];
+      for (let i = 0; i < 16; i += 1) ring[i] = gray[(y + circleY[i]) * width + (x + circleX[i])];
+      if (!hasRun(ring, center, 20)) continue;
+      let low = 20;
+      let high = 255;
+      let best = 20;
+      while (low <= high) {
+        const mid = (low + high) >> 1;
+        if (hasRun(ring, center, mid)) {
+          best = mid;
+          low = mid + 1;
+        } else high = mid - 1;
+      }
+      scores[y * width + x] = best;
+    }
+  }
+  const kept: { x: number; y: number; score: number }[] = [];
+  for (let y = 3; y < height - 3; y += 1) {
+    for (let x = 3; x < width - 3; x += 1) {
+      const score = scores[y * width + x];
+      if (score === 0) continue;
+      let best = true;
+      for (let dy = -1; dy <= 1 && best; dy += 1) {
+        for (let dx = -1; dx <= 1; dx += 1) {
+          if (dx === 0 && dy === 0) continue;
+          const other = scores[(y + dy) * width + (x + dx)];
+          if (other > score || (other === score && (dy < 0 || (dy === 0 && dx < 0)))) best = false;
+        }
+      }
+      if (best) kept.push({ x, y, score });
+    }
+  }
+  const cells = 4;
+  const buckets: { x: number; y: number; score: number }[][] = Array.from({ length: cells * cells }, () => []);
+  for (const corner of kept) {
+    const cx = Math.min(cells - 1, Math.floor((corner.x * cells) / width));
+    const cy = Math.min(cells - 1, Math.floor((corner.y * cells) / height));
+    buckets[cy * cells + cx].push(corner);
+  }
+  const byScore = (left: { x: number; y: number; score: number }, right: { x: number; y: number; score: number }) =>
+    right.score - left.score || left.y - right.y || left.x - right.x;
+  for (const bucket of buckets) bucket.sort(byScore);
+  const picked: { x: number; y: number; score: number }[] = [];
+  for (const bucket of buckets) picked.push(...bucket.slice(0, Math.ceil(200 / (cells * cells))));
+  picked.sort(byScore);
+  return picked.slice(0, 200).map((corner) => `${corner.x},${corner.y},${corner.score}`).sort();
+}
+
 function mustRecord(rgb: Uint8Array): PhotoRecord {
   const record = buildPhotoRecord(WIDTH, HEIGHT, rgb);
   assert.ok(record, "the drawing produced no photo record");
@@ -166,6 +242,15 @@ describe("FAST corners", () => {
     assert.equal(near(109, 50), true, "top right");
     assert.equal(near(40, 129), true, "bottom left");
     assert.equal(near(109, 129), true, "bottom right");
+  });
+
+  it("matches a full FAST-9 scan on a drawn card", () => {
+    const rgb = paint(WIDTH, HEIGHT, () => [24, 26, 30]);
+    rect(rgb, WIDTH, 28, 24, 104, 150, [236, 236, 236]);
+    rect(rgb, WIDTH, 40, 40, 36, 48, [40, 70, 160]);
+    rect(rgb, WIDTH, 84, 96, 28, 40, [180, 40, 40]);
+    const found = fastCorners(rgb, WIDTH, HEIGHT).map((corner) => `${corner.x},${corner.y},${corner.score}`);
+    assert.deepEqual(found.slice().sort(), fullFast9(rgb, WIDTH, HEIGHT));
   });
 });
 
@@ -399,7 +484,7 @@ function glarePatch(rgb: Uint8Array, cx: number, cy: number, radius: number): Ui
   return out;
 }
 
-function cropCheck(name: string, rgb: Uint8Array, aspects: number[]): { width: number; height: number } {
+function cropCheck(name: string, rgb: Uint8Array, aspects: number[]): CardCrop {
   const crop = extractCard(rgb, WIDTH, HEIGHT);
   assert.ok(crop, `${name} found no card`);
   assert.ok(crop.height >= crop.width, `${name} came out ${crop.width}x${crop.height}, sideways`);
@@ -835,6 +920,7 @@ describe("the eval core", () => {
     assert.equal(report.lookalikes[0]?.match, false);
     const text = formatPhotoMemoryReport(report);
     assert.equal(text.startsWith("THUMB_LONG_SIDE=200\n"), true);
+    assert.match(text, /SAME card a a2 inliers=\d+ color=\d/);
     assert.match(text, /SAME_MATCHED=1/);
     assert.match(text, /DIFFERENT_MATCHED=0/);
     assert.equal(report.margin, report.sameLow !== null && report.differentHigh !== null ? report.sameLow - report.differentHigh : null);

@@ -112,11 +112,30 @@ function detect(gray: Uint8Array, width: number, height: number): FastCorner[] {
   const scores = new Uint16Array(width * height);
   const ring = new Array<number>(16);
   for (let y = 3; y < height - 3; y += 1) {
+    const row = y * width;
     for (let x = 3; x < width - 3; x += 1) {
-      const center = gray[y * width + x];
+      const center = gray[row + x];
+      const brighter = center + FAST_THRESHOLD;
+      const darker = center - FAST_THRESHOLD;
+      // Nine pixels in a row always include two of the top, right, bottom, and left. One does not.
+      let bright = 0;
+      let dark = 0;
+      const up = gray[row - 3 * width + x];
+      const right = gray[row + x + 3];
+      const down = gray[row + 3 * width + x];
+      const left = gray[row + x - 3];
+      if (up > brighter) bright += 1;
+      else if (up < darker) dark += 1;
+      if (right > brighter) bright += 1;
+      else if (right < darker) dark += 1;
+      if (down > brighter) bright += 1;
+      else if (down < darker) dark += 1;
+      if (left > brighter) bright += 1;
+      else if (left < darker) dark += 1;
+      if (bright < 2 && dark < 2) continue;
       for (let i = 0; i < 16; i += 1) ring[i] = gray[(y + CIRCLE_Y[i]) * width + (x + CIRCLE_X[i])];
       const score = cornerScore(ring, center);
-      if (score > 0) scores[y * width + x] = score;
+      if (score > 0) scores[row + x] = score;
     }
   }
   const kept: FastCorner[] = [];

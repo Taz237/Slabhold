@@ -17,23 +17,20 @@ export type Similarity = {
   inlierPairs: PointPair[];
 };
 
-const POP = new Uint8Array(256);
-for (let i = 0; i < 256; i += 1) POP[i] = POP[i >> 1] + (i & 1);
+function pop32(value: number): number {
+  let bits = value;
+  bits = bits - ((bits >>> 1) & 0x55555555);
+  bits = (bits & 0x33333333) + ((bits >>> 2) & 0x33333333);
+  bits = (bits + (bits >>> 4)) & 0x0f0f0f0f;
+  return (Math.imul(bits, 0x01010101) >>> 24);
+}
 
-function hamming(left: Uint8Array, leftAt: number, right: Uint8Array, rightAt: number, limit: number): number {
-  let count = 0;
-  for (let i = 0; i < 32; i += 8) {
-    count += POP[left[leftAt + i] ^ right[rightAt + i]];
-    count += POP[left[leftAt + i + 1] ^ right[rightAt + i + 1]];
-    count += POP[left[leftAt + i + 2] ^ right[rightAt + i + 2]];
-    count += POP[left[leftAt + i + 3] ^ right[rightAt + i + 3]];
-    count += POP[left[leftAt + i + 4] ^ right[rightAt + i + 4]];
-    count += POP[left[leftAt + i + 5] ^ right[rightAt + i + 5]];
-    count += POP[left[leftAt + i + 6] ^ right[rightAt + i + 6]];
-    count += POP[left[leftAt + i + 7] ^ right[rightAt + i + 7]];
-    if (count > limit) return count;
+function descriptorWords(bytes: Uint8Array): Uint32Array {
+  if (bytes.byteOffset % 4 === 0 && bytes.byteLength % 4 === 0) {
+    return new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >>> 2);
   }
-  return count;
+  const copy = new Uint8Array(bytes);
+  return new Uint32Array(copy.buffer);
 }
 
 export type RatioMatch = { queryIndex: number; trainIndex: number; distance: number };
@@ -44,13 +41,38 @@ export function ratioMatches(query: PhotoRecord, train: PhotoRecord): RatioMatch
   const queryCount = query.xs.length;
   const trainCount = train.xs.length;
   if (queryCount === 0 || trainCount < 2) return matches;
+  const queryWords = descriptorWords(query.descriptors);
+  const trainWords = descriptorWords(train.descriptors);
   for (let i = 0; i < queryCount; i += 1) {
     let best = 257;
     let second = 257;
     let bestAt = -1;
-    const queryAt = i * 32;
+    const queryAt = i * 8;
+    const q0 = queryWords[queryAt];
+    const q1 = queryWords[queryAt + 1];
+    const q2 = queryWords[queryAt + 2];
+    const q3 = queryWords[queryAt + 3];
+    const q4 = queryWords[queryAt + 4];
+    const q5 = queryWords[queryAt + 5];
+    const q6 = queryWords[queryAt + 6];
+    const q7 = queryWords[queryAt + 7];
     for (let j = 0; j < trainCount; j += 1) {
-      const distance = hamming(query.descriptors, queryAt, train.descriptors, j * 32, second);
+      const trainAt = j * 8;
+      let distance = pop32(q0 ^ trainWords[trainAt]);
+      if (distance > second) continue;
+      distance += pop32(q1 ^ trainWords[trainAt + 1]);
+      if (distance > second) continue;
+      distance += pop32(q2 ^ trainWords[trainAt + 2]);
+      if (distance > second) continue;
+      distance += pop32(q3 ^ trainWords[trainAt + 3]);
+      if (distance > second) continue;
+      distance += pop32(q4 ^ trainWords[trainAt + 4]);
+      if (distance > second) continue;
+      distance += pop32(q5 ^ trainWords[trainAt + 5]);
+      if (distance > second) continue;
+      distance += pop32(q6 ^ trainWords[trainAt + 6]);
+      if (distance > second) continue;
+      distance += pop32(q7 ^ trainWords[trainAt + 7]);
       if (distance > second) continue;
       if (distance < best) {
         second = best;
@@ -86,12 +108,6 @@ function fromTwo(left: PointPair, right: PointPair): Model | null {
     tx: left.cx - (scos * left.qx - ssin * left.qy),
     ty: left.cy - (ssin * left.qx + scos * left.qy),
   };
-}
-
-function projectError(model: Model, pair: PointPair): number {
-  const x = model.scos * pair.qx - model.ssin * pair.qy + model.tx;
-  const y = model.ssin * pair.qx + model.scos * pair.qy + model.ty;
-  return Math.hypot(x - pair.cx, y - pair.cy);
 }
 
 function solve4(matrix: number[], target: number[]): number[] | null {
@@ -154,10 +170,28 @@ function fitPairs(pairs: readonly PointPair[]): Model | null {
   return { scos, ssin, scale, angle: Math.atan2(ssin, scos), tx, ty };
 }
 
+function inlierCount(model: Model, pairs: readonly PointPair[]): number {
+  const { scos, ssin, tx, ty } = model;
+  const limit = RANSAC_PX * RANSAC_PX;
+  let count = 0;
+  for (let i = 0; i < pairs.length; i += 1) {
+    const pair = pairs[i];
+    const x = scos * pair.qx - ssin * pair.qy + tx - pair.cx;
+    const y = ssin * pair.qx + scos * pair.qy + ty - pair.cy;
+    if (x * x + y * y <= limit) count += 1;
+  }
+  return count;
+}
+
 function inlierIndexes(model: Model, pairs: readonly PointPair[]): number[] {
+  const { scos, ssin, tx, ty } = model;
+  const limit = RANSAC_PX * RANSAC_PX;
   const indexes: number[] = [];
   for (let i = 0; i < pairs.length; i += 1) {
-    if (projectError(model, pairs[i]) <= RANSAC_PX) indexes.push(i);
+    const pair = pairs[i];
+    const x = scos * pair.qx - ssin * pair.qy + tx - pair.cx;
+    const y = ssin * pair.qx + scos * pair.qy + ty - pair.cy;
+    if (x * x + y * y <= limit) indexes.push(i);
   }
   return indexes;
 }
@@ -201,11 +235,11 @@ export function recoverSimilarity(pairs: readonly PointPair[]): Similarity | nul
     if (j >= i) j += 1;
     const model = fromTwo(pairs[i], pairs[j]);
     if (!model) continue;
-    const indexes = inlierIndexes(model, pairs);
-    if (indexes.length > best.length) {
-      best = indexes;
+    const count = inlierCount(model, pairs);
+    if (count > best.length) {
+      best = inlierIndexes(model, pairs);
       bestModel = model;
-      if (indexes.length >= MATCH_MIN_INLIERS && indexes.length > pairs.length * 0.8) break;
+      if (count >= MATCH_MIN_INLIERS && count > pairs.length * 0.8) break;
     }
   }
   if (!bestModel || best.length < 3) return bestModel ? similarityFrom(bestModel, best.length, best.map((index) => pairs[index])) : null;
@@ -372,9 +406,10 @@ export function comparePhotos(query: PhotoRecord, train: PhotoRecord): PhotoScor
   }));
   const fit = recoverSimilarity(pairs);
   const inliers = fit?.inliers ?? 0;
+  // Color can only refuse a pair that already lined up. Below the line it is not a match.
+  if (inliers < MATCH_MIN_INLIERS) return { inliers, color: null, match: false };
   const face = cardColorDistance(query.color, train.color);
-  const box = fit ? colorDistance(query, train, fit.inlierPairs) : null;
-  const color = face;
-  const match = inliers >= MATCH_MIN_INLIERS && face !== null && face <= COLOR_VETO && (box === null || box <= COLOR_VETO);
-  return { inliers, color, match };
+  const box = colorDistance(query, train, fit?.inlierPairs ?? []);
+  const match = face !== null && face <= COLOR_VETO && (box === null || box <= COLOR_VETO);
+  return { inliers, color: face, match };
 }
