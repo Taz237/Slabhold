@@ -1,10 +1,17 @@
 import { THUMB_LONG_SIDE } from "./constants";
 
 /**
- * The card in a photo, found from its edges. A slab, a tilt, a dim room and a hand on one
- * corner are allowed. The crop steps in from those edges so the case and the desk drop off.
+ * The card in a photo, found from its edges. A raw card is about 2.5 by 3.5. A slab is about
+ * 3 by 5.3. All four sides have to be edges. A tilt, a dim room and a hand on one side are
+ * allowed. The crop steps in from those edges and is turned portrait.
  * No rectangle we trust: nothing is stored and nothing is compared.
  */
+
+/** Long side over short side. A raw card, then a slab. */
+const CARD_ASPECT = 3.5 / 2.5;
+const SLAB_ASPECT = 5.3 / 3;
+/** A strip thinner than about half a card's width for its height. */
+const THIN_ASPECT = CARD_ASPECT * 2;
 
 export type CardCrop = { rgb: Uint8Array; width: number; height: number };
 
@@ -53,6 +60,7 @@ function edgeRuns(
   bins: number,
   cut: number,
   frame: { minX: number; maxX: number; minY: number; maxY: number },
+  stride: number,
 ): { row: Float64Array; col: Float64Array } {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
@@ -62,29 +70,37 @@ function edgeRuns(
   const x1 = Math.min(bins - 1, frame.maxX + 2);
   const y0 = Math.max(0, frame.minY - 2);
   const y1 = Math.min(bins - 1, frame.maxY + 2);
-  for (let yp = y0; yp <= y1; yp += 1) {
+  const stepX = cos * stride;
+  const stepY = sin * stride;
+  for (let yp = y0; yp <= y1; yp += stride) {
     let run = 0;
     let best = 0;
-    for (let xp = x0; xp <= x1; xp += 1) {
-      const x = (xp - diag) * cos - (yp - diag) * sin;
-      const y = (xp - diag) * sin + (yp - diag) * cos;
+    let x = (x0 - diag) * cos - (yp - diag) * sin;
+    let y = (x0 - diag) * sin + (yp - diag) * cos;
+    for (let xp = x0; xp <= x1; xp += stride) {
       if (sampleMag(mag, width, height, x, y) >= cut) {
-        run += 1;
+        run += stride;
         if (run > best) best = run;
       } else run = 0;
+      x += stepX;
+      y += stepY;
     }
     row[yp] = best;
   }
-  for (let xp = x0; xp <= x1; xp += 1) {
+  for (let xp = x0; xp <= x1; xp += stride) {
     let run = 0;
     let best = 0;
-    for (let yp = y0; yp <= y1; yp += 1) {
-      const x = (xp - diag) * cos - (yp - diag) * sin;
-      const y = (xp - diag) * sin + (yp - diag) * cos;
+    let x = (xp - diag) * cos - (y0 - diag) * sin;
+    let y = (xp - diag) * sin + (y0 - diag) * cos;
+    const downX = -sin * stride;
+    const downY = cos * stride;
+    for (let yp = y0; yp <= y1; yp += stride) {
       if (sampleMag(mag, width, height, x, y) >= cut) {
-        run += 1;
+        run += stride;
         if (run > best) best = run;
       } else run = 0;
+      x += downX;
+      y += downY;
     }
     col[xp] = best;
   }
@@ -98,8 +114,14 @@ function longPairs(runs: Float64Array, minLen: number, minSep: number, maxSep: n
     if (runs[i] < minLen) continue;
     if (runs[i] >= runs[i - 1] && runs[i] >= runs[i + 1]) peaks.push(i);
   }
+  if (peaks.length === 0) return [];
   peaks.sort((left, right) => runs[right] - runs[left]);
-  const kept = peaks.slice(0, 8).sort((left, right) => left - right);
+  const kept = peaks.slice(0, 8);
+  // The outermost long edges are the card, even when a printed line inside is longer.
+  for (const edge of [Math.min(...peaks), Math.max(...peaks)]) {
+    if (!kept.includes(edge)) kept.push(edge);
+  }
+  kept.sort((left, right) => left - right);
   const found: [Side, Side][] = [];
   for (let i = 0; i < kept.length; i += 1) {
     for (let j = i + 1; j < kept.length; j += 1) {
@@ -142,43 +164,110 @@ function frameOf(angle: number, width: number, height: number, diag: number): { 
   return { minX, maxX, minY, maxY };
 }
 
+/**
+ * How much of one side is a single unbroken edge, measured on the side itself.
+ * Samples that fall outside the photo are skipped: the frame cut the card off, and that is not a gap.
+ */
+function segmentRun(mag: Uint16Array, width: number, height: number, angle: number, diag: number, x0: number, y0: number, x1: number, y1: number, cut: number): number {
+  const samples = Math.max(8, Math.round(Math.hypot(x1 - x0, y1 - y0)));
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  let run = 0;
+  let best = 0;
+  let inside = 0;
+  for (let i = 0; i < samples; i += 2) {
+    const t = samples === 1 ? 0.5 : i / (samples - 1);
+    const xp = x0 + (x1 - x0) * t;
+    const yp = y0 + (y1 - y0) * t;
+    const x = (xp - diag) * cos - (yp - diag) * sin;
+    const y = (xp - diag) * sin + (yp - diag) * cos;
+    if (x < 0 || y < 0 || x >= width || y >= height) continue;
+    inside += 1;
+    if (sampleMag(mag, width, height, x, y) >= cut) {
+      run += 1;
+      if (run > best) best = run;
+    } else run = 0;
+  }
+  return inside < 8 ? 0 : best / inside;
+}
+
+function searchAngle(mag: Uint16Array, width: number, height: number, angle: number, stride: number, diag: number, bins: number, cut: number): Found | null {
+  const frame = frameOf(angle, width, height, diag);
+  const runs = edgeRuns(mag, width, height, angle, diag, bins, cut, frame, stride);
+  const minSide = Math.min(width, height) * 0.22;
+  const maxSide = Math.max(width, height) * 0.96;
+  const minLen = Math.min(width, height) * 0.16;
+  let best: Found | null = null;
+  for (const across of longPairs(runs.col, minLen, minSide, maxSide)) {
+    for (const down of longPairs(runs.row, minLen, minSide, maxSide)) {
+      const spanX = across[1].at - across[0].at;
+      const spanY = down[1].at - down[0].at;
+      const ratio = Math.max(spanX, spanY) / Math.min(spanX, spanY);
+      if (ratio > THIN_ASPECT) continue;
+      const shape = Math.min(Math.abs(ratio - CARD_ASPECT), Math.abs(ratio - SLAB_ASPECT));
+      // Near 2.5:3.5 or 3:5.3. Farther than that is a strip or a box that swallowed the desk.
+      if (shape > 0.22) continue;
+      const coverX = spanX / Math.max(1, frame.maxX - frame.minX);
+      const coverY = spanY / Math.max(1, frame.maxY - frame.minY);
+      if (coverX > 0.94 && coverY > 0.94) continue;
+      const sides = [
+        segmentRun(mag, width, height, angle, diag, across[0].at, down[0].at, across[1].at, down[0].at, cut),
+        segmentRun(mag, width, height, angle, diag, across[0].at, down[1].at, across[1].at, down[1].at, cut),
+        segmentRun(mag, width, height, angle, diag, across[0].at, down[0].at, across[0].at, down[1].at, cut),
+        segmentRun(mag, width, height, angle, diag, across[1].at, down[0].at, across[1].at, down[1].at, cut),
+      ].sort((left, right) => right - left);
+      // Three sides are one line. The fourth can be partly under a hand. A stripe breaks two sides.
+      if (sides[2] < 0.45 || sides[3] < 0.25) continue;
+      const area = spanX * spanY;
+      // The whole card beats a cleaner strip of it. A weak side still pulls the score down.
+      const score = area * (0.35 + sides[3]) ** 2 * (1 - shape * 0.5);
+      if (!best || score > best.score) best = { angle, x0: across[0].at, x1: across[1].at, y0: down[0].at, y1: down[1].at, score };
+    }
+  }
+  return best;
+}
+
 function findRectangle(mag: Uint16Array, width: number, height: number): Found | null {
   const cut = edgeCut(mag);
   const diag = Math.ceil(Math.hypot(width, height));
   const bins = diag * 2 + 8;
-  const minSide = Math.min(width, height) * 0.22;
-  const maxSide = Math.max(width, height) * 0.96;
-  // A key is a short edge. A card side is a long one, even with a hand on a corner.
-  const minLen = Math.min(width, height) * 0.16;
-  let best: Found | null = null;
-  for (let step = 0; step < 45; step += 1) {
-    const angle = (step * 2 * Math.PI) / 180;
-    const frame = frameOf(angle, width, height, diag);
-    const runs = edgeRuns(mag, width, height, angle, diag, bins, cut, frame);
-    for (const across of longPairs(runs.col, minLen, minSide, maxSide)) {
-      for (const down of longPairs(runs.row, minLen, minSide, maxSide)) {
-        const spanX = across[1].at - across[0].at;
-        const spanY = down[1].at - down[0].at;
-        const ratio = Math.max(spanX, spanY) / Math.min(spanX, spanY);
-        // A raw card is about 1.4. A slab, case included, is a little longer.
-        if (ratio < 1.15 || ratio > 2.2) continue;
-        const coverX = spanX / Math.max(1, frame.maxX - frame.minX);
-        const coverY = spanY / Math.max(1, frame.maxY - frame.minY);
-        if (coverX > 0.94 && coverY > 0.94) continue;
-        // The side has to be the edge. A loose box only clips the card and fails this.
-        const fitX = Math.min(across[0].strength, across[1].strength) / spanY;
-        const fitY = Math.min(down[0].strength, down[1].strength) / spanX;
-        const fit = Math.min(fitX, fitY);
-        // A clipped or tilted edge is not perfect. A row of keys never gets close.
-        if (fit < 0.32) continue;
-        const area = spanX * spanY;
-        // A clean little block inside the card is a perfect fit and a small area. The card wins.
-        const score = area * fit;
-        if (!best || score > best.score) best = { angle, x0: across[0].at, x1: across[1].at, y0: down[0].at, y1: down[1].at, score };
-      }
+  // Coarse every 9°, then a fine pass around the best angle.
+  const coarse: Found[] = [];
+  for (let step = 0; step < 10; step += 1) {
+    const found = searchAngle(mag, width, height, (step * 9 * Math.PI) / 180, 2, diag, bins, cut);
+    if (found) coarse.push(found);
+  }
+  coarse.sort((left, right) => right.score - left.score);
+  const seeds = coarse.slice(0, 1);
+  let best: Found | null = seeds[0] ?? null;
+  for (const seed of seeds) {
+    const center = (seed.angle * 180) / Math.PI;
+    for (let delta = -6; delta <= 6; delta += 2) {
+      let degrees = center + delta;
+      degrees = ((degrees % 90) + 90) % 90;
+      const found = searchAngle(mag, width, height, (degrees * Math.PI) / 180, 2, diag, bins, cut);
+      if (found && (!best || found.score > best.score)) best = found;
     }
   }
   return best;
+}
+
+/** Landscape crops are turned so the long side is vertical. A sideways photo then matches an upright one. */
+function toPortrait(rgb: Uint8Array, width: number, height: number): CardCrop {
+  if (height >= width) return { rgb, width, height };
+  const out = new Uint8Array(width * height * 3);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const nx = y;
+      const ny = width - 1 - x;
+      const from = (y * width + x) * 3;
+      const to = (ny * height + nx) * 3;
+      out[to] = rgb[from];
+      out[to + 1] = rgb[from + 1];
+      out[to + 2] = rgb[from + 2];
+    }
+  }
+  return { rgb: out, width: height, height: width };
 }
 
 function sampleRgb(rgb: Uint8Array, width: number, height: number, x: number, y: number): [number, number, number] {
@@ -208,7 +297,7 @@ export function extractCard(rgb: Uint8Array, width: number, height: number): Car
   if (!found) return null;
   const diag = Math.ceil(Math.hypot(width, height));
   // Inside the slab case and off the desk that sits against the edge.
-  const inset = 0.09;
+  const inset = 0.12;
   const x0 = found.x0 + (found.x1 - found.x0) * inset;
   const x1 = found.x1 - (found.x1 - found.x0) * inset;
   const y0 = found.y0 + (found.y1 - found.y0) * inset;
@@ -237,5 +326,5 @@ export function extractCard(rgb: Uint8Array, width: number, height: number): Car
       out[at + 2] = Math.round(b);
     }
   }
-  return { rgb: out, width: cropW, height: cropH };
+  return toPortrait(out, cropW, cropH);
 }

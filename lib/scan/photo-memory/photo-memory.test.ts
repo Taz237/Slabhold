@@ -6,6 +6,7 @@ import { respondFeedback, respondIdentify, type IdentifyRouteDeps } from "../pic
 import { feedbackFor } from "../picture-step";
 import { COLOR_VETO, MATCH_MIN_INLIERS, THUMB_LONG_SIDE } from "./constants";
 import { evaluatePhotoMemory, formatPhotoMemoryReport } from "./eval";
+import { extractCard } from "./card";
 import { buildPhotoRecord, fastCorners, packPhotoRecord, unpackPhotoRecord, type PhotoRecord } from "./features";
 import { comparePhotos, ratioMatches, recoverSimilarity } from "./align";
 import { clearPhotoMemoryCache, notePhotoMemory } from "./session";
@@ -353,6 +354,156 @@ describe("a card in a real photo", () => {
     const score = comparePhotos(bare, held);
     assert.equal(score.match, true, `hand inliers ${score.inliers} color ${score.color}`);
     assert.ok(score.color !== null && score.color <= COLOR_VETO);
+  });
+});
+
+const CARD_ASPECT = 3.5 / 2.5;
+const SLAB_ASPECT = 5.3 / 3;
+
+/** A card-shaped face: white border, blue field, red center. 2.5 by 3.5. */
+function placeCard(rgb: Uint8Array, x: number, y: number, w: number, h: number): void {
+  rect(rgb, WIDTH, x, y, w, h, [244, 244, 244]);
+  rect(rgb, WIDTH, x + 6, y + 6, w - 12, h - 12, [36, 78, 168]);
+  rect(rgb, WIDTH, x + Math.round(w / 2) - 6, y + Math.round(h / 2) - 6, 12, 12, [220, 24, 28]);
+}
+
+function stripes(): Uint8Array {
+  return paint(WIDTH, HEIGHT, (_x, y) => (Math.floor(y / 7) % 2 === 0 ? [48, 50, 54] : [168, 170, 174]));
+}
+
+function multiplyTint(rgb: Uint8Array, red: number, green: number, blue: number): Uint8Array {
+  const out = new Uint8Array(rgb.length);
+  for (let i = 0; i < rgb.length; i += 3) {
+    out[i] = Math.min(255, Math.round(rgb[i] * red));
+    out[i + 1] = Math.min(255, Math.round(rgb[i + 1] * green));
+    out[i + 2] = Math.min(255, Math.round(rgb[i + 2] * blue));
+  }
+  return out;
+}
+
+/** A white hot spot on the card's edge, the way slab plastic glares. */
+function glarePatch(rgb: Uint8Array, cx: number, cy: number, radius: number): Uint8Array {
+  const out = new Uint8Array(rgb);
+  for (let y = cy - radius; y <= cy + radius; y += 1) {
+    for (let x = cx - radius; x <= cx + radius; x += 1) {
+      if (x < 0 || y < 0 || x >= WIDTH || y >= HEIGHT) continue;
+      const dist = (x - cx) ** 2 + (y - cy) ** 2;
+      if (dist > radius * radius) continue;
+      const mix = 1 - dist / (radius * radius);
+      const at = (y * WIDTH + x) * 3;
+      out[at] = Math.round(out[at] * (1 - mix) + 255 * mix);
+      out[at + 1] = Math.round(out[at + 1] * (1 - mix) + 255 * mix);
+      out[at + 2] = Math.round(out[at + 2] * (1 - mix) + 255 * mix);
+    }
+  }
+  return out;
+}
+
+function cropCheck(name: string, rgb: Uint8Array, aspects: number[]): { width: number; height: number } {
+  const crop = extractCard(rgb, WIDTH, HEIGHT);
+  assert.ok(crop, `${name} found no card`);
+  assert.ok(crop.height >= crop.width, `${name} came out ${crop.width}x${crop.height}, sideways`);
+  const ratio = crop.height / crop.width;
+  assert.ok(
+    aspects.some((aspect) => Math.abs(ratio - aspect) < 0.2),
+    `${name} aspect ${ratio.toFixed(2)} is not a card or a slab`,
+  );
+  // Thinner than about half a card (2.5:3.5 doubled on the short side).
+  assert.ok(ratio < 2.8, `${name} is a thin strip, aspect ${ratio.toFixed(2)}`);
+  let marker = 0;
+  let markerX = 0;
+  let markerY = 0;
+  let stray = 0;
+  for (let y = 0; y < crop.height; y += 1) {
+    for (let x = 0; x < crop.width; x += 1) {
+      const at = (y * crop.width + x) * 3;
+      const red = crop.rgb[at];
+      const green = crop.rgb[at + 1];
+      const blue = crop.rgb[at + 2];
+      const isMarker = red > 170 && green < 90 && blue < 90;
+      const isCard = blue > red + 30 && blue > green + 20;
+      const isBorder = red > 190 && green > 190 && blue > 190;
+      const isPlastic = red > 180 && green > 190 && blue > 200 && blue >= red;
+      if (isMarker) {
+        marker += 1;
+        markerX += x;
+        markerY += y;
+      } else if (!isCard && !isBorder && !isPlastic) stray += 1;
+    }
+  }
+  const pixels = crop.width * crop.height;
+  assert.ok(marker > 20, `${name} crop missed the card center`);
+  const dx = Math.abs(markerX / marker - crop.width / 2) / crop.width;
+  const dy = Math.abs(markerY / marker - crop.height / 2) / crop.height;
+  assert.ok(dx < 0.08 && dy < 0.08, `${name} center is off by ${(dx * 100).toFixed(0)}% ${(dy * 100).toFixed(0)}%`);
+  assert.ok(stray / pixels < 0.06, `${name} keeps ${(100 * stray / pixels).toFixed(0)}% background`);
+  return crop;
+}
+
+describe("the card crop", () => {
+  it("crops a card on a striped keyboard to the card", () => {
+    const rgb = stripes();
+    placeCard(rgb, 46, 48, 70, 98);
+    cropCheck("stripes", rgb, [CARD_ASPECT]);
+  });
+
+  it("crops a card when a hand covers part of one side", () => {
+    const rgb = paint(WIDTH, HEIGHT, () => [150, 152, 156]);
+    placeCard(rgb, 40, 46, 70, 98);
+    // The hand sits mostly off the card and covers the right border.
+    rect(rgb, WIDTH, 104, 70, 44, 50, [214, 156, 122]);
+    cropCheck("hand", rgb, [CARD_ASPECT]);
+  });
+
+  it("crops a slab tilted 12 degrees to the card or the case", () => {
+    const rgb = paint(WIDTH, HEIGHT, (_x, y) => (Math.floor(y / 7) % 2 === 0 ? [70, 72, 76] : [150, 152, 156]));
+    rect(rgb, WIDTH, 50, 36, 60, 106, [206, 214, 222]);
+    rect(rgb, WIDTH, 50, 36, 60, 18, [250, 246, 232]);
+    placeCard(rgb, 56, 58, 48, 72);
+    cropCheck("slab", warp(rgb, (12 * Math.PI) / 180, 1, 0, 0), [CARD_ASPECT, SLAB_ASPECT]);
+  });
+
+  it("turns a sideways card upright and still matches the upright photo", () => {
+    const desk = paint(WIDTH, HEIGHT, () => [130, 132, 136]);
+    placeCard(desk, 30, 64, 98, 70);
+    const crop = cropCheck("sideways", desk, [CARD_ASPECT]);
+    assert.equal(crop.height, THUMB_LONG_SIDE);
+
+    const upright = paint(WIDTH, HEIGHT, () => [130, 132, 136]);
+    const turned = paint(WIDTH, HEIGHT, () => [130, 132, 136]);
+    const faceW = 88;
+    const faceH = 122;
+    for (let y = 0; y < faceH; y += 1) {
+      for (let x = 0; x < faceW; x += 1) {
+        const from = ((y + 18) * WIDTH + (x + 16)) * 3;
+        const up = ((y + 40) * WIDTH + (x + 36)) * 3;
+        upright[up] = CARD[from];
+        upright[up + 1] = CARD[from + 1];
+        upright[up + 2] = CARD[from + 2];
+        const side = ((x + 40) * WIDTH + (30 + (faceH - 1 - y))) * 3;
+        turned[side] = CARD[from];
+        turned[side + 1] = CARD[from + 1];
+        turned[side + 2] = CARD[from + 2];
+      }
+    }
+    const score = comparePhotos(mustRecord(upright), mustRecord(turned));
+    assert.equal(score.match, true, `sideways inliers ${score.inliers} color ${score.color}`);
+  });
+});
+
+describe("color under a different light", () => {
+  it("matches a warm or cool photo with glare, and not a different card in a similar tint", () => {
+    const original = mustRecord(CARD);
+    const warm = comparePhotos(original, mustRecord(glarePatch(multiplyTint(CARD, 1.28, 1, 0.72), 28, 36, 14)));
+    assert.equal(warm.match, true, `warm inliers ${warm.inliers} color ${warm.color}`);
+    assert.ok(warm.color !== null && warm.color <= COLOR_VETO, `warm color ${warm.color}`);
+
+    const cool = comparePhotos(original, mustRecord(multiplyTint(CARD, 0.78, 1, 1.25)));
+    assert.equal(cool.match, true, `cool inliers ${cool.inliers} color ${cool.color}`);
+    assert.ok(cool.color !== null && cool.color <= COLOR_VETO, `cool color ${cool.color}`);
+
+    const other = comparePhotos(original, mustRecord(multiplyTint(drawOther(), 1.28, 1, 0.72)));
+    assert.equal(other.match, false, `different card inliers ${other.inliers} color ${other.color}`);
   });
 });
 

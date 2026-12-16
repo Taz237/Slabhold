@@ -275,31 +275,49 @@ export function colorDistance(query: PhotoRecord, train: PhotoRecord, pairs: rea
     cy1 = Math.max(cy1, pair.cy);
   }
   if (qx1 - qx0 < MIN_BOX_PX || qy1 - qy0 < MIN_BOX_PX || cx1 - cx0 < MIN_BOX_PX || cy1 - cy0 < MIN_BOX_PX) return null;
+  const queryScale = channelScales(query.color);
+  const trainScale = channelScales(train.color);
   let total = 0;
   for (let j = 0; j < COLOR_CELLS; j += 1) {
     for (let i = 0; i < COLOR_CELLS; i += 1) {
       const queryColor = gridSample(query.color, query.width, query.height, qx0 + ((qx1 - qx0) * (i + 0.5)) / COLOR_CELLS, qy0 + ((qy1 - qy0) * (j + 0.5)) / COLOR_CELLS);
       const trainColor = gridSample(train.color, train.width, train.height, cx0 + ((cx1 - cx0) * (i + 0.5)) / COLOR_CELLS, cy0 + ((cy1 - cy0) * (j + 0.5)) / COLOR_CELLS);
-      const queryLab = scaledLab(queryColor[0], queryColor[1], queryColor[2], brightnessScale(query.color));
-      const trainLab = scaledLab(trainColor[0], trainColor[1], trainColor[2], brightnessScale(train.color));
+      const queryLab = labChannels(queryColor[0], queryColor[1], queryColor[2], queryScale);
+      const trainLab = labChannels(trainColor[0], trainColor[1], trainColor[2], trainScale);
       total += Math.hypot(queryLab[0] - trainLab[0], queryLab[1] - trainLab[1]);
     }
   }
   return total / (COLOR_CELLS * COLOR_CELLS);
 }
 
-/** One scale for the whole grid, so a dim photo and a bright one of the same card can agree. Hue stays. */
-function brightnessScale(grid: Uint8Array): number {
-  let sum = 0;
-  const pixels = grid.length / 3;
-  for (let i = 0; i < grid.length; i += 3) sum += 0.299 * grid[i] + 0.587 * grid[i + 1] + 0.114 * grid[i + 2];
-  const mean = pixels ? sum / pixels : 128;
-  return 128 / Math.max(12, mean);
+/** Skip the outer rim. Slab glare and the plastic edge sit there. */
+const COLOR_RIM = 2;
+
+/**
+ * Scale each channel of the card's middle so its average is the same.
+ * Brightness and a warm or cool cast drop out. A printed color that changes across the card stays.
+ */
+function channelScales(grid: Uint8Array): [number, number, number] {
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  let count = 0;
+  for (let y = COLOR_RIM; y < COLOR_GRID - COLOR_RIM; y += 1) {
+    for (let x = COLOR_RIM; x < COLOR_GRID - COLOR_RIM; x += 1) {
+      const at = (y * COLOR_GRID + x) * 3;
+      red += grid[at];
+      green += grid[at + 1];
+      blue += grid[at + 2];
+      count += 1;
+    }
+  }
+  const scale = (sum: number) => 128 / Math.max(10, count ? sum / count : 128);
+  return [scale(red), scale(green), scale(blue)];
 }
 
-function scaledLab(red: number, green: number, blue: number, scale: number): [number, number] {
-  const clamp = (value: number) => Math.max(0, Math.min(255, value * scale));
-  return labAB(clamp(red), clamp(green), clamp(blue));
+function labChannels(red: number, green: number, blue: number, scales: [number, number, number]): [number, number] {
+  const clamp = (value: number) => Math.max(0, Math.min(255, value));
+  return labAB(clamp(red * scales[0]), clamp(green * scales[1]), clamp(blue * scales[2]));
 }
 
 /** Which cell the other card's grid uses after a quarter turn. The crop's "up" is not the card's up. */
@@ -314,25 +332,30 @@ function turnedIndex(index: number, turn: number): number {
 }
 
 /**
- * How far the two cropped cards are in color, over the whole card, trying each quarter turn.
- * This is the card itself, not the desk around it.
+ * How far the two cropped cards are in color, over the middle of the card, trying each quarter turn.
+ * The rim is left out. Brightness and white balance are scaled off. Color never creates a match.
  */
 export function cardColorDistance(query: Uint8Array, train: Uint8Array): number | null {
   if (query.length !== COLOR_BYTES || train.length !== COLOR_BYTES) return null;
-  const queryScale = brightnessScale(query);
-  const trainScale = brightnessScale(train);
+  const queryScale = channelScales(query);
+  const trainScale = channelScales(train);
   let best = Infinity;
-  const cells = COLOR_GRID * COLOR_GRID;
+  let count = 0;
+  for (let y = COLOR_RIM; y < COLOR_GRID - COLOR_RIM; y += 1) {
+    for (let x = COLOR_RIM; x < COLOR_GRID - COLOR_RIM; x += 1) count += 1;
+  }
   for (let turn = 0; turn < 4; turn += 1) {
     let total = 0;
-    for (let i = 0; i < cells; i += 1) {
-      const leftAt = i * 3;
-      const rightAt = turnedIndex(i, turn) * 3;
-      const left = scaledLab(query[leftAt], query[leftAt + 1], query[leftAt + 2], queryScale);
-      const right = scaledLab(train[rightAt], train[rightAt + 1], train[rightAt + 2], trainScale);
-      total += Math.hypot(left[0] - right[0], left[1] - right[1]);
+    for (let y = COLOR_RIM; y < COLOR_GRID - COLOR_RIM; y += 1) {
+      for (let x = COLOR_RIM; x < COLOR_GRID - COLOR_RIM; x += 1) {
+        const index = y * COLOR_GRID + x;
+        const left = labChannels(query[index * 3], query[index * 3 + 1], query[index * 3 + 2], queryScale);
+        const rightIndex = turnedIndex(index, turn);
+        const right = labChannels(train[rightIndex * 3], train[rightIndex * 3 + 1], train[rightIndex * 3 + 2], trainScale);
+        total += Math.hypot(left[0] - right[0], left[1] - right[1]);
+      }
     }
-    best = Math.min(best, total / cells);
+    best = Math.min(best, total / count);
   }
   return best;
 }

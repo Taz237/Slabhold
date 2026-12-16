@@ -26,7 +26,7 @@ The phone already shrinks the photo twice: once to a small JPEG (about 1024px on
 - Smoothing is on, at high quality (`imageSmoothingEnabled`, `imageSmoothingQuality = "high"`).
 - From those pixels the phone builds the record below. The server never decodes a photo. There is no image library on the server, and we are not adding one. The phone already has the pixels.
 
-Before any corners are taken, the phone finds the card from its edges. A gold card on a gray desk is still an edge, because the search uses color, not brightness. It allows a slab case around the card and a tilt of up to a right angle, then steps in from the edges it found so the case and the desk drop off. A hand on one corner can hide that corner. The other three sides are enough. The keyboard, the rest of the hand and the desk are not in the record. If no card rectangle is there, there is no record. A miss is fine. Building the record is wrapped so a failure cannot drop the photo or the fingerprint.
+Before any corners are taken, the phone finds the card from its edges. A raw card is about 2.5 by 3.5. A slab, case included, is about 3 by 5.3. All four sides have to be edges, so a strip of the label or a row of keys does not win. The search allows some tilt. It steps in from the edges it found, then turns the crop upright (long side vertical) so a sideways photo and a straight one compare the same way. A hand can cover part of one side. If no card-shaped rectangle is there, there is no record. A miss is fine. Building the record is wrapped so a failure cannot drop the photo or the fingerprint.
 
 The record, from the card only:
 
@@ -107,13 +107,13 @@ None. No new service, no stored photo file, no extra call to Trawl or to the pic
 
 Pure TypeScript, no new packages. The same code runs in the eval script.
 
-0. **The card, first.** Sobel edges on all three color channels, not a brightness threshold and not the color of the photo's corners. For each tilt from 0° to 88° in 2° steps, each row and column keeps its longest unbroken edge. A card side is one long line. A row of keys is not. The rectangle we keep is the one with the best mix of size and how much of each side is that line, with a card-like shape (about 1.15 to 2.2, so a raw card or a slab). The photo's own border is rejected. The crop then steps in 9% from those edges and is stood up. No rectangle we trust: the photo has no record, and it cannot match one.
+0. **The card, first.** Sobel edges on all three color channels. A coarse pass every 9°, then a fine pass around the best angle, each row and column keeping its longest unbroken edge. A candidate has to be near 2.5:3.5 or 3:5.3, and thinner than about half that shape is rejected. Each of the four sides is measured on its own; three have to be one continuous line, and the fourth can be partly covered. The photo cutting a side off does not count as a gap. The rectangle we keep is the large one whose weakest side is still an edge. The photo's own border is rejected. The crop steps in 12% from those edges and, if it came out sideways, is turned so the long side is vertical. No rectangle we trust: the photo has no record, and it cannot match one.
 1. **FAST-9** corners on the cropped card, and on that crop resized about 20% up and 20% down. A pixel is a corner when 9 pixels in a row on the radius-3 circle are all brighter, or all darker, than the center by 20. The 200 we keep are the strongest across those three scales.
 2. **Orientation** is the brightness centroid of a radius-15 patch on a lightly blurred copy.
 3. **BRIEF**, 256 bits. The 256 pairs are fixed, from seed `0x5A1B10D`. Each pair is rotated by the corner's angle.
 4. **Match.** Hamming distance. A corner matches when its best distance is strictly under 0.8 times the second best.
 5. **RANSAC** fits a similarity: rotation, scale, and shift. Inliers land within **3 pixels**. The score is the inlier count.
-6. **The card's own color, as a second check.** Each 16 by 16 grid is scaled so its average brightness is the same, then compared in Lab a and b. A dim photo and a bright one of the same card can agree. Hue stays, so a gold card and a green one still disagree. The compare tries each quarter turn because the crop does not know which way is up. The whole card has to agree. Color never creates a match. A second, tighter look at the inlier box can still refuse a look-alike.
+6. **The card's own color, as a second check.** The outer rim of the 16 by 16 grid is skipped, which is where slab glare sits. Each color channel of the middle is scaled so its average is the same. That drops overall brightness and a warm or cool cast. A printed color that changes across the card stays, so a different card still disagrees. The compare tries each quarter turn. Color never creates a match. A second look at the inlier box uses the same scales and can still refuse a look-alike.
 
 ### The line we ship
 
@@ -129,7 +129,9 @@ The corners and the color check were landing on the shared desk, keyboard and ha
 
 The next run, at `7c8ab1d7`, cropped by the color of the photo's corners. Wrong matches fell to **0**, and so did same-card matches: **0 of 6**. `SAME_LOW` 0, `DIFFERENT_HIGH` 15, `MARGIN` **-15**. The finder skipped 33 of 71 photos, including every photo of the love pair (c005/c022), the Nabers pair (c019/c021), and the Philon gold trio (c062/c063/c069). The Jordan pair (c023/c032) lined up at 40 inliers and was refused because the color score was 15.12. Those crops were dark and still held the slab edge and the desk. c066 still held a hand and the keyboard. c002 still held purple background. That crop is not good enough either.
 
-This change replaces that corner rule with the edge search above, and scales brightness before the color check. The line is still **28 inliers**, and the card color must be **4.5 or under**. The 71-photo file is not in this workspace, so this edge finder has not been scored on it. Run `npx tsx scripts/photo-memory-eval.ts thumbs-200.json` again. **Do not apply the migration unless `DIFFERENT_MATCHED` is 0 and at least a few same-card pairs match.** A positive margin is the clear gap we want. A wrong match is not.
+The run at `bddb093c` found a card in every photo, so nothing was skipped, and wrong matches stayed at **0**. Same-card matches were **1 of 6**. Three same-card pairs scored too low to count. 46 different-card pairs scored high. `MARGIN` was **-43**. Different cards lined up at 35 to 46 points and same-card pairs sat at 3 to 41, so the point count no longer separated them. Only the color check kept different cards apart, and it also refused good pairs: two clean crops of the same slab scored 14.65, over the 4.5 limit. Some crops were a strip of the slab edge, some kept the keyboard or a hand, and some came out sideways.
+
+This change is the shape rule, the upright crop, and the color scales above. The line is still **28 inliers**, and the card color must be **4.5 or under**. The 71-photo file is not in this workspace, so this version has not been scored on it. Run `npx tsx scripts/photo-memory-eval.ts thumbs-200.json` again. **Do not apply the migration unless `DIFFERENT_MATCHED` is 0 and at least a few same-card pairs match.** A positive margin is the clear gap we want. A wrong match is not.
 
 If two different confirmed cards both clear the line for one scan, we say nothing.
 
@@ -144,7 +146,7 @@ A scan never compares against the whole table.
 
 The database function refuses a limit above 80, so a bug cannot widen it. The scan screen does not send the player yet (other pull requests own that screen), so the newest 80 is what runs. The player filter is already accepted for when the screen sends it. A card confirmed earlier than those 80 can still match on the old fingerprint when the new photo is nearly the same. A new angle of an older card starts matching once the read player is sent, or while that card is still inside the newest 80.
 
-80 rows is the time budget. On the machine that ran the tests, finding the card and building one record took about a fifth of a second, and comparing two records took about 1.3 milliseconds. Eighty candidates are about a tenth of a second. Building 71 records and comparing all 2,485 pairs is about twenty seconds, under the two-minute line. The eval script is that same function. A scan that finds nothing here continues to the picture service, then to the text reader, as today.
+80 rows is the time budget. The 45-angle edge search was about four times the corner-color finder. This one searches coarsely, then refines one angle. On the machine that ran the tests, finding a card took about 8ms here and about 5ms in the corner-color finder (`7c8ab1d7`), roughly 1.6 times, and comparing two records took about 1.3 milliseconds. Eighty candidates are well under a tenth of a second. Building 71 records and comparing all 2,485 pairs stays under the two-minute line. The eval script is that same function. A scan that finds nothing here continues to the picture service, then to the text reader, as today.
 
 ### If the migration is not applied
 
@@ -162,8 +164,10 @@ Unit tests in `lib/scan/photo-memory/photo-memory.test.ts`, on drawings made in 
 - RANSAC recovers a known rotation, scale, and shift, and ignores outliers.
 - A rotated, scaled, shifted copy of a drawn card matches. A different drawing does not. A recolored copy of the same drawing lines up and is then refused by the color of the card.
 - Two different cards on the same drawn keyboard do not match. That is the desk failure from the 71 photos.
+- The crop of a card on stripes, a card with a hand on one side, a slab tilted 12°, and a card turned sideways lands on the card. The sideways crop is portrait and matches the upright photo.
 - The same drawn card in a slab on that keyboard matches a tilted reshoot. A different card in a slab does not.
-- A dim photo of the same card matches. Brightness is scaled before the color check.
+- A dim photo of the same card matches.
+- A warm or cool photo of the same card, with a glare patch, matches. A different card in a similar tint does not.
 - A hand covering one corner of the card still matches.
 - Two different confirmed cards both lining up means no answer.
 - The picture-match service is handed the original JPEG, with the record comment removed.
