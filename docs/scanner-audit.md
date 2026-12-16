@@ -180,3 +180,7 @@ Notes from the first live scan of a 2026-27 Topps #277 blue /150. The Nov 16 pip
 **Parallel chips.** For base #277 the checklist has two blue parallels printed to /150: Blue Rainbow and Blue Holo Foil. They are different cards, not two names for one. There is no base "Blue" /150 and no base "Blue Foil" /150. Those extra chips are how sold titles are worded, and they stay as separate rows to tap. When the scan reads a color and a print run and more than one checklist parallel at that run carries the color, sold titles do not pick one. The collector taps. `colorRunAmbiguous` in `lib/scan/match.ts`.
 
 **One guess on the pick list.** A High picture match with one card and a card number is the card. Medium or Low, even with a single guess, is the pick list on purpose: we don't confirm a card the picture match wasn't sure of. `picturePlan` in `lib/scan/picture.ts`.
+
+## Remembered photos
+
+When a collector confirms a card, we keep a fingerprint of that photo and can hand the same card back on a later scan. That only happens for a nearly identical photo: 4 bits apart or closer. A reshoot that looks the same is usually 0 to 3 bits apart, so it still matches. Two different slabs photographed on the same stand were 5 bits apart, and the old limit of 6 could return the wrong card. A new angle of the same card is 14 bits or more apart, so recognizing it from a fresh photo needs a later change. The database still allows a distance up to 16. The app is what asks for 4, and that is the line that decides.
