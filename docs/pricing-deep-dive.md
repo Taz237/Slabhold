@@ -209,6 +209,8 @@ The 6-hour window was already the rule for a live search (the same search is sha
 
 The scan now treats a dated batch older than 6 hours as a miss and runs the live search, which already refreshes on its own 6-hour cache. A batch inside 6 hours is still shown with no new search. No schema change, no cron change, no new kind of search. Tests: `lib/scan/live-solds.test.ts`.
 
+The shared cache now refreshes on its own once those 6 hours are up. Its cache-only read used to refuse a missing entry by throwing. When the window had passed, that throw made the refresh fail, and the old sales stayed in place for the next lookup. An entry past the window is a miss: the next lookup runs the usual search, under the same caps, and the new sales replace the old. A missing entry is a miss. A lookup inside the window still shows the saved sales and does not search. A cap still shows the same cap message, and the old sales are not shown as the current price. No schema change and no new search. Tests: `lib/quick-comp/refresh.test.ts`.
+
 ## Questions for the team
 
 - Answered: for fix 2, tiles show "No sales yet" for a card with no sales.
