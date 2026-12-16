@@ -1,6 +1,7 @@
 "use client";
 
 import { CollectSettingsSkeleton } from "@/components/collect-settings-skeleton";
+import { ExportCollection } from "@/components/export-collection";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -131,6 +132,7 @@ export function CollectSettings() {
         <p className="mt-2 text-sm text-zinc-500">
           Collecting preferences are not available in this browser yet.
         </p>
+        <ExportCollection />
       </div>
     );
   }
@@ -196,6 +198,7 @@ export function CollectSettings() {
           Cancel
         </Link>
       </div>
+      <ExportCollection />
     </div>
   );
 }
