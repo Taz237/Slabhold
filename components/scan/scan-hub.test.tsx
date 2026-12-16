@@ -1782,4 +1782,93 @@ describe("Not this card", () => {
       view.unmount();
     }
   });
+
+  /** Waits without tapping a pick-list row. waitFor would tap one. */
+  async function settle(check: () => boolean) {
+    for (let i = 0; i < 80; i += 1) {
+      if (check()) return;
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    }
+    throw new Error(text().slice(0, 500));
+  }
+
+  function twoScans() {
+    const saved: { wasCorrected: boolean; cardNumber: string; playerName: string }[] = [];
+    let pictures = 0;
+    const other = { playerName: "Jalen Green", sport: "Basketball", yearLabel: "2023-24", setBrand: "Panini Prizm", setKnown: true, cardNumber: "1" };
+    return {
+      saved,
+      deps: nativeDeps({
+        scan: async () => ({ ...CAPTURE, image: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }),
+        picture: async () => {
+          pictures += 1;
+          if (pictures === 1) {
+            return {
+              hash: "a1b2c3d4e5f60718",
+              notice: null,
+              source: "cardsight" as const,
+              confidence: "High" as const,
+              use: { playerName: "Luka Doncic", sport: "Basketball", yearLabel: "2018-19", setBrand: "Panini Prizm", setKnown: true, cardNumber: "280" },
+              choices: [],
+              hints: [],
+              slab: null,
+            };
+          }
+          return { hash: "b2c3d4e5f6071822", notice: null, source: "cardsight" as const, confidence: "Low" as const, use: null, choices: [other], hints: [], slab: null };
+        },
+        feedback: (row) => saved.push(row),
+        identify: async (capture) =>
+          result([
+            capture.named
+              ? { ...fixtures.PREVIEW_SLAB, playerName: capture.named.playerName, yearLabel: capture.named.yearLabel, setBrand: capture.named.setBrand, cardNumber: capture.named.cardNumber }
+              : fixtures.PREVIEW_SLAB,
+          ]),
+      }),
+    };
+  }
+
+  it("after Not this card, closing and scanning a new photo does not save the next pick as a correction", async () => {
+    const { saved, deps } = twoScans();
+    const view = await mount("add", deps);
+    try {
+      await waitFor(() => text().includes("Not this card?"));
+      await act(async () => button("Not this card?").click());
+      assert.match(text(), /Tap your card, or search/);
+      await act(async () => button("Close").click());
+      assert.equal(win.document.querySelector('[role="dialog"]'), null);
+      await act(async () => button("Scan a card").click());
+      await settle(() => text().includes("Jalen Green"));
+      const row = win.document.querySelector<HTMLButtonElement>('[data-pick="list"] button, [data-guess="list"] button');
+      assert.ok(row);
+      await act(async () => row.click());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
+      assert.equal(saved.filter((row) => row.wasCorrected).length, 0);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("Scan again clears the correction, so the next pick is not saved as one", async () => {
+    const { saved, deps } = twoScans();
+    const view = await mount("add", deps);
+    try {
+      await waitFor(() => text().includes("Not this card?"));
+      await act(async () => button("Not this card?").click());
+      await act(async () => button("Scan again").click());
+      await settle(() => text().includes("Jalen Green"));
+      const row = win.document.querySelector<HTMLButtonElement>('[data-pick="list"] button, [data-guess="list"] button');
+      assert.ok(row);
+      await act(async () => row.click());
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+      });
+      assert.equal(saved.filter((row) => row.wasCorrected).length, 0);
+    } finally {
+      view.unmount();
+    }
+  });
 });

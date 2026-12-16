@@ -581,6 +581,8 @@ export function ScanHub({
       closest.current = null;
       photoPick.current = null;
       guesses.current = null;
+      // A new photo is not a correction of the card the last sheet showed.
+      if (source !== null) correcting.current = null;
       // A new scan (not a re-read of the one on the sheet) asks the picture match once, on its front photo.
       const fresh = source !== null && options.picture !== false && !scanned.named;
       if (fresh) pictured.current = null;
@@ -830,6 +832,8 @@ export function ScanHub({
   }, [identify]);
 
   const startScan = useCallback(async () => {
+    // Scan again drops the correction. A cancelled camera does too.
+    correcting.current = null;
     let capture: ScanOutcome = null;
     setError(null);
     try {
@@ -990,6 +994,7 @@ export function ScanHub({
   const closeSheet = () => {
     run.current?.abort();
     waitingBack.current = null;
+    correcting.current = null;
     setSheet(null);
   };
 
