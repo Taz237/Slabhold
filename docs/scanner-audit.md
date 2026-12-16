@@ -12,6 +12,12 @@ This PR ships fix C (Quick Comp version picker and stricter sold matching). The 
 - **Checklist data is thin where the misses are.** We have nothing for Topps Chrome Football, and no parallel list for college/NIL Prizm.
 - The bake-off stays at **0 wrong** before and after.
 
+## Dec 16, 2026
+
+A card with no player name still keeps a year and a set that were printed in full, and Bowman U Chrome when the school rule already decided it. The player and the card number stay open. Grouping of all 99 opens: `docs/scanner-opens-dec16.md`.
+
+All, with the checklist: **1701 right, 99 open, 0 wrong** to **1707 right, 93 open, 0 wrong**. All, no checklist: **1641 right, 159 open, 0 wrong** to **1647 right, 153 open, 0 wrong**. Wrong stayed 0 on every line.
+
 ## 1. The pipeline, end to end
 
 | Step | What happens | Where |
