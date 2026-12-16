@@ -1604,7 +1604,8 @@ function withBackNumberByChecklist(evidence: Evidence, checklists: readonly Chec
  * checklist for the set that was read, and the year when one was read, lists that exact code
  * for this player. A missing code or someone else's stays open. The year and the set are not
  * touched. A plain number is not a code. With no checklist loaded for the set, the printed
- * code is left as it is: there is nothing to check it against.
+ * code is left as it is: there is nothing to check it against. No year and no candidate years
+ * is not that case: every loaded list for the set still has to list the code for this player.
  */
 function setYearLoaded(checklists: readonly ChecklistProduct[], setBrand: string, yearLabel: string, sport: string): boolean {
   return checklists.some(
@@ -1623,9 +1624,10 @@ function keepBackCodeOnlyWhenListed(evidence: Evidence, checklists: readonly Che
   if (!code || !/[a-z]/i.test(code) || !/\d/.test(code) || !setBrand || !name || checklists.length === 0 || !evidence.players.some((hit) => hit.score === 1)) return evidence;
   const settled = evidence.yearLabel;
   const years = settled ? [settled] : checklistYears(evidence);
-  // The year is not settled yet. A list from one candidate year must not veto the code when
-  // another candidate year of this set has no checklist loaded.
-  if (!settled && (years.length === 0 || years.some((yearLabel) => !setYearLoaded(checklists, setBrand, yearLabel, evidence.sport)))) return evidence;
+  // The year is not settled yet, and one of the candidate years has no checklist loaded. A list
+  // from another year must not veto the code. No candidate years at all is different: the loaded
+  // lists for this set still say whether the code is his.
+  if (!settled && years.length > 0 && years.some((yearLabel) => !setYearLoaded(checklists, setBrand, yearLabel, evidence.sport))) return evidence;
   const key = checklistNumberKey(code);
   let sawList = false;
   let printed = "";
