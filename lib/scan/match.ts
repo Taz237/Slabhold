@@ -258,6 +258,11 @@ type Evidence = {
   playerUnverified?: boolean;
   /** An unverified name was dropped: the card still shows, with no player. */
   playerOpen?: boolean;
+  /**
+   * The set on top was printed in full, or the school rule already named Bowman U Chrome.
+   * A one-word logo ("PRIZM") is not enough to show a card that has no player.
+   */
+  setInFull?: boolean;
   /** The player came from the lookup (checklist or sold titles for this year, set and card #), spelled as the source spells it. */
   lookedUp?: { name: string; source: "checklist" | "sales" };
   /** Read on both the front and the back. */
@@ -592,6 +597,9 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
       if (!parallelWords.includes(word)) parallelWords.push(word);
     }
   }
+  const printedNames = new Set(sides.flatMap((side) => side.printedSets ?? []));
+  // Bowman U Chrome is not printed as those three words: the school rule already decided it.
+  const setInFull = Boolean(setNames[0] && (printedNames.has(setNames[0]) || setNames[0] === "Bowman U Chrome"));
   return {
     slab: false,
     players,
@@ -609,6 +617,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     ...(statSeason ? { statSeason } : {}),
     ...(yearOpen ? { yearOpen: true } : {}),
     setNames,
+    ...(setInFull ? { setInFull: true } : {}),
     ...(plainToppsBack(read, setNames) ? { toppsBack: true } : {}),
     ...(plainToppsBack(read, setNames) && seasonCell(read.back?.lines ?? []) ? { seasonCell: seasonCell(read.back!.lines) } : {}),
     // No set on our list was read, and the back's product line names its product in full: that is the set.
@@ -2964,7 +2973,14 @@ export function rankScanMatches(
   // A slab's label, with its checklist: a number whose "#" didn't read, and an insert named where the parallel goes.
   const evidence: Evidence = withLabelInsert(withLabelNumber(withSeasonFromChecklists(read0, options.checklists), options.checklists), options.checklists);
   // No name was read, but the year, set and card # were: the card still shows, with the player open.
-  if (!bestPlayerName(evidence) && !evidence.playerOpen && cardKeyOf(evidence)) evidence.playerOpen = true;
+  // The same when the set was printed in full and a year was printed beside the brand, or, for
+  // football and baseball, the © year. The player and the card # stay open. A one-word logo is
+  // not enough, and a © year never picks a basketball or hockey season on its own.
+  const calendarYear =
+    (evidence.sport === "Football" || evidence.sport === "Baseball") && /^\d{4}$/.test(evidence.copyrightYear) && !evidence.yearOpen;
+  if (!bestPlayerName(evidence) && !evidence.playerOpen && (cardKeyOf(evidence) || (evidence.setInFull && (Boolean(evidence.yearLabel) || calendarYear)))) {
+    evidence.playerOpen = true;
+  }
   const fromTitles = evidence.slab && !bestPlayerName(evidence) ? [] : titleCandidates(evidence, options.soldTitles ?? [], options.directory, options.checklists);
   const merged = mergeTitleCandidates(candidatesFrom(rows, evidence), fromTitles);
   // The card printed no # we read, and the checklist lists him at more than one in a year and set:
