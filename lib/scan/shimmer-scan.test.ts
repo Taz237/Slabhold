@@ -192,14 +192,14 @@ describe("the shared cache: a reader finds what a writer stored", () => {
     const { run, fetches } = liveWith(cache);
     assert.ok((await run("Darryn Peterson Topps 257", "u1")).ok);
     const read = await makeLiveCacheRead(cache)(" darryn  peterson topps 257 ");
-    assert.equal(read?.length, SOLD.length);
+    assert.equal(read?.results.length, SOLD.length);
     // And the same search again spends nothing.
     assert.ok((await run("Darryn Peterson Topps 257", "u2")).ok);
     assert.equal(fetches.length, 1);
     // A search nobody ran is a miss, and the miss is never stored.
     assert.equal(await makeLiveCacheRead(cache)("Darryn Peterson 257"), null);
     assert.ok((await run("Darryn Peterson 257", "u1")).ok);
-    assert.equal((await makeLiveCacheRead(cache)("Darryn Peterson 257"))?.length, SOLD.length);
+    assert.equal((await makeLiveCacheRead(cache)("Darryn Peterson 257"))?.results.length, SOLD.length);
   });
 
   it("a quick comp a scan stores is the one a cache-only read gets (storeQuickComp and quickCompCache)", async () => {

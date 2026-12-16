@@ -29,6 +29,8 @@ expose("Node", win.Node);
 expose("Element", win.Element);
 expose("IS_REACT_ACT_ENVIRONMENT", true);
 
+import { formatRelativeTime } from "@/lib/relative-time";
+import { COMP_COPY, summarizeSales } from "@/lib/scan/comp";
 import type { CompLookup } from "./comp-sheet";
 
 type Props = {
@@ -171,6 +173,38 @@ describe("Your card: the card reveal", () => {
       assert.match(credit?.className ?? "", /text-zinc-500/);
     } finally {
       view.unmount();
+    }
+  });
+
+  it("updated is the check time on the credit line, and a missing check leaves that word off", async () => {
+    const checked = new Date(Date.now() - 30 * 60 * 1000).toISOString();
+    const sales = [58, 62, 64].map((price, index) => ({ price, soldAt: `2026-11-0${index + 2}T12:00:00Z` }));
+    const withCheck = await mount({
+      kind: "ready",
+      matches: [fixtures.PREVIEW_SERIAL],
+      solds: { status: "done", query: "preview", comp: summarizeSales(sales, { asOf: checked, source: "sold-cache" }) },
+    });
+    try {
+      const card = withCheck.host.querySelector<HTMLElement>('[data-slot="value-card"]');
+      assert.equal(card?.querySelector('[data-slot="credit"]')?.textContent, `${COMP_COPY.credit} · updated ${formatRelativeTime(checked)}`);
+      assert.match(card?.textContent ?? "", /Based on 3 sales, Nov 2 to Nov 4/);
+      assert.match(card?.textContent ?? "", /Nov 2/);
+    } finally {
+      withCheck.unmount();
+    }
+
+    const noCheck = await mount({
+      kind: "ready",
+      matches: [fixtures.PREVIEW_SERIAL],
+      solds: { status: "done", query: "preview", comp: summarizeSales(sales, { asOf: null, source: "sold-cache" }) },
+    });
+    try {
+      const card = noCheck.host.querySelector<HTMLElement>('[data-slot="value-card"]');
+      assert.equal(card?.querySelector('[data-slot="credit"]')?.textContent, COMP_COPY.credit);
+      assert.doesNotMatch(card?.querySelector('[data-slot="credit"]')?.textContent ?? "", /updated|Nov/);
+      assert.match(card?.textContent ?? "", /Based on 3 sales, Nov 2 to Nov 4/);
+    } finally {
+      noCheck.unmount();
     }
   });
 

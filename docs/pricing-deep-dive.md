@@ -211,6 +211,8 @@ The scan now treats a dated batch older than 6 hours as a miss and runs the live
 
 The shared cache now refreshes on its own once those 6 hours are up. Its cache-only read used to refuse a missing entry by throwing. When the window had passed, that throw made the refresh fail, and the old sales stayed in place for the next lookup. An entry past the window is a miss: the next lookup runs the usual search, under the same caps, and the new sales replace the old. A missing entry is a miss. A lookup inside the window still shows the saved sales and does not search. A cap still shows the same cap message, and the old sales are not shown as the current price. No schema change and no new search. Tests: `lib/quick-comp/refresh.test.ts`.
 
+The "updated" line on that sheet is when those sales were last checked, not the day of the newest sale. A saved batch fetched today whose newest sale is weeks earlier says it was updated today. Quick Comp's cache uses the time that entry was stored. A live search uses the time it ran, including when another parallel reads that search back. The days the cards sold stay on their own line ("3 sales, Nov 1 to Nov 11"). A batch with no check time, including a collection copy, shows no "updated" date. Nothing is invented. No schema change. Tests: `lib/scan/updated-label.test.ts`.
+
 ## Questions for the team
 
 - Answered: for fix 2, tiles show "No sales yet" for a card with no sales.
