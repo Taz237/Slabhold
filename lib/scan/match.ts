@@ -1606,13 +1606,26 @@ function withBackNumberByChecklist(evidence: Evidence, checklists: readonly Chec
  * touched. A plain number is not a code. With no checklist loaded for the set, the printed
  * code is left as it is: there is nothing to check it against.
  */
+function setYearLoaded(checklists: readonly ChecklistProduct[], setBrand: string, yearLabel: string, sport: string): boolean {
+  return checklists.some(
+    (product) =>
+      checklistPhrase(product.product) === checklistPhrase(setBrand) &&
+      sameSeason(product.yearLabel, yearLabel) &&
+      (!sport || product.sport.toLowerCase() === sport.toLowerCase()),
+  );
+}
+
 function keepBackCodeOnlyWhenListed(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
   const code = evidence.cardNumber.trim();
   const setBrand = evidence.setNames[0] ?? "";
   // A code with both a letter and a digit: 81CRA-LP, DCO-16, HC48, H12, BP-27. A letters-only
   // autograph code (CPA-KG) is left to its own check. No exact player yet: the code can still name him.
   if (!code || !/[a-z]/i.test(code) || !/\d/.test(code) || !setBrand || !name || checklists.length === 0 || !evidence.players.some((hit) => hit.score === 1)) return evidence;
-  const years = evidence.yearLabel ? [evidence.yearLabel] : checklistYears(evidence);
+  const settled = evidence.yearLabel;
+  const years = settled ? [settled] : checklistYears(evidence);
+  // The year is not settled yet. A list from one candidate year must not veto the code when
+  // another candidate year of this set has no checklist loaded.
+  if (!settled && (years.length === 0 || years.some((yearLabel) => !setYearLoaded(checklists, setBrand, yearLabel, evidence.sport)))) return evidence;
   const key = checklistNumberKey(code);
   let sawList = false;
   let printed = "";

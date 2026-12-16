@@ -5,6 +5,8 @@ import { loadChecklistsFor } from "@/lib/cards/checklist-load";
 import { loadProductData } from "@/lib/cards/product-data";
 import { SCAN_DIRECTORY } from "@/lib/players/scan-directory";
 import { settleCapture } from "./alternates";
+import { WIDE_BAKEOFF_CASES } from "./bakeoff-fixtures-wide";
+import { PLAYER_LIST_BAKEOFF_CASES } from "./bakeoff-fixtures-players";
 import { rankScanMatches, scanChecklistKey, type ScanMatch } from "./match";
 import { scanReadFrom, type ScanCapture } from "./session";
 
@@ -156,6 +158,67 @@ test("DCO-8 is Aaron Judge's code: on Anthony's back the number stays open and t
   assert.equal(card.set, "Topps Holiday");
   assert.equal(card.number, "");
   assert.notEqual(match?.sureness.number, "sure");
+});
+
+const bakeoff = (name: string) => {
+  const scanCase = [...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES].find((item) => item.name === name);
+  if (!scanCase) throw new Error(name);
+  return scan(scanCase.front, scanCase.back ?? []);
+};
+
+test("2026 Bowman U Chrome Wayne Knight keeps BCP-68 when only the 2025 list is loaded", async () => {
+  for (const name of [
+    "New product: Knight, 2026 Bowman U Chrome 1st Bowman /10, not in our list, SKU on the back",
+    "New product: Knight, the front name unread, the position line above the name on the back",
+  ]) {
+    const card = shown(await bakeoff(name));
+    assert.equal(card.player, "Wayne Knight", name);
+    assert.equal(card.year, "2026", name);
+    assert.equal(card.set, "Bowman U Chrome", name);
+    assert.equal(card.number, "BCP-68", name);
+  }
+});
+
+test("2026 Bowman U Chrome Arch Manning keeps BCP-16 when only the 2025 list is loaded", async () => {
+  const card = shown(await bakeoff("College: Manning, Bowman U Chrome, school under the name"));
+  assert.equal(card.player, "Arch Manning");
+  assert.equal(card.year, "2026");
+  assert.equal(card.set, "Bowman U Chrome");
+  assert.equal(card.number, "BCP-16");
+});
+
+test("HC48 on a player who is not Kyle Schwarber stays open", async () => {
+  const back = ANTHONY_BACK.map((line) => (line === "DCO-16" ? "HC48" : line));
+  const match = await scan(ANTHONY_FRONT, back);
+  const card = shown(match);
+  assert.equal(card.player, "Roman Anthony");
+  assert.equal(card.year, "2026");
+  assert.equal(card.set, "Topps Holiday");
+  assert.equal(card.number, "");
+  assert.notEqual(match?.sureness.number, "sure");
+});
+
+test("DCO-8 stays Aaron Judge's number, and HC99 stays Xavier Edwards's", async () => {
+  const judge = shown(
+    await scan(
+      ["AARON JUDGE", "YANKEES"],
+      ["DCO-8", "AARON JUDGE", "OUTFIELD", "from 2026 Topps Holiday", "© 2026 THE TOPPS COMPANY, INC."],
+    ),
+  );
+  assert.equal(judge.player, "Aaron Judge");
+  assert.equal(judge.year, "2026");
+  assert.equal(judge.set, "Topps Holiday");
+  assert.equal(judge.number, "DCO-8");
+  const edwards = shown(
+    await scan(
+      ["XAVIER EDWARDS", "MARLINS"],
+      ["HC99", "XAVIER EDWARDS", "INFIELD", "HOLIDAY", "X@TOPPS", "© 2026 THE TOPPS COMPANY, INC."],
+    ),
+  );
+  assert.equal(edwards.player, "Xavier Edwards");
+  assert.equal(edwards.year, "2026");
+  assert.equal(edwards.set, "Topps Holiday");
+  assert.equal(edwards.number, "HC99");
 });
 
 test("HC99 is Xavier Edwards's code: on Schwarber's Holiday back the number stays open and 2026 stays", async () => {
