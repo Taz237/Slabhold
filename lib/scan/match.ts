@@ -776,7 +776,22 @@ function cardYears(evidence: Evidence): string[] {
  * No year printed, no © year and no stats: the year of the set whose checklist has this player at
  * this # (the card's own, or one bare number on its back). Exactly one year and #, or nothing changes.
  */
-function withYearFromChecklists(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string, setBrand: string): Evidence {
+/** A line that is only a year: "2025", not "2025 TOPPS" and not a © line. */
+const LONE_YEAR = /^(?:19|20)\d{2}$/;
+
+/**
+ * A year printed alone on the front or the back. When it is not the year a checklist is about to
+ * fill, that fill does not happen: the year stays open.
+ */
+function loneYearDisagrees(lines: readonly string[], yearLabel: string): boolean {
+  const start = /^(\d{4})/.exec(yearLabel)?.[1] ?? "";
+  return lines.some((line) => {
+    const text = line.trim();
+    return LONE_YEAR.test(text) && text !== start;
+  });
+}
+
+function withYearFromChecklists(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string, setBrand: string, lines: readonly string[] = []): Evidence {
   if (!evidence.sport) return evidence;
   const numbers = evidence.cardNumber ? [evidence.cardNumber] : evidence.backNumbers;
   // Base-set hits first: a later year's insert can reuse the number (2026 Topps' Mantle #311 tribute).
@@ -794,6 +809,7 @@ function withYearFromChecklists(evidence: Evidence, checklists: readonly Checkli
   const pick = found.base.size === 1 ? found.base : found.base.size === 0 && found.any.size === 1 ? found.any : null;
   if (!pick) return evidence;
   const [yearLabel, cardNumber] = [...pick][0].split("|");
+  if (loneYearDisagrees(lines, yearLabel)) return evidence;
   return { ...evidence, yearLabel, cardNumber };
 }
 
@@ -1064,11 +1080,11 @@ function isChromeProspectCode(cardNumber: string): boolean {
  * the year before: the set stays open. A Sapphire Edition repeats its set's codes and is not
  * counted: it is offered as a pick, as when the logo reads.
  */
-function withSetFromChromeProspectCode(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
+function withSetFromChromeProspectCode(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string, lines: readonly string[] = []): Evidence {
   if (evidence.slab || evidence.setNames[0] || !name || !isChromeProspectCode(evidence.cardNumber)) return evidence;
   const years = checklistYears(evidence);
   // No year printed: the same rule across every loaded year. One set and one year, or it stays open.
-  if (years.length === 0) return withChromeCodeAnyYear(evidence, checklists, name);
+  if (years.length === 0) return withChromeCodeAnyYear(evidence, checklists, name, lines);
   const sport = evidence.sport || "Baseball";
   const found = new Map<string, { setBrand: string; yearLabel: string }>();
   for (const product of checklists) {
@@ -1090,7 +1106,7 @@ function withSetFromChromeProspectCode(evidence: Evidence, checklists: readonly 
  * that code, and the year is that product's year. Two products, two years, or none: both stay open.
  * A Sapphire Edition is not a second set. The sport is not assumed: two sports, and it stays open.
  */
-function withChromeCodeAnyYear(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
+function withChromeCodeAnyYear(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string, lines: readonly string[] = []): Evidence {
   const found = new Map<string, { setBrand: string; yearLabel: string; sport: string }>();
   for (const product of checklists) {
     if (!/^bowmans?\b/.test(productPhrase(product.product)) || isSapphireSet(product.product)) continue;
@@ -1102,7 +1118,9 @@ function withChromeCodeAnyYear(evidence: Evidence, checklists: readonly Checklis
   }
   if (found.size !== 1) return evidence;
   const [pick] = found.values();
-  return { ...evidence, setNames: [pick.setBrand], yearLabel: pick.yearLabel, sport: evidence.sport || pick.sport };
+  if (loneYearDisagrees(lines, pick.yearLabel)) return evidence;
+  // The year and the set came from the checklist, not from print. Likely, never sure.
+  return { ...evidence, setNames: [pick.setBrand], yearLabel: pick.yearLabel, sport: evidence.sport || pick.sport, seasonFromChecklist: true };
 }
 
 /**
@@ -1110,7 +1128,7 @@ function withChromeCodeAnyYear(evidence: Evidence, checklists: readonly Checklis
  * The year is the one loaded year of that set that has this player at that code. A second year,
  * a second sport, or a code that is not his: the year stays open. A plain number is not read here.
  */
-function withYearFromReadCode(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string, setBrand: string): Evidence {
+function withYearFromReadCode(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string, setBrand: string, lines: readonly string[] = []): Evidence {
   if (evidence.yearLabel || evidence.sport || !setBrand || !/[a-z]/i.test(evidence.cardNumber)) return evidence;
   const found = new Map<string, { yearLabel: string; sport: string }>();
   for (const product of checklists) {
@@ -1123,7 +1141,9 @@ function withYearFromReadCode(evidence: Evidence, checklists: readonly Checklist
   const sports = new Set([...found.values()].map((hit) => hit.sport.toLowerCase()));
   if (years.size !== 1 || sports.size !== 1) return evidence;
   const [pick] = found.values();
-  return { ...evidence, yearLabel: pick.yearLabel, sport: pick.sport };
+  if (loneYearDisagrees(lines, pick.yearLabel)) return evidence;
+  // The year came from the checklist, not from print. Likely, never sure.
+  return { ...evidence, yearLabel: pick.yearLabel, sport: pick.sport, seasonFromChecklist: true };
 }
 
 /**
@@ -1570,12 +1590,14 @@ function withChecklistNumber(
   checklists: readonly ChecklistProduct[] | null | undefined,
   /** The front's own text: where an insert prints its name in big letters ("ROOKIE CODE"). */
   frontText = "",
+  /** Every front and back line, so a year printed alone can stop a checklist year. */
+  lines: readonly string[] = [],
 ): Evidence {
   // A slab's label prints its #: its checklist only ever backs the name (withLookedUpPlayer).
   if (!checklists?.length || evidence.slab) return evidence;
   const name = bestPlayerName(evidence);
   evidence = withSetFromProspectCode(evidence, checklists, name);
-  evidence = withSetFromChromeProspectCode(evidence, checklists, name);
+  evidence = withSetFromChromeProspectCode(evidence, checklists, name, lines);
   evidence = withNumberFromInsertName(evidence, checklists, name, frontText);
   evidence = withSetFromToppsBack(evidence, checklists, name);
   const setBrand = evidence.setNames[0] ?? (evidence.setText ? titleCase(evidence.setText) : "");
@@ -1585,8 +1607,8 @@ function withChecklistNumber(
   if (!name) return evidence;
   if (years.length === 0) {
     return evidence.sport || !/[a-z]/i.test(evidence.cardNumber)
-      ? withYearFromChecklists(evidence, checklists, name, setBrand)
-      : withYearFromReadCode(evidence, checklists, name, setBrand);
+      ? withYearFromChecklists(evidence, checklists, name, setBrand, lines)
+      : withYearFromReadCode(evidence, checklists, name, setBrand, lines);
   }
   const his = (number: string) =>
     years.some((yearLabel) => playersAt(checklists, { yearLabel, setBrand, cardNumber: number, sport: evidence.sport || undefined }).some((hit) => namesAgree(hit.player, name)));
@@ -2996,6 +3018,7 @@ export function rankScanMatches(
             withPlayerFromToppsNumber(withSportFromParallel(evidenceFrom(read, options.directory), options.products), options.checklists, options.directory),
             options.checklists,
             read.kind === "raw" ? read.front.lines.join(" ") : "",
+            read.kind === "raw" ? [...read.front.lines, ...(read.back?.lines ?? [])] : [],
           ),
           options.soldTitles ?? [],
           options.checklists,
