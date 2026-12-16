@@ -1,6 +1,7 @@
 import { RAW_GRADE, parseYearLabel } from "@/lib/card-options";
 import { dollarsToCents, median, middleFifty } from "@/lib/comps/stats";
 import type { QuickCompIdentity } from "@/lib/quick-comp/identity";
+import { saleMarketplace } from "@/lib/value/last-sold-place";
 import { NORMAL_ESTIMATE_MIN_SALES } from "@/lib/value/price-fallback";
 import { saleSpan, saleSpanLabel } from "@/lib/value/sale-span";
 import { gradeLabel } from "./confirm";
@@ -77,7 +78,12 @@ export const COMP_COPY = {
   needPlayer: "We need the player to show sold prices. Add the card and name the player.",
 } as const;
 
-export type ScanCompSale = { priceCents: number; soldAt: string | null };
+export type ScanCompSale = {
+  priceCents: number;
+  soldAt: string | null;
+  /** Set only when this sale's own record names a marketplace. Never filled in. */
+  marketplace?: string;
+};
 
 export type ScanCompSource = "quick-comp" | "sold-cache" | "collections" | "live";
 
@@ -281,13 +287,18 @@ export function trendOf(sales: readonly ScanCompSale[]): "up" | "down" | "flat" 
  * the card page's for the same sales.
  */
 export function summarizeSales(
-  raw: readonly { price: number; soldAt?: string | null }[],
+  raw: readonly { price: number; soldAt?: string | null; marketplace?: string | null }[],
   meta: { asOf: string | null; source: ScanCompSource },
 ): ScanCompResult {
   const kept = raw.filter((sale) => Number.isFinite(sale.price) && sale.price > 0);
   if (kept.length === 0) return { status: "none" };
   const sales: ScanCompSale[] = kept
-    .map((sale) => ({ priceCents: dollarsToCents(sale.price), soldAt: sale.soldAt ?? null }))
+    .map((sale) => {
+      const row: ScanCompSale = { priceCents: dollarsToCents(sale.price), soldAt: sale.soldAt ?? null };
+      const place = saleMarketplace(sale);
+      if (place) row.marketplace = place;
+      return row;
+    })
     .sort((a, b) => (time(b.soldAt) || 0) - (time(a.soldAt) || 0));
   const enough = sales.length >= NORMAL_ESTIMATE_MIN_SALES;
   // The stats helpers work in dollars and round to the cent.

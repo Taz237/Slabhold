@@ -29,7 +29,6 @@ import {
   cardSection,
   cardSectionTitle,
   priceInfoLines,
-  recentSalesLine,
   valueHeadline,
 } from "@/components/card-page/value-head";
 import { PublicCardCompsPreview } from "@/components/public-card-comps";
@@ -64,6 +63,7 @@ import {
   type PriceRead,
 } from "@/lib/value/price-fallback";
 import { useCardValue } from "@/lib/value/use-card-values";
+import { publicValueLine } from "@/lib/value/public-value-line";
 import { saleSpanLabel, type SaleSpan } from "@/lib/value/sale-span";
 import { usePublicCards } from "@/lib/social/use-public-cards";
 import { useProfiles } from "@/lib/social/use-profiles";
@@ -389,16 +389,14 @@ function PublicCardAnalytics({
 
   const headline = valueHeadline(priceRead);
   const storedSales = shownValue?.nSales ?? 0;
-  const storedLine =
-    displayEst != null && shownValue?.status === "sample"
-      ? "Sample estimate"
-      : priceRead?.kind === "estimate" || priceRead?.kind === "range" || priceRead?.kind === "last_sale"
-        ? recentSalesLine(priceSpan?.count ?? storedSales, {
-            rough: priceRead.kind !== "last_sale" && isLowConfidenceValue(shownValue),
-            note: headline?.note,
-            span: saleSpanLabel(priceSpan),
-          })
-        : (headline?.note ?? "");
+  const storedLine = publicValueLine({
+    sample: displayEst != null && shownValue?.status === "sample",
+    priceRead,
+    note: headline?.note,
+    spanLabel: saleSpanLabel(priceSpan),
+    count: priceSpan?.count ?? storedSales,
+    rough: priceRead?.kind !== "last_sale" && isLowConfidenceValue(shownValue),
+  });
   const retryChart = () => {
     setChartFailed(false);
     setCardValueView(null);

@@ -28,6 +28,7 @@ import {
 } from "@/components/scan/sheet-parts";
 import { MOVE_PILL } from "@/lib/chart/theme";
 import { money } from "@/lib/format";
+import { soldBeside } from "@/lib/value/last-sold-place";
 import { QUICK_GRADES } from "@/lib/quick-comp/grades";
 import { quickCompLimitMessage } from "@/lib/quick-comp/respond";
 import type { QuickCompIdentity } from "@/lib/quick-comp/identity";
@@ -1211,7 +1212,7 @@ function ValuePanel({
       <ul className="mt-2 divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]">
         {result.sales.slice(0, 5).map((sale, index) => (
           <li data-slot="sale-row" key={`${sale.soldAt ?? "sale"}-${index}`} className="flex min-h-11 items-center justify-between gap-4 text-sm">
-            <span className="text-zinc-600 tabular-nums dark:text-zinc-400">{saleDay(sale.soldAt)}</span>
+            <span className="text-zinc-600 tabular-nums dark:text-zinc-400">{soldBeside(saleDay(sale.soldAt), sale.marketplace)}</span>
             <span className="font-mono font-medium tabular-nums">{dollars(sale.priceCents)}</span>
           </li>
         ))}
