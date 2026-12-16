@@ -612,8 +612,21 @@ export function ScanHub({
       const look = settled.look === undefined && settled.image && settled.kind !== "slab" ? await deps.look(settled.image).catch(() => null) : (settled.look ?? null);
       if (controller.signal.aborted) return;
       let capture: ScanCapture = look ? { ...settled, look } : settled;
-      const step = picturing ? await picturing : null;
+      let step = picturing ? await picturing : null;
       if (controller.signal.aborted) return;
+      // The picture step ran without the phone's own lines. A /50 or a refractor on them can still move a Holiday number.
+      if (step?.use) {
+        const [{ refineHolidayStep }, { loadChecklistsFor }, { SCAN_DIRECTORY: directory }] = await Promise.all([
+          import("@/lib/scan/picture-step"),
+          import("@/lib/cards/checklist-load"),
+          import("@/lib/players/scan-directory"),
+        ]);
+        const refined = await refineHolidayStep(step, [...capture.lines, ...(capture.backLines ?? [])], {
+          directory,
+          checklists: (card) => loadChecklistsFor({ years: [card.yearLabel], setBrand: card.setBrand, ...(card.sport ? { sport: card.sport } : {}) }, { cache: cachedChecklists }),
+        });
+        step = { ...step, ...refined };
+      }
       let told: NamedCard | null = null;
       if (step) {
         pictured.current = { hash: step.hash, source: "ocr", confidence: step.confidence, proposed: null, hints: step.hints, rejected: false };

@@ -7,6 +7,7 @@ import { parallelsIn, productForSet, productPhrase, sameSeason, type ProductPara
 import { setMatchPhrase } from "@/lib/comps/match";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { compactNorm, normInterest } from "@/lib/social/follow-rank";
+import { decideHolidayNumber, holidayProductName } from "./holiday-number";
 import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, readRawCardText, type RawCardRead, type RawPlayerHit } from "./raw-text";
 
 export { looksLikeCatalogSku };
@@ -562,8 +563,14 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   // A product line that names a product we list only part of ("DONRUSS ELITE"): the front's logo
   // read ("DONRUSS") is that same card, never the shorter set.
   const productLine = sides.map((side) => side.productText ?? "").find(Boolean) ?? "";
+  const holidaySet = holidayProductName(productLine);
   const merged = mergedSetNames(sides, cardNumber);
-  const setNames = merged.some((name) => checklistPhrase(name) === checklistPhrase(productLine)) ? merged : merged.filter((name) => !namesAnotherProduct(productLine, name));
+  // "2026 TOPPS HOLIDAY BASEBALL" is Topps Holiday, not flagship Topps. Chrome in that line is a signal, not a different product.
+  const setNames = holidaySet
+    ? [holidaySet]
+    : merged.some((name) => checklistPhrase(name) === checklistPhrase(productLine))
+      ? merged
+      : merged.filter((name) => !namesAnotherProduct(productLine, name));
   const numberPrefix = /^([A-Z]+)-/.exec(cardNumber)?.[1] ?? "";
   const yearLabel = sides.map((side) => side.yearLabel).find(Boolean) ?? "";
   const copyrightYear = sides.map((side) => side.copyrightYear).find(Boolean) ?? "";
@@ -2842,6 +2849,54 @@ function mostTitlesSaySapphire(evidence: Evidence, card: Candidate, titles: read
   return same.length >= SAPPHIRE_MIN_TITLES && sapphire * 2 > same.length;
 }
 
+function scanLines(read: ScanRead): string[] {
+  if (read.kind === "slab") return [read.label.setName, read.label.setText, read.label.varietyText].filter(Boolean);
+  return [...read.front.lines, ...(read.back?.lines ?? [])];
+}
+
+/**
+ * Topps Holiday H# and HC# are two cards. A text read that already landed on that set
+ * keeps H# when the card shows nothing chrome, moves to HC# when it does, and offers
+ * both when the signals don't settle it. Any other set is unchanged.
+ */
+function withHolidayChrome(matches: ScanMatch[], evidence: Evidence, checklists: readonly ChecklistProduct[], lines: readonly string[]): ScanMatch[] {
+  const top = matches[0];
+  if (!top || checklists.length === 0) return matches;
+  // Only the card the scan already called Topps Holiday. A different set on top is left alone.
+  const fromEvidence = holidayProductName(evidence.setNames[0] ?? "") ?? holidayProductName(evidence.setText);
+  const setBrand = holidayProductName(top.setBrand) || (top.setBrand.trim() ? null : fromEvidence);
+  const cardNumber = top.cardNumber || evidence.cardNumber;
+  if (!setBrand || !cardNumber) return matches;
+  const serial = evidence.serial ? Number(evidence.serial.run) : null;
+  const decision = decideHolidayNumber(
+    { playerName: top.playerName, sport: top.sport, yearLabel: top.yearLabel, setBrand, cardNumber },
+    {
+      setText: [setBrand, evidence.setText, ...evidence.setNames, ...lines].join(" "),
+      parallels: evidence.parallelWords,
+      serialRun: serial != null && Number.isInteger(serial) && serial > 0 ? serial : null,
+    },
+    checklists,
+  );
+  if (decision.kind === "chrome") return [{ ...top, setBrand, cardNumber: decision.cardNumber }, ...matches.slice(1)];
+  if (decision.kind === "base") return [{ ...top, setBrand, cardNumber: decision.cardNumber }, ...matches.slice(1)];
+  if (decision.kind === "both") {
+    return [
+      {
+        ...top,
+        setBrand,
+        cardNumber: "",
+        sureness: { ...top.sureness, number: "unsure" },
+        cardChoices: [
+          { cardNumber: decision.base, insertName: "" },
+          { cardNumber: decision.chrome, insertName: "Chrome" },
+        ],
+      },
+      ...matches.slice(1),
+    ];
+  }
+  return matches;
+}
+
 export function rankScanMatches(
   read: ScanRead,
   rows: readonly CatalogCard[],
@@ -3032,7 +3087,7 @@ export function rankScanMatches(
   // The hard guard: a card by another maker than the back signs, or with another card # than the
   // card printed, is never shown, not even as an alternative. None left: open, never a guess.
   const fitting = ranked.filter((match) => !conflictsWithCard(evidence, match));
-  const matches = fitting.slice(0, MAX_MATCHES);
+  const matches = withHolidayChrome(fitting.slice(0, MAX_MATCHES), evidence, options.checklists ?? [], scanLines(read));
   const top = matches[0];
   const settled = Boolean(
     top &&

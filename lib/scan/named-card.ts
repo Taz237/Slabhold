@@ -28,6 +28,8 @@ export type NamedCard = {
   /** The set is one we list (lib/card-options SETS). Otherwise our checklists can't have it. */
   setKnown: boolean;
   cardNumber: string;
+  /** Pick-list label only ("Chrome" on an HC card). Not part of the card, and not saved. */
+  insertName?: string;
 };
 
 const rosterByKey = new WeakMap<readonly IndexedDirectoryPlayer[], Map<string, IndexedDirectoryPlayer[]>>();

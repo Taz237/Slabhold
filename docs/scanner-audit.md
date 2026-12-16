@@ -19,14 +19,15 @@ This PR ships fix C (Quick Comp version picker and stricter sold matching). The 
 | Capture | Native iOS camera. Tap to take, never on its own. A raw card with no card # on the front asks for the back. Slabs never ask for the back. No web reader. | `ios-app/ios/App/App/CardScannerViewController.swift` |
 | Reading | Apple Vision text on the phone. Also: straightening, a bigger re-read of the label strip, serial re-reads, the cert barcode, and the average color of the border (raw cards only). | `CardTextReader.swift` |
 | Slab or raw | A tall narrow rectangle is a slab. The label is parsed for grader, grade, cert, year, set, card #, player, serial and "variety" (the leftover words). | `lib/scan/session.ts`, `lib/scan/slab-label.ts` |
-| Identify | The printed text wins. The checklist and sold titles only fill fields that are still open. Top 3 candidates are kept. | `lib/scan/match.ts` (`rankScanMatches`) |
+| Identify | The printed text wins. The checklist and sold titles only fill fields that are still open. Top 3 candidates are kept. A picture-match answer is checked the same way before it is kept (`lib/scan/picture-step.ts`). | `lib/scan/match.ts` (`rankScanMatches`) |
+| Holiday H# / HC# | Topps Holiday paper is H48 and chrome is HC48. Chrome (the set says Chrome, a refractor or a colour the paper card's list doesn't have, or a serial the paper card can't have) picks HC#. Nothing chrome-like keeps H#. Anything in between offers both and picks neither. Other letter prefixes are left alone. | `lib/scan/holiday-number.ts` |
 | Checklist lookup | 400 bundled checklist files, one per product and year. Parallel lists come from two JSON files, else a short per-set family list. | `lib/cards/data/`, `lib/cards/checklist-load.ts`, `lib/cards/product-data.ts`, `lib/cards/parallels.ts` |
 | Parallel | Slab: the label's variety words matched to the set's list. Raw: an insert name, the only parallel at the read print run, a printed color word, then the majority of sold titles (numbered, auto or subset cards only). | `lib/scan/match.ts` (`pickParallel`) |
 | Live solds | After the first answer, sold titles re-rank and can name a parallel only when it is still open. | `lib/scan/live-solds.ts` |
 | Confirm | Top match, a strip of parallel chips with color dots, up to 2 "Or one of these". | `components/scan/confirm-sheet.tsx` |
 | Quick Comp | One sold search per card, version and grade. Titles are filtered by player, year, set, card #, parallel, print run and grade, then price outliers are dropped. | `lib/quick-comp/lookup.ts`, `lib/comps/match.ts` |
 
-There is no image matching, no cert lookup and no paid vision call anywhere in the code. The scanner flag (`NEXT_PUBLIC_SCANNER`) stays on.
+A picture match can name the player, year, set and card # before the text pipeline runs. It does not name the parallel, and there is no cert lookup. The scanner flag (`NEXT_PUBLIC_SCANNER`) stays on.
 
 ## 2. Bake-off results and what each open is
 
