@@ -1,6 +1,7 @@
 import "server-only";
 
 import { unstable_cache } from "next/cache";
+import { isUsd } from "@/lib/comps/currency";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { cleanImageUrl } from "@/lib/social/link-preview";
 import { createTtlCache, MOVING_TODAY_CACHE_SECONDS, MOVING_TODAY_ERROR_CACHE_MS } from "./cache";
@@ -25,7 +26,7 @@ const WINDOW_SALE_LIMIT = 2000;
 const HISTORY_LIMIT = 2000;
 const IN_CHUNK = 80;
 
-const SALE_COLUMNS = "query_key, card_id, item_id, price, sold_at";
+const SALE_COLUMNS = "query_key, card_id, item_id, price, currency, sold_at";
 const CARD_COLUMNS =
   "id, user_id, player, year, year_label, set, set_name, grade, grader, condition_type, is_rookie, image_url, accent, sport, parallel";
 const NEWEST_COLUMNS = `${CARD_COLUMNS}, created_at, estimated_value`;
@@ -48,6 +49,7 @@ function chunks<T>(items: T[], size: number): T[][] {
 }
 
 function mapSale(row: Row): RawCompSale | null {
+  if (!isUsd(row.currency)) return null;
   const queryKey = typeof row.query_key === "string" ? row.query_key.trim() : "";
   const cardId = typeof row.card_id === "string" ? row.card_id : "";
   const itemId = typeof row.item_id === "string" ? row.item_id : "";

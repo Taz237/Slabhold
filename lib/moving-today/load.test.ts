@@ -76,8 +76,11 @@ function fakeAdmin(tables: Record<string, Row[]>, delay = 4) {
   function query(table: string) {
     let rows = [...(tables[table] ?? [])];
     let limit = Infinity;
+    let columns: string[] = [];
+    // Only the columns asked for: a read that forgets one doesn't get it.
+    const pick = (row: Row): Row => Object.fromEntries(columns.filter((column) => column in row).map((column) => [column, row[column]]));
     const builder = {
-      select: () => builder,
+      select: (list: string) => ((columns = list.split(",").map((column) => column.trim())), builder),
       gte: (col: string, value: string) => ((rows = rows.filter((r) => Date.parse(String(r[col])) >= Date.parse(value))), builder),
       lt: (col: string, value: string) => ((rows = rows.filter((r) => Date.parse(String(r[col])) < Date.parse(value))), builder),
       gt: (col: string, value: number) => ((rows = rows.filter((r) => Number(r[col]) > value)), builder),
@@ -100,7 +103,7 @@ function fakeAdmin(tables: Record<string, Row[]>, delay = 4) {
           setTimeout(() => {
             stats.inFlight -= 1;
             stats.settledDepth = Math.max(stats.settledDepth, depth);
-            done({ data: rows.slice(0, limit), error: null });
+            done({ data: rows.slice(0, limit).map(pick), error: null });
           }, delay),
         ).then(resolve);
       },
@@ -118,6 +121,18 @@ describe("readMovingToday", () => {
     const json = `${JSON.stringify(payload, null, 2)}\n`;
     if (!existsSync(SNAPSHOT)) writeFileSync(SNAPSHOT, json);
     assert.equal(json, readFileSync(SNAPSHOT, "utf8"));
+  });
+
+  it("leaves out a sale that is not in US dollars, from the window and from the average", async () => {
+    const plain = fixture();
+    const mixed = fixture();
+    mixed.sold_comps_cache = [
+      ...mixed.sold_comps_cache.map((row, index) => (index % 2 ? { ...row, currency: "$" } : row)),
+      { query_key: "key-1", card_id: uuid(1), item_id: "au-window", price: 500, currency: "AU $", sold_at: day("2026-10-29", 16) },
+      { query_key: "key-2", card_id: uuid(2), item_id: "ca-history", price: 900, currency: "CAD", sold_at: day("2026-09-20") },
+    ];
+    const expected = await readMovingToday(NOW, fakeAdmin(plain).admin);
+    assert.deepEqual(await readMovingToday(NOW, fakeAdmin(mixed).admin), expected);
   });
 
   it("runs independent reads together: five waves, not one per query", async () => {

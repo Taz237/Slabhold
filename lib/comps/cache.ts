@@ -2,6 +2,7 @@ import "server-only";
 
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { CACHE_TTL_MS } from "./cache-ttl";
+import { isUsd } from "./currency";
 import type { CleanedSale } from "./types";
 
 export { CACHE_TTL_MS };
@@ -116,10 +117,10 @@ export async function readLatestSoldCompsBatch(
   return { sales: rowsToSales(data as CacheRow[], fetchedAt), fetchedAt };
 }
 
-/** Latest stored matched sales, even when the 6h cache TTL has passed. */
+/** Latest stored matched sales in US dollars, even when the 6h cache TTL has passed. */
 export async function readLatestSoldComps(queryKey: string): Promise<CleanedSale[]> {
   const batch = await readLatestSoldCompsBatch(queryKey);
-  return batch?.sales ?? [];
+  return (batch?.sales ?? []).filter((sale) => isUsd(sale.currency));
 }
 
 function rowsToSales(data: CacheRow[], fetchedAt: string): CleanedSale[] {

@@ -6,6 +6,7 @@ import type { ChecklistProduct } from "@/lib/cards/checklists";
 import type { ProductRecord } from "@/lib/cards/product-data";
 import { listingsFromTitles, poolListings } from "@/lib/comps/card-sales";
 import { sharedCompValue } from "@/lib/comps/shared-value";
+import { usdListing } from "@/lib/comps/currency";
 import type { CleanedSale, TrawlSoldResult } from "@/lib/comps/types";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { toMatchCard, type QuickCompIdentity } from "@/lib/quick-comp/identity";
@@ -242,6 +243,7 @@ async function cachedComp(
 
 function liveTitles(results: readonly TrawlSoldResult[]): SoldTitle[] {
   return results
+    .flatMap((result) => usdListing(result) ?? [])
     .filter((result) => typeof result?.title === "string" && result.title.trim())
     .map((result) => ({ title: result.title, price: result.sale_price, soldAt: result.date_sold }));
 }
@@ -593,7 +595,7 @@ function groupSummary(group: ParallelGroup) {
 }
 
 function emptyDropped(): ScanSalesResult["dropped"] {
-  return { junk: 0, player: 0, number: 0, run: 0, year: 0, grade: 0, removed: 0, set: 0 };
+  return { junk: 0, player: 0, number: 0, run: 0, year: 0, grade: 0, removed: 0, set: 0, currency: 0 };
 }
 
 function toCleanedSale(sale: ScanSale): CleanedSale {

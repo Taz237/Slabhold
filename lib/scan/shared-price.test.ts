@@ -304,3 +304,40 @@ describe("the scanner's 'unclean' flag, from the shared list", () => {
     assert.notEqual(lastSale(cleaned), null);
   });
 });
+
+describe("a sale that is not in US dollars", () => {
+  const other = (listing: TrawlSoldResult, currency: string): TrawlSoldResult => ({ ...listing, currency });
+  const US = [psa10(`${T} PSA 10`, 40, "2026-11-01"), psa10(`${T} PSA 10 RC`, 42, "2026-11-02"), psa10(`${T} PSA 10 Hornets`, 44, "2026-11-03")];
+
+  it("a mixed list gives the sheet and the card page the same US sales", async () => {
+    const mixed = [...US, other(psa10(`${T} PSA 10 Gem`, 46, "2026-12-01"), "AU $"), other(psa10(`${T} PSA 10 Mint`, 48, "2026-12-02"), "CAD")];
+    const { page, looked } = await bothScreens(PSA10_BASE, mixed, "US and non-US");
+    assert.equal(page.valued.count, 3);
+    assert.equal(page.value.median, 42);
+    assert.equal(page.span?.last, "2026-11-03");
+    assert.deepEqual(looked, (await bothScreens(PSA10_BASE, US, "US only")).looked);
+  });
+
+  it("only non-US sales is no sales on both", async () => {
+    const { page, looked, cleaned } = await bothScreens(PSA10_BASE, [other(psa10(`${T} PSA 10`, 16.25, "2026-11-01"), "AU $")], "AU only");
+    assert.equal(page.value.status, "no_sales");
+    assert.deepEqual(looked, { status: "none", searched: true });
+    assert.deepEqual(cleaned, { status: "none" });
+  });
+
+  it("a listing that sold twice, once in each currency, counts its US sale only on both", async () => {
+    const twice = psa10(`${T} PSA 10`, 60, "2026-12-05");
+    const listing: TrawlSoldResult = {
+      ...twice,
+      details: {
+        ...twice.details,
+        sales: [
+          { date_sold: "2026-12-05T18:00:00.000Z", sale_price: 60, currency: "AU $" },
+          { date_sold: "2026-11-04T18:00:00.000Z", sale_price: 41, currency: "$" },
+        ],
+      },
+    };
+    const { page } = await bothScreens(PSA10_BASE, [listing], "sold twice");
+    assert.deepEqual(page.exactSales.map((sale) => sale.price), [41]);
+  });
+});

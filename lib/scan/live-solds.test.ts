@@ -483,3 +483,36 @@ describe("liveSearchQuery", () => {
     assert.equal(liveSearchQuery(read, null, INDEXED_DIRECTORY), "Aidan Miller Bowman BP-27 /299");
   });
 });
+
+describe("live solds that are not in US dollars", () => {
+  const magenta = (price: number, date: string, currency = "USD") => ({ ...sold("2024 Bowman 1st Aidan Miller Magenta /299 #BP-27 Phillies", price, date), currency });
+
+  it("a mix prices the US sales only, and stores only those for Quick Comp", async () => {
+    const { value, calls } = deps({ live: [magenta(38, "2026-11-01"), magenta(42, "2026-10-20"), magenta(50, "2026-11-10", "AU $")] });
+    const result = await lookupLiveSolds(input(MILLER_FRONT, MILLER_BACK), "u1", value);
+    assert.ok(result.comp.status === "ok");
+    assert.deepEqual(result.comp.sales.map((sale) => sale.priceCents), [3800, 4200]);
+    for (const stored of calls.stored) assert.deepEqual(stored.prices, [38, 42]);
+  });
+
+  it("the versions to pick from never show a non-US price or count", async () => {
+    const { value } = deps({
+      live: [
+        sold("2024 Bowman 1st Aidan Miller Magenta /299 #BP-27", 38, "2026-11-01"),
+        sold("2024 Bowman 1st Aidan Miller Fuchsia /299 #BP-27", 40, "2026-11-02"),
+        { ...sold("2024 Bowman 1st Aidan Miller Fuchsia 7/299 #BP-27", 61, "2026-11-09"), currency: "AU $" },
+        { ...sold("2024 Bowman 1st Aidan Miller Green 9/299 #BP-27", 62, "2026-11-10"), currency: "C $" },
+      ],
+    });
+    const { comp } = await lookupLiveSolds(input(MILLER_FRONT, MILLER_BACK), "u1", value);
+    assert.ok(comp.status === "split", JSON.stringify(comp));
+    assert.deepEqual(comp.groups.map((group) => [group.nSales, group.lastPriceCents]).sort(), [[1, 3800], [1, 4000]]);
+  });
+
+  it("only non-US sales reads as no sales, and names nothing on the card", async () => {
+    const { value } = deps({ live: [magenta(16.25, "2026-11-01", "AU $"), magenta(17, "2026-11-02", "AU $")] });
+    const result = await lookupLiveSolds(input(MILLER_FRONT, MILLER_BACK), "u1", value);
+    assert.deepEqual(result.comp, { status: "none", searched: true });
+    assert.equal(result.matches[0]?.parallel, "", "left-out titles are not used to pick the parallel");
+  });
+});

@@ -8,6 +8,7 @@ import {
   titleSerialRuns,
 } from "@/lib/comps/match";
 import { parallelMatchKey, parallelsForSet, sameParallelLoosely } from "@/lib/cards/parallels";
+import { usdListing } from "@/lib/comps/currency";
 import type { TrawlSoldResult } from "@/lib/comps/types";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { withoutSuffix } from "./player-lookup";
@@ -27,7 +28,7 @@ import { insertNameOf } from "@/lib/cards/insert-name";
  * Pink/Red /299 never prices from Base sales.
  */
 
-export type DropReason = "junk" | "player" | "number" | "run" | "year" | "grade" | "removed" | "set";
+export type DropReason = "junk" | "player" | "number" | "run" | "year" | "grade" | "removed" | "set" | "currency";
 
 export type ScanSale = {
   itemId: string;
@@ -270,7 +271,7 @@ export function scanSalesFor(
   results: readonly TrawlSoldResult[],
   directory: readonly IndexedDirectoryPlayer[],
 ): ScanSalesResult {
-  const dropped: Record<DropReason, number> = { junk: 0, player: 0, number: 0, run: 0, year: 0, grade: 0, removed: 0, set: 0 };
+  const dropped: Record<DropReason, number> = { junk: 0, player: 0, number: 0, run: 0, year: 0, grade: 0, removed: 0, set: 0, currency: 0 };
   // Sapphire Edition is its own product with the same card #s: its sales never price the regular
   // card, and the regular card's never price it.
   const setBrand = identity.setBrand ?? "";
@@ -295,7 +296,12 @@ export function scanSalesFor(
   const year = startYear(match.yearLabel);
   const kept: ScanSale[] = [];
   const seen = new Set<string>();
-  for (const result of results) {
+  for (const listing of results) {
+    const result = usdListing(listing);
+    if (!result) {
+      dropped.currency += 1;
+      continue;
+    }
     const title = typeof result?.title === "string" ? result.title : "";
     if (!title || result.details?.listing_state === "removed") {
       dropped.removed += 1;
