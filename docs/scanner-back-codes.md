@@ -18,3 +18,11 @@ Measured against main after #463–#471, 1824 fields. Wrong stayed 0 on every bo
 - All, with the checklist: **1729 of 1824 right, 95 open, 0 wrong** on main, **1718 right, 106 open, 0 wrong** here. A checklist from another year no longer drops a code when this year's list is not loaded, so the 2026 Bowman U Chrome cards keep BCP-68 and BCP-16. A card with no year read is still checked against the loaded lists for its set. The other 11 opens are card numbers the loaded list gives to a different player. None became a wrong number. The boards did not move.
 
 Tests: `lib/scan/back-printed-code.test.ts`. `DCO-99`, `DCO-8` on Roman Anthony, and `HC99` on Kyle Schwarber leave the number open and keep 2026 Topps Holiday. The same Holiday back with no copyright leaves `HC99` and `H12` open. A Bowman Chrome back with no year leaves `BCP-91` open. `23CRA-XX`, `22XYZ-VW` and a non-Holiday `H12` stay open. `81CRA-LP`, `DCO-16` and `HC48` still name the card. `81CRA-DP` stays open.
+
+## Added with the corrected test cards
+
+- **Prizm Draft Picks.** `2021 PANINI - PRIZM DRAFT PICKS`, one letter off (`ORAFT`) or wrapped onto the next line, is Prizm Draft Picks, never plain Panini Prizm. A line cut off inside `DRAFT PICKS` proves neither set, so the set stays open.
+- **`EMBIID, JOEL`** on one line is Joel Embiid, the same as the two words on two lines. A name in the bio is not the player.
+- **`DEBUT - 8/13/2024`** is a date and **`RED SOX #T-90`** is a tied draft pick. Neither is the card number, with or without a checklist loaded. A real `T-4` prints no `#` and still reads.
+- **`CHROME` alone** is on Topps Chrome and Bowman Chrome alike. With no Topps or Bowman printed anywhere on the card, the set stays open and the player still shows. A set printed in full stays even when no name was read. `YR CLUB`, on one line or two, is never Stadium Club.
+- **Bowman Chrome prospects.** When a set's list of versions names the card's own checklist section, those versions are the card's. Max Clark's BCP-195 `REFRACTOR` /499 is named; two versions at one print run stay open.

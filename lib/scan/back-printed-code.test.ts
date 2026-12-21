@@ -18,8 +18,8 @@ import { scanReadFrom, type ScanCapture } from "./session";
 
 const products = loadProductData();
 
-async function scan(lines: string[], backLines: string[]): Promise<ScanMatch | undefined> {
-  const capture: ScanCapture = { lines, backLines, image: null, kind: "card" };
+async function scan(lines: string[], backLines: string[], backAlternates: string[][] | null = null): Promise<ScanMatch | undefined> {
+  const capture: ScanCapture = { lines, backLines, image: null, kind: "card", backAlternates };
   const read = scanReadFrom(settleCapture(capture, SCAN_DIRECTORY), SCAN_DIRECTORY);
   const key = scanChecklistKey(read, SCAN_DIRECTORY);
   const checklists = key ? await loadChecklistsFor(key) : [];
@@ -355,4 +355,215 @@ test("Aaron Jones: the name is printed, and 2017 Leaf is not loaded so the set a
   assert.equal(card.set, "");
   assert.equal(card.number, "");
   assert.equal(card.year, "2017");
+});
+
+/**
+ * The 11 bake-off scans as they were first written, with made-up codes. No checklist gives the code
+ * to that player for that year and set: it is another player's, or nobody's (2025 Bowman Chrome
+ * starts at BCP-153). `holder` is who the set's own checklist has at the code, "" for nobody.
+ */
+const TOPPS_2024 = "© 2024 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED.";
+const TOPPS_2025 = "© 2025 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED.";
+const BOWMAN_CHROME_TM = "TOPPS AND BOWMAN CHROME ARE REGISTERED TRADEMARKS OF THE TOPPS COMPANY, INC.";
+const MADE_UP_CODES: { player: string; year: string; set: string; code: string; holder: string; front: string[]; back: string[]; backAlternates?: string[][] }[] = [
+  {
+    player: "Walker Jenkins", year: "2024", set: "Bowman Chrome", code: "BCP-91", holder: "",
+    front: ["BOWMAN CHROME", "1ST BOWMAN", "WALKER JENKINS", "MINNESOTA TWINS", "OF"],
+    back: ["BCP-91", "WALKER JENKINS", "OUTFIELD", "HT: 6'3\" WT: 210", "BATS: LEFT THROWS: RIGHT", TOPPS_2024],
+  },
+  {
+    player: "Walker Jenkins", year: "2024", set: "Bowman", code: "BCP-91", holder: "James Wood",
+    front: ["1ST BOWMAN", "WALKER JENKINS", "MINNESOTA TWINS", "OF"],
+    back: ["BCP-91", "WALKER JENKINS", "OUTFIELD", TOPPS_2024],
+  },
+  {
+    player: "Max Clark", year: "2024", set: "Bowman Chrome", code: "BCP-88", holder: "",
+    front: ["BOWMAN CHROME", "1ST BOWMAN", "MAX CLARK", "DETROIT TIGERS", "OF", "122/499"],
+    back: ["BCP-88 REFRACTOR", "MAX CLARK", "OUTFIELD", TOPPS_2024],
+  },
+  {
+    player: "Ethan Salas", year: "2024", set: "Bowman", code: "BP-103", holder: "Enmanuel Tejeda",
+    front: ["BOWMAN", "1ST BOWMAN", "ETHAN SALAS", "SAN DIEGO PADRES", "C"],
+    back: ["ETHAN SALAS", "C-1B", "BP-103", "SAN DIEGO PADRES", "HT: 6-2 WT: 185", TOPPS_2024],
+  },
+  {
+    player: "Ethan Salas", year: "2024", set: "Bowman", code: "BP-103", holder: "Enmanuel Tejeda",
+    front: ["BOWMAN", "1ST BOWMAN", "ETHAN SALAS", "SAN DIEGO PADRES", "C"],
+    back: ["ETHAN SALAS", "8P-1O3", "SAN DIEGO PADRES", TOPPS_2024],
+    backAlternates: [[], ["BP-103", "BP-1O3"], [], []],
+  },
+  {
+    player: "Jac Caglianone", year: "2025", set: "Bowman", code: "BP-41", holder: "Mitch Jebb",
+    front: ["BOWMAN", "1ST BOWMAN", "JAC CAGLIANONE", "KANSAS CITY ROYALS"],
+    back: ["JAC CAGLIANONE", "SS-38", "BP-41", "KANSAS CITY ROYALS", TOPPS_2025],
+  },
+  {
+    player: "Charlie Condon", year: "2025", set: "Bowman", code: "BP-5", holder: "Franyerber Montilla",
+    front: ["BOWMAN", "1ST BOWMAN", "CHARLIE CONDON", "COLORADO ROCKIES", "3B/OF"],
+    back: ["BP-5", "CHARLIE CONDON", "THIRD BASE", TOPPS_2025],
+  },
+  {
+    player: "Charlie Condon", year: "2025", set: "Bowman Chrome", code: "BCP-12", holder: "",
+    front: ["BOWMAN CHROME", "1ST", "CHARLIE CONDON"],
+    back: ["BCP-12", "CHARLIE CONDON", "OUTFIELD", "HT: 6-6 WT: 216 BATS: RIGHT THROWS: RIGHT", "YR CLUB G AB R H HR RBI AVG", "GEORGIA", "24 60 229 84 99 37 78 .433", TOPPS_2025, BOWMAN_CHROME_TM],
+  },
+  {
+    player: "James Wood", year: "2024", set: "Topps Update", code: "US1", holder: "Juan Soto",
+    front: ["TOPPS", "JAMES WOOD", "WASHINGTON NATIONALS", "OF", "RC"],
+    back: ["US1", "JAMES WOOD", "OUTFIELD", "2024 TOPPS UPDATE SERIES", TOPPS_2024],
+  },
+  {
+    player: "Sebastian Walcott", year: "2025", set: "Bowman Chrome", code: "BCP-41", holder: "",
+    front: ["BOWMAN CHROME", "1ST", "SEBASTIAN WALCOTT", "TEXAS", "RANGERS"],
+    back: ["BCP-41", "SEBASTIAN WALCOTT", "TEXAS", "RANGERS", TOPPS_2025, BOWMAN_CHROME_TM],
+  },
+  {
+    player: "Bryce Rainer", year: "2025", set: "Bowman Chrome", code: "BCP-41", holder: "",
+    front: ["BOWMAN CHROME", "1ST", "BRYCE RAINER"],
+    back: ["BCP-41", "BRYCE RAINER", "SHORTSTOP", TOPPS_2025, BOWMAN_CHROME_TM],
+  },
+];
+
+MADE_UP_CODES.forEach((item) => {
+  const owner = item.holder ? `${item.holder}'s` : "nobody's";
+  test(`${item.player}, ${item.year} ${item.set} ${item.code}${item.backAlternates ? " (from the next readings)" : ""}: the code is ${owner}, so the number stays open and the player stays`, async () => {
+    const files = await loadChecklistsFor({ years: [item.year], setBrand: item.set, sport: "Baseball" });
+    assert.ok(files.length > 0);
+    const holders = files.flatMap((file) => file.sections.flatMap((section) => section.cards.filter(([number]) => number === item.code).map(([, player]) => player)));
+    if (item.holder) assert.ok(holders.includes(item.holder), holders.join(", "));
+    else assert.deepEqual(holders, []);
+    assert.ok(!holders.includes(item.player));
+
+    const match = await scan(item.front, item.back, item.backAlternates);
+    const card = shown(match);
+    assert.equal(card.player, item.player);
+    assert.equal(card.year, item.year);
+    assert.equal(card.set, item.set);
+    assert.equal(card.number, "");
+    assert.notEqual(match?.sureness.number, "sure");
+  });
+});
+
+/** Joel Embiid, 2021-22 Prizm Draft Picks. The bio names Hakeem Olajuwon, sometimes on a line of its own. */
+const EMBIID_BIOS = [
+  ["Before college he studied tape of Hakeem Olajuwon", "and borrowed the footwork."],
+  ["Before college he studied tape of", "Hakeem Olajuwon", "and borrowed the footwork."],
+  ["LIKE HAKEEM OLAJUWON"],
+];
+const EMBIID_NAMES = [["EMBIID", "JOEL"], ["EMBIID, JOEL"]];
+const EMBIID_FRONTS = [["PRIZM", "JOEL EMBIID", "KANSAS"], ["PRIZM", "KANSAS"], ["PRIZM"], ["JOEL EMBIID"]];
+const PANINI_2021 = "© 2021 Panini America, Inc. Printed in the USA.";
+/** Every way those lines came back: the name on one line or two, each bio, each front. */
+const embiidScans = (...product: string[]) =>
+  EMBIID_FRONTS.flatMap((front) => EMBIID_NAMES.flatMap((name) => EMBIID_BIOS.map((bio) => ({ front, back: ["No. 15", ...name, ...bio, ...product, PANINI_2021] }))));
+
+test("No. 15, EMBIID, JOEL and a bio that names Hakeem Olajuwon: Joel Embiid, never Olajuwon", async () => {
+  for (const { front, back } of embiidScans("2021 PANINI - PRIZM DRAFT PICKS")) {
+    const card = shown(await scan(front, back));
+    assert.equal(card.player, "Joel Embiid", JSON.stringify({ front, back }));
+    assert.equal(card.number, "15", JSON.stringify({ front, back }));
+  }
+});
+
+test("2021 PANINI - PRIZM DRAFT PICKS, read right, as ORAFT, or wrapped: Prizm Draft Picks, never plain Panini Prizm", async () => {
+  for (const product of [["2021 PANINI - PRIZM DRAFT PICKS"], ["2021 PANINI - PRIZM ORAFT PICKS"], ["2021 PANINI - PRIZM DRAFT PICKS BASKETBALL"], ["2021 PANINI - PRIZM", "DRAFT PICKS"]]) {
+    for (const { front, back } of embiidScans(...product)) {
+      const card = shown(await scan(front, back));
+      assert.equal(card.player, "Joel Embiid", JSON.stringify({ front, back }));
+      assert.equal(card.set, "Prizm Draft Picks", JSON.stringify({ front, back }));
+      assert.equal(card.year, "2021-22", JSON.stringify({ front, back }));
+    }
+  }
+});
+
+test("a Prizm product line cut off inside DRAFT PICKS proves neither set: the set stays open", async () => {
+  for (const line of ["2021 PANINI - PRIZM DRAFT", "2021 PANINI - PRIZM ORAFT", "2021 PANINI - PRIZM D PICKS"]) {
+    for (const { front, back } of embiidScans(line)) {
+      const card = shown(await scan(front, back));
+      assert.equal(card.player, "Joel Embiid", JSON.stringify({ front, back }));
+      assert.equal(card.set, "", JSON.stringify({ front, back }));
+    }
+  }
+});
+
+test("a bio about draft picks, or a draft line, on a plain Prizm back is still Panini Prizm", async () => {
+  for (const line of ["PHILADELPHIA HELD THREE DRAFT PICKS THAT YEAR", "DRAFTED: 76ERS #3, 2014"]) {
+    const card = shown(await scan(["PRIZM", "JOEL EMBIID", "76ERS"], ["No. 141", "JOEL EMBIID", line, "2020-21 PANINI - PRIZM BASKETBALL", "© 2020 Panini America, Inc."]));
+    assert.equal(card.set, "Panini Prizm", line);
+    assert.equal(card.number, "141", line);
+  }
+});
+
+/** The number with the set's own checklist, and with none loaded: neither may show the code. */
+async function numbersRead(front: string[], back: string[]): Promise<string[]> {
+  const read = scanReadFrom(settleCapture({ lines: front, backLines: back, image: null, kind: "card" }, SCAN_DIRECTORY), SCAN_DIRECTORY);
+  const bare = rankScanMatches(read, [], { directory: SCAN_DIRECTORY, products: await products, soldTitles: [], checklists: [] }).matches[0];
+  const match = await scan(front, back);
+  assert.equal(match?.playerName, "Roman Anthony");
+  assert.equal(bare?.playerName, "Roman Anthony");
+  return [match!.cardNumber, bare!.cardNumber];
+}
+
+test("DEBUT - 8/13/2024 is a date: DEBUT-8 is never the card number, and the number printed beside it still is", async () => {
+  for (const line of ["DEBUT - 8/13/2024", "DEBUT-8/13/2024", "MLB DEBUT – 8/13/2024", "DEBUT - 8"]) {
+    for (const front of [["TOPPS CHROME", "ROMAN ANTHONY"], ["ROMAN ANTHONY"]]) {
+      assert.deepEqual(await numbersRead(front, ["ROMAN ANTHONY", "OUTFIELD", line, TOPPS_2025]), ["", ""], line);
+    }
+  }
+  assert.deepEqual(await numbersRead(["BOWMAN CHROME", "ROMAN ANTHONY"], ["BCP-167", "ROMAN ANTHONY", "OUTFIELD", "DEBUT - 8/13/2024", TOPPS_2025]), ["BCP-167", "BCP-167"]);
+});
+
+test("RED SOX #T-90 is a tied draft pick: T-90 is never the card number, and the number printed beside it still is", async () => {
+  for (const line of ["RED SOX #T-90", "DRAFTED: RED SOX #T-90, 2022", "RED SOX # T-90", "RED SOX T-90", "#T-90"]) {
+    for (const front of [["TOPPS CHROME", "ROMAN ANTHONY"], ["ROMAN ANTHONY"]]) {
+      assert.deepEqual(await numbersRead(front, ["ROMAN ANTHONY", "OUTFIELD", line, TOPPS_2025]), ["", ""], line);
+    }
+  }
+  assert.deepEqual(await numbersRead(["BOWMAN CHROME", "ROMAN ANTHONY"], ["BCP-167", "ROMAN ANTHONY", "OUTFIELD", "RED SOX #T-90", TOPPS_2025]), ["BCP-167", "BCP-167"]);
+});
+
+/** Aaron Schunk, a Topps card whose back is a stat table. "YR CLUB" is a column header, never Stadium Club. */
+const SCHUNK_STATS = ["YR CLUB", "24 ROCKIES", "MAJ. LEA. TOTALS", "MAJOR LEAGUE BATTING RECORD"];
+
+test("Aaron Schunk with TOPPS CHROME printed, or CHROME and the Topps name: Topps Chrome, never Stadium Club", async () => {
+  for (const [front, back] of [
+    [["TOPPS CHROME", "AARON SCHUNK", "ROCKIES"], SCHUNK_STATS],
+    [["Chrome", "AARON SCHUNK", "ROCKIES"], ["AARON SCHUNK", ...SCHUNK_STATS, TOPPS_2025]],
+  ]) {
+    const card = shown(await scan(front, back));
+    assert.equal(card.player, "Aaron Schunk");
+    assert.equal(card.set, "Topps Chrome");
+  }
+});
+
+test("Aaron Schunk with the one word Chrome and no maker printed: the set stays open, never Stadium Club", async () => {
+  for (const front of [["Chrome", "AARON SCHUNK", "ROCKIES"], ["Chrome", "AARON SCHUNK"], ["AARON SCHUNK", "ROCKIES", "7/99"]]) {
+    for (const stats of [SCHUNK_STATS, ["YR", "CLUB", "24 ROCKIES", "MAJ. LEA. TOTALS"], ["YR CLUB G AB", "24 ROCKIES 39 96", "MAJ. LEA. TOTALS"]]) {
+      const card = shown(await scan(front, ["AARON SCHUNK", ...stats]));
+      assert.equal(card.player, "Aaron Schunk", JSON.stringify({ front, stats }));
+      assert.equal(card.set, "", JSON.stringify({ front, stats }));
+    }
+  }
+});
+
+test("Schunk's card with his name unread: a stat line never stands in for him, and only a set printed in full is kept", async () => {
+  const lone = shown(await scan(["Chrome", "ROCKIES", "RC"], SCHUNK_STATS));
+  assert.equal(lone.player, "");
+  assert.equal(lone.set, "");
+  const full = shown(await scan(["TOPPS CHROME", "ROCKIES", "RC"], [...SCHUNK_STATS, TOPPS_2025]));
+  assert.equal(full.player, "");
+  assert.equal(full.set, "Topps Chrome");
+  assert.equal(full.year, "2025");
+  const noYear = shown(await scan(["TOPPS CHROME", "ROCKIES", "RC"], SCHUNK_STATS));
+  assert.equal(noYear.set, "Topps Chrome");
+  assert.equal(noYear.year, "");
+});
+
+test("a real Bowman Chrome prospect code reads its own section's versions: Refractor /499 is named, two versions at /150 stay open", async () => {
+  const clark = await scan(["BOWMAN CHROME", "1ST BOWMAN", "MAX CLARK", "DETROIT TIGERS", "OF", "122/499"], ["BCP-195 REFRACTOR", "MAX CLARK", "OUTFIELD", TOPPS_2024]);
+  assert.deepEqual(shown(clark), { player: "Max Clark", year: "2024", set: "Bowman Chrome", number: "BCP-195", parallel: "Refractor", run: 499 });
+  const jenkins = await scan(["BOWMAN CHROME", "1ST BOWMAN", "WALKER JENKINS", "MINNESOTA TWINS", "OF", "12/150"], ["BCP-204", "WALKER JENKINS", "OUTFIELD", TOPPS_2024]);
+  assert.equal(jenkins?.cardNumber, "BCP-204");
+  assert.equal(jenkins?.parallel, "");
+  assert.deepEqual(jenkins?.parallelOptions.map((option) => option.name), ["Blue Refractor", "Reptilian Blue Refractor"]);
 });

@@ -47,10 +47,10 @@ export const PLAYER_LIST_BAKEOFF_CASES: BakeoffCase[] = [
     truth: { player: "Arch Manning", year: "2026", set: "Bowman U Chrome", number: "BCP-16", parallel: "", run: null, playerNew: false },
   },
   {
-    name: "Prospect: Rainer, Bowman Chrome 1st, name alone on the front",
-    front: ["BOWMAN CHROME", "1ST", "BRYCE RAINER"],
-    back: ["BCP-41", "BRYCE RAINER", "SHORTSTOP", TOPPS_2025, BOWMAN_CHROME_TM],
-    truth: { player: "Bryce Rainer", year: "2025", set: "Bowman Chrome", number: "BCP-41", parallel: "", run: null, firstBowman: true, playerNew: false },
+    name: "Prospect: Dickerson, Bowman Chrome 1st, name alone on the front",
+    front: ["BOWMAN CHROME", "1ST", "LUKE DICKERSON"],
+    back: ["BCP-218", "LUKE DICKERSON", "SHORTSTOP", TOPPS_2025, BOWMAN_CHROME_TM],
+    truth: { player: "Luke Dickerson", year: "2025", set: "Bowman Chrome", number: "BCP-218", parallel: "", run: null, firstBowman: true, playerNew: false },
   },
 
   // ── Still open, still themselves: names on no list ─────────────────────────
