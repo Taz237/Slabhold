@@ -50,6 +50,14 @@ export function checklistFilesFor(
   entries: readonly ChecklistIndexEntry[] = CHECKLIST_INDEX,
 ): string[] {
   // A Bowman prospect code with no logo read: every Bowman product for these years, in the card's sport.
+  // No year at all: every year, and every sport when the card didn't name one. The list is not cut
+  // off. A missing year would hide a second one, and the scan would name a year it had not checked.
+  if (card.family === "bowman" && card.allYears && card.years.length === 0) {
+    return entries
+      .filter((entry) => !card.sport || entry.sport.toLowerCase() === card.sport.toLowerCase())
+      .filter((entry) => /^bowmans?\b/.test(productPhrase(entry.product)))
+      .map((entry) => entry.file);
+  }
   if (card.family === "bowman") {
     if (card.years.length === 0 || !card.sport) return [];
     return entries
@@ -79,13 +87,16 @@ export function checklistFilesFor(
       .slice(0, MAX_FAMILY_FILES);
   }
   if (card.years.length === 0) {
-    if (!card.sport) return [];
+    // A letter code with the set read and the sport not: every sport's file for that set. More files
+    // than the cap, and the list would be missing a year, so nothing is loaded and the year stays open.
+    if (!card.sport && !card.allYears) return [];
     const phrase = checklistPhrase(card.setBrand);
-    return entries
-      .filter((entry) => Boolean(phrase) && checklistPhrase(entry.product) === phrase && entry.sport.toLowerCase() === card.sport!.toLowerCase())
+    const files = entries
+      .filter((entry) => Boolean(phrase) && checklistPhrase(entry.product) === phrase && (!card.sport || entry.sport.toLowerCase() === card.sport.toLowerCase()))
       .filter((entry) => card.allYears || Number(/^\d{4}/.exec(entry.yearLabel)?.[0] ?? Number.NaN) <= LAST_YEARLESS_YEAR)
-      .map((entry) => entry.file)
-      .slice(0, MAX_ANY_YEAR_FILES);
+      .map((entry) => entry.file);
+    if (!card.sport && files.length > MAX_ANY_YEAR_FILES) return [];
+    return files.slice(0, MAX_ANY_YEAR_FILES);
   }
   return entries
     .filter((entry) => card.years.some((yearLabel) => sameChecklistProduct(entry, { yearLabel, setBrand: card.setBrand })))

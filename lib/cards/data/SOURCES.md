@@ -448,6 +448,7 @@ card to card, `versionCards` (the card #s the list is for). The scanner only use
 
 | Product | Section | Source | Read |
 | --- | --- | --- | --- |
+| 2022-23 Panini Prizm Basketball | Base | Cardboard Connection: https://www.cardboardconnection.com/2022-23-panini-prizm-basketball-nba-cards (the base parallel rundown; the same list is the 2022-23 row in `panini-parallels.json`) | 2026-12-16 |
 | 2023 Panini Illusions Football | First Impressions Autographed Memorabilia | Checklist Insider: https://www.checklistinsider.com/2023-panini-illusions-football ("Versions: Base /399; Red /199; Blue /99; Black /50; FOTL Black Ice /50; Gold /25; FOTL Green /10; Green /10; FOTL Purple 1/1; Purple 1/1") | 2026-11-19 |
 
 Notes:
@@ -458,4 +459,78 @@ Notes:
 - `scripts/import-checklist.ts` rewrites a checklist's sections from the page and does not carry
   `versions` over. After a re-import of this file, add them back (lib/scan/version-list.test.ts
   fails if they go missing).
+
+## Baseball Prizm and Select print runs (2026-12-16)
+
+Base parallels only, from Panini's own checklist download
+(`POST https://support.paniniamerica.net/get-physical-checklist`, activity 8, which is baseball).
+A row is kept when that base card set has one print run for every card in it, or none. The run is
+the file's SEQUENCE. Autograph, signature, memorabilia, relic, jersey and patch card sets are not
+parallels of the base card, so they are not in the list. Insert parallels are not in the list
+either: a run that belongs to an insert is not copied onto the base card. The name is the card set
+with "Base Prizms " or "Base Set - " taken off. Select keeps the tier in the name, because the
+same color is a different run on Concourse, Premier and Diamond.
+
+| Product | Rows | Source |
+| --- | --- | --- |
+| 2025 Panini Prizm Baseball | 33 | https://support.paniniamerica.net/get-physical-checklist?activity=8&year=2025&brand=Panini&program=1448 |
+| 2026 Panini Prizm Baseball | 55 | https://support.paniniamerica.net/get-physical-checklist?activity=8&year=2026&brand=Panini&program=1541 |
+| 2025 Panini Select Baseball | 97 | https://support.paniniamerica.net/get-physical-checklist?activity=8&year=2025&brand=Panini&program=1483 |
+
+Notes:
+
+- 2025 and 2026 Prizm base Blue and Premium Box Set are both /199. A card that only shows /199 stays open, with both as choices.
+- The files have no base parallel numbered /87. That run stays open.
+- 2025 Select Concourse Gold, Gold Flash, Gold Ice and Gold Pulsar are all /10. /10 stays open, with those as choices.
+- 2026 Panini Select Baseball is not in this download. Program ids 1100 through 1899 were read on 2026-12-16. None is 2026 Select baseball.
+- 2025-26 Panini Immaculate Basketball and 2025-26 Panini One and One Basketball are not in the download either. The newest Immaculate and One and One basketball files it has are 2024-25. Cardboard Connection has no page for either (404 on 2026-12-16).
+- 2026-27 Topps Basketball Black /50 was checked again the same day. Cardboard Connection has no 2026-27 Topps Basketball page (404). topps.com, ripped.topps.com and beckett.com still could not be read from this machine. No row was added.
+
+## 2022-23 Panini Prizm basketball parallels (read 2026-12-16)
+
+The card list was already in `2022-23-basketball-panini-prizm.json` (same page, read 2026-11-14).
+The page's base parallel rundown was not in the file, and `panini-parallels.json` had no 2022-23
+Panini Prizm basketball row, so a slab that says Red Ice stayed open.
+
+Read again from https://www.cardboardconnection.com/2022-23-panini-prizm-basketball-nba-cards on
+2026-12-16. The Base section's `versions`, and one product row in `panini-parallels.json`
+(`official: false`, that page as `source`), are the page's "Base Prizms Parallels Rundown":
+53 names. A name with one print run keeps that run (Red /299, Black 1/1). A name with no run
+on the page is unnumbered. Nothing else was added.
+
+- The rundown prints "Gold Sparke Prizms - #/24". The same page's Sparkle line is "Gold #/24",
+  next to Red, Blue #/144 and Green #/8, which the rundown calls Red Sparkle, Blue Sparkle and
+  Green Sparkle. The stored name is Gold Sparkle.
+- "Choice Blue Yellow & Green" is stored as "Choice Blue Yellow and Green", the spelling the
+  2020-21 Prizm list already uses. The page's Choice line also writes it "Blue/Yellow/Green".
+- "Lucky Envelopes" is the rundown's spelling. The shorter base line on the same page says
+  "Lucky Envelope".
+
+Left off, not guessed:
+
+- The page's other sections (Rookie Variation Fast Break, Champion Signatures, the autograph
+  sets, the inserts) print their own shorter ladders. Those were not copied onto those sections.
+  Jabari Smith Jr. #228 is in Base and in Rookie Variation Fast Break. Two version lists at one
+  number mean neither list is that card's. The base list is the one a Red Ice base slab needs.
+- No Panini CSV for this year is in `scripts/checklist-csv/`, so the row is not marked official.
+- A re-import of `2022-23-basketball-panini-prizm.json` drops `versions`. Add the base list back.
+  `lib/scan/real-checklist-parallels.test.ts` fails if Red Ice is missing.
+
+## 2009-10 Upper Deck Draft Edition basketball
+
+No checklist file was added. Looked for on 2026-12-16:
+
+- Cardboard Connection has no page for it. The site search is empty, the post sitemaps have no
+  Draft Edition basketball URL, and the likely addresses 404 (including
+  https://www.cardboardconnection.com/2009-10-upper-deck-draft-edition-basketball).
+- Upper Deck's own posts name the product and do not list the cards
+  (https://upperdeck.com/packs-to-the-people-2009-10-upper-deck-nba-draft-edition/,
+  https://upperdeck.com/ricky-rubio-is-hot-and-so-are-his-cards/).
+- A Sports Collectors Digest preview
+  (https://sportscollectorsdigest.com/news/draft-edition-basketball-ud) quotes Upper Deck and
+  says the set is 133 cards. It does not list them.
+
+Hobby checklists and price guides that do list the cards were not used. No row was guessed.
+A label "2009-10 UPPER DECK DRAFT EDITION" is still read as set "Upper Deck", with "DRAFT EDITION"
+left on the variety line.
 

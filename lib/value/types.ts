@@ -11,6 +11,8 @@ export type CardValueSale = {
   soldAt?: string | null;
   /** Marketplace or owner source. self, owner, and reported are self-reported. */
   source?: string | null;
+  /** Set only when this sale's own record names a marketplace. Never filled in. */
+  marketplace?: string | null;
 };
 
 /**

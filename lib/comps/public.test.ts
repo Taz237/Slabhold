@@ -125,6 +125,7 @@ function fakeClient(tables: Record<string, Row[]>): PublicClient {
       let orderCol: string | null = null;
       let ascending = true;
       let limitN: number | null = null;
+      let columns: string[] = [];
       const run = () => {
         let out = (tables[table] ?? []).filter((row) => filters.every((fn) => fn(row)));
         if (orderCol) {
@@ -137,10 +138,12 @@ function fakeClient(tables: Record<string, Row[]>): PublicClient {
           });
         }
         if (limitN != null) out = out.slice(0, limitN);
-        return out;
+        // Only the columns asked for: a read that forgets one doesn't get it.
+        return out.map((row) => Object.fromEntries(columns.filter((column) => column in row).map((column) => [column, row[column]])));
       };
       const builder: PublicQuery = {
-        select() {
+        select(list) {
+          columns = list.split(",").map((column) => column.trim());
           return builder;
         },
         eq(column, value) {
@@ -542,6 +545,46 @@ describe("getPublicCardComps", () => {
     assert.match(html, new RegExp(NOT_ENOUGH_RECENT_SALES));
     assert.equal(html.includes("77"), false);
     assert.equal(html.includes("Fair price"), false);
+  });
+});
+
+describe("public comps are US dollars only", () => {
+  const latest = "2026-10-18T00:00:00.000Z";
+  const foreign = (key: string, price: number, itemId: string, currency = "AU $"): Row => ({
+    query_key: key, fetched_at: latest, price, currency, sold_at: "2026-10-02T00:00:00.000Z", grade: "10", grader: "PSA", item_id: itemId, card_id: CARD,
+  });
+
+  it("a mix shows and prices the US sales only, even when the saved price counted the others", async () => {
+    const key = publicCardQueryKey(identityRow());
+    // Saved before the fix: 10, 20, 30, 40 and an AU $41.
+    const tables = publicTables(key, {
+      card_id: CARD, median: 30, low: 20, high: 40, n_sales: 5, status: "ok", query_key: key, matched_at: "2026-10-01T12:00:00.000Z",
+    });
+    tables.sold_comps_cache = [
+      ...tables.sold_comps_cache.map((row, index) => ({ ...row, currency: ["$", "USD", "US $", null][index % 4] })),
+      foreign(key, 41, "au"),
+    ];
+    const result = await getPublicCardComps(CARD, fakeClient(tables));
+    assert.deepEqual(result.sales.map((sale) => sale.priceCents), [4000, 3000, 2000]);
+    // 10, 20, 30 and 40: none is an outlier.
+    assert.equal(result.nSales, 4);
+    assert.equal(result.medianCents, 2500);
+    assert.equal(result.p25Cents, 1750);
+    assert.equal(result.p75Cents, 3250);
+    assert.equal(result.status, "ok");
+  });
+
+  it("only non-US sales is the normal no-sales state, never $0", async () => {
+    const key = publicCardQueryKey(identityRow());
+    const tables = publicTables(key, {
+      card_id: CARD, median: 16.25, low: 16.25, high: 16.25, n_sales: 1, status: "ok", query_key: key, matched_at: "2026-10-01T12:00:00.000Z",
+    });
+    tables.sold_comps_cache = [foreign(key, 16.25, "au")];
+    const result = await getPublicCardComps(CARD, fakeClient(tables));
+    assert.deepEqual(result, {
+      sales: [], medianCents: null, p25Cents: null, p75Cents: null, nSales: 0, matchedAt: "2026-10-01T12:00:00.000Z", status: "no_sales",
+    });
+    assert.doesNotMatch(renderPreview(result), /\$/);
   });
 });
 

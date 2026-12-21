@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cardSection, cardSectionTitle } from "@/components/card-page/section-styles";
 import { PRICE_BASIS_LINE, TRAWL_ATTRIBUTION } from "@/lib/comps/price-basis";
+import { soldBeside } from "@/lib/value/last-sold-place";
 import { SIMILAR_CARDS_LABEL, type PriceRead } from "@/lib/value/price-fallback";
 import type { CardValueSimilar } from "@/lib/value/types";
 
@@ -57,7 +58,12 @@ export function headlineFromLabel(text: string): ValueHeadline {
 export function valueHeadline(read: PriceRead | null | undefined): ValueHeadline | null {
   if (!read) return null;
   if (read.kind === "estimate") return { label: "Estimated value", price: read.text, estimate: true };
-  return headlineFromLabel(read.text);
+  const headline = headlineFromLabel(read.text);
+  if (read.kind === "last_sale" && headline.note) {
+    const note = soldBeside(headline.note, read.marketplace);
+    if (note !== headline.note) return { ...headline, note };
+  }
+  return headline;
 }
 
 /**

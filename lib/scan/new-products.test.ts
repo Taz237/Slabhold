@@ -200,6 +200,16 @@ describe("the estimate from similar cards", () => {
     assert.ok(own.every((sale) => sale.player !== "Arch Manning"));
   });
 
+  it("leaves out a similar card's sale that is not in US dollars", () => {
+    const mixed = [
+      ...YEAR_AGO,
+      { ...sold("2025 Bowman U Chrome Arch Manning 1st Bowman Black 02/10", 1600), currency: "AU $" },
+      { ...sold("2025 Bowman U Chrome Jeremiah Smith 1st Bowman Black 07/10", 10), details: { sales: [{ date_sold: "2026-10-01", sale_price: 10, currency: "GBP" }] } },
+    ];
+    assert.deepEqual(comparableSales(KNIGHT_CARD, mixed, INDEXED_DIRECTORY), comparableSales(KNIGHT_CARD, YEAR_AGO, INDEXED_DIRECTORY));
+    assert.deepEqual(comparableSales(KNIGHT_CARD, YEAR_AGO.map((sale) => ({ ...sale, currency: "CAD" })), INDEXED_DIRECTORY), []);
+  });
+
   it("gives the median, the range and three example sales with player names, labelled by what was compared", () => {
     const estimate = estimateFrom(KNIGHT_CARD, comparableSales(KNIGHT_CARD, YEAR_AGO, INDEXED_DIRECTORY));
     assert.ok(estimate);

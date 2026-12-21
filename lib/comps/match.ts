@@ -1,5 +1,6 @@
 import { canonicalParallelName, parallelAliasNames } from "@/lib/cards/parallels";
 import { parseGrade, RAW_GRADE, SLAB_TITLE_GRADER_PATTERN } from "@/lib/card-options";
+import { usdListing } from "./currency";
 import { filterPriceOutliers } from "./stats";
 import type { CleanedSale, TrawlSoldResult } from "./types";
 
@@ -1604,11 +1605,13 @@ function normalizeSoldAt(iso: string): string {
   return d.toISOString();
 }
 
-/** Expand one Trawl result into cleaned sales after match filters. */
+/** Expand one Trawl result into cleaned sales after match filters. US dollar sales only. */
 export function cleanMatchedResult(
-  result: TrawlSoldResult,
+  listing: TrawlSoldResult,
   card: MatchCard,
 ): CleanedSale[] {
+  const result = usdListing(listing);
+  if (!result) return [];
   const details = result.details ?? null;
   if (details?.listing_state === "removed") return [];
   if (!titleMatchesCard(result.title, card)) return [];

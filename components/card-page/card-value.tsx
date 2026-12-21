@@ -26,6 +26,7 @@ import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 import { soldFreshnessLabel } from "@/lib/comps/freshness";
 import { middleFifty } from "@/lib/comps/stats";
 import { money } from "@/lib/format";
+import { soldBeside } from "@/lib/value/last-sold-place";
 import type { PriceRead } from "@/lib/value/price-fallback";
 import { saleSpan, saleSpanLabel, type SaleSpan } from "@/lib/value/sale-span";
 
@@ -121,13 +122,16 @@ export function CardValue({
     ? saleSpan(sales.map((sale) => ({ soldAt: sale.date })))
     : (span ?? (allSales.length > 0 && allSales.length === count ? saleSpan(allSales.map((sale) => ({ soldAt: sale.date }))) : null));
   const spanText = shownSpan && shownSpan.count === n ? saleSpanLabel(shownSpan) : "";
-  const line = sample
+  const lineBody = sample
     ? "Sample estimate"
     : recentSalesLine(n, {
         rough: isRough && (isEstimate || read?.kind === "range"),
         note: zoomed ? phrase : base?.note,
         span: spanText,
       });
+  // A span already carries the day and drops the note, so the marketplace follows that day.
+  const line =
+    !sample && spanText && read?.kind === "last_sale" ? soldBeside(lineBody, read.marketplace) : lineBody;
   // "Newest sale Sep 30 · checked 7 hours ago", the same words the sold list used to carry.
   const freshness = live ? soldFreshnessLabel(allSales.map((sale) => ({ soldDate: sale.date })), fetchedAt) : "";
   const info = live

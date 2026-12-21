@@ -364,7 +364,7 @@ export const SLAB_LABEL_BAKEOFF_CASES: BakeoffCase[] = [
     front: ["PSA", "2022 PANINI PRIZM", "#228", "JABARI SMITH JR.", "Red Ice", "MINT 9", "87654321"],
     back: null,
     checklist: [prizmVersions([["Base", null], ["Red", 299], ["True Red", 75]])],
-    asks: ["parallel"],
+    // The fixture list has no Red Ice. The stored 2022-23 Prizm list does, so with the real files the version is Red Ice.
     truth: { player: "Jabari Smith Jr.", year: "2022-23", set: "Panini Prizm", number: "228", parallel: "Red Ice", run: null, grade: "PSA 9", cert: "87654321", sport: "Basketball" },
   },
   {
