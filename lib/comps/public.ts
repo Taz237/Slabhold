@@ -4,7 +4,8 @@ import { unstable_cache } from "next/cache";
 import { COMPS_RESULT_REVALIDATE_SECONDS } from "@/lib/comps/comps-result-cache";
 import { formatGrade, parseGrade, RAW_GRADE } from "@/lib/card-options";
 import { buildQueryKey } from "@/lib/comps/query-key";
-import { dollarsToCents } from "@/lib/comps/stats";
+import { isUsd } from "@/lib/comps/currency";
+import { dollarsToCents, filterPriceOutliers, middleFifty } from "@/lib/comps/stats";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { isUuid, soldCompsAccess } from "@/lib/value/card-value-access";
 import { cardCacheTag, cardVisibilityTag } from "@/lib/value/card-cache";
@@ -27,7 +28,7 @@ const IDENTITY_SELECT =
 
 const VALUE_SELECT = "median, low, high, n_sales, status, query_key, matched_at";
 
-const SALE_SELECT = "price, sold_at, grade, grader, item_id";
+const SALE_SELECT = "price, currency, sold_at, grade, grader, item_id";
 
 type Row = Record<string, unknown>;
 
@@ -132,7 +133,7 @@ function saleGrade(row: Row): string {
 
 /** Fresh object. Listing, seller, and owner fields on the row are not copied. */
 export function toPublicSale(row: Row): PublicCompSale | null {
-  if (row.item_id === "__empty__") return null;
+  if (row.item_id === "__empty__" || !isUsd(row.currency)) return null;
   const priceCents = integerCents(row.price);
   const soldAt = dateOnly(row.sold_at);
   if (priceCents == null || priceCents <= 0 || !soldAt) return null;
@@ -249,16 +250,46 @@ export async function readPublicCardComps(
   }
 
   const queryKey = storedKey || expectedKey;
-  const sales = await readStoredSales(client, queryKey, cardKey, saleLimit);
-
-  return {
-    sales,
+  const { rows, flagged } = await readStoredSales(client, queryKey, cardKey);
+  const matchedAt = asStamp(valueRow.matched_at);
+  const saved: PublicCardComps = {
+    sales: newestStoredSales(rows.filter((row) => !flagged.has(itemIdOf(row))), saleLimit),
     medianCents: integerCents(valueRow.median),
     p25Cents: integerCents(valueRow.low),
     p75Cents: integerCents(valueRow.high),
     nSales: asCount(valueRow.n_sales),
-    matchedAt: asStamp(valueRow.matched_at),
+    matchedAt,
     status,
+  };
+  // The saved price may have counted a sale that is not in US dollars: work it out again without it.
+  if (status !== "ok" || rows.every((row) => isUsd(row.currency))) return saved;
+  const priced = usdValue(rows, flagged);
+  return priced ? { ...saved, ...priced } : { ...blankPublicComps("no_sales"), matchedAt };
+}
+
+function itemIdOf(row: Row): string {
+  return String(row.item_id ?? "");
+}
+
+/** The batch's US dollar sales, priced as the card page does: one outlier pass, then the owner's flags. Null with none. */
+function usdValue(
+  rows: readonly Row[],
+  flagged: ReadonlySet<string>,
+): Pick<PublicCardComps, "medianCents" | "p25Cents" | "p75Cents" | "nSales"> | null {
+  const sales = rows
+    .filter((row) => isUsd(row.currency))
+    .map((row) => ({ itemId: itemIdOf(row), price: Number(row.price) }))
+    .filter((sale) => Number.isFinite(sale.price) && sale.price > 0);
+  const prices = filterPriceOutliers(sales)
+    .filter((sale) => !flagged.has(sale.itemId))
+    .map((sale) => sale.price);
+  if (prices.length === 0) return null;
+  const stats = middleFifty(prices);
+  return {
+    medianCents: integerCents(stats.median),
+    p25Cents: integerCents(stats.p25),
+    p75Cents: integerCents(stats.p75),
+    nSales: prices.length,
   };
 }
 
@@ -293,13 +324,16 @@ async function ownerFlaggedItemIds(
   );
 }
 
+type StoredSales = { rows: Row[]; flagged: ReadonlySet<string> };
+
+/** The newest saved batch, and which of its sales the owner flagged. */
 async function readStoredSales(
   client: PublicCompsClient,
   queryKey: string,
   cardId: string,
-  limit: number,
-): Promise<PublicCompSale[]> {
-  if (!queryKey) return [];
+): Promise<StoredSales> {
+  const none: StoredSales = { rows: [], flagged: new Set() };
+  if (!queryKey) return none;
 
   const { data: latest, error: latestError } = await client
     .from("sold_comps_cache")
@@ -311,10 +345,10 @@ async function readStoredSales(
 
   if (latestError) {
     console.warn("[public-comps] sale batch read failed:", latestError.message);
-    return [];
+    return none;
   }
   const fetchedAt = asStamp(latest?.fetched_at);
-  if (!fetchedAt) return [];
+  if (!fetchedAt) return none;
 
   const { data, error } = await readRows(
     client
@@ -326,11 +360,9 @@ async function readStoredSales(
   );
   if (error) {
     console.warn("[public-comps] sale read failed:", error.message);
-    return [];
+    return none;
   }
-  const flagged = await ownerFlaggedItemIds(client, cardId);
-  const visible = (data ?? []).filter((row) => !flagged.has(String(row.item_id ?? "")));
-  return newestStoredSales(visible, limit);
+  return { rows: data ?? [], flagged: await ownerFlaggedItemIds(client, cardId) };
 }
 
 /**

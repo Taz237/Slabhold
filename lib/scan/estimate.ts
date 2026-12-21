@@ -1,3 +1,4 @@
+import { usdListing } from "@/lib/comps/currency";
 import { titleLooksExcluded, titleSerialRuns } from "@/lib/comps/match";
 import { dollarsToCents, median } from "@/lib/comps/stats";
 import type { TrawlSoldResult } from "@/lib/comps/types";
@@ -123,7 +124,9 @@ export function comparableSales(
   const self = compactInterest(card.playerName);
   const out: Comparable[] = [];
   const seen = new Set<string>();
-  for (const result of results) {
+  for (const listing of results) {
+    const result = usdListing(listing);
+    if (!result) continue;
     const title = typeof result?.title === "string" ? result.title : "";
     const price = Number(result?.sale_price);
     if (!title || !Number.isFinite(price) || price <= 0) continue;

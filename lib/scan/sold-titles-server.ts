@@ -1,5 +1,6 @@
 import "server-only";
 
+import { isUsd } from "@/lib/comps/currency";
 import { titleHasPlayer } from "@/lib/comps/match";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { SoldTitle } from "./match";
@@ -8,7 +9,8 @@ import { MAX_SOLD_TITLES, soldTitlePattern } from "./sold-titles";
 /**
  * Reads cached eBay sold listings (sold_comps_cache) whose titles name this
  * player, newest first. A read of what card pages already saved: no Trawl
- * call, no live eBay search, no writes.
+ * call, no live eBay search, no writes. A sale that is not in US dollars is left out here, while its
+ * label is still known: a title carries none.
  */
 export async function searchCachedSoldTitles(player: string): Promise<SoldTitle[]> {
   const pattern = soldTitlePattern(player);
@@ -16,7 +18,7 @@ export async function searchCachedSoldTitles(player: string): Promise<SoldTitle[
   if (!pattern || !client) return [];
   const { data, error } = await client
     .from("sold_comps_cache")
-    .select("title, price, sold_at, grader, grade, fetched_at")
+    .select("title, price, currency, sold_at, grader, grade, fetched_at")
     .ilike("title", pattern)
     .neq("item_id", "__empty__")
     .order("sold_at", { ascending: false, nullsFirst: false })
@@ -24,7 +26,8 @@ export async function searchCachedSoldTitles(player: string): Promise<SoldTitle[
   if (error) throw new Error(error.message);
   const seen = new Set<string>();
   const out: SoldTitle[] = [];
-  for (const row of (data ?? []) as { title: unknown; price: unknown; sold_at: unknown; grader: unknown; grade: unknown; fetched_at: unknown }[]) {
+  for (const row of (data ?? []) as { title: unknown; price: unknown; currency: unknown; sold_at: unknown; grader: unknown; grade: unknown; fetched_at: unknown }[]) {
+    if (!isUsd(row.currency)) continue;
     const title = typeof row.title === "string" ? row.title.trim() : "";
     if (!title || !titleHasPlayer(title, player)) continue;
     const price = Number(row.price);

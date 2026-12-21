@@ -84,6 +84,11 @@ export function installFakeCompsBackend(): FakeCompsBackend {
     }
     const limit = Number(url.searchParams.get("limit"));
     if (limit > 0) rows = rows.slice(0, limit);
+    // Only the columns asked for, like PostgREST: a read that forgets one doesn't get it.
+    const columns = (url.searchParams.get("select") ?? "*").split(",").map((column) => column.trim());
+    if (!columns.includes("*")) {
+      rows = rows.map((row) => Object.fromEntries(columns.filter((column) => column in row).map((column) => [column, row[column]])));
+    }
     const accept = new Headers(init?.headers).get("accept") ?? "";
     if (accept.includes("vnd.pgrst.object")) {
       return rows.length ? json(rows[0]) : json({ message: "no rows", code: "PGRST116" }, 406);
