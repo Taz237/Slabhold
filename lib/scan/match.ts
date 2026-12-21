@@ -3,12 +3,12 @@ import { readSaysReprint } from "./reprint";
 import type { CatalogCard } from "@/lib/card-catalog";
 import { parallelMatchKey, parallelSetFamily, parallelsForSet, sameParallelLoosely } from "@/lib/cards/parallels";
 import { baseSetHits, checklistNumberKey, checklistPhrase, isBaseSection, playersAt, sameChecklistProduct, toppsMade, type ChecklistHit, type ChecklistProduct } from "@/lib/cards/checklists";
-import { parallelsIn, productForSet, productPhrase, sameSeason, type ProductParallel, type ProductRecord } from "@/lib/cards/product-data";
+import { displayParallelName, parallelsIn, productForSet, productPhrase, sameSeason, type ProductParallel, type ProductRecord } from "@/lib/cards/product-data";
 import { setMatchPhrase } from "@/lib/comps/match";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { compactNorm, normInterest } from "@/lib/social/follow-rank";
 import { decideHolidayNumber, holidayProductName } from "./holiday-number";
-import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, readRawCardText, type RawCardRead, type RawPlayerHit } from "./raw-text";
+import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, prizmDraftPicksLine, printsStatHeader, readRawCardText, type RawCardRead, type RawPlayerHit } from "./raw-text";
 
 export { looksLikeCatalogSku };
 import type { SlabLabelRead } from "./slab-label";
@@ -270,6 +270,8 @@ type Evidence = {
    * A one-word logo ("PRIZM") is not enough to show a card that has no player.
    */
   setInFull?: boolean;
+  /** A set logo was read that fits two sets (CHROME alone, a cut-off PRIZM DRAFT line): the set is open, and an exactly read player still shows. */
+  setUnproven?: boolean;
   /** The player came from the lookup (checklist or sold titles for this year, set and card #), spelled as the source spells it. */
   lookedUp?: { name: string; source: "checklist" | "sales" };
   /** Read on both the front and the back. */
@@ -586,11 +588,16 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   const initialCode = lockedName
     ? [read.back, read.front].flatMap((side) => side?.letterCodes ?? []).find((code) => code.split("-")[1] === initialsOf(lockedName)) ?? ""
     : "";
-  const cardNumber = backNumber || read.front.cardNumber || initialCode;
+  let cardNumber = backNumber || read.front.cardNumber || initialCode;
   // A product line that names a product we list only part of ("DONRUSS ELITE"): the front's logo
   // read ("DONRUSS") is that same card, never the shorter set.
   const productLine = sides.map((side) => side.productText ?? "").find(Boolean) ?? "";
-  const holidaySet = holidayProductName(productLine);
+  const holidaySet = holidayProductName(productLine) ?? (backPrintsHoliday(sides) ? "Topps Holiday" : null);
+  // H48 and HC48 are Topps Holiday numbers. On any other set they are not the card #.
+  if (!cardNumber && holidaySet) {
+    const holidayNumber = printedHolidayNumber(sides);
+    if (holidayNumber) cardNumber = holidayNumber;
+  }
   const merged = mergedSetNames(sides, cardNumber);
   // "2026 TOPPS HOLIDAY BASEBALL" is Topps Holiday, not flagship Topps. Chrome in that line is a signal, not a different product.
   const setNames = holidaySet
@@ -598,6 +605,8 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     : merged.some((name) => checklistPhrase(name) === checklistPhrase(productLine))
       ? merged
       : merged.filter((name) => !namesAnotherProduct(productLine, name));
+  const guessedSets = printedSetNames(sides, cardNumber);
+  const setUnproven = guessedSets.length > 0 && provenSetNames(sides, guessedSets).length === 0;
   const numberPrefix = /^([A-Z]+)-/.exec(cardNumber)?.[1] ?? "";
   const yearLabel = sides.map((side) => side.yearLabel).find(Boolean) ?? "";
   const copyrightYear = sides.map((side) => side.copyrightYear).find(Boolean) ?? "";
@@ -633,6 +642,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     ...(yearOpen ? { yearOpen: true } : {}),
     setNames,
     ...(setInFull ? { setInFull: true } : {}),
+    ...(setUnproven ? { setUnproven: true } : {}),
     ...(plainToppsBack(read, setNames) ? { toppsBack: true } : {}),
     ...(plainToppsBack(read, setNames) && seasonCell(read.back?.lines ?? []) ? { seasonCell: seasonCell(read.back!.lines) } : {}),
     // No set on our list was read, and the back's product line names its product in full: that is the set.
@@ -666,6 +676,33 @@ const TOPPS_MARK_WORD = /^[^a-z0-9]*[tl1i]?[oe0]pps[^a-z0-9]*$/i;
 export function toppsMarkLine(line: string): boolean {
   const parts = line.trim().split(/\s+/).filter(Boolean);
   return parts.length > 0 && parts.length <= 2 && parts.some((part) => TOPPS_MARK_WORD.test(part));
+}
+
+/** "X@TOPPS": one stray letter glued onto the logo. The logo itself still has to match. */
+function gluedToppsMark(line: string): boolean {
+  const parts = line.trim().split(/\s+/);
+  return parts.length === 1 && /^[a-z]/i.test(parts[0]) && toppsMarkLine(parts[0].slice(1));
+}
+
+/** H48 or HC48 alone on a line. One of them, or none. */
+function printedHolidayNumber(sides: readonly RawCardRead[]): string {
+  const found = sides.flatMap((side) => side.lines).flatMap((line) => {
+    const match = /^(HC|H)(\d{1,4})$/i.exec(line.trim());
+    return match ? [`${match[1].toUpperCase()}${match[2]}`] : [];
+  });
+  return found.length === 1 ? found[0] : "";
+}
+
+/**
+ * The back names Topps Holiday: "from 2026 Topps Holiday", or a line that is only HOLIDAY
+ * beside the Topps logo or the Topps legal line. Chrome in that line is not a different set.
+ */
+function backPrintsHoliday(sides: readonly RawCardRead[]): boolean {
+  const lines = sides.flatMap((side) => side.lines);
+  if (lines.some((line) => /\btopps\s+holiday\b/i.test(line))) return true;
+  const holiday = lines.some((line) => /^[^a-z0-9]*holiday[^a-z0-9]*$/i.test(line.trim()));
+  const topps = lines.some((line) => TOPPS_LEGAL.test(line) || toppsMarkLine(line) || gluedToppsMark(line));
+  return holiday && topps;
 }
 
 /**
@@ -720,7 +757,7 @@ const BOWMAN_DRAFT_PREFIXES = new Set(["BD", "BDC", "CDA", "BDA"]);
  * beats the shorter one inside it (Topps Update over Topps, Upper Deck Series 1 over Upper Deck).
  */
 function mergedSetNames(sides: readonly RawCardRead[], cardNumber: string): string[] {
-  const names = printedSetNames(sides, cardNumber);
+  const names = provenSetNames(sides, printedSetNames(sides, cardNumber));
   // "SAPPHIRE" anywhere on the card names the Sapphire Edition of a set that has one.
   const sapphire = names[0] ? sapphireOf(names[0]) : null;
   if (sapphire && sides.some((side) => side.lines.some((line) => SAPPHIRE_WORD.test(line)))) {
@@ -732,6 +769,32 @@ function mergedSetNames(sides: readonly RawCardRead[], cardNumber: string): stri
     return [];
   }
   return names;
+}
+
+/** The sets that were read, without the ones the card's own text doesn't prove. */
+function provenSetNames(sides: readonly RawCardRead[], names: string[]): string[] {
+  return withoutLoneChrome(sides, withPrizmDraftPicks(sides, names));
+}
+
+/** The PRIZM logo is on both products: the back's product line says which. Cut off partway, the set stays open. */
+function withPrizmDraftPicks(sides: readonly RawCardRead[], names: string[]): string[] {
+  const said = sides.map((side) => prizmDraftPicksLine(side.lines));
+  if (said.includes("named")) return ["Prizm Draft Picks", ...names.filter((name) => !words(name).includes("prizm"))];
+  return said.includes("cut") ? [] : names;
+}
+
+/**
+ * The one word CHROME is on Topps Chrome and Bowman Chrome alike. With no Topps or Bowman printed
+ * anywhere on the card, a set guessed from that word alone is not proven: it stays open.
+ */
+function withoutLoneChrome(sides: readonly RawCardRead[], names: string[]): string[] {
+  const lines = sides.flatMap((side) => side.lines);
+  if (lines.some((line) => /\b(?:topps|bowman)\b/i.test(line) || toppsMarkLine(line) || gluedToppsMark(line))) return names;
+  // "Topps Chrome Update" stands only when the card prints CHROME UPDATE itself.
+  return names.filter((name) => {
+    const own = words(name).filter((word) => word !== "topps" && word !== "bowman").join(" ");
+    return !words(name).includes("chrome") || (own !== "chrome" && lines.some((line) => ` ${normInterest(line)} `.includes(` ${own} `)));
+  });
 }
 
 function printedSetNames(sides: readonly RawCardRead[], cardNumber: string): string[] {
@@ -1645,6 +1708,77 @@ function withBackNumberByChecklist(evidence: Evidence, checklists: readonly Chec
 }
 
 /**
+ * A code read off the back (81CRA-LP, DCO-16, HC48, H12) is the card # only when a loaded
+ * checklist for the set that was read, and the year when one was read, lists that exact code
+ * for this player. A missing code or someone else's stays open. The year and the set are not
+ * touched. A plain number is not a code. With no checklist loaded for the set, the printed
+ * code is left as it is: there is nothing to check it against. No year and no candidate years
+ * is not that case: every loaded list for the set still has to list the code for this player.
+ */
+function setYearLoaded(checklists: readonly ChecklistProduct[], setBrand: string, yearLabel: string, sport: string): boolean {
+  return checklists.some(
+    (product) =>
+      checklistPhrase(product.product) === checklistPhrase(setBrand) &&
+      sameSeason(product.yearLabel, yearLabel) &&
+      (!sport || product.sport.toLowerCase() === sport.toLowerCase()),
+  );
+}
+
+function keepBackCodeOnlyWhenListed(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
+  const code = evidence.cardNumber.trim();
+  const setBrand = evidence.setNames[0] ?? "";
+  // A code with both a letter and a digit: 81CRA-LP, DCO-16, HC48, H12, BP-27. A letters-only
+  // autograph code (CPA-KG) is left to its own check. No exact player yet: the code can still name him.
+  if (!code || !/[a-z]/i.test(code) || !/\d/.test(code) || !setBrand || !name || checklists.length === 0 || !evidence.players.some((hit) => hit.score === 1)) return evidence;
+  const settled = evidence.yearLabel;
+  const years = settled ? [settled] : checklistYears(evidence);
+  // The year is not settled yet, and one of the candidate years has no checklist loaded. A list
+  // from another year must not veto the code. No candidate years at all is different: the loaded
+  // lists for this set still say whether the code is his.
+  if (!settled && years.length > 0 && years.some((yearLabel) => !setYearLoaded(checklists, setBrand, yearLabel, evidence.sport))) return evidence;
+  const key = checklistNumberKey(code);
+  let sawList = false;
+  let printed = "";
+  for (const product of checklists) {
+    if (checklistPhrase(product.product) !== checklistPhrase(setBrand)) continue;
+    if (years.length > 0 && !years.some((yearLabel) => sameSeason(product.yearLabel, yearLabel))) continue;
+    if (evidence.sport && product.sport.toLowerCase() !== evidence.sport.toLowerCase()) continue;
+    sawList = true;
+    for (const section of product.sections) {
+      for (const [number, player] of section.cards) {
+        if (checklistNumberKey(number) !== key || !namesAgree(player, name)) continue;
+        printed = number;
+      }
+    }
+  }
+  if (!sawList || printed) return printed ? { ...evidence, cardNumber: printed } : evidence;
+  return { ...evidence, cardNumber: "", numberFromFront: false };
+}
+
+/**
+ * H12 or HC48 printed with no Holiday line: the number only when a Topps Holiday checklist
+ * lists that code for this player. The set itself is not guessed from the code.
+ */
+function holidayCodeListedForPlayer(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
+  if (evidence.cardNumber || !name || holidayProductName(evidence.setNames[0] ?? "")) return evidence;
+  const bare = [...new Set(evidence.codeHints.filter((code) => /^(?:HC|H)\d{1,4}$/i.test(code)))];
+  if (bare.length !== 1) return evidence;
+  const key = checklistNumberKey(bare[0]);
+  let printed = "";
+  for (const product of checklists) {
+    if (holidayProductName(product.product) !== "Topps Holiday") continue;
+    if (evidence.sport && product.sport.toLowerCase() !== evidence.sport.toLowerCase()) continue;
+    for (const section of product.sections) {
+      for (const [number, player] of section.cards) {
+        if (checklistNumberKey(number) !== key || !namesAgree(player, name)) continue;
+        printed = number;
+      }
+    }
+  }
+  return printed ? { ...evidence, cardNumber: printed } : evidence;
+}
+
+/**
  * No card # read, but the back has bare numbers and the card names its player: a number is the card
  * # when the checklist for the year and set the card read has this player at it. Exactly one such
  * number, or the # stays open. A jersey or an age the checklist doesn't put him at never counts.
@@ -1658,8 +1792,14 @@ function withChecklistNumber(
   lines: readonly string[] = [],
 ): Evidence {
   // A slab's label prints its #: its checklist only ever backs the name (withLookedUpPlayer).
-  if (!checklists?.length || evidence.slab) return evidence;
+  if (evidence.slab) return evidence;
   const name = bestPlayerName(evidence);
+  const printedCode = evidence.cardNumber;
+  // A mixed code with no checklist to check is not the card #: never shown as sure.
+  evidence = keepBackCodeOnlyWhenListed(evidence, checklists ?? [], name);
+  const droppedForeign = Boolean(printedCode) && evidence.cardNumber !== printedCode;
+  if (!checklists?.length) return evidence;
+  evidence = holidayCodeListedForPlayer(evidence, checklists, name);
   evidence = withSetFromProspectCode(evidence, checklists, name);
   evidence = withSetFromChromeProspectCode(evidence, checklists, name, lines);
   evidence = withNumberFromInsertName(evidence, checklists, name, frontText);
@@ -1679,7 +1819,7 @@ function withChecklistNumber(
   let next = evidence;
   // No # read, or one read off the front that isn't his on this checklist (a jersey number, a
   // draft pick): the back is where the # lives, so the one bare number there that is his is the #.
-  if ((!next.cardNumber || (next.numberFromFront && !his(next.cardNumber))) && numbersToCheck(next).length > 0) {
+  if (!droppedForeign && (!next.cardNumber || (next.numberFromFront && !his(next.cardNumber))) && numbersToCheck(next).length > 0) {
     const numbers = numbersToCheck(next).filter(his);
     // A back read cell by cell (more bare numbers than a clean back prints): a stat can land on one
     // of his insert or variation numbers, so only his base card's number counts there, and only one.
@@ -1693,7 +1833,7 @@ function withChecklistNumber(
   }
   // The # read isn't his on this checklist (a lone "3" whose "RC" read on its own line, a bio's #),
   // and exactly one loose code is: that code is the card #.
-  if (!(next.cardNumber && his(next.cardNumber)) && next.codeHints.length > 0) {
+  if (!droppedForeign && !(next.cardNumber && his(next.cardNumber)) && next.codeHints.length > 0) {
     const codes = next.codeHints.filter(his);
     if (codes.length === 1) next = { ...next, cardNumber: codes[0] };
   }
@@ -1714,7 +1854,8 @@ function withChecklistNumber(
     );
     if (!made(copyright) && seasons.size === 1) next = { ...next, yearLabel: [...seasons][0] };
   }
-  return next;
+  // A code a later step put back still has to be this player's. The year and the set stay.
+  return keepBackCodeOnlyWhenListed(next, checklists, name);
 }
 
 /**
@@ -2133,11 +2274,24 @@ function checklistFor(
   const insert = insertCode(card, checklists);
   const listed = products?.length ? parallelsIn(products, card.sport, card.yearLabel, card.setBrand, card.cardNumber) : [];
   // An insert (Rookie Code RC-3) has its own parallels: the set's list counts only when its rows name this code's prefix.
-  if (insert) return listed.length > 0 && productCovers(products!, card) ? listed : [];
+  if (insert) return listed.length > 0 && productCovers(products!, card) ? listed : ownSubsetParallels(products, card, checklists);
   if (listed.length > 0) return listed;
   // A set family we know (Prizm, Optic, Chrome…) has its real parallels. Any other set gets none:
   // a generic Base, Silver, Refractor, Gold list would be a guess dressed up as a choice.
   return parallelSetFamily(card.setBrand) ? parallelsForSet(card.setBrand).map((name) => ({ name, serialRun: null })) : [];
+}
+
+/**
+ * The set's parallel list names this card's own checklist section ("Bowman Chrome Prospects"), though
+ * its rows carry no card # prefix: those rows, and only those, are this card's.
+ */
+function ownSubsetParallels(products: readonly ProductRecord[] | null, card: Pick<Candidate, "sport" | "yearLabel" | "setBrand" | "cardNumber">, checklists: readonly ChecklistProduct[] | null | undefined): ProductParallel[] {
+  const product = products?.length ? productForSet(products, card.sport, card.yearLabel, card.setBrand) : null;
+  if (!product || !checklists?.length) return [];
+  const sections = new Set(playersAt(checklists, { yearLabel: card.yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber, sport: card.sport || undefined }).map((hit) => tierKey(hit.section)));
+  if (sections.size !== 1) return [];
+  const [section] = sections;
+  return product.parallels.filter((row) => tierKey(row.subset ?? "") === section).map((row) => ({ name: displayParallelName(row.name), serialRun: row.serialRun ?? null, ...(row.runVaries ? { runVaries: true } : {}) }));
 }
 
 /** A card's versions to pick ("Which version?"): an insert's own list, else its set's. */
@@ -2771,7 +2925,8 @@ function synthesized(evidence: Evidence): Candidate | null {
   // So does the nameplate of a player on our roster, read exactly, with nothing else read: the
   // player is right, and the year, set and # stay open for the back (or the pick list) to settle.
   const rosterNameplate = evidence.playerLocked && evidence.players.some((hit) => hit.score === 1 && hit.nameplate && !hit.more);
-  if (!year && !setBrand && !evidence.cardNumber && !(evidence.playerLocked && evidence.serial) && !rosterNameplate) return null;
+  const unprovenSetNameplate = Boolean(evidence.setUnproven) && evidence.playerLocked && evidence.players.some((hit) => hit.score === 1 && hit.nameplate);
+  if (!year && !setBrand && !evidence.cardNumber && !(evidence.playerLocked && evidence.serial) && !rosterNameplate && !unprovenSetNameplate) return null;
   const sport = evidence.players[0]?.sport ?? evidence.sport;
   return {
     catalogId: null,
@@ -3181,7 +3336,14 @@ function withBackedNearPlayer(
       if (!printedSet || !set || BARE_MAKER_SET.has(printedSet) || !sameSet(set, printedSet)) return false;
       return !evidence.yearLabel || !item.read.yearLabel || sameSeason(item.read.yearLabel, evidence.yearLabel);
     });
-  const backed = (hit: RawPlayerHit) => hit.score === 1 || (Boolean(hit.team) && cardTeams.includes(hit.team!)) || titled(hit.name);
+  // "AARON JONES" is Aaron Jones Sr. when the card prints that name and nothing else to check:
+  // no set, no card #. A missing Jr. beside a real card # stays a near match for the checklist.
+  const suffixOnly = (hit: RawPlayerHit) => {
+    const bare = withoutSuffix(hit.name);
+    return bare !== hit.name && normInterest(hit.line) === normInterest(bare);
+  };
+  const nothingElse = !evidence.setNames[0] && !evidence.setText && !evidence.cardNumber;
+  const backed = (hit: RawPlayerHit) => hit.score === 1 || (Boolean(hit.team) && cardTeams.includes(hit.team!)) || titled(hit.name) || (nothingElse && suffixOnly(hit));
   const players = evidence.players.filter(backed);
   if (players.length === evidence.players.length) return evidence;
   if (players.length > 0) return { ...evidence, players };
@@ -3297,9 +3459,10 @@ export function rankScanMatches(
   // The same when the set was printed in full and a year was printed beside the brand, or, for
   // football and baseball, the © year. The player and the card # stay open. A one-word logo is
   // not enough, and a © year never picks a basketball or hockey season on its own.
+  // A big-league stat table on the back ("MAJ. LEA. TOTALS") backs a set printed in full the same way.
   const calendarYear =
     (evidence.sport === "Football" || evidence.sport === "Baseball") && /^\d{4}$/.test(evidence.copyrightYear) && !evidence.yearOpen;
-  if (!bestPlayerName(evidence) && !evidence.playerOpen && (cardKeyOf(evidence) || (evidence.setInFull && (Boolean(evidence.yearLabel) || calendarYear)))) {
+  if (!bestPlayerName(evidence) && !evidence.playerOpen && (cardKeyOf(evidence) || (evidence.setInFull && (Boolean(evidence.yearLabel) || calendarYear || (read.kind === "raw" && !BARE_MAKER_SET.has(evidence.setNames[0] ?? "") && printsStatHeader(read.back?.lines ?? [])))))) {
     evidence.playerOpen = true;
   }
   const fromTitles = evidence.slab && !bestPlayerName(evidence) ? [] : titleCandidates(evidence, options.soldTitles ?? [], options.directory, options.checklists);

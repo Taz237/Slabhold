@@ -92,9 +92,10 @@ test("the logo read as Bowman Chrome: unchanged", async () => {
   assert.equal(top?.insertName, "Chrome Prospects");
 });
 
-test("the logo read as Bowman with a code that is not his there: unchanged, never switched to Bowman Chrome", async () => {
+test("the logo read as Bowman with a code that is not his there: the set stays Bowman, and the number stays open", async () => {
   const top = await scan(anthony("BCP-220", ["BOWMAN", "ROMAN ANTHONY", "BOSTON RED SOX", "OF"]));
-  assert.deepEqual(card(top), ["Roman Anthony", "2023", "Bowman", "BCP-220"]);
+  assert.deepEqual(card(top), ["Roman Anthony", "2023", "Bowman", ""]);
+  assert.notEqual(top?.sureness.number, "sure");
 });
 
 test("a paper prospect code with no logo (BP-71): unchanged, Bowman", async () => {

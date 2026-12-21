@@ -197,7 +197,7 @@ const NOT_CODE_PREFIX = new Set([
   "THAN", "THAT", "THEM", "THEN", "THEY", "THIS", "TIME", "VERY", "WENT", "WERE", "WHAT", "WHEN", "WILL", "WITH",
   "YEAR", "AFTER", "AGAIN", "COULD", "EVERY", "FIRST", "GAMES", "OTHER", "ROUND", "SINCE", "THEIR", "THERE",
   "THESE", "THREE", "WHERE", "WHICH", "WHILE", "WOULD", "YEARS", "JAN", "FEB", "MAR", "APR", "JUN", "JUL", "AUG",
-  "SEP", "SEPT", "OCT", "NOV", "DEC", "JUNE", "JULY", "MARCH", "APRIL",
+  "SEP", "SEPT", "OCT", "NOV", "DEC", "JUNE", "JULY", "MARCH", "APRIL", "DEBUT",
 ]);
 /** Checklist code prefixes we know (Bowman prospects, inserts, update). Preferred over any other code. */
 const KNOWN_CODE_PREFIX = new Set([
@@ -430,14 +430,22 @@ function directoryIndex(directory: readonly IndexedDirectoryPlayer[]): Directory
   return index;
 }
 
-type Gram = { words: string[]; line: string };
+type Gram = { words: string[]; line: string; /** Two single-word lines that together are the nameplate. */ plate?: boolean; /** Reversed last-then-first: an exact roster name only, never a near one. */ exactOnly?: boolean };
+
+/** A word that can be half of a nameplate. Not a position, a set word, or a one- and two-letter scrap. */
+function nameToken(word: string): boolean {
+  return word.length >= 3 && /^[a-z]+$/.test(word) && !cardWord(word) && !POSITION_WORDS.has(word.toUpperCase());
+}
+
+/** "EMBIID, JOEL": the last name, a comma and the first name, alone on the line. */
+const LAST_COMMA_FIRST = /^\s*[a-z'’.-]+\s*,\s*[a-z'’.-]+\s*$/i;
 
 /** 2 to 4 word runs from each line, and runs that cross into the next line. */
 function nameGrams(lines: string[]): Gram[] {
   const tokens = lines.map((line) => normInterest(fixOcrLetters(line)).split(" ").filter(Boolean));
   const grams: Gram[] = [];
-  const add = (words: string[], line: string) => {
-    if (words.length >= 2 && words.length <= MAX_GRAM_WORDS) grams.push({ words, line });
+  const add = (words: string[], line: string, flags: Pick<Gram, "plate" | "exactOnly"> = {}) => {
+    if (words.length >= 2 && words.length <= MAX_GRAM_WORDS) grams.push({ words, line, ...flags });
   };
   tokens.forEach((words, i) => {
     for (let start = 0; start < words.length; start += 1) {
@@ -445,14 +453,18 @@ function nameGrams(lines: string[]): Gram[] {
         add(words.slice(start, start + size), lines[i]);
       }
     }
+    if (words.length === 2 && LAST_COMMA_FIRST.test(lines[i]) && words.every(nameToken)) add([words[1], words[0]], lines[i], { plate: true, exactOnly: true });
     const next = tokens[i + 1];
     if (!next || next.length === 0) return;
     const line = `${lines[i]} ${lines[i + 1]}`;
+    const single = words.length === 1 && next.length === 1;
     for (let tail = 1; tail <= Math.min(2, words.length); tail += 1) {
       for (let head = 1; head <= Math.min(2, next.length); head += 1) {
-        add([...words.slice(words.length - tail), ...next.slice(0, head)], line);
+        add([...words.slice(words.length - tail), ...next.slice(0, head)], line, { plate: single && tail === 1 && head === 1 });
       }
     }
+    // Backs print the last name, then the first, each on its own line: ANTHONY / ROMAN.
+    if (single && nameToken(words[0]) && nameToken(next[0])) add([next[0], words[0]], `${lines[i + 1]} ${lines[i]}`, { plate: true, exactOnly: true });
   });
   return grams;
 }
@@ -479,9 +491,9 @@ export function findPlayers(lines: string[], directory: readonly IndexedDirector
   const index = directoryIndex(directory);
   const best = new Map<string, RawPlayerHit & { order: number }>();
   const lineCompacts = new Set(lines.map((line) => compactNorm(normInterest(fixOcrLetters(line)))));
-  const offer = (player: IndexedDirectoryPlayer, score: number, line: string, order: number, compact: string) => {
+  const offer = (player: IndexedDirectoryPlayer, score: number, line: string, order: number, compact: string, plate?: boolean) => {
     const key = `${player.name}|${player.sport}`;
-    const nameplate = lineCompacts.has(compact);
+    const nameplate = plate ?? lineCompacts.has(compact);
     const seen = best.get(key);
     if (seen && (seen.score > score || (seen.score === score && (seen.nameplate || !nameplate)))) return;
     const hit: RawPlayerHit & { order: number } = { name: player.name, sport: player.sport, score, line, order };
@@ -504,11 +516,13 @@ export function findPlayers(lines: string[], directory: readonly IndexedDirector
 
   nameGrams(lines).forEach((gram, order) => {
     const compact = compactNorm(gram.words.join(" "));
+    const plate = (score: number) => lineCompacts.has(compact) || (Boolean(gram.plate) && score === 1);
     const exact = index.byCompact.get(compact);
     if (exact) {
-      for (const player of exact) offer(player, 1, gram.line, order, compact);
+      for (const player of exact) offer(player, 1, gram.line, order, compact, plate(1));
       return;
     }
+    if (gram.exactOnly) return;
     let near = false;
     if (gram.words.length <= FUZZY_MAX_WORDS && compact.length >= FUZZY_MIN_LENGTH && compact.length <= FUZZY_MAX_LENGTH) {
       const max = compact.length <= 8 ? 1 : 2;
@@ -661,6 +675,27 @@ function withoutUnlistedProducts(names: string[], lines: readonly string[]): str
   if ((SETS as readonly string[]).includes(`${top} Sapphire`)) return names;
   const phrase = top.split(/\s+/).map((word) => word.replace(/[^a-z0-9]/gi, "")).join("[^a-z0-9\\n]+");
   return new RegExp(`\\b${phrase}[^a-z0-9\\n]+(?:series[^a-z0-9\\n]+)?sapphire\\b`, "i").test(text) ? [] : names;
+}
+
+/**
+ * What a card's product line says about Prizm Draft Picks. "PANINI - PRIZM DRAFT PICKS" also reads as
+ * "PANINI - PRIZM", so the words after PRIZM decide: "named" when DRAFT PICKS follows, on the line or
+ * wrapped onto the next, each word at most one letter off (ORAFT); "cut" when a PANINI line stops
+ * partway through it, which proves neither set. Null when the card says nothing about it.
+ */
+export function prizmDraftPicksLine(lines: readonly string[]): "named" | "cut" | null {
+  const near = (word: string | undefined, want: string) => Boolean(word) && boundedDistance(word!, want, 1) <= 1;
+  const tokens = lines.map((line) => normInterest(line).split(" ").filter(Boolean));
+  let cut = false;
+  for (const [index, line] of tokens.entries()) {
+    const at = line.indexOf("prizm");
+    if (at < 0) continue;
+    const after = line.slice(at + 1);
+    const [first, second] = after.length < 2 ? [...after, ...(tokens[index + 1] ?? [])] : after;
+    if (near(first, "draft") && near(second, "picks")) return "named";
+    if (line.includes("panini") && (near(after[0], "draft") || after.slice(0, 2).some((word) => near(word, "picks")))) cut = true;
+  }
+  return cut ? "cut" : null;
 }
 
 /** Topps x Bob Ross: The Joy of Basketball, as Add card stores it. */
@@ -897,13 +932,36 @@ export function cardWord(word: string): boolean {
 }
 
 /**
+ * A stat table's header, never a person and never a set: "MAJ. LEA. TOTALS", "YR CLUB",
+ * "YR CLUB G AB R", "YEAR School", "MAJOR LEAGUE BATTING RECORD".
+ */
+function statHeader(line: string): boolean {
+  const key = normInterest(line);
+  if (key === "maj lea totals" || key === "major league totals" || key === "year school") return true;
+  return /^(?:yr|year) club\b/.test(key) || key.startsWith("major league ");
+}
+
+/** A big-league stat table's own words are on this side: only baseball prints them. */
+export function printsStatHeader(lines: readonly string[]): boolean {
+  return lines.some((line) => /^(?:maj lea|major league)\b/.test(normInterest(line)) && statHeader(line));
+}
+
+/** "CLUB" on a line of its own beside "YR": the same header read cell by cell, never Stadium Club. */
+function clubColumn(lines: readonly string[], index: number): boolean {
+  const key = (at: number) => normInterest(lines[at] ?? "").trim();
+  return key(index) === "club" && [key(index - 1), key(index + 1)].some((beside) => /^(?:yr|year)$/.test(beside));
+}
+
+/**
  * A line that can be a person's name: two or three words of letters, no digits, and nothing a card
  * prints that isn't a name (a position, a school, a team, or a set, color, rookie, maker or back word).
  */
+
 export function readsAsNameLine(line: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
   if (/\d/.test(line) || line.length > 32) return false;
   // "RUNNING BACK", "WIDE RECEIVER", "SS / 3B": where he plays, never who he is. Nor is a school.
-  if (positionLine(line) || schoolOnLine(line)) return false;
+  // "MAJ. LEA. TOTALS" is a stat line.
+  if (positionLine(line) || schoolOnLine(line) || statHeader(line)) return false;
   const words = normInterest(line).split(" ").filter(Boolean);
   if (words.length < 2 || words.length > 3) return false;
   if (!words.every((word) => /^[a-z]+$/.test(word) && word.length >= 2)) return false;
@@ -1096,6 +1154,21 @@ function draftNumber(line: string, before: string, after: string, matched = "", 
   return DRAFT_YEAR_AFTER.test(after) || (DRAFT_LINE_OPEN.test(previous) && !DRAFT_PICKS_SET.test(previous));
 }
 
+/** "#T-90": a draft pick shared by two players. A real T- code (Triumvirates T-4) prints no #. */
+const TIED_PICK = /#\s*T\s?[-–—‐]\s?\d{1,3}\b/gi;
+/** "RED SOX T-90": the same pick with its # unread, right after the team that made it. */
+const TIED_PICK_AFTER_TEAM = /^(.*\S)\s+T\s?[-–—‐]\s?\d{1,3}\b/i;
+
+/** A scanned side's lines with the tied picks taken out: where he was drafted is never the card #. */
+function withoutTiedPicks(lines: string[], directory: readonly IndexedDirectoryPlayer[]): string[] {
+  const { nicknames } = teamIndex(directory);
+  return lines.map((line) => {
+    const text = line.replace(TIED_PICK, " ");
+    const before = TIED_PICK_AFTER_TEAM.exec(text)?.[1];
+    return before && nicknames.has(normInterest(before).split(" ").pop() ?? "") ? text.replace(TIED_PICK_AFTER_TEAM, "$1") : text;
+  });
+}
+
 /** "#17 | QB", "QB #17", "#23 G-F": a jersey number beside a position, never the card #. */
 function jerseyLine(line: string, matched: string): boolean {
   const rest = line.replace(matched, " ").split(/[\s|/,·•-]+/).filter(Boolean);
@@ -1104,8 +1177,10 @@ function jerseyLine(line: string, matched: string): boolean {
 
 /** Auto and relic checklists number with letters: CPA-KG, BCPA-MC, RA-JW. */
 const LETTER_CODE = /\b(CPA|BCPA|BPA|CDA|BDA|CRA|RPA|RA|FSA)\s?[-–—‐]\s?([A-Z]{2,4})\b/;
-/** A known checklist code printed with no hyphen, alone on its line: US1, USC150. */
+/** A known checklist code printed with no hyphen, alone on its line: US1, USC150. H48 and HC48 are Holiday only, decided later. */
 const BARE_CODE_LINE = /^(US|USC|BCP|BP|BDC|BD|HMT|T)(\d{1,4})$/;
+/** Digits and letters, a hyphen, letters, alone on its line: 81CRA-LP. */
+const MIXED_CODE_LINE = /^(\d{2}[A-Z]{2,6})-([A-Z]{2,4})$/;
 /** A card # printed alone on a line with no # in front, the way Topps backs print it. */
 const LONE_NUMBER_LINE = /^\d{1,4}$/;
 /**
@@ -1166,6 +1241,12 @@ function readCardNumber(
       if (!looksLikeCatalogSku(number) && !wordCode(number)) codes.push(number);
     }
   }
+  // 81CRA-LP: digits, letters, a hyphen, the player's initials. The whole line, the way that back prints it.
+  for (const line of lines) {
+    if (MAKER_LINE.test(line) || !usable(line)) continue;
+    const mixed = MIXED_CODE_LINE.exec(line.trim().toUpperCase());
+    if (mixed) codes.unshift(`${mixed[1]}-${mixed[2]}`);
+  }
   const code = codes.find((number) => KNOWN_CODE_PREFIX.has(/^([A-Z]+)/.exec(number)?.[1] ?? "")) ?? codes[0] ?? "";
   if (code || side !== "back") return code;
   // The back of a scanned card, with no "#" and no hyphen code. Three more shapes a back prints:
@@ -1218,6 +1299,12 @@ function readCodeHints(lines: readonly string[]): string[] {
     if (!hints.includes(code)) hints.push(code);
   };
   const trimmed = lines.map((line) => line.trim());
+  for (const line of trimmed) {
+    const holiday = /^(HC|H)(\d{1,4})$/i.exec(line);
+    if (!holiday) continue;
+    const code = `${holiday[1].toUpperCase()}${holiday[2]}`;
+    if (!hints.includes(code)) hints.push(code);
+  }
   trimmed.forEach((line, index) => {
     const loose = LOOSE_CODE_LINE.exec(line);
     if (loose) add(loose[1], loose[2]);
@@ -1473,9 +1560,9 @@ export function readRawCardText(
     read.copyrightYear = clean.filter((line) => MAKER_ONLY_LINE.test(line)).map((line) => MAKER_YEAR.exec(line)?.[1] ?? "").find(Boolean) ?? "";
   }
   if (!read.copyrightYear) read.copyrightYear = clean.map((line) => COPYRIGHT_LATE.exec(line)?.[1] ?? "").find(Boolean) ?? "";
-  read.cardNumber = readCardNumber(clean, Boolean(options.side), options.side, (line) =>
-    Boolean(readTeam([normInterest(line).split(" ").filter(Boolean)], directory)),
-  );
+  const teamLine = (line: string) => Boolean(readTeam([normInterest(line).split(" ").filter(Boolean)], directory));
+  const codeLines = options.side ? withoutTiedPicks(clean, directory) : clean;
+  read.cardNumber = readCardNumber(codeLines, Boolean(options.side), options.side, teamLine);
   const nameLines = new Set<string>([read.printedName.toLowerCase(), ...read.players.filter((hit) => hit.nameplate).map((hit) => hit.line.trim().toLowerCase())].filter(Boolean));
   const school = readSchool(clean, directory, nameLines);
   read.school = school.school;
@@ -1483,7 +1570,7 @@ export function readRawCardText(
   read.sportHint = readSportHint(clean, directory, Boolean(options.side));
   read.baseballSign = readBaseballSign(clean, read, directory);
   read.letterCodes = readLetterCodes(clean, Boolean(options.side), directory);
-  read.codeHints = options.side ? readCodeHints(clean).filter((code) => code !== read.cardNumber) : [];
+  read.codeHints = options.side ? readCodeHints(codeLines).filter((code) => code !== read.cardNumber) : [];
   read.isAuto =
     clean.some((line, index) => saysAuto(line, clean[index - 1] ?? "")) ||
     clean.some((line, index) => saysSignedTitle(line, clean[index - 1] ?? "")) ||
@@ -1497,7 +1584,7 @@ export function readRawCardText(
     clean.some((line) => /\b1ST\s+BOWMAN\b/i.test(line)) ||
     (clean.some((line) => /^1ST$/i.test(line.trim())) && clean.some((line) => /\bbowman\b/i.test(line)));
   const sets = readSets(
-    lineWords.filter((_words, i) => !maker(clean[i])),
+    lineWords.filter((_words, i) => !maker(clean[i]) && !statHeader(clean[i]) && !clubColumn(clean, i)),
     { back: options.side === "back" },
   );
   let kept = withoutUnlistedProducts(sets.names, clean);

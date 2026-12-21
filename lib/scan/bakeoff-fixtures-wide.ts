@@ -7,8 +7,9 @@ import type { BakeoffCase } from "./bakeoff-fixtures";
  * Topps Chrome, Topps Now, Heritage, Stadium Club, autos and patches, backs
  * with stats and bios, glare, split lines and upside-down reads.
  *
- * The lines are written the way the labels and cards print them. Card numbers
- * and cert numbers are made up in the real shapes; no real collector's data.
+ * The lines are written the way the labels and cards print them. Some card numbers
+ * and all cert numbers are made up in the real shapes; no real collector's data.
+ * Raw Bowman and Topps Update codes are the player's own in lib/cards/data/checklists where we have that set.
  * Scoring is the same as the first set: right, open or wrong. Open beats wrong.
  *
  * No fixture here has a known miss: bakeoff.test.ts fails if any field on any
@@ -272,21 +273,21 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
   {
     name: "Bowman Chrome: Jenkins 1st, both logos read",
     front: ["BOWMAN CHROME", "1ST BOWMAN", "WALKER JENKINS", "MINNESOTA TWINS", "OF"],
-    back: ["BCP-91", "WALKER JENKINS", "OUTFIELD", "HT: 6'3\" WT: 210", "BATS: LEFT THROWS: RIGHT", TOPPS_2024],
-    truth: { player: "Walker Jenkins", year: "2024", set: "Bowman Chrome", number: "BCP-91", parallel: "", run: null },
+    back: ["BCP-204", "WALKER JENKINS", "OUTFIELD", "HT: 6'3\" WT: 210", "BATS: LEFT THROWS: RIGHT", TOPPS_2024],
+    truth: { player: "Walker Jenkins", year: "2024", set: "Bowman Chrome", number: "BCP-204", parallel: "", run: null },
   },
   {
     // Flagship Bowman prints BCP Chrome Prospects too, so the code alone can't say which product this is.
     name: "Bowman: Jenkins, only 1ST BOWMAN read with a BCP code (flagship Bowman has BCP cards too)",
     front: ["1ST BOWMAN", "WALKER JENKINS", "MINNESOTA TWINS", "OF"],
-    back: ["BCP-91", "WALKER JENKINS", "OUTFIELD", TOPPS_2024],
-    truth: { player: "Walker Jenkins", year: "2024", set: "Bowman", number: "BCP-91", parallel: "", run: null },
+    back: ["BCP-43", "WALKER JENKINS", "OUTFIELD", TOPPS_2024],
+    truth: { player: "Walker Jenkins", year: "2024", set: "Bowman", number: "BCP-43", parallel: "", run: null },
   },
   {
     name: "Bowman Chrome: Clark refractor 122/499, REFRACTOR printed on the back",
     front: ["BOWMAN CHROME", "1ST BOWMAN", "MAX CLARK", "DETROIT TIGERS", "OF", "122/499"],
-    back: ["BCP-88 REFRACTOR", "MAX CLARK", "OUTFIELD", TOPPS_2024],
-    truth: { player: "Max Clark", year: "2024", set: "Bowman Chrome", number: "BCP-88", parallel: "Refractor", run: 499 },
+    back: ["BCP-195 REFRACTOR", "MAX CLARK", "OUTFIELD", TOPPS_2024],
+    truth: { player: "Max Clark", year: "2024", set: "Bowman Chrome", number: "BCP-195", parallel: "Refractor", run: 499 },
   },
   {
     name: "Bowman Chrome: Griffin prospect auto, letter code CPA-KG",
@@ -297,8 +298,8 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
   {
     name: "Bowman: Salas, position pair 'C-1B' above the code",
     front: ["BOWMAN", "1ST BOWMAN", "ETHAN SALAS", "SAN DIEGO PADRES", "C"],
-    back: ["ETHAN SALAS", "C-1B", "BP-103", "SAN DIEGO PADRES", "HT: 6-2 WT: 185", TOPPS_2024],
-    truth: { player: "Ethan Salas", year: "2024", set: "Bowman", number: "BP-103", parallel: "", run: null },
+    back: ["ETHAN SALAS", "C-1B", "BP-102", "SAN DIEGO PADRES", "HT: 6-2 WT: 185", TOPPS_2024],
+    truth: { player: "Ethan Salas", year: "2024", set: "Bowman", number: "BP-102", parallel: "", run: null },
   },
   {
     name: "Bowman: Wetherholt, 'INF-3B' read and the BP code missed",
@@ -307,16 +308,16 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
     truth: { player: "JJ Wetherholt", year: "2025", set: "Bowman", number: "BP-15", parallel: "", run: null },
   },
   {
-    name: "Bowman: Caglianone, 'SS-38' (OCR's SS-3B) above BP-41",
+    name: "Bowman: Caglianone, 'SS-38' (OCR's SS-3B) above BP-103",
     front: ["BOWMAN", "1ST BOWMAN", "JAC CAGLIANONE", "KANSAS CITY ROYALS"],
-    back: ["JAC CAGLIANONE", "SS-38", "BP-41", "KANSAS CITY ROYALS", "© 2025 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED."],
-    truth: { player: "Jac Caglianone", year: "2025", set: "Bowman", number: "BP-41", parallel: "", run: null },
+    back: ["JAC CAGLIANONE", "SS-38", "BP-103", "KANSAS CITY ROYALS", "© 2025 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED."],
+    truth: { player: "Jac Caglianone", year: "2025", set: "Bowman", number: "BP-103", parallel: "", run: null },
   },
   {
     name: "Bowman: Condon, a prospect our directory doesn't have",
     front: ["BOWMAN", "1ST BOWMAN", "CHARLIE CONDON", "COLORADO ROCKIES", "3B/OF"],
-    back: ["BP-5", "CHARLIE CONDON", "THIRD BASE", "© 2025 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED."],
-    truth: { player: "Charlie Condon", year: "2025", set: "Bowman", number: "BP-5", parallel: "", run: null },
+    back: ["BP-75", "CHARLIE CONDON", "THIRD BASE", "© 2025 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED."],
+    truth: { player: "Charlie Condon", year: "2025", set: "Bowman", number: "BP-75", parallel: "", run: null },
   },
   {
     name: "Bowman Draft: Bazzana, '#1 OVERALL PICK' in the bio",
@@ -356,10 +357,10 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
     truth: { player: "Ronald Acuna Jr.", year: "2024", set: "Topps Chrome", number: "1", parallel: "", run: null },
   },
   {
-    name: "Topps Update: Wood, bare code US1 on the back",
-    front: ["TOPPS", "JAMES WOOD", "WASHINGTON NATIONALS", "OF", "RC"],
-    back: ["US1", "JAMES WOOD", "OUTFIELD", "2024 TOPPS UPDATE SERIES", TOPPS_2024],
-    truth: { player: "James Wood", year: "2024", set: "Topps Update", number: "US1", parallel: "", run: null },
+    name: "Topps Update: Frelick, bare code US10 on the back",
+    front: ["TOPPS", "SAL FRELICK", "MILWAUKEE BREWERS", "OF", "RC"],
+    back: ["US10", "SAL FRELICK", "OUTFIELD", "2024 TOPPS UPDATE SERIES", TOPPS_2024],
+    truth: { player: "Sal Frelick", year: "2024", set: "Topps Update", number: "US10", parallel: "", run: null },
   },
   {
     name: "Topps flagship: Merrill, a ratio in the bio (21/25 games)",
@@ -434,11 +435,11 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
     truth: { player: "Drake Maye", year: "2024", set: "Panini Prizm", number: "329", parallel: "Red Wave", run: 149 },
   },
   {
-    name: "Alternates: Salas, the code read as '8P-1O3', the next readings agree on BP-103",
+    name: "Alternates: Salas, the code read as '8P-1O2', the next readings agree on BP-102",
     front: ["BOWMAN", "1ST BOWMAN", "ETHAN SALAS", "SAN DIEGO PADRES", "C"],
-    back: ["ETHAN SALAS", "8P-1O3", "SAN DIEGO PADRES", TOPPS_2024],
-    backAlternates: [[], ["BP-103", "BP-1O3"], [], []],
-    truth: { player: "Ethan Salas", year: "2024", set: "Bowman", number: "BP-103", parallel: "", run: null },
+    back: ["ETHAN SALAS", "8P-1O2", "SAN DIEGO PADRES", TOPPS_2024],
+    backAlternates: [[], ["BP-102", "BP-1O2"], [], []],
+    truth: { player: "Ethan Salas", year: "2024", set: "Bowman", number: "BP-102", parallel: "", run: null },
   },
   {
     name: "Alternates trap: Maye, two next readings disagree on the run (/149 or /199)",
@@ -531,10 +532,10 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
 
   // ── Bowman U Chrome is football and basketball only (review of #261) ──────
   {
-    name: "Not Bowman U: Condon BCP-12, OUTFIELD on the back and a lone GEORGIA row in the stat table",
+    name: "Not Bowman U: Condon BCP-248, OUTFIELD on the back and a lone GEORGIA row in the stat table",
     front: ["BOWMAN CHROME", "1ST", "CHARLIE CONDON"],
     back: [
-      "BCP-12",
+      "BCP-248",
       "CHARLIE CONDON",
       "OUTFIELD",
       "HT: 6-6 WT: 216 BATS: RIGHT THROWS: RIGHT",
@@ -544,20 +545,20 @@ export const WIDE_BAKEOFF_CASES: BakeoffCase[] = [
       "© 2025 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED.",
       "TOPPS AND BOWMAN CHROME ARE REGISTERED TRADEMARKS OF THE TOPPS COMPANY, INC.",
     ],
-    truth: { player: "Charlie Condon", year: "2025", set: "Bowman Chrome", number: "BCP-12", parallel: "", run: null },
+    truth: { player: "Charlie Condon", year: "2025", set: "Bowman Chrome", number: "BCP-248", parallel: "", run: null },
   },
   {
     name: "Not Bowman U: a BCP prospect whose team reads as two lines, TEXAS and RANGERS",
-    front: ["BOWMAN CHROME", "1ST", "SEBASTIAN WALCOTT", "TEXAS", "RANGERS"],
+    front: ["BOWMAN CHROME", "1ST", "ELORKY RODRIGUEZ", "TEXAS", "RANGERS"],
     back: [
-      "BCP-41",
-      "SEBASTIAN WALCOTT",
+      "BCP-186",
+      "ELORKY RODRIGUEZ",
       "TEXAS",
       "RANGERS",
       "© 2025 THE TOPPS COMPANY, INC. ALL RIGHTS RESERVED.",
       "TOPPS AND BOWMAN CHROME ARE REGISTERED TRADEMARKS OF THE TOPPS COMPANY, INC.",
     ],
-    truth: { player: "Sebastian Walcott", year: "2025", set: "Bowman Chrome", number: "BCP-41", parallel: "", run: null },
+    truth: { player: "Elorky Rodriguez", year: "2025", set: "Bowman Chrome", number: "BCP-186", parallel: "", run: null },
   },
   {
     name: "Not Bowman U: a pitcher new to us, with an LSU line under his name",
