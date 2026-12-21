@@ -9,9 +9,11 @@ import { rankScanMatches, scanChecklistKey, type ScanMatch } from "./match";
 import { scanReadFrom, type ScanCapture } from "./session";
 
 /**
- * A6: the set logo didn't read, but the back prints a BCP- prospect code, the player and a © year.
+ * A6: the set logo didn't read, but the back prints a BCP- prospect code and the player.
  * Bowman products print BCP- codes. The set is the one checklist with this player at that code.
- * Two that fit, none, or a code that is someone else's: the set stays open. Typed lines, real checklist files.
+ * A © year limits the search to that year and the one before. With no year, one set in one year
+ * still names both. Two that fit, none, or a code that is someone else's: the set stays open.
+ * Typed lines, real checklist files.
  */
 
 type Lines = { kind?: "card" | "slab"; lines: string[]; backLines?: string[] | null };
@@ -72,9 +74,9 @@ test("his code, but only in the year before the ©: the set stays open", async (
   assert.equal(top?.setBrand, "");
 });
 
-test("no year anywhere: the set stays open", async () => {
+test("no year anywhere, and the code is his in one set and one year: Bowman Chrome, 2023", async () => {
   const top = await scan({ lines: ["ROMAN ANTHONY", "BOSTON RED SOX", "OF"], backLines: ["BCP-220", "ROMAN ANTHONY", "OUTFIELD"] });
-  assert.equal(top?.setBrand, "");
+  assert.deepEqual(card(top), ["Roman Anthony", "2023", "Bowman Chrome", "BCP-220"]);
 });
 
 test("another kind of letter code with no set read (CAE-6): unchanged, the set stays open", async () => {
