@@ -55,7 +55,7 @@ describe("a name with the whole card in it", () => {
 
 describe("what the review caught", () => {
   it("never offers a father for his son, or one of two players", () => {
-    for (const name of ["1997 Pacific Tony Gwynn Jr. #3", "2025 Prizm Patrick Mahomes Sr. #1", "2024 Leaf Kobe Bryant / Gigi Bryant #3", "2024 Leaf Kobe Bryant & Gigi Bryant #3", "2024 Leaf Kobe Bryant, Gigi Bryant #3", "2024 Leaf Kobe Bryant - Gigi Bryant #3", "2024 Leaf Kobe Bryant x Gigi Bryant #3", "2024 Leaf Kobe Bryant vs. Gigi Bryant #3", "2024 Leaf Kobe Bryant Gigi Bryant #3", "2024 Leaf Gigi Bryant Kobe Bryant #3", "2024 Leaf Gigi Bryant, Kobe Bryant #3", "1997 Pacific Tony Gwynn Junior #3", "1997 Pacific Tony Gwynn V #3"]) assert.equal(suggestedPlayer(name, INDEXED_DIRECTORY), null, name);
+    for (const name of ["1997 Pacific Tony Gwynn Jr. #3", "2025 Prizm Patrick Mahomes Sr. #1", "2024 Leaf Kobe Bryant / Gigi Bryant #3", "2024 Leaf Kobe Bryant & Gigi Bryant #3", "2024 Leaf Kobe Bryant, Gigi Bryant #3", "2024 Leaf Kobe Bryant - Gigi Bryant #3", "2024 Leaf Kobe Bryant x Gigi Bryant #3", "2024 Leaf Kobe Bryant vs. Gigi Bryant #3", "2024 Leaf Kobe Bryant Gigi Bryant #3", "2024 Leaf Gigi Bryant Kobe Bryant #3", "2024 Leaf Gigi Bryant, Kobe Bryant #3", "1997 Pacific Tony Gwynn Junior #3", "1997 Pacific Tony Gwynn V #3", "2024 Leaf Kobe Bryant #3 Gigi Bryant /25", "2024 Leaf Gigi Bryant #3 Kobe Bryant /25", "2024 Prizm Kobe Bryant #8 & Shaq /10", "1997 Pacific #3 Tony Gwynn /50 Jr."]) assert.equal(suggestedPlayer(name, INDEXED_DIRECTORY), null, name);
   });
   it("leaves team and event names alone, and separators people typed", () => {
     for (const name of ["2016 Chicago Cubs", "1992 Dream Team", "Team USA / 1992", "LeBron James | Bronny James", "A·ja Wilson"]) {

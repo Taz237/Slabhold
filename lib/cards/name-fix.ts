@@ -22,8 +22,10 @@ export function suggestedPlayer(name: string, directory: readonly IndexedDirecto
   const names = [...new Set(longest.map((player) => player.name))];
   if (names.length !== 1) return null;
   const [before, after] = text.split(` ${longest[0].norm} `).map((side) => side.trim().split(" "));
-  const last = before[before.length - 1];
-  const standsAlone = (last === "" || /\d/.test(last) || BEFORE_NAME.has(last)) && (after[0] === "" || /\d/.test(after[0]));
+  const print = (word: string) => word === "" || /\d/.test(word) || BEFORE_NAME.has(word);
+  // Two words in a row that aren't card words could be another person, wherever they sit.
+  const maybePerson = before.some((word, index) => index > 0 && !print(word) && !print(before[index - 1]));
+  const standsAlone = print(before[before.length - 1]) && !maybePerson && after.every((word) => word === "" || /\d/.test(word));
   return standsAlone ? names[0] : null;
 }
 
