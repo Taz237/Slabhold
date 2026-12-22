@@ -1,3 +1,4 @@
+import { loadProductData } from "@/lib/cards/product-data";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,7 +9,9 @@ import { landingTimeline } from "@/lib/landing/timeline";
 import { postItCaption } from "@/lib/social/post-it";
 import { suggestedPlayer, type NamedCard } from "./name-fix";
 
-const AS_SAVED: NamedCard = { setBrand: "Topps Finest", parallel: "Orange", serialRun: 25 };
+/** The year and card # as the name prints them, so a test checks only what it changes. */
+const printedOn = (name: string) => ({ yearLabel: name.slice(0, 7), cardNumber: /#\s?([^\s)]+)/.exec(name)?.[1] ?? "" });
+const AS_SAVED: NamedCard = { setBrand: "Topps Finest", parallel: "Orange", serialRun: 25, yearLabel: "2025-26", cardNumber: "A-3" };
 import { nameLooksWrong, nameSays } from "./name-print";
 import { tidyName } from "./tidy-name";
 
@@ -56,7 +59,7 @@ describe("a name with the whole card in it", () => {
 });
 
 describe("real names from the feed", () => {
-  const offer = (name: string, setBrand: string, parallel: string, rest: Partial<NamedCard> = {}) => (assert.equal(nameLooksWrong(name), true, name), suggestedPlayer(name, INDEXED_DIRECTORY, { setBrand, parallel, ...rest }));
+  const offer = (name: string, setBrand: string, parallel: string, rest: Partial<NamedCard> = {}) => (assert.equal(nameLooksWrong(name), true, name), suggestedPlayer(name, INDEXED_DIRECTORY, { ...printedOn(name), setBrand, parallel, ...rest }));
   it("offers the player when everything else is card print", () => {
     for (const [name, set, parallel, rest] of [
       ["2025-26 Topps finest basketball Arrivals #A-3 VJ Edgecombe /25", "Topps Finest", "Orange", { serialRun: 25 }],
@@ -74,14 +77,28 @@ describe("real names from the feed", () => {
 });
 
 describe("a name that says more than the card does", () => {
-  const offer = (name: string, card: Partial<NamedCard> = {}) => suggestedPlayer(name, INDEXED_DIRECTORY, { setBrand: "Panini Prizm", parallel: "Silver", ...card });
+  const offer = (name: string, card: Partial<NamedCard> = {}) => suggestedPlayer(name, INDEXED_DIRECTORY, { ...printedOn(name), setBrand: "Panini Prizm", parallel: "Silver", ...card });
   it("opens the editor for another parallel, set, run, auto or patch", () => {
     for (const word of ["Hyper", "Neon", "Scope", "Camo", "Tiger", "Zebra", "Lazer", "Fast Break", "Rainbow", "Magenta", "Snakeskin", "Color Blast", "Kaboom", "Downtown", "Auto", "Patch", "Mosaic"]) assert.equal(offer(`2024 Prizm ${word} #3 Shohei Ohtani`), null, word);
     assert.equal(offer("2024 Bowman Chrome #3 Shohei Ohtani", { setBrand: "Topps", parallel: "Base" }), null);
     assert.equal(offer("2024 Prizm #3 Shohei Ohtani /25"), null);
     assert.equal(offer("2024 Prizm Silver #3 Shohei Ohtani"), "Shohei Ohtani");
   });
+  it("opens the editor when the year or card # is saved wrong", () => {
+    assert.equal(offer("2023 Prizm Silver #3 Shohei Ohtani", { yearLabel: "2024" }), null);
+    assert.equal(offer("2024 Prizm Silver #3 Shohei Ohtani", { cardNumber: "5" }), null);
+  });
+  it("knows every parallel on our product lists", async () => {
+    const common = /^(?:base|basketball|and|artist|ball|card|day|debut|drop|edition|electricity|first|football|hall|high|hoops|issue|jack|jersey|legends?|light|line|load|logos?|lx|marketing|mosaic|multi|name|national|nba|nfl|no|number|o|of|off|one|panini|pas\w*|preferred|premier|pride|prizm|rated|rc|rookies?|sapphire|season|series|set|stars?|stat|studio|suite|team|test|the|tip|to|topps|training|true|wnba|x|years?|\d+\w*)$/;
+    const missed = new Set<string>();
+    for (const product of await loadProductData()) for (const row of product.parallels) {
+      const words = row.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ");
+      if (!words.every((word) => common.test(word)) && offer(`2024 Prizm ${row.name} #3 Shohei Ohtani`, { parallel: "Base", setBrand: "Panini Prizm" })) missed.add(row.name);
+    }
+    assert.deepEqual([...missed], []);
+  });
   it("never one of two people, even one we don't know", () => {
+    for (const name of ["Mia Hamm", "Usain Bolt"]) assert.equal(offer(`2024 Leaf ${name} #3 Kobe Bryant`, { setBrand: "Leaf", parallel: "Base" }), null, name);
     assert.equal(offer("2024 Topps Schoendienst Bob Gibson #3", { setBrand: "Topps", parallel: "Base" }), null);
     assert.equal(offer("2024 Leaf Pele Kobe Bryant #3", { setBrand: "Leaf", parallel: "Base" }), null);
   });

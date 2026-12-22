@@ -1,7 +1,7 @@
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { normInterest } from "@/lib/social/follow-rank";
 import { nameLooksWrong } from "./name-print";
-import { PARALLELS_BY_SET } from "./parallels";
+import { PARALLEL_WORDS } from "./data/parallel-words";
 
 /** Words any label prints. They say nothing about which version it is. */
 const CARD_WORDS = new Set("panini series basketball football baseball hockey soccer insert card rookie rc".split(" "));
@@ -19,12 +19,10 @@ const JOINER = new Set(["and", "x", "vs", "with"]);
 
 const wordsOf = (text: string | null | undefined) => normInterest(text ?? "").split(" ").filter(Boolean);
 
-/** Every word a parallel is named with, from the app's own lists, and the case-hit inserts saved as one. */
-const PARALLEL_WORDS = new Set(
-  [...Object.values(PARALLELS_BY_SET).flat(), "kaboom", "downtown", "color blast", "xfractor", "superfractor", "holofoil", "foilboard", "rainbow", "magenta", "teal", "aqua", "bronze", "sepia", "platinum", "camo", "zebra", "tiger", "neon", "scope", "snakeskin"].flatMap(wordsOf).filter((word) => word !== "base" && !CARD_WORDS.has(word) && !/\d/.test(word)),
-);
+/** Insert names made of words a parallel also uses, or that read like a person's two names. */
+const INSERT_PHRASES = ["zero gravity", "clutch city"];
 
-export type NamedCard = { setBrand: string; parallel: string; serialRun?: number | null; isAuto?: boolean; isRelic?: boolean };
+export type NamedCard = { setBrand: string; parallel: string; yearLabel: string; cardNumber: string; serialRun?: number | null; isAuto?: boolean; isRelic?: boolean };
 
 /**
  * The one player a wrong-looking card name spells out in full, or null. Two players, half a name or
@@ -38,11 +36,18 @@ export function suggestedPlayer(name: string, directory: readonly IndexedDirecto
   if (!nameLooksWrong(name)) return null;
   const runs = [...name.matchAll(/\/\s?(\d+)\b/g)].map((match) => Number(match[1]));
   if (runs.some((run) => run !== card.serialRun)) return null;
+  // The season and card # the name prints have to be the ones saved.
+  const season = /^((?:19|20)\d\d)(?:[-\u2013]\d\d)?\s/.exec(name.trim())?.[1];
+  if (season && season !== card.yearLabel.trim().slice(0, 4)) return null;
+  const plain = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const printed = /#\s?([^\s)]+)/.exec(name)?.[1];
+  if (printed && plain(printed) !== plain(card.cardNumber)) return null;
   // "#A-3", "85/99" and "/25" become one number each, so they read as print and not as words.
   let text = ` ${normInterest(name.replace(/#\s?[^\s)]+|\d*\s?\/\s?\d+\b/g, " 0 ").replace(/[&/|+•·,]/g, " and "))} `;
   // The card's own set can have a name in it ("Topps x Bob Ross").
   const set = normInterest(card.setBrand);
   if (set) text = text.replaceAll(` ${set} `, " 0 ");
+  for (const phrase of INSERT_PHRASES) text = text.replaceAll(` ${phrase} `, " 0 ");
   const found = directory.filter((player) => player.words.length > 1 && text.includes(` ${player.norm} `));
   // "Ken Griffey" inside "Ken Griffey Jr." is the same words: the longer name is the one printed.
   const longest = found.filter((player) => !found.some((other) => other.norm !== player.norm && ` ${other.norm} `.includes(` ${player.norm} `)));
@@ -60,6 +65,7 @@ export function suggestedPlayer(name: string, directory: readonly IndexedDirecto
   // A word right against the name, or two strange ones in a row, could be another person.
   if (before.length && !print(before[before.length - 1])) return null;
   if (after.some((word) => !number(word) && !AFTER_NAME.has(word) && !own.has(word))) return null;
+  if (before.some((word, index) => index > 0 && !print(word) && !print(before[index - 1]))) return null;
   const strangers = new Set(before.filter((word) => !print(word)));
   if (strangers.size && directory.some((player) => player.words.some((word) => strangers.has(word)))) return null;
   return names[0];
