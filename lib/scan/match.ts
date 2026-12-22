@@ -746,8 +746,9 @@ function bareBackNumber(read: Extract<ScanRead, { kind: "raw" }>, cardNumber: st
 }
 
 /** "Makai Lemon" is ML; "Ja'Marr Chase" is JC. First and last word only. */
+/** "Cal Ripken Jr." signs as CR. */
 function initialsOf(name: string): string {
-  const parts = name.replace(/[^a-z\s-]/gi, "").split(/[\s-]+/).filter(Boolean);
+  const parts = withoutSuffix(name).replace(/[^a-z\s-]/gi, "").split(/[\s-]+/).filter(Boolean);
   if (parts.length < 2) return "";
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
@@ -3527,6 +3528,52 @@ function withHolidayChrome(matches: ScanMatch[], evidence: Evidence, checklists:
   return matches;
 }
 
+/** Two spellings of one person: the same last name and first letter ("Alex Ovechkin" and "Alexander Ovechkin"). */
+function sameSurname(left: string, right: string): boolean {
+  const initials = initialsOf(left);
+  const surname = (name: string) => words(withoutSuffix(name)).pop() ?? "";
+  return Boolean(initials) && initials === initialsOf(right) && surname(left) === surname(right);
+}
+
+/**
+ * A letters-only code (CPA-KG) no one backs, taken off the match it is on. With the set's checklist
+ * loaded the code stays when it is this player's there, or when no one has it, the set uses that
+ * prefix, and it ends in his initials (CPA-KG, RRA-MNA): a list can miss a signed card. Anything else
+ * was misread (CPF-KG) or is someone else's. Done last, on the finished match, so nothing else read
+ * off the card, a sold title or a catalog row moves into the empty #.
+ */
+function withoutMisreadCode(match: ScanMatch, evidence: Evidence, checklists: readonly ChecklistProduct[] | null | undefined, soldTitles: readonly SoldTitle[]): ScanMatch {
+  const code = match.cardNumber.trim().toUpperCase();
+  if (evidence.slab || match.catalogId || !checklists?.length || !match.setBrand || /\d/.test(code) || !LETTERS_CODE.test(code)) return match;
+  if (checklistNumberKey(code) !== checklistNumberKey(evidence.cardNumber)) return match;
+  const cards = checklists
+    .filter((product) => checklistPhrase(product.product) === checklistPhrase(match.setBrand))
+    .filter((product) => !match.yearLabel || sameSeason(product.yearLabel, match.yearLabel))
+    .filter((product) => !match.sport || product.sport.toLowerCase() === match.sport.toLowerCase())
+    .flatMap((product) => product.sections.flatMap((section) => section.cards))
+    .filter(([number]) => LETTERS_CODE.test(number));
+  if (cards.length === 0) return match;
+  const there = cards.filter(([number]) => checklistNumberKey(number) === checklistNumberKey(code));
+  const name = match.playerName;
+  if (name && there.some(([, player]) => namesAgree(player, name) || sameSurname(player, name))) return match;
+  if (there.length === 0) {
+    if (soldTitles.some((item) => item.title.toUpperCase().includes(code) && titleNamesPlayer(item.title, name))) return match;
+    const [prefix, end] = code.split("-");
+    const [first, last] = initialsOf(name);
+    const usesPrefix = cards.some(([number]) => number.toUpperCase().startsWith(`${prefix}-`));
+    // With no name to check it by, the prefix alone decides.
+    if (usesPrefix && (!name || (Boolean(last) && end[0] === first && end.slice(1).includes(last)))) return match;
+  } else if (!evidence.players.some((hit) => hit.score === 1)) {
+    // The name isn't one we know exactly, so it may be the name that was misread.
+    return match;
+  }
+  const open: ScanMatch = { ...match, cardNumber: "", sureness: { ...match.sureness, number: "unsure" } };
+  delete open.cardChoices;
+  delete open.insertName;
+  const cardChoices = cardChoicesFor(open, checklists);
+  return cardChoices.length > 0 ? { ...open, cardChoices } : open;
+}
+
 export function rankScanMatches(
   read: ScanRead,
   rows: readonly CatalogCard[],
@@ -3737,7 +3784,9 @@ export function rankScanMatches(
   // The hard guard: a card by another maker than the back signs, or with another card # than the
   // card printed, is never shown, not even as an alternative. None left: open, never a guess.
   const fitting = ranked.filter((match) => !conflictsWithCard(evidence, match));
-  const matches = withHolidayChrome(fitting.slice(0, MAX_MATCHES), evidence, options.checklists ?? [], scanLines(read));
+  const matches = withHolidayChrome(fitting.slice(0, MAX_MATCHES), evidence, options.checklists ?? [], scanLines(read)).map((match) =>
+    withoutMisreadCode(match, evidence, options.checklists, options.soldTitles ?? []),
+  );
   const top = matches[0];
   const settled = Boolean(
     top &&
