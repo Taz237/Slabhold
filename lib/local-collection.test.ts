@@ -40,6 +40,8 @@ describe("sample cards", () => {
     const provider = read("components/collection-provider.tsx");
     assert.doesNotMatch(provider, /loadCollection\(/);
     assert.equal(provider.match(/localCollection\(\)/g)?.length, 2);
+    // Samples that fail to load leave an empty collection, never an endless skeleton.
+    assert.match(provider, /localCollection\(\)\.then\(show, \(\) => show\(\[\]\)\)/);
     assert.match(provider, /mode !== "local"/);
     assert.doesNotMatch(read("lib/storage.ts"), /seed/i);
     assert.match(read("lib/local-collection.ts"), /await import\("\.\/seed"\)/);

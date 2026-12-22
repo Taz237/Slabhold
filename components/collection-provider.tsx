@@ -111,7 +111,7 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
         setLoadFailed(false);
         setReady(true);
       };
-      if (mode === "local") void localCollection().then(show);
+      if (mode === "local") void localCollection().then(show, () => show([]));
       else show([]);
       return () => {
         cancelled = true;
