@@ -13,7 +13,7 @@ export const FIRST_CARD_WELCOME_COPY = {
  */
 export function FirstCardWelcome({ handle = "", joined }: { handle?: string; joined?: string }) {
   return (
-    <div data-slot="first-card-welcome" className="flex flex-col items-center px-6 pt-6 pb-14 text-center">
+    <div data-slot="first-card-welcome" className="flex flex-col items-center px-2 pt-6 pb-14 text-center">
       <div aria-hidden="true" className="w-full max-w-[280px] rounded-2xl border border-zinc-300 bg-white p-1.5 text-left shadow-[0_12px_32px_-12px_rgba(9,9,11,0.35)] dark:border-white/15 dark:bg-white/[0.06]">
         <SlabLabel handle={handle} joined={joined} className="border-0 bg-transparent p-0 shadow-none dark:bg-transparent" />
         <div className="mt-1.5 grid aspect-[6/5] place-items-center rounded-xl bg-zinc-100 dark:bg-black/40">

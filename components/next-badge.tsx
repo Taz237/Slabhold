@@ -21,7 +21,7 @@ export function NextBadge({ userId, cards }: { userId: string; cards: readonly S
       <Badge category="collector" tier={next.tier} size={44} locked progress={next.count / next.target} label="" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-15 leading-5 font-medium">
-          {left} more {left === 1 ? "card" : "cards"} to {TIER_LABELS[next.tier]} Collector
+          {left} {left === 1 ? "card" : "cards"} to {TIER_LABELS[next.tier]} Collector
         </span>
         <span className="block truncate text-13 leading-5 text-zinc-500 tabular-nums dark:text-zinc-400">
           {next.count} of {next.target} with your own photo

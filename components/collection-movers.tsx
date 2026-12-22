@@ -89,7 +89,10 @@ export function TopMovers({
               <span className="truncate">Since {visit.since}</span>
               <span
                 data-visit-total={tone}
-                className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 font-mono text-xs font-semibold tabular-nums ${MOVE_PILL[tone]}`}
+                className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 font-mono text-xs font-semibold tabular-nums ${MOVE_PILL[tone]} ${
+                  // The smallest phones have room for the day or the total beside three choices. The day wins.
+                  shown.length > 2 ? "max-[359px]:hidden" : ""
+                }`}
               >
                 <MoveArrow tone={tone} />
                 {visit.delta === 0 ? money(0) : signedMoney(visit.delta)}
