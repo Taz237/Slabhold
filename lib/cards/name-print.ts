@@ -6,7 +6,7 @@ import { tidyName } from "./tidy-name";
  * Print only a card or its label has: a season in front, a card number, a print run. One alone can
  * be a real name ("2016 Chicago Cubs", "The #1 Pick"), so it takes two.
  */
-const CARD_PRINT = [/^(?:19|20)\d\d(?:[-\u2013]\d\d)?\s/, /\s\(?#\s?[A-Z0-9]/i, /\s\(?\d{0,4}\/\d{1,4}\b/];
+const CARD_PRINT = [/^(?:19|20)\d\d(?:[-\u2013]\d\d)?\s/, /\s\(?#\s?[A-Z0-9]/i, /\s\(?\/\d{1,4}\b|\s\(\d{1,4}\/\d{1,4}\)/];
 
 /** The saved name holds stray marks, or card details that belong in the other fields. */
 export function nameLooksWrong(raw: string | null | undefined): boolean {

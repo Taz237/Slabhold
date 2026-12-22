@@ -1,6 +1,6 @@
 "use client";
 
-import { NAME_FIX_COPY, suggestedPlayer } from "@/lib/cards/name-fix";
+import { NAME_FIX_COPY, suggestedPlayer, type NamedCard } from "@/lib/cards/name-fix";
 import { usePlayerDirectory } from "@/lib/players/use-directory";
 
 /**
@@ -8,7 +8,7 @@ import { usePlayerDirectory } from "@/lib/players/use-directory";
  * player it spells out, or opens the editor when it doesn't name one. Its own chunk, so the player
  * list only loads for a card that needs it.
  */
-export function NameFix({ name, card, onRename, onEdit }: { name: string; card: { setBrand: string; parallel: string }; onRename: (player: string) => void; onEdit: () => void }) {
+export function NameFix({ name, card, onRename, onEdit }: { name: string; card: NamedCard; onRename: (player: string) => void; onEdit: () => void }) {
   const { players, status } = usePlayerDirectory();
   const player = suggestedPlayer(name, players, card);
   if (status === "loading") return null;
