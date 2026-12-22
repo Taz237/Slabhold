@@ -60,7 +60,6 @@ import {
 import type { CollectInterest } from "@/lib/social/follow-rank";
 import { isRecentAccount } from "@/lib/social/get-started";
 import { loadServerSuggestions, SETUP_SUGGESTION_LIMIT } from "@/lib/social/load-suggestions";
-import type { ServerSuggestion } from "@/lib/social/suggestion-order";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import { getSupabaseConfig } from "@/lib/supabase/client";
 

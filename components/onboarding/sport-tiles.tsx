@@ -24,7 +24,7 @@ export function SportTiles({ sports, selected, onToggle }: { sports: readonly st
           >
             <SportObject
               kind={sportKind(sport)}
-              className={`absolute -right-4 -bottom-5 h-24 w-24 transition-transform duration-300 ease-out motion-reduce:transition-none ${on ? "-translate-x-1.5 -translate-y-1.5 -rotate-12" : ""}`}
+              className={`absolute -right-4 -bottom-4 h-[76px] w-[76px] transition-transform duration-300 ease-out motion-reduce:transition-none ${on ? "-translate-x-1.5 -translate-y-1.5 -rotate-12" : ""}`}
             />
             <span className="absolute top-3 left-4 text-17 font-semibold">{sport}</span>
             <span
