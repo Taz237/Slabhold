@@ -80,10 +80,12 @@ export function HandleSetup({ next }: { next: string }) {
     if (!user || blocked) return;
     setBusy(true);
     setError(null);
-    if (changed || name !== user.displayName) {
+    // Their name follows the handle only while it is still the one we made. A name they chose is theirs.
+    const displayName = user.displayName.trim() && user.displayName !== user.username ? user.displayName : name;
+    if (changed || displayName !== user.displayName) {
       const result = await updateProfile({
         username: name,
-        displayName: name,
+        displayName,
         bio: user.bio,
         avatarDataUrl: user.avatarDataUrl,
         coverDataUrl: user.coverDataUrl,
@@ -99,7 +101,7 @@ export function HandleSetup({ next }: { next: string }) {
     // this runs (auth user metadata, never a table).
     const supabase = await loadSupabaseBrowser().catch(() => null);
     await supabase?.auth
-      .updateUser({ data: { ...signupSourceData(browserSignupSource()), username: name, display_name: name } })
+      .updateUser({ data: { ...signupSourceData(browserSignupSource()), username: name, display_name: displayName } })
       .catch(() => null);
     router.replace(next);
   }

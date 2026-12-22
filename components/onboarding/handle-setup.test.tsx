@@ -27,7 +27,7 @@ type Patch = { username: string; displayName: string };
 
 let unmount: (() => void) | null = null;
 
-async function mount(options: { patches?: Patch[]; error?: string; ready?: boolean } = {}) {
+async function mount(options: { patches?: Patch[]; error?: string; ready?: boolean; displayName?: string } = {}) {
   const { SocialContext } = await import("@/components/social-provider");
   const { HandleSetup } = await import("@/components/onboarding/handle-setup");
   const { createRoot } = await import("react-dom/client");
@@ -37,7 +37,7 @@ async function mount(options: { patches?: Patch[]; error?: string; ready?: boole
   const social = {
     ready: options.ready ?? true,
     mode: "local",
-    user,
+    user: { ...user, displayName: options.displayName ?? user.displayName },
     updateProfile: async (patch: Patch) => (options.patches?.push(patch), options.error ? { error: options.error } : {}),
   };
   await act(async () =>
@@ -95,6 +95,15 @@ describe("Apple and Google: pick a username", () => {
     await act(async () => host.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
     assert.equal(patches[0]?.username, "wax_room9");
     assert.equal(patches[0]?.displayName, "wax_room9", "never the real name Apple or Google sent");
+  });
+
+  it("never replaces a name they already chose", async () => {
+    const patches: Patch[] = [];
+    const host = await mount({ patches, displayName: "Maya Cards" });
+    await act(async () => setInput(host.querySelector("input")!, "wax_room9"));
+    await until(host, /@wax_room9 is available/);
+    await act(async () => host.querySelector<HTMLButtonElement>("button[type=submit]")?.click());
+    assert.deepEqual([patches[0]?.username, patches[0]?.displayName], ["wax_room9", "Maya Cards"]);
   });
 
   it("clears a save error once they type again", async () => {
