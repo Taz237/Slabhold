@@ -17,6 +17,8 @@ import { LazyCardAddedPanel } from "@/components/card-page-parts";
 import { PostItOffer } from "@/components/post-it-offer";
 import { takeFirstPickup, type FirstPickup } from "@/lib/cards/first-pickup";
 import { PortfolioHero } from "@/components/portfolio-hero";
+import { NextBadge } from "@/components/next-badge";
+import { useSinceVisit } from "@/components/use-since-visit";
 import { WeekStrip } from "@/components/week-strip";
 import { shouldShowFirstCardWelcome } from "@/lib/collection/welcome";
 import { CollectionSkeleton, EmptyState } from "@/components/status";
@@ -150,6 +152,8 @@ export function Dashboard({
     retry: retryValues,
   } = useCardValues(cardIds, seeded?.values);
   const valuesFailed = valuesError && !valuesLoading;
+
+  const since = useSinceVisit({ userId: user?.id ?? null, cards, values, ready: ready && !valuesLoading && !valuesError });
 
   const inLane = useMemo(
     () => cards.filter((card) => matchesCategory(card, summaryLane)),
@@ -316,8 +320,8 @@ export function Dashboard({
       ) : null}
       {/* A card added from the scan lands here: offer to post it, once the first-card scene (if any) is closed. */}
       <PostItOffer when={!pickup} />
-      {/* The week's change, first: it is what the weekly recap push opens. */}
-      {cards.length > 0 ? <WeekStrip cards={cards} days={seed ? (seed.recapDays ?? null) : undefined} /> : null}
+      {/* The week's change, first, when the weekly recap push opened the page. */}
+      <WeekStrip place="top" cards={cards} days={seed ? (seed.recapDays ?? null) : undefined} />
       {cards.length === 0 ? (
         <CollectionHeader actions={leaderboard} />
       ) : (
@@ -338,6 +342,8 @@ export function Dashboard({
           values={values}
           onShowWithoutValue={showWithoutValue}
           shareable={Boolean(user?.username) && cards.some((card) => card.isPublic)}
+          since={since}
+          wholeCollection={summaryLane === "all"}
           snapshots={seeded?.snapshots}
           cardHistory={seeded?.cardHistory}
           actions={(chart) => (
@@ -348,6 +354,16 @@ export function Dashboard({
           )}
         />
       )}
+      {/* Two quiet rows in one block: the week, and the next badge when it is close. Gone with neither. */}
+      {cards.length > 0 ? (
+        <div
+          data-slot="collection-glance"
+          className="divide-y divide-zinc-950/[0.06] overflow-hidden rounded-2xl border border-zinc-950/[0.07] bg-white empty:hidden dark:divide-white/[0.07] dark:border-white/[0.08] dark:bg-white/[0.04]"
+        >
+          <WeekStrip place="row" cards={cards} days={seed ? (seed.recapDays ?? null) : undefined} />
+          {user ? <NextBadge userId={user.id} cards={cards} /> : null}
+        </div>
+      ) : null}
       {syncError ? (
         <p className="text-sm text-rose-600 dark:text-rose-400">
           {syncError}{" "}
@@ -536,7 +552,7 @@ export function Dashboard({
         ) : lane === "flipping" || lane === "pc" ? (
           <CollectionLaneEmpty lane={lane} />
         ) : shouldShowFirstCardWelcome({ cardCount: cards.length, ready, syncError: loadFailed ? syncError : null }) ? (
-          <FirstCardWelcome />
+          <FirstCardWelcome handle={user?.username} joined={user?.createdAt} />
         ) : null
       ) : lane === "wants" ? (
         <WantList />

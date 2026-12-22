@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { CardSlabArt } from "@/components/card-slab-art";
 import { tileArtCard, tileFocusRing } from "@/components/card-tile";
 import { MoveArrow } from "@/components/move-arrow";
@@ -11,6 +11,7 @@ import { photoSource, photoStatusAfter, yearSetLine, type PhotoStatus } from "@/
 import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 import { readRecapDays } from "@/lib/collection/value-history-read";
 import { recapCutoff, recapWeekKey, weekRecap, type CardMove, type RecapDay, type WeekRecap } from "@/lib/collection/week-recap";
+import { MOVE_PILL } from "@/lib/chart/theme";
 import { isSold, money, signedMoney } from "@/lib/format";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import type { SportsCard } from "@/lib/types";
@@ -378,12 +379,50 @@ function useRecapDays(seeded: RecapDay[] | null | undefined, enabled: boolean): 
   return state;
 }
 
+/** Everyday size: the week in one row, opened with a tap. Purple and gray like every other move. */
+export function WeekRow({ recap, open, onToggle }: { recap: WeekRecap; open: boolean; onToggle: () => void }) {
+  const tone = toneOf(recap.delta);
+  const counts = [recap.up ? `${recap.up} up` : null, recap.down ? `${recap.down} down` : null].filter(Boolean).join(" · ");
+  return (
+    <button
+      type="button"
+      data-week-row={tone}
+      aria-expanded={open}
+      onClick={onToggle}
+      className="tap flex min-h-14 w-full items-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-inset"
+    >
+      <span className="min-w-0 flex-1 truncate text-15 font-medium">
+        This week <span className={`text-13 font-normal tabular-nums ${muted}`}>{counts}</span>
+      </span>
+      <span className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 font-mono text-xs font-semibold tabular-nums ${MOVE_PILL[tone]}`}>
+        <MoveArrow tone={tone} />
+        {recap.delta === 0 ? money(0) : signedMoney(recap.delta)}
+      </span>
+      <ChevronDown
+        aria-hidden
+        strokeWidth={1.5}
+        className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+      />
+    </button>
+  );
+}
+
 /**
- * The strip on Collection. `days` comes from the server on a full page load;
+ * The strip on Collection, in one of two places. `top`: full size, only when the recap push opened
+ * the page, which is what it promised. `row`: every other visit, one row under the value that opens
+ * the same strip, so a small weekly drop never stands in front of the collection. `days` comes from the server on a full page load;
  * left out, the browser reads them. Hidden with the X until next Sunday,
  * except when the recap push opened the page.
  */
-export function WeekStrip({ cards, days }: { cards: readonly SportsCard[]; days?: RecapDay[] | null }) {
+export function WeekStrip({
+  cards,
+  days,
+  place,
+}: {
+  cards: readonly SportsCard[];
+  days?: RecapDay[] | null;
+  place: "top" | "row";
+}) {
   const today = snapshotDateInNewYork();
   const weekKey = recapWeekKey(today);
   const opened = useSyncExternalStore(noSubscribe, openedFromPush, () => false);
@@ -393,13 +432,28 @@ export function WeekStrip({ cards, days }: { cards: readonly SportsCard[]; days?
     () => false,
   );
   const [reopened, setReopened] = useState(true);
-  const read = useRecapDays(days, cards.length > 0);
+  const [open, setOpen] = useState(false);
+  const mine = opened === (place === "top");
+  const read = useRecapDays(days, cards.length > 0 && mine);
   const recap = useMemo(() => (read.days ? weekRecap(read.days, recapCutoff(today)) : null), [read.days, today]);
 
-  if (cards.length === 0) return null;
+  if (cards.length === 0 || !mine) return null;
   // The push opened it: shown even if it was hidden earlier this week, until hidden again.
   if (hidden && !(opened && reopened)) return null;
   if (read.loading) return opened ? <WeekStripSkeleton /> : null;
+  if (place === "row") {
+    if (!recap || recap.priced === 0 || (recap.up === 0 && recap.down === 0)) return null;
+    return (
+      <>
+        <WeekRow recap={recap} open={open} onToggle={() => setOpen((now) => !now)} />
+        {open ? (
+          <div className="p-3 pt-0">
+            <WeekStripView recap={recap} cards={cards} onHide={() => hide(weekKey)} />
+          </div>
+        ) : null}
+      </>
+    );
+  }
   return (
     <WeekStripView
       recap={recap}

@@ -121,27 +121,25 @@ export async function readCardDaySnapshots(
   return out;
 }
 
-/** Pages of saved card days read for "This week": 5,000 card-days. */
-const RECAP_MAX_PAGES = 5;
+/** Pages of saved card days read at most: 5,000 card-days. */
+const DAYS_MAX_PAGES = 5;
 
 /**
- * The viewer's saved card values for the days "This week" compares. Own cards
- * only (RLS). Null when the read fails or the columns are not there yet: the
- * strip is then not drawn. Read-only, and never a price lookup.
+ * The viewer's saved card values from `from` to `to`, both included. Own cards only (RLS). Null when
+ * the read fails or the columns are not there yet. Read-only, and never a price lookup.
  */
-export async function readRecapDays(supabase: SupabaseClient): Promise<RecapDay[] | null> {
-  const cutoff = recapCutoff(snapshotDateInNewYork());
+export async function readSavedDays(supabase: SupabaseClient, from: string, to: string): Promise<RecapDay[] | null> {
   const out: RecapDay[] = [];
-  for (let page = 0; page < RECAP_MAX_PAGES; page++) {
-    const from = page * SNAPSHOT_PAGE;
+  for (let page = 0; page < DAYS_MAX_PAGES; page++) {
+    const start = page * SNAPSHOT_PAGE;
     const { data, error } = await supabase
       .from("card_value_snapshots")
       .select(RECAP_DAY_COLUMNS)
-      .gte("snapshot_date", recapReadFrom(cutoff))
-      .lte("snapshot_date", cutoff)
+      .gte("snapshot_date", from)
+      .lte("snapshot_date", to)
       .order("snapshot_date", { ascending: true })
       .order("card_id", { ascending: true })
-      .range(from, from + SNAPSHOT_PAGE - 1);
+      .range(start, start + SNAPSHOT_PAGE - 1);
     if (error || !data) return null;
     const rows = data as unknown as RecapDayRow[];
     for (const row of rows) {
@@ -151,4 +149,10 @@ export async function readRecapDays(supabase: SupabaseClient): Promise<RecapDay[
     if (rows.length < SNAPSHOT_PAGE) break;
   }
   return out;
+}
+
+/** The days "This week" compares. Null when they can't be read: the strip is then not drawn. */
+export async function readRecapDays(supabase: SupabaseClient): Promise<RecapDay[] | null> {
+  const cutoff = recapCutoff(snapshotDateInNewYork());
+  return readSavedDays(supabase, recapReadFrom(cutoff), cutoff);
 }
