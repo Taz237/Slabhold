@@ -13,6 +13,7 @@ import { ERA_BAKEOFF_CASES } from "./bakeoff-fixtures-era";
 import { BACK_BAKEOFF_CASES } from "./bakeoff-fixtures-back";
 import { PANINI_BAKEOFF_CASES } from "./bakeoff-fixtures-panini";
 import { DRAFT_PICK_BAKEOFF_CASES, TOPPS_MARK_BAKEOFF_CASES } from "./bakeoff-fixtures-topps-mark";
+import { PRODUCT_NAME_BAKEOFF_CASES, PRODUCT_NAME_PATTERNS } from "./bakeoff-fixtures-product-name";
 import { SLAB_AUTO_BAKEOFF_CASES, SLAB_LABEL_BAKEOFF_CASES } from "./bakeoff-fixtures-slab-label";
 import { gradeOpen, scanCompGrade } from "./comp";
 import { readyToSave } from "./confirm";
@@ -151,7 +152,7 @@ function board(title: string, rows: readonly Row[]): string[] {
   ];
 }
 
-const ALL_CASES: BakeoffCase[] = [...BAKEOFF_CASES, ...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES, ...LOOKUP_BAKEOFF_CASES, ...ERA_BAKEOFF_CASES, ...BACK_BAKEOFF_CASES, ...PANINI_BAKEOFF_CASES, ...TOPPS_MARK_BAKEOFF_CASES, ...SLAB_LABEL_BAKEOFF_CASES, ...DRAFT_PICK_BAKEOFF_CASES, ...SLAB_AUTO_BAKEOFF_CASES];
+const ALL_CASES: BakeoffCase[] = [...BAKEOFF_CASES, ...WIDE_BAKEOFF_CASES, ...PLAYER_LIST_BAKEOFF_CASES, ...LOOKUP_BAKEOFF_CASES, ...ERA_BAKEOFF_CASES, ...BACK_BAKEOFF_CASES, ...PANINI_BAKEOFF_CASES, ...TOPPS_MARK_BAKEOFF_CASES, ...SLAB_LABEL_BAKEOFF_CASES, ...DRAFT_PICK_BAKEOFF_CASES, ...SLAB_AUTO_BAKEOFF_CASES, ...PRODUCT_NAME_BAKEOFF_CASES];
 /** Where the lookup set starts. */
 const LOOKUP_START = BAKEOFF_CASES.length + WIDE_BAKEOFF_CASES.length + PLAYER_LIST_BAKEOFF_CASES.length;
 /** Where the era set starts. */
@@ -168,6 +169,8 @@ const SLAB_LABEL_START = TOPPS_MARK_START + TOPPS_MARK_BAKEOFF_CASES.length;
 const DRAFT_PICK_START = SLAB_LABEL_START + SLAB_LABEL_BAKEOFF_CASES.length;
 /** Where the signed-slab cases start. A signed label with no card number stays open on the parallel. */
 const SLAB_AUTO_START = DRAFT_PICK_START + DRAFT_PICK_BAKEOFF_CASES.length;
+/** Where the product-name set starts. Everything before it is the original set, reported on its own. */
+const PRODUCT_NAME_START = SLAB_AUTO_START + SLAB_AUTO_BAKEOFF_CASES.length;
 /**
  * Slabs whose label names a parallel the set's family list doesn't have. With no product lists
  * loaded (this run) it is asked, the label's words first; with them, it is named when the
@@ -190,7 +193,8 @@ describe("the scanner bake-off", () => {
   const toppsMark = rows.slice(TOPPS_MARK_START, SLAB_LABEL_START);
   const slabLabel = rows.slice(SLAB_LABEL_START, DRAFT_PICK_START);
   const draftPick = rows.slice(DRAFT_PICK_START, SLAB_AUTO_START);
-  const slabAuto = rows.slice(SLAB_AUTO_START);
+  const slabAuto = rows.slice(SLAB_AUTO_START, PRODUCT_NAME_START);
+  const productName = rows.slice(PRODUCT_NAME_START);
 
   it("prints the scoreboard", () => {
     const lines = [
@@ -208,6 +212,8 @@ describe("the scanner bake-off", () => {
       ...board("Draft-pick set", draftPick),
       ...board("Signed-slab set", slabAuto),
       ...board("All before the slab-label set", rows.slice(0, SLAB_LABEL_START)),
+      ...board("Original cards", rows.slice(0, PRODUCT_NAME_START)),
+      ...board("Product-name set", productName),
       ...board("All", rows),
       `Known misses marked: ${ALL_CASES.reduce((sum, scan) => sum + (scan.knownWrong?.length ?? 0), 0)}`,
     ];
@@ -257,8 +263,10 @@ describe("the scanner bake-off", () => {
       [
         ...board("Slab-label set, with the checklist", withList.slice(SLAB_LABEL_START, DRAFT_PICK_START)),
         ...board("Draft-pick set, with the checklist", withList.slice(DRAFT_PICK_START, SLAB_AUTO_START)),
-        ...board("Signed-slab set, with the checklist", withList.slice(SLAB_AUTO_START)),
+        ...board("Signed-slab set, with the checklist", withList.slice(SLAB_AUTO_START, PRODUCT_NAME_START)),
         ...board("All before the slab-label set, with the checklist", withList.slice(0, SLAB_LABEL_START)),
+        ...board("Original cards, with the checklist", withList.slice(0, PRODUCT_NAME_START)),
+        ...board("Product-name set, with the checklist", withList.slice(PRODUCT_NAME_START)),
         ...board("All, with the checklist", withList),
         ...missed,
       ].join("\n"),
@@ -445,6 +453,14 @@ describe("the scanner bake-off", () => {
       assert.equal(match?.parallel, "", `${scan.name}: ${shownLine(match)}`);
       assert.ok(match?.parallelOptions.length || !scan.truth.number, `${scan.name}: Which version? has choices`);
     }
+  });
+
+  it("the product-name set: the original cards score no lower, and no reported pattern reads its short name", () => {
+    const original = tally(rows.slice(0, PRODUCT_NAME_START));
+    assert.ok(original.right >= 1669, `${original.right} of the original fields right`);
+    assert.equal(original.wrong, 0);
+    assert.equal(tally(productName).wrong, 0);
+    for (const row of productName.slice(0, PRODUCT_NAME_PATTERNS.length)) assert.equal(row.set, "right", `${row.name}: ${row.shown}`);
   });
 
   it("the Philon card: 2025-26 Panini Prizm #103 /175, the player named, never 'Player not read'", () => {

@@ -5,6 +5,7 @@ import { readAsNamed, type NamedCard } from "./named-card";
 import type { PictureGrade } from "./picture";
 import { withNativeBorder, type PhotoLook } from "./photo-look";
 import { findPlayers, readRawCardText } from "./raw-text";
+import { withPrintedProduct } from "./printed-product";
 import { looksLikeSlabLabel, readSlabLabel, type SlabLabelRead } from "./slab-label";
 
 export { HUB_COPY, addCardScanHref } from "./entry";
@@ -128,10 +129,11 @@ function textReadFrom(capture: ScanCapture, directory: readonly IndexedDirectory
     // The back through the case: a printed "No. 47" fills a card # the label didn't give.
     return { kind: "slab", label, back: capture.backLines?.length ? readRawCardText(capture.backLines, directory, { side: "back" }) : null };
   }
+  const front = readRawCardText(capture.lines, directory, { side: "front" });
+  const back = capture.backLines ? readRawCardText(capture.backLines, directory, { side: "back" }) : null;
   return {
     kind: "raw",
-    front: readRawCardText(capture.lines, directory, { side: "front" }),
-    back: capture.backLines ? readRawCardText(capture.backLines, directory, { side: "back" }) : null,
+    ...withPrintedProduct(front, back),
     border: capture.border ?? null,
     look: withNativeBorder(capture.look ?? null, capture.border),
   };

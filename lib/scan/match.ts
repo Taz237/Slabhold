@@ -272,6 +272,8 @@ type Evidence = {
   setInFull?: boolean;
   /** A set logo was read that fits two sets (CHROME alone, a cut-off PRIZM DRAFT line): the set is open, and an exactly read player still shows. */
   setUnproven?: boolean;
+  /** Short set names the card's own text ruled out (RawCardRead.ruledOutSets): never the set, from any source. */
+  ruledOutSets?: readonly string[];
   /** The player came from the lookup (checklist or sold titles for this year, set and card #), spelled as the source spells it. */
   lookedUp?: { name: string; source: "checklist" | "sales" };
   /** Read on both the front and the back. */
@@ -409,7 +411,7 @@ function compactName(name: string): string {
 }
 
 /** Words a card prints in capitals that stay capitals: a name's suffix (II, III, IV) and set initials (SP, SPx, UD). */
-const KEPT_CAPITALS: Record<string, string> = { ii: "II", iii: "III", iv: "IV", sp: "SP", spx: "SPx", ud: "UD", opc: "OPC" };
+const KEPT_CAPITALS: Record<string, string> = { ii: "II", iii: "III", iv: "IV", sp: "SP", spx: "SPx", ud: "UD", opc: "OPC", mvp: "MVP" };
 
 function titleCase(text: string): string {
   return text
@@ -606,12 +608,13 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
       ? merged
       : merged.filter((name) => !namesAnotherProduct(productLine, name));
   const guessedSets = printedSetNames(sides, cardNumber);
-  const setUnproven = guessedSets.length > 0 && provenSetNames(sides, guessedSets).length === 0;
+  const ruledOutSets = sides.find((side) => side.ruledOutSets)?.ruledOutSets;
+  const setUnproven = (Boolean(ruledOutSets) && setNames.length === 0 && !productLine) || guessedSets.length > 0 && provenSetNames(sides, guessedSets).length === 0;
   const numberPrefix = /^([A-Z]+)-/.exec(cardNumber)?.[1] ?? "";
   const yearLabel = sides.map((side) => side.yearLabel).find(Boolean) ?? "";
   const copyrightYear = sides.map((side) => side.copyrightYear).find(Boolean) ?? "";
   const statSeason = sides.map((side) => side.statSeason ?? "").find(Boolean) ?? "";
-  const yearOpen = !yearLabel && /^\d{4}$/.test(copyrightYear) && Boolean(statSeason) && Number(copyrightYear) - Number(statSeason) === 2;
+  const yearOpen = sides.some((side) => side.seasonOpen) || (!yearLabel && /^\d{4}$/.test(copyrightYear) && Boolean(statSeason) && Number(copyrightYear) - Number(statSeason) === 2);
   const parallelWords: string[] = [];
   // In a set with a Sapphire Edition, "Sapphire" names the product, never the parallel.
   const sapphireProduct = Boolean(setNames[0]) && inSapphireFamily(setNames[0]);
@@ -643,8 +646,9 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     setNames,
     ...(setInFull ? { setInFull: true } : {}),
     ...(setUnproven ? { setUnproven: true } : {}),
-    ...(plainToppsBack(read, setNames) ? { toppsBack: true } : {}),
-    ...(plainToppsBack(read, setNames) && seasonCell(read.back?.lines ?? []) ? { seasonCell: seasonCell(read.back!.lines) } : {}),
+    ...(ruledOutSets ? { ruledOutSets } : {}),
+    ...(!ruledOutSets && plainToppsBack(read, setNames) ? { toppsBack: true } : {}),
+    ...(!ruledOutSets && plainToppsBack(read, setNames) && seasonCell(read.back?.lines ?? []) ? { seasonCell: seasonCell(read.back!.lines) } : {}),
     // No set on our list was read, and the back's product line names its product in full: that is the set.
     setText: setNames.length === 0 ? (sides.map((side) => side.productText ?? "").find(Boolean) ?? "") : "",
     cardNumber,
@@ -756,7 +760,7 @@ const BOWMAN_DRAFT_PREFIXES = new Set(["BD", "BDC", "CDA", "BDA"]);
  * ("2024 TOPPS UPDATE SERIES", "PRIZM WNBA") beats a one-word logo guess, and the fuller name
  * beats the shorter one inside it (Topps Update over Topps, Upper Deck Series 1 over Upper Deck).
  */
-function mergedSetNames(sides: readonly RawCardRead[], cardNumber: string): string[] {
+export function mergedSetNames(sides: readonly RawCardRead[], cardNumber: string): string[] {
   const names = provenSetNames(sides, printedSetNames(sides, cardNumber));
   // "SAPPHIRE" anywhere on the card names the Sapphire Edition of a set that has one.
   const sapphire = names[0] ? sapphireOf(names[0]) : null;
@@ -2949,12 +2953,18 @@ function covers(card: Candidate, built: Candidate): boolean {
   return true;
 }
 
+/** A short set name the card's own text ruled out. "Topps Series 1" is Topps here. */
+function ruledOut(evidence: Evidence, setBrand: string): boolean {
+  return Boolean(evidence.ruledOutSets?.some((name) => checklistPhrase(name) === checklistPhrase(setBrand)));
+}
+
 function candidatesFrom(rows: readonly CatalogCard[], evidence: Evidence): Candidate[] {
   const byIdentity = new Map<string, Candidate>();
   for (const row of rows) {
     if (!playerHit(evidence, row.playerName)) continue;
     // A row whose number is a catalog SKU is junk: it never shows, not even as an alternative.
     if (looksLikeCatalogSku(row.cardNumber)) continue;
+    if (ruledOut(evidence, row.setBrand)) continue;
     const key = identityKey(row);
     let card = byIdentity.get(key);
     if (!card) {
@@ -3044,7 +3054,7 @@ function titleCandidates(
   const groups = new Map<string, TitleGroup>();
   for (const item of parsed) {
     const set = titleSet(item);
-    if (!set) continue;
+    if (!set || ruledOut(evidence, set)) continue;
     const key = `${setMatchPhrase(set)}|${item.number}`;
     const group: TitleGroup = groups.get(key) ?? { set, number: item.read.cardNumber, years: new Map(), isRookie: false, titles: [], nudge: 0 };
     if (item.read.yearLabel) group.years.set(item.read.yearLabel, (group.years.get(item.read.yearLabel) ?? 0) + 1);

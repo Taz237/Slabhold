@@ -125,6 +125,8 @@ function quiet(side: RawCardRead, named: NamedCard): RawCardRead {
     setNames: [],
     printedSets: [],
     productText: "",
+    ruledOutSets: undefined,
+    seasonOpen: undefined,
     ...(named.cardNumber ? { cardNumber: "", letterCodes: [], codeHints: [] } : {}),
   };
 }
