@@ -5,6 +5,7 @@ import { formatGrade, parseGrade } from "@/lib/card-options";
 import { createAnonReader } from "@/lib/supabase/anon";
 import { isUuid } from "@/lib/value/card-value-access";
 import { createSupabaseServer } from "@/lib/supabase/server";
+import { isSignedOut } from "./signed-out";
 import { buildRun, rowsInRun, runForViewer, type CardRun, type RunProfile, type RunRow } from "./print-run";
 
 /**
@@ -79,8 +80,8 @@ export const loadRunForViewer = cache(async (cardId: string): Promise<CardRun | 
   const supabase = await createSupabaseServer();
   if (!supabase) return run;
   const { data: viewer, error: signIn } = await supabase.auth.getUser();
-  // Signed out is its own named error. Any other means a session we couldn't check.
-  if (signIn && signIn.name !== "AuthSessionMissingError") return "error";
+  // No session, an expired one or a deleted account is signed out. Anything else is a session we couldn't check.
+  if (signIn && !isSignedOut(signIn)) return "error";
   const viewerId = viewer.user?.id ?? null;
   if (!viewerId) return run;
   const others = [...new Set(run.copies.filter((copy) => !copy.here && copy.ownerId !== viewerId).map((copy) => copy.ownerId))];

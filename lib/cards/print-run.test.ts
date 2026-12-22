@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { buildRun, runForViewer, type RunProfile, type RunRow } from "./print-run";
+import { isSignedOut } from "./signed-out";
 import { runHeadline, runShareText } from "./print-run-copy";
 import { hasRunPage, runHref } from "./run-link";
 
@@ -120,6 +121,11 @@ describe("The Run", () => {
     assert.equal(runShareText({ title: "Fixture Guard", run: 75, serialNo: null, found: 0, copies: 1 }), "Fixture Guard /75: 1 copy here, out of 75. Where are the rest?");
     assert.equal(runShareText({ title: "Fixture Guard", run: 2, serialNo: 1, found: 1, copies: 1 }), "Fixture Guard 1/2 is here. Where is the last one?");
     assert.equal(runShareText({ title: "Fixture Guard", run: 2, serialNo: 1, found: 2, copies: 2 }), "Fixture Guard 1/2 is here. The whole run is found.");
+  });
+
+  it("an expired sign-in is a signed-out visitor, and a check that failed is not", () => {
+    for (const error of [{ name: "AuthSessionMissingError" }, { name: "AuthApiError", code: "refresh_token_not_found" }, { name: "AuthApiError", code: "user_not_found" }]) assert.equal(isSignedOut(error), true);
+    for (const error of [{ name: "AuthRetryableFetchError" }, { name: "AuthApiError", code: "unexpected_failure" }]) assert.equal(isSignedOut(error), false);
   });
 
   it("reads only the public view, logged out, and is linked only for a public card", () => {
