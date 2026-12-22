@@ -255,7 +255,9 @@ describe("4. The invite landing page", () => {
 
   it("the page only opens a card that is public and the inviter's own", async () => {
     const page = read("app/(app)/i/[username]/page.tsx");
-    assert.match(page, /const cardPath = await loadInviteCardPath\(collector, inviteCardId\(query\[INVITE_CARD_PARAM\]\)\);/);
+    assert.match(page, /const invitedCard = await loadInviteCardPath\(collector, inviteCardId\(query\[INVITE_CARD_PARAM\]\)\);/);
+    // A hit link only ever adds to that checked path, so a card that fails the check has no hit page.
+    assert.match(page, /const cardPath = invitedCard && isHitLink\(query\[HIT_PARAM\]\) \? `\$\{invitedCard\}\/hit` : invitedCard;/);
     assert.match(page, /redirect\(cardPath \?\? userHref\(collector\.username\)\)/);
 
     const asked: string[] = [];
