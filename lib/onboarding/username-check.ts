@@ -3,6 +3,18 @@ import { normalizeUsername, usernameError } from "@/lib/social/usernames";
 import { TAKEN_USERNAME } from "@/lib/social/username-taken";
 
 /** Debounce for the live username check. */
+/** A lookup with no answer by now counts as failed. Sign-up still checks the name itself. */
+export const USERNAME_LOOKUP_MS = 5000;
+
+/** Gives up on a stalled lookup, so a slow connection never holds the last button. */
+export function lookupWithin(lookup: UsernameLookup, ms = USERNAME_LOOKUP_MS): UsernameLookup {
+  return (username) =>
+    new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("lookup timed out")), ms);
+      lookup(username).then(resolve, reject).finally(() => clearTimeout(timer));
+    });
+}
+
 export const USERNAME_CHECK_DELAY = 350;
 
 /** Suggestions looked up after a taken name, at most. */

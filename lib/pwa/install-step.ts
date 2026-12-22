@@ -87,16 +87,19 @@ export function parseInstallChoice(value: string | null): InstallChoice | null {
 }
 
 /**
- * The step comes right before first-run setup, once. It never shows in the
- * installed app or on a computer, and not to someone already partway through
- * setup (they're past this point).
+ * The step comes once, late in first-run setup: after what they collect and who
+ * they follow, before the first card. By then there is something to come back
+ * to. Inside another app's browser it comes first instead: nothing done there
+ * follows them to Safari or Chrome. It never shows in the installed app or on a
+ * computer.
  */
 export function installStepShows(input: {
   platform: InstallPlatform | null;
   choice: InstallChoice | null;
   setupStored: SetupState | null;
 }): boolean {
-  if (input.choice || input.setupStored) return false;
+  if (input.choice) return false;
+  if (input.setupStored !== (input.platform === "in-app" ? null : "card")) return false;
   return installMenuShows(input.platform);
 }
 

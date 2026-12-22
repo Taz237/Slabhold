@@ -111,18 +111,23 @@ describe("in-app browser names", () => {
 });
 
 describe("installStepShows", () => {
-  it("shows once, on phones, before setup starts", () => {
-    assert.equal(installStepShows({ platform: "ios-safari", choice: null, setupStored: null }), true);
-    assert.equal(installStepShows({ platform: "android", choice: null, setupStored: null }), true);
-    assert.equal(installStepShows({ platform: "in-app", choice: null, setupStored: null }), true);
-    assert.equal(installStepShows({ platform: "ios-browser", choice: null, setupStored: null }), true);
+  it("shows once, on phones, after the people step", () => {
+    for (const platform of ["ios-safari", "android", "ios-browser"] as const) {
+      assert.equal(installStepShows({ platform, choice: null, setupStored: "card" }), true, platform);
+      assert.equal(installStepShows({ platform, choice: null, setupStored: null }), false, `${platform}: never before setup`);
+    }
   });
 
-  it("skips the installed app, computers, a saved choice, and setup already under way", () => {
-    assert.equal(installStepShows({ platform: "installed", choice: null, setupStored: null }), false);
-    assert.equal(installStepShows({ platform: "desktop", choice: null, setupStored: null }), false);
-    assert.equal(installStepShows({ platform: "ios-safari", choice: "later", setupStored: null }), false);
-    assert.equal(installStepShows({ platform: "ios-safari", choice: "added", setupStored: null }), false);
+  it("comes first inside another app's browser, where setup would be lost", () => {
+    assert.equal(installStepShows({ platform: "in-app", choice: null, setupStored: null }), true);
+    assert.equal(installStepShows({ platform: "in-app", choice: null, setupStored: "card" }), false);
+  });
+
+  it("skips the installed app, computers, a saved choice, and every other step", () => {
+    assert.equal(installStepShows({ platform: "installed", choice: null, setupStored: "card" }), false);
+    assert.equal(installStepShows({ platform: "desktop", choice: null, setupStored: "card" }), false);
+    assert.equal(installStepShows({ platform: "ios-safari", choice: "later", setupStored: "card" }), false);
+    assert.equal(installStepShows({ platform: "ios-safari", choice: "added", setupStored: "card" }), false);
     assert.equal(installStepShows({ platform: "ios-safari", choice: null, setupStored: "people" }), false);
     assert.equal(installStepShows({ platform: "ios-safari", choice: null, setupStored: "done" }), false);
   });

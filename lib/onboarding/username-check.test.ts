@@ -85,3 +85,12 @@ describe("username availability", () => {
     }
   });
 });
+
+describe("a lookup that never answers", () => {
+  it("counts as failed, so sign-up can go on and check the name itself", async () => {
+    const { checkUsername, lookupWithin } = await import("./username-check");
+    const stalled = lookupWithin(() => new Promise<boolean>(() => {}), 10);
+    assert.equal((await checkUsername("wax_room", stalled)).status, "unknown");
+    assert.equal((await checkUsername("wax_room", lookupWithin(async () => false, 1000))).status, "available");
+  });
+});

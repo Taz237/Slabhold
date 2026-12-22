@@ -1,8 +1,8 @@
 /**
- * The one intro screen a new account may see, before "What do you collect?":
- * "Turn on alerts", and only in the iPhone app, where the button can really
- * ask. The website goes straight to setup. Stored per user on this device,
- * like the tour.
+ * The one ask a new account may see during setup: "Turn on alerts", and only in
+ * the iPhone app, where the button can really ask. It comes after they follow
+ * someone, never before: iOS asks once, and an ask with a reason behind it is
+ * the one people say yes to. Stored per user on this device, like the tour.
  */
 
 /** How long the screen waits to learn whether this phone can be asked. Then setup goes on. */
@@ -40,10 +40,11 @@ export function markIntroSeen(userId: string, store: Store | null = browserStore
 }
 
 /**
- * The intro shows in the iPhone app while the setup sits on its first step,
- * for an account that hasn't seen it. Never on the website, which has no
- * alerts to ask for here.
+ * In the iPhone app, on the way from the people step to the first card, for an
+ * account that follows someone and hasn't seen it. With no follows there is
+ * nothing to be alerted about yet: the ask after a first follow, post or like
+ * (lib/push/soft-ask.ts) covers them later.
  */
-export function introShows(input: { setupShown: boolean; step: string; seen: boolean; nativeApp: boolean }): boolean {
-  return input.nativeApp && input.setupShown && input.step === "collect" && !input.seen;
+export function introShows(input: { setupShown: boolean; step: string; seen: boolean; nativeApp: boolean; following: number }): boolean {
+  return input.nativeApp && input.setupShown && input.step === "card" && input.following > 0 && !input.seen;
 }

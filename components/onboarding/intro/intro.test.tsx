@@ -43,8 +43,12 @@ function social() {
     isFollowing: () => false,
     toggleFollow: async () => ({}),
     followingCount: () => 0,
+    follows,
   };
 }
+
+/** Who Ada follows. */
+let follows: { followerId: string; followingId: string }[] = [];
 
 let unmounts: (() => void)[] = [];
 
@@ -149,6 +153,7 @@ afterEach(() => {
   for (const unmount of unmounts) unmount();
   unmounts = [];
   state.reducedMotion = false;
+  follows = [];
   nativeApp(false);
 });
 
@@ -161,17 +166,41 @@ describe("onboarding intro, in the setup", () => {
     assert.equal(setupHeading(), "What do you collect?");
   });
 
-  it("in the iPhone app without the push plugin it moves on to setup: nothing is called, nothing crashes", async () => {
+  it("in the iPhone app a new account starts on What do you collect? too: the ask waits", async () => {
     nativeApp(true);
+    follows = [{ followerId: ada.id, followingId: "u-1" }];
+    const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
+    await render(createElement(FirstRunSetup));
+    assert.equal(intro(), null);
+    assert.equal(setupHeading(), "What do you collect?");
+    assert.equal(win.localStorage.getItem(KEY), null, "still to come");
+  });
+
+  it("skips the ask for someone who follows no one: only the updates account everyone starts with", async () => {
+    nativeApp(true);
+    follows = [{ followerId: ada.id, followingId: "6d31ab97-9162-4296-876d-9e0378872fce" }];
+    win.localStorage.setItem("slabhold.setup.user-ada", "card");
     const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
     await render(createElement(FirstRunSetup));
     await settle();
     assert.equal(intro(), null);
-    assert.equal(setupHeading(), "What do you collect?");
+    assert.equal(setupHeading(), "Scan your first card");
+    assert.equal(win.localStorage.getItem(KEY), null, "not used up: the later ask still can");
+  });
+
+  it("in the iPhone app without the push plugin it moves on to setup: nothing is called, nothing crashes", async () => {
+    nativeApp(true);
+    const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
+    follows = [{ followerId: ada.id, followingId: "u-1" }];
+    win.localStorage.setItem("slabhold.setup.user-ada", "card");
+    await render(createElement(FirstRunSetup));
+    await settle();
+    assert.equal(intro(), null);
+    assert.equal(setupHeading(), "Scan your first card");
     assert.equal(win.localStorage.getItem(KEY), "1", "and it never comes back");
   });
 
-  it("never shows for an account whose setup is done, or past the first step", async () => {
+  it("never shows for an account whose setup is done, or on the people step", async () => {
     nativeApp(true);
     const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
     win.localStorage.setItem("slabhold.setup.user-ada", "done");
@@ -187,11 +216,13 @@ describe("onboarding intro, in the setup", () => {
 
   it("only shows in the iPhone app", async () => {
     const { introShows } = await import("@/lib/onboarding/intro");
-    const base = { setupShown: true, step: "collect", seen: false, nativeApp: true };
+    const base = { setupShown: true, step: "card", seen: false, nativeApp: true, following: 1 };
     assert.equal(introShows(base), true);
     assert.equal(introShows({ ...base, nativeApp: false }), false);
     assert.equal(introShows({ ...base, seen: true }), false);
     assert.equal(introShows({ ...base, step: "people" }), false);
+    assert.equal(introShows({ ...base, step: "collect" }), false);
+    assert.equal(introShows({ ...base, following: 0 }), false);
     assert.equal(introShows({ ...base, setupShown: false }), false);
   });
 });

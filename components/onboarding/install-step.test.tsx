@@ -77,6 +77,7 @@ function social() {
     isFollowing: () => false,
     toggleFollow: async () => ({}),
     followingCount: () => 0,
+    follows: [],
   };
 }
 
@@ -152,6 +153,12 @@ function read(path: string) {
   return readFileSync(join(process.cwd(), path), "utf8");
 }
 
+/** Setup for someone who just finished the people step, where the install step comes. */
+async function setupAtCard() {
+  win.localStorage.setItem("slabhold.setup.user-ada", "card");
+  return setup();
+}
+
 async function setup() {
   const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
   return mount(createElement(FirstRunSetup));
@@ -176,10 +183,10 @@ afterEach(() => {
 });
 
 describe("add to home screen step", () => {
-  it("comes before setup on iPhone Safari, then hands over to it", async () => {
+  it("comes before the first card on iPhone Safari, then hands over to it", async () => {
     device(IPHONE_SAFARI);
     const { onboardingState } = await import("@/lib/onboarding/store");
-    await setup();
+    await setupAtCard();
     const step = installStep();
     assert.equal(step?.getAttribute("role"), "dialog");
     assert.equal(step?.getAttribute("aria-modal"), "true");
@@ -198,31 +205,31 @@ describe("add to home screen step", () => {
 
     await click("I added it");
     assert.equal(installStep(), null);
-    assert.equal(setupHeading(), "What do you collect?");
+    assert.equal(setupHeading(), "Scan your first card");
     assert.equal(win.localStorage.getItem("slabhold.install-step.user-ada"), "added");
     assert.equal(win.localStorage.getItem("slabhold.add-to-home.dismissed.user-ada"), "1", "old banner stays away");
   });
 
   it("can always be skipped, and only shows once", async () => {
     device(IPHONE_SAFARI);
-    const first = await setup();
+    const first = await setupAtCard();
     await click("Maybe later");
     assert.equal(installStep(), null);
-    assert.equal(setupHeading(), "What do you collect?");
+    assert.equal(setupHeading(), "Scan your first card");
     assert.equal(win.localStorage.getItem("slabhold.install-step.user-ada"), "later");
     first.unmount();
     mounted = [];
 
     const { resetOnboarding } = await import("@/lib/onboarding/store");
     resetOnboarding();
-    await setup();
+    await setupAtCard();
     assert.equal(installStep(), null, "remembered across a reload");
-    assert.equal(setupHeading(), "What do you collect?");
+    assert.equal(setupHeading(), "Scan your first card");
   });
 
   it("closes on Escape like Maybe later", async () => {
     device(IPHONE_SAFARI);
-    await setup();
+    await setupAtCard();
     await act(async () => {
       win.document.dispatchEvent(new win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
@@ -234,7 +241,7 @@ describe("add to home screen step", () => {
     device(ANDROID_CHROME);
     const { listenForInstallPrompt } = await import("@/lib/pwa/install-prompt");
     listenForInstallPrompt(win);
-    await setup();
+    await setupAtCard();
     assert.equal(heading(), "Put Slabhold on your home screen");
     assert.match(installStep()?.textContent ?? "", /Tap ⋮/, "menu steps until the prompt arrives");
     assert.ok(buttonNamed("I added it"));
@@ -257,7 +264,7 @@ describe("add to home screen step", () => {
     assert.equal(prompted, 1);
     assert.equal(installStep(), null);
     assert.equal(win.localStorage.getItem("slabhold.install-step.user-ada"), "added");
-    assert.equal(setupHeading(), "What do you collect?");
+    assert.equal(setupHeading(), "Scan your first card");
   });
 
   it("sends in-app browsers to Safari with a copy-link button", async () => {
@@ -277,18 +284,18 @@ describe("add to home screen step", () => {
     assert.equal(setupHeading(), "What do you collect?");
   });
 
-  it("skips on a computer, in the installed app, and partway through setup", async () => {
+  it("skips on a computer, in the installed app, and before setup gets there", async () => {
     device(JSDOM_UA);
-    const desktop = await setup();
+    const desktop = await setupAtCard();
     assert.equal(installStep(), null);
-    assert.equal(setupHeading(), "What do you collect?");
+    assert.equal(setupHeading(), "Scan your first card");
     desktop.unmount();
     mounted = [];
 
     device(IPHONE_SAFARI, { standalone: true });
-    const installed = await setup();
+    const installed = await setupAtCard();
     assert.equal(installStep(), null);
-    assert.equal(setupHeading(), "What do you collect?");
+    assert.equal(setupHeading(), "Scan your first card");
     installed.unmount();
     mounted = [];
 

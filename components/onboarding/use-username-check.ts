@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSocial } from "@/components/social-provider";
 import { normalizeUsername } from "@/lib/social/usernames";
 import { ilikeExact } from "@/lib/social/username-taken";
-import { checkUsername, USERNAME_CHECK_DELAY, type UsernameCheck, type UsernameLookup } from "@/lib/onboarding/username-check";
+import { checkUsername, lookupWithin, USERNAME_CHECK_DELAY, type UsernameCheck, type UsernameLookup } from "@/lib/onboarding/username-check";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 
 /** The same profiles lookup sign-up runs before creating the account. */
@@ -44,7 +44,7 @@ export function useUsernameCheck(raw: string, enabled: boolean): UsernameCheck |
     const lookup: UsernameLookup = mode === "supabase" ? remoteTaken : localTaken;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      void checkUsername(key, lookup).then((check) => {
+      void checkUsername(key, lookupWithin(lookup)).then((check) => {
         if (!cancelled) setResult({ key, check });
       });
     }, USERNAME_CHECK_DELAY);

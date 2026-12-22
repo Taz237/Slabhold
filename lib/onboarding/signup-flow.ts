@@ -1,9 +1,8 @@
 import { emailFieldError, passwordFieldError, usernameFieldError } from "@/lib/auth/signup-fields";
-import { normalizeUsername } from "@/lib/social/usernames";
 import { TAKEN_USERNAME } from "@/lib/social/username-taken";
 
 /** One question per screen, in this order. Submit follows the last one. */
-export const SIGNUP_STEPS = ["email", "password", "username", "name"] as const;
+export const SIGNUP_STEPS = ["email", "password", "username"] as const;
 
 export type SignupStep = (typeof SIGNUP_STEPS)[number];
 
@@ -11,7 +10,6 @@ export type SignupValues = {
   email: string;
   password: string;
   username: string;
-  displayName: string;
 };
 
 /** Where the live username check stands. "unknown" means the lookup failed. */
@@ -29,7 +27,7 @@ export function previousSignupStep(step: SignupStep): SignupStep | "exit" {
   return index <= 0 ? "exit" : SIGNUP_STEPS[index - 1];
 }
 
-/** 0.25 on the first step, 1 on the last. */
+/** A third on the first step, 1 on the last. */
 export function signupProgress(step: SignupStep): number {
   return (SIGNUP_STEPS.indexOf(step) + 1) / SIGNUP_STEPS.length;
 }
@@ -45,21 +43,11 @@ export function signupStepBlocked(
 ): string | null {
   if (step === "email") return emailFieldError(values.email);
   if (step === "password") return passwordFieldError(values.password);
-  if (step === "username") {
-    const rule = usernameFieldError(values.username);
-    if (rule) return rule;
-    if (username === "taken") return TAKEN_USERNAME;
-    if (username === "checking" || username === "idle") return "Checking that username…";
-    return null;
-  }
-  if (values.displayName.trim().length > DISPLAY_NAME_MAX) return "Keep it under 50 characters.";
+  const rule = usernameFieldError(values.username);
+  if (rule) return rule;
+  if (username === "taken") return TAKEN_USERNAME;
+  if (username === "checking" || username === "idle") return "Checking that username…";
   return null;
-}
-
-/** The username fills the display name until they type their own. */
-export function displayNameFor(input: { current: string; username: string; edited: boolean }): string {
-  if (input.edited) return input.current;
-  return normalizeUsername(input.username);
 }
 
 /** The step whose field caused a sign-up error, so the flow can jump back to it. */

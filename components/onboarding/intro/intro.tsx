@@ -29,10 +29,10 @@ const REAL_ALERTS: IntroAlerts = { canAsk: introCanAsk, turnOn: introTurnOn };
 const FOCUSABLE = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
 /**
- * One screen a new account sees once in the iPhone app, before "What do you
- * collect?": turn on alerts. The button shows the real iOS prompt. It only
+ * One screen a new account sees once in the iPhone app, in setup, after it
+ * follows someone: turn on alerts. The button shows the real iOS prompt. It only
  * appears when that prompt can show: on a build without the push plugin, or
- * once iOS has an answer, the screen is skipped and setup starts. Maybe later
+ * once iOS has an answer, the screen is skipped and setup goes on. Maybe later
  * and Escape end it in one tap. Every way out marks it seen right away.
  */
 export default function OnboardingIntro({

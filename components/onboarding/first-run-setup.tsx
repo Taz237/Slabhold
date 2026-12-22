@@ -3,11 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, Camera, Users } from "lucide-react";
-import { Avatar } from "@/components/avatar";
-import { CardSlabArt } from "@/components/card-slab-art";
 import {
   NameSearch,
-  SportChips,
   nameAlreadyPicked,
   toggleName,
   toggleSport,
@@ -15,10 +12,13 @@ import {
   withoutName,
 } from "@/components/collect-editor";
 import { useCollection } from "@/components/collection-provider";
-import { FollowButton } from "@/components/follow-button";
 import { InviteWelcome } from "@/components/invite/invite-welcome";
 import { OnboardingIntroPart } from "@/components/onboarding/intro-loader";
 import { InstallGuide, useInstallPlatform, type GuidePlatform } from "@/components/onboarding/install-step";
+import { FirstScanDemo } from "@/components/onboarding/first-scan-demo";
+import { SlabLabel } from "@/components/onboarding/slab-label";
+import { SportTiles } from "@/components/onboarding/sport-tiles";
+import { SuggestionRow, type SetupPerson } from "@/components/onboarding/suggestion-row";
 import { useNativeApp } from "@/components/onboarding/use-install-platform";
 import { useSocial } from "@/components/social-provider";
 import {
@@ -39,6 +39,9 @@ import {
   writeSetupState,
 } from "@/lib/onboarding/store";
 import { introSeen, introShows } from "@/lib/onboarding/intro";
+import { loadSuggestionCards, withCardsFirst, type SuggestionCard } from "@/lib/onboarding/suggestion-cards";
+import { effectiveFollowCount } from "@/lib/social/first-run";
+import { followedAccountIds } from "@/lib/social/timeline";
 import { interestLoadFromError, readInterestsWithRetry } from "@/lib/onboarding/interests-load";
 import { installStepShows, type InstallChoice } from "@/lib/pwa/install-step";
 import {
@@ -57,7 +60,6 @@ import {
 import type { CollectInterest } from "@/lib/social/follow-rank";
 import { isRecentAccount } from "@/lib/social/get-started";
 import { loadServerSuggestions, SETUP_SUGGESTION_LIMIT } from "@/lib/social/load-suggestions";
-import type { ServerSuggestion } from "@/lib/social/suggestion-order";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import { getSupabaseConfig } from "@/lib/supabase/client";
 
@@ -82,17 +84,10 @@ export const FIRST_SCAN_COPY = {
 } as const;
 export const FIRST_SCAN_HREF = "/scan";
 
-const SAMPLE_FIRST_CARD = {
-  playerName: "Your first card",
-  year: 0,
-  yearLabel: "",
-  setBrand: "",
-  grade: "10",
-  gradeQualifier: "",
-  certNumber: "",
-  accent: "#7C3AED",
-  conditionType: "graded" as const,
-};
+/** Enough people that Home opens on a feed. Never required. */
+const FOLLOW_AIM = 3;
+/** The longest the people step waits for their cards before it shows without them. */
+const CARDS_WAIT_MS = 1500;
 
 function focusable(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)];
@@ -128,15 +123,16 @@ async function writeInterests(
 }
 
 /**
- * First-run setup: Add to Home Screen (phones only), then what you collect, a
- * few collectors to follow, and your first card. Every step can be skipped.
+ * First-run setup: what you collect, a few collectors to follow, then your first card. The one ask
+ * for the phone (alerts in the iPhone app, Add to Home Screen on the web) waits until after the
+ * people step, when there is someone to hear from. Every step can be skipped.
  * Replaces the old collecting prompt, and Home's older prompts wait while it
  * is open.
  */
 export function FirstRunSetup() {
   const pathname = usePathname() || "/";
   const router = useRouter();
-  const { user, mode, suggestions, refreshSuggestions, followMany, isFollowing, followingCount } = useSocial();
+  const { user, mode, suggestions, refreshSuggestions, followMany, isFollowing, followingCount, follows } = useSocial();
   const { cards, ready: cardsReady } = useCollection();
   const userId = user?.id ?? null;
   const [load, setLoad] = useState<InterestLoad>({ status: "loading" });
@@ -155,9 +151,13 @@ export function FirstRunSetup() {
   const [names, setNames] = useState<CollectInterest[]>([]);
   const [catalogSports, setCatalogSports] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [people, setPeople] = useState<ServerSuggestion[] | null>(null);
+  const [people, setPeople] = useState<SetupPerson[] | null>(null);
+  // The cards under one list of people. A new list waits for its own (or for the time limit), so nothing
+  // moves under a thumb, and coming back to the same list keeps what it had.
+  const [peopleCards, setPeopleCards] = useState<{ ids: string; cards: ReadonlyMap<string, SuggestionCard[]> } | null>(null);
   const [limitNote, setLimitNote] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<() => void>(() => {});
   const titleId = useId();
   const sportOptions = useCollectSports(catalogSports);
@@ -209,15 +209,16 @@ export function FirstRunSetup() {
       recentAccount: mode === "supabase" && isRecentAccount(user?.createdAt ?? ""),
     });
 
-  // Add to Home Screen comes first, once, before setup's own steps.
+  // Add to Home Screen comes once, between the people and the first card.
   const installFirst =
     visible &&
     installChoice.userId === userId &&
     installStepShows({ platform, choice: installChoice.value, setupStored: stored.value });
-  // In the iPhone app a new account may be asked about alerts first, then "What do you collect?".
+  // In the iPhone app that spot is the alerts ask. The updates account everyone follows doesn't count.
+  const chosenFollows = userId ? effectiveFollowCount(followedAccountIds(follows, userId)) : 0;
   const introUp =
     intro.userId === userId &&
-    introShows({ setupShown: visible && !installFirst, step, seen: intro.seen, nativeApp });
+    introShows({ setupShown: visible && !installFirst, step, seen: intro.seen, nativeApp, following: chosenFollows });
   const setupShown = visible && !installFirst && !introUp;
 
   useEffect(() => {
@@ -250,6 +251,52 @@ export function FirstRunSetup() {
       cancelled = true;
     };
   }, [visible]);
+
+  // Home's suggestions drop anyone you follow. Here the list holds still, so a follow says "Following" in place.
+  if (step === "people" && people === null && suggestions.length > 0) {
+    setPeople(
+      suggestions.map((profile) => ({
+        userId: profile.id,
+        username: profile.username,
+        displayName: profile.displayName,
+        avatarUrl: profile.avatarDataUrl,
+        accent: profile.accent,
+        reason: profile.suggestionReason ?? null,
+        isTest: profile.isTest,
+      })),
+    );
+  }
+
+  // The cards under each suggested collector, in one read of what's already public.
+  const ranked = setupSuggestions(people ?? [], userId).slice(0, SETUP_SUGGESTION_LIMIT);
+  const peopleIds = ranked.map((person) => person.userId).join(",");
+  const cardsReadyFor = peopleCards?.ids === peopleIds ? peopleCards.cards : null;
+  const wantCards = setupShown && step === "people" && peopleIds !== "" && !cardsReadyFor;
+  useEffect(() => {
+    if (!wantCards) return;
+    let settled = false;
+    const settle = (found: ReadonlyMap<string, SuggestionCard[]>) => {
+      if (settled) return;
+      settled = true;
+      setPeopleCards({ ids: peopleIds, cards: found });
+    };
+    let soFar: ReadonlyMap<string, SuggestionCard[]> = new Map();
+    const timer = window.setTimeout(() => settle(soFar), CARDS_WAIT_MS);
+    void loadSupabaseBrowser()
+      .then((supabase) => (supabase ? loadSuggestionCards(supabase, peopleIds.split(","), (found) => (soFar = found)) : new Map<string, SuggestionCard[]>()))
+      .then(settle)
+      // The list reads fine without them.
+      .catch(() => settle(soFar));
+    return () => {
+      settled = true;
+      window.clearTimeout(timer);
+    };
+  }, [wantCards, peopleIds]);
+
+  // Each step opens at its top, however far down the last one was.
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [step]);
 
   useEffect(() => {
     closeRef.current = () => {
@@ -398,19 +445,9 @@ export function FirstRunSetup() {
     setStep(target);
   }
 
-  const shownPeople = setupSuggestions(
-    people ??
-      suggestions.map((profile) => ({
-        userId: profile.id,
-        username: profile.username,
-        displayName: profile.displayName,
-        avatarUrl: profile.avatarDataUrl,
-        accent: profile.accent,
-        reason: profile.suggestionReason ?? null,
-        score: 0,
-      })),
-    me.id,
-  ).slice(0, SETUP_SUGGESTION_LIMIT);
+  const shownPeople = withCardsFirst(ranked, cardsReadyFor ?? new Map());
+  const followedHere = Math.min(FOLLOW_AIM, Math.max(chosenFollows, shownPeople.filter((profile) => isFollowing(profile.userId)).length));
+  const collects = sports.join(" · ");
   const unfollowed = shownPeople.filter((profile) => !isFollowing(profile.userId));
   const stepNumber = SETUP_STEPS.indexOf(step) + 1;
 
@@ -469,13 +506,14 @@ export function FirstRunSetup() {
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={scrollRef} data-setup-scroll="" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto w-full max-w-lg px-5 pt-5 empty:hidden">
           <InviteWelcome />
         </div>
         <div key={step} className={`mx-auto w-full max-w-lg px-5 pt-7 pb-6 ${direction === 1 ? STEP_IN : STEP_BACK}`}>
           {step === "collect" ? (
             <>
+              <SlabLabel handle={me.username} joined={me.createdAt} line={collects} className="mb-6" />
               <h2 id={titleId} className="text-[1.75rem] leading-tight font-semibold tracking-tight">
                 What do you collect?
               </h2>
@@ -483,7 +521,7 @@ export function FirstRunSetup() {
                 Pick a sport or two. We&apos;ll use it to find your people.
               </p>
               <div className="mt-6">
-                <SportChips big sports={sportOptions} selected={sports} onToggle={addSport} />
+                <SportTiles sports={sportOptions} selected={sports} onToggle={addSport} />
               </div>
               {load.status === "ready" ? (
                 <div className="mt-8">
@@ -514,12 +552,12 @@ export function FirstRunSetup() {
               <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">
                 Their pickups, posts and cards fill your Home feed.
               </p>
-              {shownPeople.length > 0 ? (
+              {shownPeople.length > 0 && !cardsReadyFor ? (
+                <PeopleSkeleton />
+              ) : shownPeople.length > 0 ? (
                 <>
-                  <div className="mt-5 flex items-center justify-between">
-                    <p className="font-mono text-11 font-medium text-zinc-500">
-                      Suggested for you
-                    </p>
+                  <div className="mt-4 flex items-center justify-between">
+                    <FollowMeter count={followedHere} />
                     <button
                       type="button"
                       disabled={unfollowed.length === 0}
@@ -529,24 +567,9 @@ export function FirstRunSetup() {
                       {unfollowed.length === 0 ? "Following all" : "Follow all"}
                     </button>
                   </div>
-                  <ul className="mt-1 divide-y divide-zinc-200 dark:divide-white/10">
+                  <ul className="divide-y divide-zinc-200 dark:divide-white/10">
                     {shownPeople.map((profile) => (
-                      <li key={profile.userId} className="flex min-h-16 items-center gap-3 py-3">
-                        <Avatar
-                          name={profile.displayName}
-                          image={profile.avatarUrl}
-                          accent={profile.accent || "#7C3AED"}
-                          expandable={false}
-                          className="h-12 w-12 text-sm"
-                        />
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate text-15 font-semibold">{profile.displayName}</p>
-                          <p className="truncate text-sm text-zinc-500">
-                            {profile.reason || `@${profile.username}`}
-                          </p>
-                        </div>
-                        <FollowButton userId={profile.userId} />
-                      </li>
+                      <SuggestionRow key={profile.userId} person={profile} cards={cardsReadyFor?.get(profile.userId) ?? []} />
                     ))}
                   </ul>
                 </>
@@ -572,19 +595,7 @@ export function FirstRunSetup() {
               <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">
                 {FIRST_SCAN_COPY.body}
               </p>
-              <div aria-hidden className="relative mx-auto mt-10 w-[42%] max-w-[170px]">
-                <div className="relative">
-                  <CardSlabArt
-                    card={SAMPLE_FIRST_CARD}
-                    label="sample"
-                    index={0}
-                    source={{ kind: "none" }}
-                    status="loading"
-                    onStatus={() => {}}
-                    sizes="170px"
-                  />
-                </div>
-              </div>
+              <FirstScanDemo handle={me.username} joined={me.createdAt} sport={sports[0] ?? null} line={collects} />
             </>
           ) : null}
         </div>
@@ -610,6 +621,55 @@ export function FirstRunSetup() {
           </button>
         )}
       </footer>
+    </div>
+  );
+}
+
+/** Three small card shapes that fill as they follow. A nudge, never a gate: Continue always works. */
+function FollowMeter({ count }: { count: number }) {
+  return (
+    <p className="flex items-center gap-2 text-sm text-zinc-500">
+      <span aria-hidden className="flex gap-1">
+        {Array.from({ length: FOLLOW_AIM }, (_, index) => (
+          <span
+            key={index}
+            className={`h-5 w-3.5 rounded-[3px] border transition-colors duration-200 motion-reduce:transition-none ${
+              index < count ? "border-violet-600 bg-violet-600" : "border-zinc-300 dark:border-white/25"
+            }`}
+          />
+        ))}
+      </span>
+      <span className="tabular-nums" aria-live="polite">
+        {count === 0 ? `Try ${FOLLOW_AIM} to start` : count < FOLLOW_AIM ? `${count} of ${FOLLOW_AIM}` : "Your feed is set"}
+      </span>
+    </p>
+  );
+}
+
+/** The same boxes as the list: a 44px header, then a person over four cards. */
+function PeopleSkeleton() {
+  const bone = "bg-zinc-200 dark:bg-white/10";
+  return (
+    <div data-people-loading="">
+      <p role="status" className="sr-only">
+        Loading collectors
+      </p>
+      <div aria-hidden>
+      <div className="mt-4 h-11" />
+      {[0, 1, 2].map((row) => (
+        <div key={row} className="border-b border-zinc-200 py-4 dark:border-white/10">
+          <div className="flex items-center gap-3">
+            <span className={`h-12 w-12 rounded-full ${bone}`} />
+            <span className={`h-3.5 w-32 rounded ${bone}`} />
+          </div>
+          <div className="mt-3 grid grid-cols-4 gap-2 pl-15">
+            {[0, 1, 2, 3].map((card) => (
+              <span key={card} className={`aspect-[5/7] rounded-md ${bone}`} />
+            ))}
+          </div>
+        </div>
+      ))}
+      </div>
     </div>
   );
 }

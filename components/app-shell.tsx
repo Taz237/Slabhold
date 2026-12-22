@@ -449,7 +449,7 @@ function Shell({
       ) : null}
       <AddCardSheetSlot />
       {user ? <FirstRunSetup /> : null}
-      {user ? <YoureIn userId={user.id} username={user.username} /> : null}
+      {user ? <YoureIn username={user.username} /> : null}
       {user ? <CoachTour userId={user.id} /> : null}
       {user && mode === "supabase" && !onboardingBusy ? (
         <BadgeRevealGate userId={user.id} username={user.username} />

@@ -4,20 +4,20 @@ import { usePathname } from "next/navigation";
 import { useEffect, type CSSProperties } from "react";
 import { Logo } from "@/components/logo";
 import { useOnboarding } from "@/components/onboarding/use-onboarding";
-import { tourAutoStarts } from "@/lib/onboarding/first-run";
-import { endCelebration, startCelebration, startTour, tourSeen } from "@/lib/onboarding/store";
+import { endCelebration, startCelebration } from "@/lib/onboarding/store";
 
-/** How long "You're in" stays before the tour starts. */
+/** How long "You're in" stays. */
 export const YOURE_IN_MS = 2600;
 
 const CONFETTI = ["#7C3AED", "#A78BFA", "#5B21B6", "#A78BFA", "#F4F4F5", "#7C3AED", "#A78BFA", "#5B21B6", "#7C3AED", "#A78BFA", "#A78BFA", "#F4F4F5"];
 
 /**
  * A small moment on Home right after setup: a shine across the toast and a
- * short burst of brand confetti, then the quick tour. Reduced motion keeps
- * the toast and drops the motion.
+ * short burst of brand confetti, then Home is theirs. The quick tour is in the
+ * menu for anyone who wants it: five pop-ups never stand in front of Home.
+ * Reduced motion keeps the toast and drops the motion.
  */
-export function YoureIn({ userId, username }: { userId: string; username: string }) {
+export function YoureIn({ username }: { username: string }) {
   const pathname = usePathname() || "/";
   const { welcomePending, celebrating } = useOnboarding();
 
@@ -27,12 +27,9 @@ export function YoureIn({ userId, username }: { userId: string; username: string
 
   useEffect(() => {
     if (!celebrating) return;
-    const timer = window.setTimeout(() => {
-      endCelebration();
-      if (tourAutoStarts({ seen: tourSeen(userId), setupJustFinished: true })) startTour();
-    }, YOURE_IN_MS);
+    const timer = window.setTimeout(endCelebration, YOURE_IN_MS);
     return () => window.clearTimeout(timer);
-  }, [celebrating, userId]);
+  }, [celebrating]);
 
   if (!celebrating) return null;
 
