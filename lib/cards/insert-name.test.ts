@@ -213,7 +213,7 @@ describe("kept on this device too (no account yet)", () => {
     g.window = { localStorage: local };
     try {
       saveCollection([card({ insertName: "Rookie Code" }), card({ id: "plain", cardNumber: "258" })]);
-      const [rc3, plain] = loadCollection();
+      const [rc3, plain] = loadCollection() ?? [];
       assert.equal(rc3.insertName, "Rookie Code");
       assert.equal("insertName" in plain, false);
     } finally {

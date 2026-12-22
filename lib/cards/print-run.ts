@@ -1,3 +1,4 @@
+import { tidyName } from "@/lib/cards/tidy-name";
 import { parallelMatchKey } from "@/lib/cards/parallels";
 import { ownershipMatchKey } from "@/lib/social/card-identity";
 import { normInterest } from "@/lib/social/follow-rank";
@@ -128,7 +129,7 @@ export function buildRun(cardId: string, rows: readonly RunRow[], profiles: read
   return {
     cardId,
     username: here.username,
-    title: anchor.playerName.trim(),
+    title: tidyName(anchor.playerName),
     detail: [`${anchor.yearLabel || anchor.year} ${anchor.setBrand}`.trim(), anchor.cardNumber.trim() ? `#${anchor.cardNumber.trim()}` : "", base ? "" : anchor.parallel.trim()].filter(Boolean).join(" · "),
     run,
     ...tally(copies, run),

@@ -1,3 +1,4 @@
+import { tidyName } from "@/lib/cards/tidy-name";
 import "server-only";
 
 import { cache } from "react";
@@ -84,7 +85,7 @@ export const loadPublicCardPreview = cache(async (id: string): Promise<PublicCar
   return cardPreview(
     cardLinkPreview({
       isPublic: true,
-      name: wantLabel(card) || card.playerName,
+      name: tidyName(wantLabel(card)) || tidyName(card.playerName),
       imageUrl: card.photoDataUrl,
       valueLabel: await previewValueLabel(card.id, card.createdAt, data),
     }),
@@ -378,7 +379,7 @@ const loadCardShare = cache(async (id: string): Promise<{ model: ShareImage; rec
         found: true,
         isPublic: true,
         pricePublic: Boolean(price.amount),
-        player: mapped.playerName,
+        player: tidyName(mapped.playerName),
         year: mapped.year,
         yearLabel: mapped.yearLabel,
         setBrand: mapped.setBrand,
@@ -411,7 +412,7 @@ const loadCardShare = cache(async (id: string): Promise<{ model: ShareImage; rec
     found: true,
     isPublic: true,
     pricePublic: Boolean(price.amount),
-    player: mapped.playerName,
+    player: tidyName(mapped.playerName),
     year: mapped.year,
     yearLabel: mapped.yearLabel,
     setBrand: mapped.setBrand,
@@ -513,11 +514,11 @@ export const loadPostShareImage = cache(async (id: string) => {
       const mapped = mapPublicCard(row as Parameters<typeof mapPublicCard>[0]);
       cards.push({
         isPublic: true,
-        name: wantLabel(mapped) || mapped.playerName,
+        name: tidyName(wantLabel(mapped)) || tidyName(mapped.playerName),
         valueLabel: sharePriceText(values.get(cardId) ?? null, mapped.createdAt),
         imageUrl: mapped.photoDataUrl,
         snapshotImageUrl: snapshots.get(cardId) ?? null,
-        player: mapped.playerName,
+        player: tidyName(mapped.playerName),
         year: mapped.year,
         yearLabel: mapped.yearLabel,
         setBrand: mapped.setBrand,
@@ -587,7 +588,7 @@ export const loadProfileShareImage = cache(async (username: string): Promise<Sha
     const card = mapPublicCard(row);
     return {
       imageUrl: card.photoDataUrl,
-      player: card.playerName,
+      player: tidyName(card.playerName),
       year: card.year,
       yearLabel: card.yearLabel,
       setBrand: card.setBrand,

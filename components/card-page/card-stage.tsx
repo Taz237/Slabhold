@@ -1,5 +1,6 @@
 "use client";
 
+import { tidyName } from "@/lib/cards/tidy-name";
 import { useRef, useState } from "react";
 import { CardSheen } from "@/components/card-sheen";
 import { CardThumb } from "@/components/card-thumb";
@@ -50,12 +51,12 @@ export function CardStage({
     if (!src) return;
     const origins = thumbnailsIn(root);
     if (!many) {
-      open(src, card.playerName, undefined, { origins });
+      open(src, tidyName(card.playerName), undefined, { origins });
       return;
     }
     const gallery = [src, ...extras.map((extra) => extra.url)];
     const captions = [null, ...extras.map((extra) => cardPhotoLabelName(extra.label))];
-    open(gallery[start] ?? src, card.playerName, gallery, { origins, captions });
+    open(gallery[start] ?? src, tidyName(card.playerName), gallery, { origins, captions });
   }
 
   return (
@@ -85,7 +86,7 @@ export function CardStage({
         <button
           ref={cardTilt}
           type="button"
-          aria-label={many ? `View ${card.playerName} photos, 1 of ${total}` : `View ${card.playerName} full screen`}
+          aria-label={many ? `View ${tidyName(card.playerName)} photos, 1 of ${total}` : `View ${tidyName(card.playerName)} full screen`}
           onClick={(event) => {
             // The swipe already opened the viewer.
             if (swiped.current) {
@@ -126,7 +127,7 @@ export function CardStage({
               if (img?.complete && img.naturalWidth === 0) setFailed(src);
             }}
             src={src}
-            alt={card.playerName}
+            alt={tidyName(card.playerName)}
             data-photo-index={0}
             decoding="async"
             loading="eager"

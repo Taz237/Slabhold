@@ -19,7 +19,8 @@ import { loadUserCards, removeUserCard, saveUserCard } from "@/lib/social/cards"
 import { adoptStoredPhoto } from "@/lib/collection/stored-photo";
 import { postOffers } from "@/lib/social/post-offer";
 import { isSaveTimeout } from "@/lib/save/attempt";
-import { loadCollection, newId, nextAccent, saveCollection } from "@/lib/storage";
+import { localCollection } from "@/lib/local-collection";
+import { newId, nextAccent, saveCollection } from "@/lib/storage";
 import { loadedSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import type { CardInput, SportsCard } from "@/lib/types";
 import { snapshotOwnedCollection } from "@/lib/leaderboard/snapshot-before";
@@ -102,19 +103,27 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
     let cancelled = false;
 
     if (!remote || !userId) {
-      setCards(mode === "local" ? loadCollection() : []);
-      setSyncError(null);
-      setLoaded(true);
-      setLoadFailed(false);
-      setReady(true);
-      return;
+      const show = (list: SportsCard[]) => {
+        if (cancelled) return;
+        setCards(list);
+        setSyncError(null);
+        setLoaded(true);
+        setLoadFailed(false);
+        setReady(true);
+      };
+      if (mode === "local") void localCollection().then(show, () => show([]));
+      else show([]);
+      return () => {
+        cancelled = true;
+      };
     }
 
     const client = loadedSupabaseBrowser();
     if (!client) {
-      setCards(loadCollection());
-      setLoaded(true);
-      setLoadFailed(false);
+      // Signed in with no connection to read their cards: say so and offer Retry, never someone else's cards.
+      setCards([]);
+      setLoaded(false);
+      setLoadFailed(true);
       setReady(true);
       return;
     }
@@ -375,13 +384,14 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
         return null;
       }
     }
-    const stored = loadCollection();
+    if (mode !== "local") return null;
+    const stored = await localCollection();
     cardsRef.current = stored;
     setCards(stored);
     setLoaded(true);
     setLoadFailed(false);
     return stored;
-  }, [remote, report, userId]);
+  }, [mode, remote, report, userId]);
 
   const value = useMemo(
     () => ({

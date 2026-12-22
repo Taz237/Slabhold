@@ -1,5 +1,6 @@
 "use client";
 
+import { tidyName } from "@/lib/cards/tidy-name";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -838,7 +839,7 @@ const FeedSlide = memo(function FeedSlide({
             href={card.href}
             prefetch={false}
             onClick={onHeroClick}
-            aria-label={`Open ${card.player}. Double tap to like.`}
+            aria-label={`Open ${tidyName(card.player)}. Double tap to like.`}
             className={`group relative grid h-full w-full place-items-center rounded-2xl [container-type:size] ${FOCUS}`}
           >
             <Hero card={card} priority={priority || active} />
@@ -853,7 +854,7 @@ const FeedSlide = memo(function FeedSlide({
           </Link>
         </div>
         <div className={`relative px-4 pt-4 ${RAIL_ROOM} md:pr-[5.5rem]`}>
-          <p className="truncate text-[17px] leading-6 font-semibold tracking-tight">{card.player}</p>
+          <p className="truncate text-[17px] leading-6 font-semibold tracking-tight">{tidyName(card.player)}</p>
           <p className="truncate text-[13px] leading-5 text-zinc-600 dark:text-zinc-400">{feedSetLine(card)}</p>
           {pills.length ? (
             <ul aria-label="Tags" className="mt-2 flex flex-wrap gap-1.5">

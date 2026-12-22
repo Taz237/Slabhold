@@ -1,3 +1,4 @@
+import { tidyName } from "@/lib/cards/tidy-name";
 import "server-only";
 
 import { unstable_cache } from "next/cache";
@@ -73,7 +74,7 @@ function mapCard(row: Row): PublicCardRef | null {
   const grader = typeof row.grader === "string" ? row.grader.trim() : "";
   const gradeText = typeof row.grade === "string" ? row.grade.trim() : "";
   const player =
-    typeof row.player === "string" && row.player.trim() ? row.player.trim() : "Card";
+    typeof row.player === "string" && row.player.trim() ? tidyName(row.player) : "Card";
   return {
     id,
     userId,
