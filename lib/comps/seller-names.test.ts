@@ -53,6 +53,9 @@ describe("a card as sellers write it", () => {
       assert.equal(titleMatchesCard("2003-04 Upper Deck LeBron James #20", card({ ...lebron, setBrand: set })), false, set);
     }
     assert.ok(titleMatchesCard("2003-04 UD Hardcourt LeBron James #20", card({ ...lebron, setBrand: "Upper Deck Hardcourt" })));
+    for (const [set, text] of [["Upper Deck UD Choice", "Upper Deck UD Choice"], ["Upper Deck O-Pee-Chee", "Upper Deck OPC"], ["Upper Deck SP Authentic", "UD SPA"], ["Upper Deck SPx", "Upper Deck SP-X"], ["Upper Deck Exquisite Collection", "Upper Deck Exquisite"], ["Upper Deck The Cup", "UD Cup"], ["Upper Deck Ultimate Collection", "UD Ultimate"], ["Upper Deck Collector's Choice", "Upper Deck CC"]]) {
+      assert.ok(titleMatchesCard(`2003-04 ${text} LeBron James #20`, card({ ...lebron, setBrand: set })), text);
+    }
     assert.ok(titleMatchesCard("2003-04 Upper Deck LeBron James #20 YG", card({ ...lebron, setBrand: "Upper Deck Young Guns" })));
   });
 
@@ -60,6 +63,11 @@ describe("a card as sellers write it", () => {
     const title = "2025-26 Panini Prizm Black VJ Edgecombe #20";
     for (const parallel of ["Black Prizms", "Prizms Black", "Black"]) assert.equal(titleMatchesCard(title, card({ setBrand: "Panini Prizm", parallel, serialRun: 1, runFromChecklist: true })), false, parallel);
     assert.equal(titleMatchesCard(title, card({ setBrand: "Panini Prizm Black", parallel: "Prizms Black", serialRun: 1, runFromChecklist: true })), false);
+    for (const text of ["Prizm Black VJ Edgecombe 1/1 #20", "Prizm Black VJ Edgecombe Black 1/1 #20", "Prizm Black Prizm VJ Edgecombe 1/1 #20"]) {
+      assert.equal(titleMatchesCard(`2025-26 Panini ${text}`, card({ setBrand: "Panini Prizm", parallel: "Prizms Black", serialRun: 1 })), false, text);
+    }
+    // Before 2025 there was no such set, so the printed run settles it.
+    assert.ok(titleMatchesCard("2023-24 Panini Prizm Black VJ Edgecombe 1/1 #20", card({ year: 2023, yearLabel: "2023-24", setBrand: "Panini Prizm", parallel: "Black", serialRun: 1 })));
     assert.ok(titleMatchesCard("2025-26 Panini Prizm VJ Edgecombe Black Prizm 1/1 #20", card({ setBrand: "Panini Prizm", parallel: "Prizms Black", serialRun: 1 })));
   });
 
@@ -77,6 +85,8 @@ describe("a card as sellers write it", () => {
     const [withWord, without] = ["2025-26 Select VJ Edgecombe Concourse Blue Prizm #20", "2025-26 Select VJ Edgecombe Concourse Blue #20"];
     assert.deepEqual([titleMatchesCard(withWord, prizms), titleMatchesCard(without, prizms)], [true, false]);
     assert.deepEqual([titleMatchesCard(withWord, plain), titleMatchesCard(without, plain)], [false, true]);
+    // No level and no "Prizm": it could be either.
+    for (const either of [prizms, plain]) assert.equal(titleMatchesCard("2025-26 Select VJ Edgecombe Blue #20", either), false);
     // One of them on the list: either wording is it.
     assert.ok(titleMatchesCard(without, card({ parallel: "Concourse Blue Prizms", otherParallels: ["Concourse Red Prizms"] })));
   });
@@ -84,7 +94,7 @@ describe("a card as sellers write it", () => {
   it("takes Bowman Chrome for a BC number only, never Sapphire, University or Topps Chrome", () => {
     const bowman = card({ setBrand: "Bowman", cardNumber: "BCP-76" });
     assert.ok(titleMatchesCard("2025-26 Bowman Chrome VJ Edgecombe #BCP-76", bowman));
-    for (const title of ["2025-26 Bowman Chrome Sapphire VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome University VJ Edgecombe #BCP-76", "2025-26 Topps Chrome VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome Mega Box VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome Inception VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome Baseball University VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome VJ Edgecombe Refractor #BCP-76"]) {
+    for (const title of ["2025-26 Bowman Chrome Sapphire VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome University VJ Edgecombe #BCP-76", "2025-26 Topps Chrome VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome Mega Box VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome Megabox VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome Mega-Box VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome Inception VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome Baseball University VJ Edgecombe #BCP-76", "2025-26 Bowman Chrome VJ Edgecombe Refractor #BCP-76"]) {
       assert.equal(titleMatchesCard(title, bowman), false, title);
     }
     assert.equal(titleMatchesCard("2025-26 Bowman Chrome VJ Edgecombe #76", card({ setBrand: "Bowman", cardNumber: "76" })), false);

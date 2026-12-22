@@ -85,7 +85,9 @@ function prizmsTwinOf(card: MatchCard, own: { parallel: string; level: string | 
 export function titleIsPrizmsTwin(title: string, card: SellerCard): boolean {
   if (card.prizmsTwin == null) return false;
   const name = (card.parallel ?? "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join("[\\s-]+");
-  return new RegExp(`\\b${name}[\\s-]+prizms?\\b`, "i").test(title) !== card.prizmsTwin;
+  if (new RegExp(`\\b${name}[\\s-]+prizms?\\b`, "i").test(title)) return !card.prizmsTwin;
+  // Sellers leave "Prizm" out, so a bare "Blue" could be either. Beside the level it is the plain one.
+  return card.prizmsTwin || !LEVELS.some((item) => item.name === card.level && item.title.test(title));
 }
 
 export function asSellersWrite(card: MatchCard): SellerCard {
@@ -104,14 +106,16 @@ export function asSellersWrite(card: MatchCard): SellerCard {
 /** The title with the short forms and finish words that say nothing about this card put one way. */
 export function titleForCard(title: string, card: Pick<MatchCard, "setBrand" | "parallel" | "cardNumber">): string {
   let text = title;
-  if (isUpperDeck(card.setBrand)) text = text.replace(/(?<![\w.])(?:u\.\s?d\.?|ud)(?=\s)/gi, "Upper Deck");
+  if (isUpperDeck(card.setBrand)) text = spellUpperDeck(text, card.setBrand);
+  // "Upper Deck UD Choice" keeps its own "UD".
+  if (isUpperDeck(card.setBrand) && !/\bud\b/i.test(card.setBrand)) text = text.replace(/(?<![\w.])(?:u\.\s?d\.?|ud)(?=\s)/gi, "Upper Deck");
   if (/holofoil/i.test(card.parallel ?? "")) text = text.replace(/\bholo[\s-]+foil\b/gi, "Holofoil");
   // "Rising Stars" and "Dallas Stars" are not Select's Stars parallel.
   if (isSelect(card.setBrand)) text = text.replace(/\b(?:rising|dallas|all)[\s-]+stars?\b/gi, " ");
   // Bowman packs its chrome cards in the same boxes and numbers them BC-something (BCP, BCV): "Bowman
   // Chrome ... #BCV-76" is the Bowman card. The paper card (#41) is not: there "Chrome" is another card,
   // and so is a product that names itself (Mega Box, Inception).
-  if (/^bowman$/i.test(card.setBrand.trim()) && /^#?BC[A-Z]*-?\d+$/i.test((card.cardNumber ?? "").trim()) && !/\b(?:mega|inception|university|sapphire|draft|mini)\b/i.test(text)) text = text.replace(/\bchrome\b/gi, " ");
+  if (/^bowman$/i.test(card.setBrand.trim()) && /^#?BC[A-Z]*-?\d+$/i.test((card.cardNumber ?? "").trim()) && !/\b(?:mega(?:[\s-]*box)?|inception|university|sapphire|draft|mini)\b/i.test(text)) text = text.replace(/\bchrome\b/gi, " ");
   // "Select ... Dragon Scale Prizm" is the Dragon Scale, not the Prizm set. Only with Select in the title.
   const words = (card.parallel ?? "").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word && word !== "base");
   if (words.length > 0 && isSelect(card.setBrand) && /\bselect\b/i.test(text)) {
@@ -120,8 +124,19 @@ export function titleForCard(title: string, card: Pick<MatchCard, "setBrand" | "
   return text;
 }
 
+/** The short names sellers use for this one set, spelled out. */
+function spellUpperDeck(title: string, setBrand: string): string {
+  const short: [RegExp, RegExp, string][] = [
+    [/\bo-?\s?pee/i, /\bo[\s.-]*p[\s.-]*c\b/gi, "O-Pee-Chee"],
+    [/\bsp authentic\b/i, /\bspa\b/gi, "SP Authentic"],
+    [/\bspx\b/i, /\bsp-x\b/gi, "SPx"],
+    [/\bcollector'?s choice\b/i, /\bcc\b/gi, "Collector's Choice"],
+  ];
+  return short.reduce((text, [set, said, name]) => (set.test(setBrand) ? text.replace(said, name) : text), title);
+}
+
 /** Set words sellers leave off an Upper Deck: the Young Guns and the series are the flagship set itself. */
-const UD_FLAGSHIP_WORDS = new Set("young guns series one two 1 2 star rookie rookies hockey basketball football baseball".split(" "));
+const UD_FLAGSHIP_WORDS = new Set("young guns series one two 1 2 star rookie rookies ud the collection hockey basketball football baseball".split(" "));
 
 /** "Upper Deck LeBron #20" isn't the Upper Deck Reserve: the rest of the saved set's name has to be there. */
 export function titleMissesUpperDeckSet(title: string, setBrand: string): boolean {
@@ -130,14 +145,20 @@ export function titleMissesUpperDeckSet(title: string, setBrand: string): boolea
   return words.some((word) => !new RegExp(`\\b${word}\\b`, "i").test(title));
 }
 
+const PRIZM_BLACK_FROM = 2025;
+
 /**
  * Other cards that read like this one. Prizm Black is its own set: "Prizm Black #33" is its base card,
- * not the Prizm set's Black, unless the title prints the Black's run. An Optic Pandora or a photo
+ * not the Prizm set's Black. An Optic Pandora or a photo
  * variation is not the Holo.
  */
-export function titleIsLookAlike(title: string, card: Pick<MatchCard, "setBrand" | "parallel" | "serialRun">, printsOwnRun: boolean): boolean {
+export function titleIsLookAlike(title: string, card: Pick<MatchCard, "setBrand" | "parallel" | "year" | "yearLabel">, printsOwnRun: boolean): boolean {
   const parallel = (card.parallel ?? "").toLowerCase().replace(/\bprizms?\b/g, "").trim();
-  if (parallel === "black" && /^(?:panini )?prizm\b(?! black)/i.test(card.setBrand) && /\bprizm\s+black\b/i.test(title) && !printsOwnRun && !/\bblack\s+prizms?\b/i.test(title)) return true;
+  if (/\bblack\b/.test(parallel) && /^(?:panini )?prizm\b(?! black)/i.test(card.setBrand) && /\bprizm\s+black\b/i.test(title)) {
+    // Its first year is 2025: from then on even a printed 1/1 could be the other set's.
+    if ((Number((card.yearLabel ?? "").slice(0, 4)) || card.year) >= PRIZM_BLACK_FROM) return true;
+    if (parallel === "black" && !printsOwnRun && !/\bblack\s+prizms?\b/i.test(title)) return true;
+  }
   return isOptic(card.setBrand) && parallel === "holo" && /\b(?:pandora|variations?)\b/i.test(title);
 }
 
