@@ -2,6 +2,7 @@ import "server-only";
 
 import { loadProductData } from "@/lib/cards/product-data";
 import { withProductList } from "@/lib/comps/known-run";
+import { asLookupCard } from "@/lib/comps/lookup-card";
 import { unstable_cache } from "next/cache";
 import { formatGrade, parseGrade } from "@/lib/card-options";
 import {
@@ -225,7 +226,7 @@ export async function readPriceContext(
   // Each card is matched with its parallel's known print run (see lib/comps/known-run.ts).
   const products = await loadProductData().catch(() => null);
   const exactGroups: FallbackSale[][] = [
-    fallbackSales(withProductList(card, products), batches.get(ownKey) ?? [], subjectFlags),
+    fallbackSales(withProductList(asLookupCard(card), products), batches.get(ownKey) ?? [], subjectFlags),
   ];
 
   const userIds = [
@@ -250,7 +251,7 @@ export async function readPriceContext(
     const copy = soldCardFromPublic(row);
     // Another card's batch. This card's own batch is matched above and is not aged.
     const sales = fallbackSales(
-      withProductList(copy, products),
+      withProductList(asLookupCard(copy), products),
       limitBorrowedBatch(batches.get(publicCardQueryKey(row)) ?? [], now),
       flagged(row.id, copyOwner),
     );

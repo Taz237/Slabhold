@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { loadProductData } from "@/lib/cards/product-data";
 import { trawlRow } from "@/lib/test/fake-comps-backend";
 import { withProductList } from "./known-run";
+import { asLookupCard } from "./lookup-card";
 import { PRICE_CASES } from "./price-bakeoff-fixtures";
 import { sharedCompValue } from "./shared-value";
 import { middleFifty } from "./stats";
@@ -13,7 +14,7 @@ import type { SoldCompCard } from "./types";
  * count, and no other card's ever should. A missed sale is open: the price stands on fewer sales. A
  * wrong one is a wrong price. The bar is 0 wrong, and MISSED can only go down.
  */
-const MISSED = 1;
+const MISSED = 0;
 
 function grading(title: string): { grader: string | null; grade: string | null } {
   const found = title.match(/\b(PSA|SGC|BGS)\b\D{0,10}(\d+(?:\.\d)?)/);
@@ -28,7 +29,7 @@ async function run(product: boolean) {
   let priced = 0;
   for (const item of PRICE_CASES) {
     const card: SoldCompCard = { id: item.name, ...item.card };
-    const match = product ? withProductList(card, data) : card;
+    const match = product ? withProductList(asLookupCard(card), data) : asLookupCard(card);
     const all = [...item.yes.map((row) => [...row, true] as const), ...item.no.map((row) => [...row, false] as const)];
     const kept = new Set(sharedCompValue(match, all.map(([title, price], index) => trawlRow(`${index}`, title, price, (index % 28) + 1, grading(title)))).sales.map((sale) => Number(sale.itemId)));
     all.forEach(([title, , yes], index) => {

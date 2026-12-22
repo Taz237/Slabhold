@@ -318,4 +318,102 @@ export const PRICE_CASES: PriceCase[] = [
     yes: [["2025-26 Topps Chrome Basketball Cooper Flagg #201 RC", 40]],
     no: [["2025-26 Topps Basketball Cooper Flagg #201 RC", 12]],
   },
+  // Cards that had no price on Slabhold on Dec 22, saved the way they are saved here: our own list's
+  // names ("Concourse Zebra Prizms"), a whole listing title as the player, a set typed as one word.
+  {
+    name: "Easter Select, listed as Concourse Zebra Prizms",
+    card: { playerName: "Jerry Easter II", year: 2025, yearLabel: "2025-26", setBrand: "Panini Select", cardNumber: "264", parallel: "Concourse Zebra Prizms", sport: "Basketball", ...raw },
+    yes: [["2025-26 Panini Select Jerry Easter II Zebra Concourse #264", 40], ["2025-26 Select Jerry Easter Zebra Prizm RC #264", 38], ["2025-26 Panini Select Basketball Jerry Easter II Concourse Zebra Prizm #264", 42]],
+    no: [["2025-26 Panini Select Jerry Easter II Concourse #264", 2], ["2025-26 Panini Select Jerry Easter II Tiger Concourse #264", 60], ["2025-26 Panini Select Jerry Easter II Zebra Premier Level #264", 70], ["2025-26 Panini Select Jerry Easter II Zebra Concourse #264 PSA 10", 150], ["2025-26 Panini Select Jerry Easter II Silver Concourse #264", 8]],
+  },
+  {
+    name: "Pettiford Select, listed as Concourse Dragon Scale Prizms",
+    card: { playerName: "Tahaad Pettiford", year: 2025, yearLabel: "2025-26", setBrand: "Panini Select", cardNumber: "266", parallel: "Concourse Dragon Scale Prizms", sport: "Basketball", ...raw },
+    yes: [["2025-26 Panini Select Tahaad Pettiford Dragon Scale Concourse #266", 12], ["2025-26 Select Tahaad Pettiford Dragon Scale Prizm #266 Auburn", 11]],
+    no: [["2025-26 Panini Select Tahaad Pettiford Concourse #266", 1], ["2025-26 Panini Select Tahaad Pettiford Red Wave Concourse #266", 5]],
+  },
+  {
+    name: "LeBron Select, listed as Courtside Purple Cracked Ice Prizms",
+    card: { playerName: "LeBron James", year: 2024, yearLabel: "2024-25", setBrand: "Panini Select", cardNumber: "241", parallel: "Courtside Purple Cracked Ice Prizms", serialRun: 99, sport: "Basketball", ...raw },
+    yes: [["2024-25 Panini Select LeBron James Courtside Purple Cracked Ice /99 #241", 220], ["2024 Select LeBron James Purple Cracked Ice Prizm Courtside 45/99 #241 Lakers", 210]],
+    no: [["2024-25 Panini Select LeBron James Courtside Purple /99 #241", 90], ["2024-25 Panini Select LeBron James Courtside Blue Cracked Ice /99 #241", 150], ["2024-25 Panini Select LeBron James Courtside Purple Cracked Ice /49 #241", 300]],
+  },
+  {
+    name: "Johnson Select, listed as Concourse Tie-Dye Prizms",
+    card: { playerName: "Tre Johnson III", year: 2025, yearLabel: "2025-26", setBrand: "Panini Select", cardNumber: "20", parallel: "Concourse Tie-Dye Prizms", serialRun: 25, sport: "Basketball", ...raw },
+    yes: [["2025-26 Panini Select Tre Johnson III Tie-Dye /25 #20 Concourse", 130], ["2025-26 Select Tre Johnson Tie Dye Prizm 3/25 #20", 125]],
+    no: [["2025-26 Panini Select Tre Johnson III Concourse Gold /10 #20", 200], ["2025-26 Panini Select Tre Johnson III Concourse #20", 3]],
+  },
+  {
+    name: "Nabers Bowman BCV Aqua Mojo raw",
+    card: { playerName: "Malik Nabers", year: 2026, yearLabel: "2026", setBrand: "Bowman", cardNumber: "BCV-76", parallel: "Aqua Mojo Refractor", serialRun: 199, sport: "Football", ...raw },
+    yes: [["2026 Bowman Chrome Malik Nabers Aqua Mojo Refractor /199 #BCV-76", 14], ["2026 Bowman Football Malik Nabers Aqua Mojo /199 BCV-76 Giants", 13], ["2026 Bowman Chrome Malik Nabers Aqua Mojo 12/199 #BCV76", 15]],
+    no: [["2026 Bowman Chrome Malik Nabers Aqua Refractor /199 #BCV-76", 9], ["2026 Bowman Chrome Malik Nabers Refractor #BCV-76", 2], ["2026 Bowman Chrome Malik Nabers Aqua Mojo Refractor /199 #BCV-67", 12]],
+  },
+  {
+    name: "Gilgeous-Alexander Bowman BCV Yellow X-Fractor raw",
+    card: { playerName: "Shai Gilgeous-Alexander", year: 2025, yearLabel: "2025-26", setBrand: "Bowman", cardNumber: "BCV-106", parallel: "Yellow X-Fractor", serialRun: 75, sport: "Basketball", ...raw },
+    yes: [["2025-26 Bowman Shai Gilgeous-Alexander Yellow X-Fractor /75 #BCV-106 Thunder", 60], ["2025 Bowman Basketball Shai Gilgeous-Alexander Chrome Yellow Xfractor 12/75 BCV-106", 58], ["2025-26 Bowman Chrome Veterans Shai Gilgeous-Alexander Yellow X-Fractor /75 #BCV-106", 62]],
+    no: [["2025-26 Bowman Chrome Shai Gilgeous-Alexander Yellow Refractor /75 #BCV-106", 40], ["2025-26 Bowman Chrome Shai Gilgeous-Alexander Gold X-Fractor /50 #BCV-106", 90], ["2025-26 Topps Chrome Shai Gilgeous-Alexander Yellow X-Fractor /75 #106", 70]],
+  },
+  {
+    name: "McBride Bowman BCV Green raw",
+    card: { playerName: "Trey McBride", year: 2026, yearLabel: "2026", setBrand: "Bowman", cardNumber: "BCV-1", parallel: "Green", serialRun: 99, sport: "Football", ...raw },
+    yes: [["2026 Bowman Chrome Trey McBride Green Refractor /99 #BCV-1", 11], ["2026 Bowman Trey McBride Chrome Green /99 BCV-1 Cardinals", 10]],
+    no: [["2026 Bowman Trey McBride Green /99 #1", 6], ["2026 Bowman Chrome Trey McBride Green Lava /99 #BCV-1", 20], ["2026 Bowman Chrome Trey McBride Refractor /499 #BCV-1", 3]],
+  },
+  {
+    name: "Bowman paper card stays paper raw",
+    card: { playerName: "Brayden Burries", year: 2025, yearLabel: "2025-26", setBrand: "Bowman", cardNumber: "41", parallel: "Green", serialRun: 99, sport: "Basketball", ...raw },
+    yes: [["2025-26 Bowman Brayden Burries Green /99 #41", 15]],
+    no: [["2025-26 Bowman Chrome Brayden Burries Green Refractor /99 #41", 45], ["2025-26 Bowman Chrome Brayden Burries Green /99 #41", 44]],
+  },
+  {
+    name: "Love Optic, saved as Silver Holo PSA 8",
+    card: { playerName: "Jordan Love", year: 2020, yearLabel: "2020", setBrand: "Donruss Optic", cardNumber: "154", parallel: "Silver Holo", sport: "Football", ...slab("PSA 8") },
+    yes: [["2020 Donruss Optic Jordan Love Holo Rated Rookie #154 PSA 8", 60], ["2020 Donruss Optic Jordan Love Silver Holo RC #154 PSA 8", 62], ["2020 Donruss Optic Jordan Love Holo Prizm #154 PSA 8", 58]],
+    no: [["2020 Donruss Optic Jordan Love Rated Rookie #154 PSA 8", 25], ["2020 Donruss Optic Jordan Love Blue Holo #154 PSA 8", 90], ["2020 Donruss Optic Jordan Love Purple Shock #154 PSA 8", 70], ["2020 Donruss Optic Jordan Love Holo #154 PSA 9", 80]],
+  },
+  {
+    name: "Embiid Prizm, set typed Paniniprizm PSA 10",
+    card: { playerName: "Joel Embiid", year: 2014, yearLabel: "2014-15", setBrand: "Paniniprizm", cardNumber: "33", parallel: "Silver", sport: "Basketball", ...slab("PSA 10") },
+    yes: [["2014-15 Panini Prizm Joel Embiid Silver Prizm #33 PSA 10", 300], ["2014 Prizm Joel Embiid Silver RC #33 PSA 10 76ers", 310]],
+    no: [["2014-15 Panini Select Joel Embiid Silver #33 PSA 10", 150], ["2014-15 Panini Prizm Joel Embiid #33 PSA 10", 90]],
+  },
+  {
+    name: "Harden, set typed U.D. Draft Edition PSA 9",
+    card: { playerName: "James Harden", year: 2009, yearLabel: "2009-10", setBrand: "U.D. Draft Edition", cardNumber: "40", parallel: "Blue", isAuto: true, sport: "Basketball", ...slab("PSA 9") },
+    yes: [["2009-10 Upper Deck Draft Edition James Harden Blue Auto #40 PSA 9", 400], ["2009-10 UD Draft Edition James Harden Autograph Blue #40 PSA 9", 390]],
+    no: [["2009-10 Upper Deck Draft Edition James Harden Blue #40 PSA 9", 60], ["2009-10 Upper Deck James Harden Auto #40 PSA 9", 250]],
+  },
+  {
+    name: "Edgecombe, a whole title as the name: Clutch City raw",
+    card: { playerName: "2025-26 Topps Chrome Clutch City #YQ-3 VJ Edgecombe Orange Geometric /25", year: 2025, yearLabel: "2025-26", setBrand: "Topps Chrome", cardNumber: "YQ-3", parallel: "Geometric Orange Refractor", serialRun: 25, sport: "Basketball", ...raw },
+    yes: [["2025-26 Topps Chrome VJ Edgecombe Clutch City Orange Geometric Refractor /25 #YQ-3", 180], ["VJ Edgecombe 2025-26 Topps Chrome Clutch City Geometric Orange 7/25 YQ-3 RC", 175]],
+    no: [["2025-26 Topps Chrome Cooper Flagg Clutch City Orange Geometric /25 #YQ-3", 600], ["2025-26 Topps Chrome VJ Edgecombe Clutch City #YQ-3", 6], ["2025-26 Topps Chrome VJ Edgecombe Clutch City Orange Refractor /25 #YQ-3", 120]],
+  },
+  {
+    name: "Edgecombe, a whole title as the name: Finest Arrivals raw",
+    card: { playerName: "2025-26 Topps finest basketball Arrivals #A-3 VJ Edgecombe /25", year: 2025, yearLabel: "2025-26", setBrand: "Topps Finest", cardNumber: "A-3", parallel: "Orange", serialRun: 25, sport: "Basketball", ...raw },
+    yes: [["2025-26 Topps Finest VJ Edgecombe Arrivals Orange Refractor /25 #A-3", 140], ["2025-26 Topps Finest Basketball Arrivals VJ Edgecombe Orange 11/25 #A-3 76ers", 135]],
+    no: [["2025-26 Topps Finest Dylan Harper Arrivals Orange /25 #A-3", 160], ["2025-26 Topps Finest VJ Edgecombe Arrivals #A-3", 4]],
+  },
+  {
+    name: "Edgecombe, a whole title as the name: Donruss Stars raw",
+    card: { playerName: "2025-26 Panini Donruss Zero Gravity Stars #4 VJ Edgecombe (/135)", year: 2025, yearLabel: "2025-26", setBrand: "Panini Donruss", cardNumber: "4", parallel: "Stars", serialRun: 135, sport: "Basketball", ...raw },
+    yes: [["2025-26 Donruss VJ Edgecombe Zero Gravity Stars /135 #4", 18], ["2025-26 Panini Donruss Basketball Zero Gravity VJ Edgecombe Stars 44/135 #4", 17]],
+    no: [["2025-26 Donruss Kon Knueppel Zero Gravity Stars /135 #4", 20], ["2025-26 Donruss VJ Edgecombe Zero Gravity #4", 2], ["2025-26 Donruss Optic VJ Edgecombe Stars /135 #4", 30]],
+  },
+  {
+    name: "Miller, a whole title as the name PSA 9",
+    card: { playerName: "2024 Topps Chrome Brandon Miller Red Geometric Refractor (#61)", year: 2024, yearLabel: "2024-25", setBrand: "Topps Chrome", cardNumber: "61", parallel: "Red Geometric", serialRun: 5, sport: "Basketball", ...slab("PSA 9") },
+    yes: [["2024-25 Topps Chrome Brandon Miller Red Geometric Refractor /5 #61 PSA 9", 350]],
+    no: [["2024-25 Topps Chrome Brandon Miller Red Refractor /5 #61 PSA 9", 500], ["2024-25 Topps Chrome LaMelo Ball Red Geometric /5 #61 PSA 9", 800]],
+  },
+  {
+    name: "McGonigle, set typed Panini Impeccable Baseball raw",
+    card: { playerName: "Kevin McGonigle", year: 2025, yearLabel: "2025", setBrand: "Panini Impeccable Baseball", cardNumber: "CCS-KM", parallel: "Canvas Creations", serialRun: 35, isAuto: true, sport: "Baseball", ...raw },
+    yes: [["2025 Panini Impeccable Kevin McGonigle Canvas Creations Auto /35 #CCS-KM", 150], ["2025 Impeccable Canvas Creations Kevin McGonigle Autograph 12/35 CCS-KM Tigers", 155]],
+    no: [["2025 Panini Impeccable Kevin McGonigle Canvas Creations Auto /10 #CCS-KM", 300], ["2025 Panini Impeccable Kevin McGonigle Auto /35 #CCS-KM", 90]],
+  },
 ];
