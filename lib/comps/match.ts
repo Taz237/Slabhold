@@ -257,15 +257,12 @@ export const SET_SUB_BRANDS: Record<string, readonly string[]> = {
     "sapphire",
     "ignite",
     "resurgence",
-    "opening day",
-    "big league",
     "bob ross",
   ],
   prizm: ["draft picks", "prizm monopoly", "monopoly", "wnba"],
   donruss: ["optic", "elite", "clearly"],
-  contenders: ["optic", "draft picks"],
-  select: ["draft picks"],
-  bowman: ["chrome", "draft", "university", "bowman's best", "bowmans best", "sterling", "platinum"],
+  contenders: ["optic"],
+  bowman: ["chrome", "draft", "bowman's best", "bowmans best", "sterling", "platinum"],
   "upper deck": [
     "spx",
     "sp authentic",
@@ -356,8 +353,6 @@ const PARALLEL_KEYWORDS = [
   "kaboom",
   "downtown",
   "ssp",
-  "foil",
-  "rainbow",
   "parallel",
   // Chrome family (Topps Chrome, Bowman Chrome, Finest). "xfractor" and "raywave" are how
   // joinParallelSpellings writes "X-Fractor" and "Ray Wave".
@@ -837,18 +832,57 @@ export function titleHasSetName(title: string, setBrand?: string): boolean {
 
 /** A card saved as plain "Panini" (2009-10, 2012-13) is that set. Panini's other products of the time name themselves. */
 const PANINI_PRODUCTS = [
-  "prestige", "threads", "totally certified", "certified", "crown royale", "crusade", "gold standard", "limited", "studio", "playbook", "timeless treasures",
+  "intrigue", "epix", "family", "kobe anthology", "prestige", "threads", "totally certified", "certified", "crown royale", "crusade", "gold standard", "limited", "studio", "playbook", "timeless treasures",
   "rookies & stars", "rookies and stars", "season update", "past & present", "past and present", "innovation", "titanium", "brilliance", "marquee", "elite", "momentum",
   "pinnacle", "signatures", "preferred", "excalibur", "luminance", "illusions", "status", "ascension", "vanguard", "adrenalyn", "sticker", "stickers",
 ] as const;
 
 function namesOtherPaniniProduct(title: string, setBrand?: string): boolean {
   if ((setBrand ?? "").trim().toLowerCase() !== "panini") return false;
-  return PANINI_PRODUCTS.some((name) => new RegExp(`\\b${phrasePattern(name)}\\b`, "i").test(title));
+  // Right after "Panini" or the season: "All-Star status" and "limited time offer" are the seller talking.
+  return PANINI_PRODUCTS.some((name) => new RegExp(`(?:\\bpanini|\\b(?:19|20)\\d\\d(?:[-/]\\d\\d)?)\\s+${phrasePattern(name)}\\b`, "i").test(title));
+}
+
+/**
+ * Products named with everyday words, so only the brand and the words together name them: "Bowman
+ * University" is one, "2024 Bowman ... LSU University" isn't.
+ */
+const PLAIN_WORD_PRODUCTS: { set: RegExp; title: RegExp }[] = [
+  { set: /^bowman$/, title: /\bbowman\s+(?:chrome\s+)?(?:university|u)\b/i },
+  { set: /^topps(?: series [12])?$/, title: /\btopps\s+(?:opening\s+day|big\s+league)\b/i },
+  { set: /^(?:panini )?contenders$/, title: /\bcontenders\s+(?:optic\s+)?draft\s+picks\b/i },
+  { set: /^(?:panini )?select$/, title: /\bselect\s+draft\s+picks\b/i },
+  { set: /^topps (?:stadium club|heritage|allen & ginter)$/, title: /\b(?:stadium\s+club|tsc|heritage|ginter)\s+chrome\b/i },
+  { set: /^topps series 1$/, title: /\bseries\s+(?:2|two)\b/i },
+  { set: /^topps series 2$/, title: /\bseries\s+(?:1|one)\b/i },
+];
+
+function namesPlainWordProduct(title: string, setBrand?: string): boolean {
+  const set = (setBrand ?? "").trim().toLowerCase();
+  return PLAIN_WORD_PRODUCTS.some((product) => product.set.test(set) && product.title.test(title));
+}
+
+const TOPPS_FLAGSHIP = /^topps(?: (?:update|series [12]))?$/;
+
+/**
+ * Flagship Topps prints a Rainbow Foil and a Gold Foil beside its base card and its Gold: a title that
+ * says so isn't the plain one. Only there: an SP or a 1995 Bowman foil is the regular card, and
+ * sellers write "Royal Blue Foil" for the Royal Blue.
+ */
+function namesFlagshipFoil(title: string, card: Pick<MatchCard, "setBrand" | "parallel">): boolean {
+  if (!TOPPS_FLAGSHIP.test((card.setBrand ?? "").trim().toLowerCase())) return false;
+  if (!parallelIsBase(card.parallel) && !isPlainGold(card.parallel)) return false;
+  return /\b(?:rainbow|foil(?:board)?)\b/i.test(title);
+}
+
+function isPlainGold(parallel?: string): boolean {
+  return /^gold(?: border)?$/i.test((parallel ?? "").trim());
 }
 
 /** Brands whose own flagship set shares card numbers with their sub-brands. */
 const PARENT_BRANDS = ["topps", "bowman", "donruss", "upper deck"] as const;
+/** Short forms and finishes that name the sub-brand without its full name. */
+const SUB_BRAND_HINTS: Record<string, readonly string[]> = { chrome: ["refractor", "refractors", "xfractor"], stadium: ["tsc"], ginter: ["a&g"] };
 
 /**
  * "2025 Topps ... #201" on a Topps Chrome: the title names the parent's own set, so it isn't missing
@@ -859,7 +893,12 @@ function titleNamesParentSet(title: string, card: Pick<MatchCard, "setBrand" | "
   const set = (card.setBrand ?? "").trim().toLowerCase();
   // Series 1 and 2 are the parent's own set, numbered straight through.
   if (/\bseries [12]$/.test(set)) return false;
-  return PARENT_BRANDS.some((brand) => set.startsWith(`${brand} `) && new RegExp(`\\b${phrasePattern(brand)}\\b`, "i").test(title));
+  const brand = PARENT_BRANDS.find((name) => set.startsWith(`${name} `));
+  if (!brand || !new RegExp(`\\b${phrasePattern(brand)}\\b`, "i").test(title)) return false;
+  // Any word of the sub-brand's own ("Chrome", "Ginter", "TSC") and the title does name this set.
+  const own = set.slice(brand.length).split(/[^a-z0-9]+/).filter((word) => word.length > 1);
+  const text = joinParallelSpellings(title.toLowerCase());
+  return !own.flatMap((word) => [word, ...(SUB_BRAND_HINTS[word] ?? [])]).some((word) => new RegExp(`(?<![a-z0-9])${escapeRegExp(word)}(?![a-z0-9])`).test(text));
 }
 
 function sportIsWnba(sport?: string): boolean {
@@ -900,7 +939,7 @@ export function titleNamesWrongSet(
   sport?: string,
   parallel?: string,
 ): boolean {
-  if (namesOtherPaniniProduct(title, setBrand)) return true;
+  if (namesOtherPaniniProduct(title, setBrand) || namesPlainWordProduct(title, setBrand)) return true;
   const cardSet = normalizeSetToken(setBrand ?? "");
   // "will update with photos" is the seller talking, not Topps Update.
   const lower = withoutStrayUpdate(title.toLowerCase());
@@ -1268,8 +1307,7 @@ function isSeasonPair(left: string, right: string): boolean {
 /** The year a flagship Topps Gold is numbered to, or null for any other card. */
 function toppsGoldYear(card: MatchCard): number | null {
   const set = (card.setBrand ?? "").trim().toLowerCase();
-  const gold = /^gold(?: border)?$/i.test((card.parallel ?? "").trim());
-  return gold && /^topps(?: (?:update|series (?:1|2)))?$/.test(set) ? Number(startYearOf(card)) || null : null;
+  return isPlainGold(card.parallel) && TOPPS_FLAGSHIP.test(set) ? Number(startYearOf(card)) || null : null;
 }
 
 export function titleSerialOk(
@@ -1514,6 +1552,8 @@ export function titleMatchesCard(title: string, card: MatchCard): boolean {
   }
   // Tiffany, Glossy, O-Pee-Chee, Traded and Update are their own cards (fix 4). Open beats wrong.
   if (titleNamesOtherVersion(title, { ...card, parallel: parallelName })) return false;
+
+  if (namesFlagshipFoil(stripSetAndPlayer(title.toLowerCase(), card), { ...card, parallel: parallelName })) return false;
 
   const num = normalizeCardNumber(card.cardNumber);
   const titleRuns = titleSerialRuns(title);

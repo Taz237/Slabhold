@@ -25,11 +25,10 @@ const TITLES = {
 };
 
 describe("a sold title that names another parallel on the card's own product list", () => {
-  it("before: with no product list on the card, the Shimmer kept Sandglitter and Diamante titles", () => {
+  it("before: with no product list on the card, the Shimmer kept Sandglitter, Diamante and Rainbow Foilboard titles", () => {
     const card = peterson("Shimmer");
-    for (const title of [TITLES.sandglitter, TITLES.diamante]) assert.equal(titleMatchesCard(title, card), true, title);
-    // "Rainbow" and "Foil" are on the general list now, so these go even with no product list.
-    assert.equal(titleMatchesCard(TITLES.foilboard, card), false);
+    for (const title of [TITLES.sandglitter, TITLES.diamante, TITLES.foilboard]) assert.equal(titleMatchesCard(title, card), true, title);
+    // A flagship base card is never a foil, list or no list.
     assert.equal(titleMatchesCard(TITLES.baseFoilboard, peterson("Base")), false);
   });
 
