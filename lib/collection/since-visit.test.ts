@@ -1,89 +1,91 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { formatVisit, liveTrusted, openVisit, parseVisit, sinceVisit, visitDayName, visitKey } from "./since-visit";
-import type { RecapDay } from "./week-recap";
+import type { SportsCard } from "@/lib/types";
+import { cardStamp, openVisit, parseVisit, sinceVisit, trustedCents, visitDayName, visitKey, type LivePrice, type Look } from "./since-visit";
 
-const day = (cardId: string, date: string, median: number | null, partial: Partial<RecapDay> = {}): RecapDay => ({
-  cardId,
-  date,
-  median,
-  nSales: 4,
-  selfReported: false,
-  status: "ok",
-  held: true,
-  ...partial,
-});
-const when = { base: "2026-12-19", today: "2026-12-22" };
+const T = Date.parse("2026-12-19T15:00:00Z");
+const look = (day: string, prices: Look["prices"] = {}, at = T): Look => ({ day, at, prices });
+const live = (rows: Record<string, [number, string?, string?]>) =>
+  new Map<string, LivePrice>(Object.entries(rows).map(([id, [cents, stamp = "s", checkedAt]]) => [id, { cents, stamp, checkedAt: checkedAt ?? null }]));
+const TODAY = "2026-12-22";
 
-describe("remembering the last visit", () => {
-  it("compares with nothing on a first visit, then with the last day it was opened", () => {
-    const first = openVisit(null, "2026-12-19");
-    assert.deepEqual(first, { day: "2026-12-19", base: null });
-    const next = openVisit(first, "2026-12-22");
-    assert.deepEqual(next, { day: "2026-12-22", base: "2026-12-19" });
-    assert.deepEqual(openVisit(next, "2026-12-22"), next, "opening it again today keeps the same answer");
+describe("remembering the last look", () => {
+  it("compares with nothing the first time, then with the last look before today, all day", () => {
+    const first = openVisit(null, look("2026-12-19", { a: [4400, "s"] }));
+    assert.equal(first.base, null);
+    const next = openVisit(first, look(TODAY, { a: [4800, "s"] }));
+    assert.deepEqual(next.base, look("2026-12-19", { a: [4400, "s"] }));
+    const again = openVisit(next, look(TODAY, { a: [4900, "s"] }));
+    assert.deepEqual(again.base, next.base, "opening it again today keeps the same answer");
+    assert.deepEqual(openVisit(again, look("2026-12-23")).base?.prices, { a: [4900, "s"] }, "tomorrow compares with today's last look");
   });
 
   it("starts over when the clock went backwards or storage is junk", () => {
-    assert.deepEqual(openVisit({ day: "2027-01-01", base: "2026-12-01" }, "2026-12-22"), { day: "2026-12-22", base: null });
-    for (const junk of [null, "", "soon", "2026-1-1|x"]) assert.equal(parseVisit(junk), null, String(junk));
-    assert.deepEqual(parseVisit("2026-12-22|nope"), { day: "2026-12-22", base: null });
+    assert.equal(openVisit({ ...look("2027-01-01"), base: look("2026-12-01") }, look(TODAY)).base, null);
+    for (const junk of [null, "", "soon", "{}", "[]", '{"day":"x","at":1,"prices":{}}', "2026-12-22|2026-12-19"]) assert.equal(parseVisit(junk), null, String(junk));
+    const messy = parseVisit(JSON.stringify({ day: TODAY, at: T, prices: { a: [4400, "s"], b: ["x"], c: [-1, "s"] }, base: 4 }));
+    assert.deepEqual(messy, { ...look(TODAY, { a: [4400, "s"] }), base: null });
   });
 
-  it("round-trips two dates and nothing else, per account", () => {
-    const record = { day: "2026-12-22", base: "2026-12-19" };
-    assert.equal(formatVisit(record), "2026-12-22|2026-12-19");
-    assert.deepEqual(parseVisit(formatVisit(record)), record);
+  it("is kept per account", () => {
     assert.notEqual(visitKey("a"), visitKey("b"));
   });
 
   it("names the day the way people say it", () => {
-    assert.equal(visitDayName("2026-12-21", "2026-12-22"), "yesterday");
-    assert.equal(visitDayName("2026-12-19", "2026-12-22"), "Saturday");
-    assert.equal(visitDayName("2026-12-16", "2026-12-22"), "Wednesday");
-    assert.equal(visitDayName("2026-12-15", "2026-12-22"), "Dec 15", "a week ago today would read as today");
+    assert.equal(visitDayName("2026-12-21", TODAY), "yesterday");
+    assert.equal(visitDayName("2026-12-19", TODAY), "Saturday");
+    assert.equal(visitDayName("2026-12-15", TODAY), "Dec 15", "a week ago today would read as today");
     assert.equal(visitDayName("2026-12-30", "2027-01-10"), "Dec 30, 2026");
   });
 });
 
-describe("what moved since the last visit", () => {
-  it("adds up only cards priced both then and now, biggest change first", () => {
-    const got = sinceVisit(
-      [day("a", "2026-12-19", 44), day("b", "2026-12-19", 10), day("c", "2026-12-19", 20)],
-      new Map([["a", 48], ["b", 9.5], ["c", 20], ["new", 500]]),
-      when,
-    );
+describe("what moved since then", () => {
+  const base = look("2026-12-19", { a: [4400, "s"], b: [1000, "s"], c: [2000, "s"] });
+
+  it("lists moves by dollars, and a card added since is never a gain", () => {
+    const got = sinceVisit(base, live({ b: [950], a: [4800], c: [2000], fresh: [50000] }), TODAY);
     assert.equal(got?.since, "Saturday");
-    assert.equal(got?.delta, 3.5, "a card added since is never a gain");
-    assert.equal(got?.compared, 3);
-    assert.deepEqual(got?.moves.map((move) => [move.cardId, move.delta]), [["a", 4], ["b", -0.5]]);
+    assert.deepEqual(got?.moves.map((move) => [move.cardId, move.from, move.to, move.delta]), [["a", 44, 48, 4], ["b", 10, 9.5, -0.5]]);
   });
 
-  it("uses the last save at or before that day, up to 2 days back, never one after it", () => {
-    const live = new Map([["a", 50]]);
-    assert.equal(sinceVisit([day("a", "2026-12-17", 40), day("a", "2026-12-18", 45), day("a", "2026-12-20", 49)], live, when)?.delta, 5);
-    assert.equal(sinceVisit([day("a", "2026-12-16", 40)], live, when), null);
+  it("never calls an edited card a price move", () => {
+    assert.equal(sinceVisit(base, live({ a: [40000, "psa10"] }), TODAY), null);
   });
 
-  it("leaves out prices the weekly recap would not trust", () => {
-    const live = new Map([["a", 50]]);
-    for (const bad of [{ nSales: 1 }, { nSales: null }, { selfReported: true }, { status: "stale" }, { held: false }, { median: 0.4 }, { median: null }]) {
-      assert.equal(sinceVisit([day("a", "2026-12-19", 40, bad)], live, when), null, JSON.stringify(bad));
-    }
+  it("says a price held only when it was looked up again after that visit", () => {
+    const got = sinceVisit(base, live({ a: [4400, "s", "2026-12-21T03:00:00Z"], b: [1000, "s", "2026-12-18T03:00:00Z"], c: [2000] }), TODAY);
+    assert.deepEqual(got, { since: "Saturday", moves: [], held: ["a"] });
+    assert.equal(sinceVisit(base, live({ b: [1000, "s", "2026-12-18T03:00:00Z"] }), TODAY), null);
   });
 
-  it("holds today's price to the same rules", () => {
+  it("has nothing to say on a first visit", () => {
+    assert.equal(sinceVisit(null, live({ a: [4800] }), TODAY), null);
+  });
+
+  it("holds the price on screen to the weekly recap's rules", () => {
     const ok = { status: "ok" as const, median: 50, low: 40, high: 60, nSales: 3, matchedAt: null };
-    assert.equal(liveTrusted(50, ok), 50);
-    assert.equal(liveTrusted(null, ok), null);
-    assert.equal(liveTrusted(50, { ...ok, nSales: 1 }), null);
-    assert.equal(liveTrusted(50, { ...ok, status: "stale" }), null);
-    assert.equal(liveTrusted(50, { ...ok, sales: [{ price: 50, source: "self" }] }), null);
-    assert.equal(liveTrusted(50, undefined), null);
+    assert.equal(trustedCents(50.255, ok), 5026);
+    for (const [shown, value] of [
+      [null, ok],
+      [0.5, ok],
+      [50, { ...ok, nSales: 1 }],
+      [50, { ...ok, status: "stale" as const }],
+      [50, { ...ok, sales: [{ price: 50, source: "self" }] }],
+      [50, undefined],
+    ] as const) assert.equal(trustedCents(shown, value as never), null);
   });
+});
 
-  it("ignores a difference under a cent, and reports a quiet stretch as compared with no moves", () => {
-    const got = sinceVisit([day("a", "2026-12-19", 44.001)], new Map([["a", 44]]), when);
-    assert.deepEqual([got?.moves.length, got?.delta, got?.compared], [0, 0, 1]);
+describe("which card a price was for", () => {
+  const card = { playerName: "Jordan Love", year: 2020, yearLabel: "", setBrand: "Prizm", cardNumber: "302", noNumber: false, parallel: "Base", serialRun: null, isAuto: false, isRelic: false, conditionType: "raw", grade: "Raw", gradeQualifier: "", sport: "Football" } as unknown as SportsCard;
+
+  it("changes with any detail that changes the price, and not with the rest", () => {
+    const stamp = cardStamp(card);
+    for (const edit of [{ conditionType: "graded", grade: "PSA 10" }, { parallel: "Silver" }, { cardNumber: "303" }, { setBrand: "Optic" }, { serialRun: 99 }, { isAuto: true }]) {
+      assert.notEqual(cardStamp({ ...card, ...edit } as SportsCard), stamp, JSON.stringify(edit));
+    }
+    for (const edit of [{ notes: "hi" }, { purchasePrice: 5 }, { isPublic: true }, { photoDataUrl: "x" }, { category: "pc" }]) {
+      assert.equal(cardStamp({ ...card, ...edit } as SportsCard), stamp, JSON.stringify(edit));
+    }
   });
 });

@@ -1,42 +1,89 @@
 import { addDays } from "@/lib/chart/range";
 import { MIN_BASE } from "@/lib/collection/performance";
-import { RECAP_MIN_SALES, RECAP_SLACK_DAYS, trustedDay, type CardMove, type RecapDay } from "@/lib/collection/week-recap";
+import { RECAP_MIN_SALES } from "@/lib/collection/week-recap";
 import { saleSourceIsSelfReported } from "@/lib/leaderboard/self-reported";
+import type { SportsCard } from "@/lib/types";
 import type { CardValueResult } from "@/lib/value/types";
 
 /**
- * "Since Saturday": what moved in a collection since its owner last opened it.
- * This device keeps two dates and nothing else, no values. The prices come from
- * the days already saved for the chart, under the weekly recap's own rules: a
- * card held and priced from 2 or more sales both then and now. Pure: no reads,
- * no clock.
+ * "Since Saturday": what moved in a collection since its owner last looked. This device remembers the
+ * prices it last showed, and for exactly which card (its details, hashed), so the answer is what they
+ * saw then against what they see now. A card whose details changed is a different card, never a gain.
+ * The weekly recap's rules hold: 2 or more sales, none typed in by the owner. Pure: no storage, no clock.
  */
 
-/** The last day Collection was opened here, and the day to compare with while it is that day. */
-export type VisitRecord = { day: string; base: string | null };
+/** A price as shown: whole cents, and the card it was for. */
+export type SeenPrice = readonly [cents: number, card: string];
+export type SeenPrices = Readonly<Record<string, SeenPrice>>;
+/** What one day's last look showed. */
+export type Look = { day: string; at: number; prices: SeenPrices };
+export type VisitRecord = Look & { base: Look | null };
+
+/** Enough for a big collection. Past it, the rest just never show as moved. */
+export const VISIT_CARDS_MAX = 1500;
 
 export function visitKey(userId: string): string {
   return `slabhold.collection.visit.${userId}`;
 }
 
+/** A short stamp of the details that decide which card this is. Any edit to them changes it. */
+export function cardStamp(card: SportsCard): string {
+  const text = [
+    card.playerName,
+    card.year,
+    card.yearLabel,
+    card.setBrand,
+    card.insertName ?? "",
+    card.cardNumber,
+    card.noNumber,
+    card.parallel,
+    card.serialRun ?? "",
+    card.isAuto,
+    card.isRelic,
+    card.conditionType,
+    card.grade,
+    card.gradeQualifier,
+    card.sport,
+  ]
+    .map((part) => String(part).trim().toLowerCase())
+    .join("|");
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) hash = Math.imul(hash ^ text.charCodeAt(i), 0x01000193);
+  return (hash >>> 0).toString(36);
+}
+
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
+
+function parseLook(value: unknown): Look | null {
+  const look = value as Partial<Look> | null;
+  if (!look || typeof look !== "object" || typeof look.day !== "string" || !YMD.test(look.day)) return null;
+  if (typeof look.at !== "number" || !Number.isFinite(look.at) || !look.prices || typeof look.prices !== "object") return null;
+  const prices: Record<string, SeenPrice> = {};
+  for (const [id, seen] of Object.entries(look.prices)) {
+    if (Array.isArray(seen) && Number.isInteger(seen[0]) && seen[0] > 0 && typeof seen[1] === "string") prices[id] = [seen[0], seen[1]];
+  }
+  return { day: look.day, at: look.at, prices };
+}
 
 export function parseVisit(raw: string | null): VisitRecord | null {
   if (!raw) return null;
-  const [day, base] = raw.split("|");
-  if (!YMD.test(day)) return null;
-  return { day, base: base && YMD.test(base) ? base : null };
+  try {
+    const value: unknown = JSON.parse(raw);
+    const look = parseLook(value);
+    return look ? { ...look, base: parseLook((value as { base?: unknown }).base) } : null;
+  } catch {
+    return null;
+  }
 }
 
-export function formatVisit(record: VisitRecord): string {
-  return `${record.day}|${record.base ?? ""}`;
-}
-
-/** Opening Collection today. The rest of today keeps comparing with the same earlier day. */
-export function openVisit(saved: VisitRecord | null, today: string): VisitRecord {
-  if (!saved || saved.day > today) return { day: today, base: null };
-  if (saved.day === today) return saved;
-  return { day: today, base: saved.day };
+/**
+ * Looking at Collection now. The first look of a new day compares with the last look before it, and
+ * keeps comparing with it all day. Each look also becomes what the next day compares with.
+ */
+export function openVisit(saved: VisitRecord | null, now: Look): VisitRecord {
+  if (!saved || saved.day > now.day) return { ...now, base: null };
+  if (saved.day === now.day) return { ...now, base: saved.base };
+  return { ...now, base: { day: saved.day, at: saved.at, prices: saved.prices } };
 }
 
 /** "yesterday", "Saturday", or "Dec 3" once a weekday could mean two days. */
@@ -53,54 +100,41 @@ export function visitDayName(base: string, today: string): string {
   return new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(date);
 }
 
-/** The saved days worth reading for `base`: that day, or up to 2 before it if a save was missed. */
-export function visitReadFrom(base: string): string {
-  return addDays(base, -RECAP_SLACK_DAYS);
+/** The price on screen, in cents, when it may be compared. */
+export function trustedCents(shown: number | null, value: CardValueResult | undefined): number | null {
+  if (shown == null || !(shown >= MIN_BASE) || value?.status !== "ok" || value.nSales < RECAP_MIN_SALES) return null;
+  if (value.sales?.some((sale) => saleSourceIsSelfReported(sale.source))) return null;
+  return Math.round(shown * 100);
 }
 
-/** Today's price, when it may be compared: the recap's rules, on the value the screen shows. */
-export function liveTrusted(shown: number | null, value: CardValueResult | undefined): number | null {
-  if (shown == null || !(shown > 0) || value?.status !== "ok" || value.nSales < RECAP_MIN_SALES) return null;
-  if (value.sales?.some((sale) => saleSourceIsSelfReported(sale.source))) return null;
-  return shown;
-}
+export type LivePrice = { cents: number; stamp: string; checkedAt: string | null };
+
+export type VisitMove = { cardId: string; from: number; to: number; delta: number; pct: number };
 
 export type SinceVisit = {
   /** "Saturday", "yesterday", "Dec 3". */
   since: string;
-  /** Cards that moved, biggest change first. */
-  moves: CardMove[];
-  delta: number;
-  /** Cards priced both then and now. */
-  compared: number;
+  /** Cards that moved, most dollars first. */
+  moves: VisitMove[];
+  /** Cards whose sales were looked up again since then and came back the same. */
+  held: string[];
 };
 
-export function sinceVisit(
-  rows: readonly RecapDay[],
-  live: ReadonlyMap<string, number>,
-  { base, today }: { base: string; today: string },
-): SinceVisit | null {
-  const before = new Map<string, RecapDay>();
-  for (const row of rows) {
-    if (row.date > base || row.date < visitReadFrom(base)) continue;
-    const kept = before.get(row.cardId);
-    if (!kept || row.date > kept.date) before.set(row.cardId, row);
+export function sinceVisit(base: Look | null, live: ReadonlyMap<string, LivePrice>, today: string): SinceVisit | null {
+  if (!base) return null;
+  const moves: VisitMove[] = [];
+  const held: string[] = [];
+  for (const [cardId, now] of live) {
+    const seen = base.prices[cardId];
+    if (!seen || seen[1] !== now.stamp) continue;
+    const change = now.cents - seen[0];
+    if (change === 0) {
+      if (now.checkedAt && Date.parse(now.checkedAt) > base.at) held.push(cardId);
+      continue;
+    }
+    moves.push({ cardId, from: seen[0] / 100, to: now.cents / 100, delta: change / 100, pct: (change / seen[0]) * 100 });
   }
-  const moves: CardMove[] = [];
-  let compared = 0;
-  let cents = 0;
-  for (const [cardId, to] of live) {
-    const row = before.get(cardId);
-    if (!row || !trustedDay(row)) continue;
-    const from = row.median as number;
-    if (from < MIN_BASE) continue;
-    compared += 1;
-    const moved = Math.round(to * 100) - Math.round(from * 100);
-    if (moved === 0) continue;
-    cents += moved;
-    moves.push({ cardId, from, to, delta: moved / 100, pct: ((to - from) / from) * 100 });
-  }
-  if (compared === 0) return null;
-  moves.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct) || a.cardId.localeCompare(b.cardId));
-  return { since: visitDayName(base, today), moves, delta: cents / 100, compared };
+  if (moves.length === 0 && held.length === 0) return null;
+  moves.sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta) || a.cardId.localeCompare(b.cardId));
+  return { since: visitDayName(base.day, today), moves, held };
 }

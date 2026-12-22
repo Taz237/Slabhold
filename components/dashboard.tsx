@@ -17,7 +17,6 @@ import { LazyCardAddedPanel } from "@/components/card-page-parts";
 import { PostItOffer } from "@/components/post-it-offer";
 import { takeFirstPickup, type FirstPickup } from "@/lib/cards/first-pickup";
 import { PortfolioHero } from "@/components/portfolio-hero";
-import { NextBadge } from "@/components/next-badge";
 import { useSinceVisit } from "@/components/use-since-visit";
 import { WeekStrip } from "@/components/week-strip";
 import { shouldShowFirstCardWelcome } from "@/lib/collection/welcome";
@@ -72,6 +71,9 @@ const WantList = lazyPart(() => import("@/components/want-list").then((mod) => m
   name: "want-list",
   failed: PartLoadFailed,
 });
+
+/** How close the next badge is. Its own chunk: the last chip in a strip, so nothing moves when it lands. */
+const NextBadge = lazyPart(() => import("@/components/next-badge").then((mod) => mod.NextBadge), null, { name: "next-badge" });
 
 /** Tiles in a server-drawn first screen: a phone's two columns, a little past the fold. */
 export const SEEDED_TILES = 12;
@@ -343,7 +345,7 @@ export function Dashboard({
           onShowWithoutValue={showWithoutValue}
           shareable={Boolean(user?.username) && cards.some((card) => card.isPublic)}
           since={since}
-          wholeCollection={summaryLane === "all"}
+          badge={user && cards.length > 0 ? <NextBadge userId={user.id} cards={cards} /> : null}
           snapshots={seeded?.snapshots}
           cardHistory={seeded?.cardHistory}
           actions={(chart) => (
@@ -354,16 +356,7 @@ export function Dashboard({
           )}
         />
       )}
-      {/* Two quiet rows in one block: the week, and the next badge when it is close. Gone with neither. */}
-      {cards.length > 0 ? (
-        <div
-          data-slot="collection-glance"
-          className="divide-y divide-zinc-950/[0.06] overflow-hidden rounded-2xl border border-zinc-950/[0.07] bg-white empty:hidden dark:divide-white/[0.07] dark:border-white/[0.08] dark:bg-white/[0.04]"
-        >
-          <WeekStrip place="row" cards={cards} days={seed ? (seed.recapDays ?? null) : undefined} />
-          {user ? <NextBadge userId={user.id} cards={cards} /> : null}
-        </div>
-      ) : null}
+      <WeekStrip place="row" cards={cards} days={seed ? (seed.recapDays ?? null) : undefined} />
       {syncError ? (
         <p className="text-sm text-rose-600 dark:text-rose-400">
           {syncError}{" "}

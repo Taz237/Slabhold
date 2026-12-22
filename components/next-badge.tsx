@@ -1,33 +1,49 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { useEffect, useState } from "react";
 import { Badge } from "@/components/badges/badge";
+import { TIER_LABELS, isBadgeTier, type BadgeTier } from "@/lib/badges/config";
 import { nextCollectorBadge } from "@/lib/collection/next-badge";
+import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import type { SportsCard } from "@/lib/types";
-import { TIER_LABELS } from "@/lib/badges/config";
 
-/** The next Collector badge, only once it is close. The same count and art as Achievements. */
+/** The Collector badges this account already holds. Null until known, and when it can't be known. */
+function useCollectorTiers(userId: string): BadgeTier[] | null {
+  const [state, setState] = useState<{ userId: string; tiers: BadgeTier[] } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void loadSupabaseBrowser()
+      .then(async (supabase) => {
+        if (!supabase) return;
+        const { data, error } = await supabase.from("user_badges").select("tier").eq("user_id", userId).eq("category", "collector");
+        if (cancelled || error || !data) return;
+        setState({ userId, tiers: (data as { tier: unknown }[]).map((row) => row.tier).filter(isBadgeTier) });
+      })
+      // Not known: no chip.
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+  return state?.userId === userId ? state.tiers : null;
+}
+
+/** The last chip in Collection's strip: the next Collector badge, only once it is close. */
 export function NextBadge({ userId, cards }: { userId: string; cards: readonly SportsCard[] }) {
-  const next = nextCollectorBadge(cards, userId, new Date());
+  const earned = useCollectorTiers(userId);
+  const next = earned ? nextCollectorBadge(cards, userId, new Date(), earned) : null;
   if (!next) return null;
   const left = next.target - next.count;
   return (
     <Link
       href="/achievements"
       data-next-badge={next.tier}
-      className="tap flex min-h-16 items-center gap-3 px-3 outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-inset"
+      className="tap inline-flex h-11 shrink-0 items-center gap-2 rounded-full border border-zinc-950/[0.07] bg-white pr-3.5 pl-2 text-13 font-medium whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:border-white/[0.08] dark:bg-white/[0.04]"
     >
-      <Badge category="collector" tier={next.tier} size={44} locked progress={next.count / next.target} label="" />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-15 leading-5 font-medium">
-          {left} {left === 1 ? "card" : "cards"} to {TIER_LABELS[next.tier]} Collector
-        </span>
-        <span className="block truncate text-13 leading-5 text-zinc-500 tabular-nums dark:text-zinc-400">
-          {next.count} of {next.target} with your own photo
-        </span>
-      </span>
-      <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" strokeWidth={1.5} aria-hidden />
+      <Badge category="collector" tier={next.tier} size={32} locked progress={next.count / next.target} label="" />
+      {left} {left === 1 ? "card" : "cards"} to {TIER_LABELS[next.tier]}
+      <span className="sr-only"> Collector badge</span>
     </Link>
   );
 }

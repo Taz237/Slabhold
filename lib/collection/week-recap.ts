@@ -24,10 +24,12 @@ export type RecapDay = {
   status: string | null;
   /** False once the card is sold. Null on rows saved before the column. */
   held: boolean | null;
+  /** What the price was looked up as. A card edited mid-week changes it. */
+  queryKey?: string | null;
 };
 
 /** The card_value_snapshots columns a RecapDay is read from. */
-export const RECAP_DAY_COLUMNS = "card_id, snapshot_date, median, n_sales, self_reported, status, held";
+export const RECAP_DAY_COLUMNS = "card_id, snapshot_date, median, n_sales, self_reported, status, held, query_key";
 
 export type RecapDayRow = {
   card_id: unknown;
@@ -37,6 +39,7 @@ export type RecapDayRow = {
   self_reported: unknown;
   status: unknown;
   held: unknown;
+  query_key?: unknown;
 };
 
 /** A saved row as the recap reads it. The push sweep and the browser share it. */
@@ -50,6 +53,7 @@ export function recapDayFromRow(row: RecapDayRow): RecapDay | null {
     selfReported: row.self_reported === true,
     status: typeof row.status === "string" ? row.status : null,
     held: typeof row.held === "boolean" ? row.held : null,
+    queryKey: typeof row.query_key === "string" && row.query_key.trim() ? row.query_key : null,
   };
 }
 
@@ -160,6 +164,8 @@ export function weekRecap(rows: readonly RecapDay[], cutoff: string): WeekRecap 
     if (held(now)) cards += 1;
     const before = start.get(cardId);
     if (!before || !trustedDay(now) || !trustedDay(before)) continue;
+    // Edited in between (raw to PSA 10, a fixed parallel): two different cards, not a price move.
+    if (before.queryKey && now.queryKey && before.queryKey !== now.queryKey) continue;
     const from = before.median as number;
     const to = now.median as number;
     if (from < MIN_BASE) continue;

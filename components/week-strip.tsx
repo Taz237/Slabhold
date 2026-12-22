@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { CardSlabArt } from "@/components/card-slab-art";
@@ -341,16 +342,6 @@ function hide(key: string) {
 
 /** Hidden this visit, for when storage is blocked. */
 const sessionHidden = new Set<string>();
-const noSubscribe = () => () => {};
-
-/** True when the weekly recap push opened this page (/collection?week=1). */
-function openedFromPush(): boolean {
-  try {
-    return new URLSearchParams(window.location.search).has("week");
-  } catch {
-    return false;
-  }
-}
 
 type DaysState = { days: RecapDay[] | null; loading: boolean };
 
@@ -389,7 +380,7 @@ export function WeekRow({ recap, open, onToggle }: { recap: WeekRecap; open: boo
       data-week-row={tone}
       aria-expanded={open}
       onClick={onToggle}
-      className="tap flex min-h-14 w-full items-center gap-3 px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-inset"
+      className="tap flex min-h-12 w-full items-center gap-3 rounded-2xl border border-zinc-950/[0.07] bg-white px-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-violet-600 dark:border-white/[0.08] dark:bg-white/[0.04]"
     >
       <span className="min-w-0 flex-1 truncate text-15 font-medium">
         This week <span className={`text-13 font-normal tabular-nums ${muted}`}>{counts}</span>
@@ -425,7 +416,8 @@ export function WeekStrip({
 }) {
   const today = snapshotDateInNewYork();
   const weekKey = recapWeekKey(today);
-  const opened = useSyncExternalStore(noSubscribe, openedFromPush, () => false);
+  // The weekly recap push opens /collection?week=1, also over a Collection that is already open.
+  const opened = useSearchParams()?.has("week") ?? false;
   const hidden = useSyncExternalStore(
     subscribe,
     () => sessionHidden.has(weekKey) || readHidden(weekKey),
@@ -444,14 +436,10 @@ export function WeekStrip({
   if (place === "row") {
     if (!recap || recap.priced === 0 || (recap.up === 0 && recap.down === 0)) return null;
     return (
-      <>
+      <div className="space-y-2">
         <WeekRow recap={recap} open={open} onToggle={() => setOpen((now) => !now)} />
-        {open ? (
-          <div className="p-3 pt-0">
-            <WeekStripView recap={recap} cards={cards} onHide={() => hide(weekKey)} />
-          </div>
-        ) : null}
-      </>
+        {open ? <WeekStripView recap={recap} cards={cards} onHide={() => hide(weekKey)} /> : null}
+      </div>
     );
   }
   return (

@@ -10,10 +10,15 @@ export type NextCollectorBadge = { tier: BadgeTier; count: number; target: numbe
 
 /**
  * The next Collector badge when it is within 10 cards, or 60% of the way there. Counted by the same
- * code that awards it: cards with their own photo, one per card, up to the daily cap. A far-off badge
- * is not mentioned.
+ * code that awards it: cards with their own photo, one per card, up to the daily cap. Badges are kept
+ * after a card is deleted, so when the badges they hold don't match this count, it says nothing.
  */
-export function nextCollectorBadge(cards: readonly SportsCard[], userId: string, now: Date): NextCollectorBadge | null {
+export function nextCollectorBadge(
+  cards: readonly SportsCard[],
+  userId: string,
+  now: Date,
+  earned: readonly BadgeTier[],
+): NextCollectorBadge | null {
   const count = collectorCount(
     cards.map((card) => ({
       id: card.id,
@@ -33,9 +38,12 @@ export function nextCollectorBadge(cards: readonly SportsCard[], userId: string,
     now,
   );
   if (count === 0) return null;
+  const tiers = categoryTiers("collector");
   const index = BADGE_THRESHOLDS.collector.findIndex((target) => target > count);
   if (index < 0) return null;
+  if (earned.some((tier) => tiers.indexOf(tier) >= index)) return null;
+  if (index > 0 && !earned.includes(tiers[index - 1])) return null;
   const target = BADGE_THRESHOLDS.collector[index];
   if (target - count > BADGE_NEAR_CARDS && count / target < BADGE_NEAR_SHARE) return null;
-  return { tier: categoryTiers("collector")[index], count, target };
+  return { tier: tiers[index], count, target };
 }

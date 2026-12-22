@@ -28,17 +28,25 @@ const cards = (count: number, photo = true) =>
 
 describe("the next badge on Collection", () => {
   it("shows from the first card, since Bronze is always within 10", () => {
-    assert.deepEqual(nextCollectorBadge(cards(1), "u1", NOW), { tier: "bronze", count: 1, target: 10 });
+    assert.deepEqual(nextCollectorBadge(cards(1), "u1", NOW, []), { tier: "bronze", count: 1, target: 10 });
   });
 
   it("shows only when it is close", () => {
-    assert.equal(nextCollectorBadge(cards(12), "u1", NOW), null, "13 to go and under 60%");
-    assert.deepEqual(nextCollectorBadge(cards(15), "u1", NOW), { tier: "silver", count: 15, target: 25 });
-    assert.equal(nextCollectorBadge(cards(101), "u1", NOW), null);
+    assert.equal(nextCollectorBadge(cards(12), "u1", NOW, ["bronze"]), null, "13 to go and under 60%");
+    assert.deepEqual(nextCollectorBadge(cards(15), "u1", NOW, ["bronze"]), { tier: "silver", count: 15, target: 25 });
+    assert.equal(nextCollectorBadge(cards(101), "u1", NOW, ["bronze", "silver", "gold", "platinum"]), null);
+  });
+
+  it("never promises a badge they already hold, after deleting a card", () => {
+    assert.equal(nextCollectorBadge(cards(24), "u1", NOW, ["bronze", "silver"]), null);
+  });
+
+  it("says nothing when the badges they hold don't match the count, like an account that can't earn them", () => {
+    assert.equal(nextCollectorBadge(cards(20), "u1", NOW, []), null);
   });
 
   it("counts what the badge counts: no photo, no credit", () => {
-    assert.equal(nextCollectorBadge(cards(9, false), "u1", NOW), null);
-    assert.equal(nextCollectorBadge([], "u1", NOW), null);
+    assert.equal(nextCollectorBadge(cards(9, false), "u1", NOW, []), null);
+    assert.equal(nextCollectorBadge([], "u1", NOW, []), null);
   });
 });
