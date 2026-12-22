@@ -38,7 +38,7 @@ function row(id: string, price: number, day: number, listing?: string | null, sa
   };
 }
 
-function savedRow(id: string, price: number, day: number, currency: string | null, fetchedAt = new Date().toISOString()) {
+function savedRow(id: string, price: number, day: number, currency: string | null, fetchedAt = FETCHED_AT) {
   return {
     card_id: card.id,
     query_key: buildQueryKey(card),
@@ -53,6 +53,9 @@ function savedRow(id: string, price: number, day: number, currency: string | nul
     fetched_at: fetchedAt,
   };
 }
+
+/** One saved batch: every row in it was fetched at the same moment, as the app saves them. */
+const FETCHED_AT = new Date().toISOString();
 
 const US_LABELS = ["$", "USD", "US $", "US$", " usd ", "us  $", "", null];
 const OTHER_LABELS = ["AU $", "AUD", "C $", "CAD", "£", "GBP", "EUR", "€", "zł", "dollars"];

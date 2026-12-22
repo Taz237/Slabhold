@@ -85,6 +85,14 @@ export type RawCardRead = {
    * "Panini Illusions" from "2023 PANINI - ILLUSIONS FOOTBALL". "" when the line names a listed set, or there is none.
    */
   productText?: string;
+  /**
+   * The sides named a longer or different product between them (lib/scan/printed-product.ts): the
+   * short set names that ruled out. No catalog row or sold title brings one back. Missing when
+   * the sets are as each side read them.
+   */
+  ruledOutSets?: string[];
+  /** The product line's calendar year can't say which season of an unlisted basketball or hockey product this is. */
+  seasonOpen?: true;
   /** The insert or variation the back names ("Rookie Autograph Variations"). "" when none. */
   subset: string;
   /** A stamped serial such as 12/99. */
@@ -208,6 +216,8 @@ const KNOWN_CODE_PREFIX = new Set([
 function proseLine(line: string): boolean {
   return line.split(/\s+/).filter((word) => /[a-z]/i.test(word)).length >= 5;
 }
+/** A legal line that lists a maker's marks ("TOPPS, CHROME AND BOWMAN ARE REGISTERED TRADEMARKS"): not the set. */
+const TRADEMARK_LIST = /\btrademarks?\b|\bare\s+registered\b/i;
 /** Copyright and maker lines name the company, not the set. */
 const MAKER_LINE = /©|\(c\)|copyright|topps company|panini america|upper deck company/i;
 /**
@@ -260,9 +270,61 @@ function saysRelic(line: string): boolean {
   return RELIC_NOTICE.test(line) || (RELIC_TITLE.test(line) && !proseLine(line));
 }
 
-/** The back's product line: the year, the maker, the product and the sport, in that order. */
+/** The back's product line: the year, the maker, the product and the sport, in that order. An insert's back puts "FROM" first. */
 const PRODUCT_LINE =
-  /^(?:\d{4}(?:\s*-\s*\d{2,4})?)\s+(panini|topps|upper\s+deck|leaf|donruss|bowman|fleer|skybox|score|sage)\b\s*[-–—~:]*\s*(.*?)\s*\b(?:football|basketball|baseball|hockey|soccer)\b\s*$/i;
+  /^\W*(?:from\s+)?(\d{4}(?:\s*-\s*\d{2,4})?)\s+(panini|topps|upper\s+deck|leaf|donruss|bowman(?:'?s)?|fleer|skybox|score|sage)\b\s*[-–—~:]*\s*(.*?)\s*\b(football|basketball|baseball|hockey|soccer)\b[\s.,®™*]*$/i;
+/** The start of a product line that wraps: "from 2024 Topps", "2024 PANINI - DONRUSS". */
+const PRODUCT_LINE_START = /^\W*(from\s+)?\d{4}(?:\s*-\s*\d{2,4})?\s+(?:panini|topps|upper\s+deck|leaf|donruss|bowman(?:'?s)?|fleer|skybox|score|sage)\b(.*)$/i;
+/** "FROM 2024 TOPPS" and nothing after it. */
+const CUT_PRODUCT_LINE = /^\W*from\s+\d{4}(?:\s*-\s*\d{2,4})?\s+(?:topps|bowman)\W*$/i;
+const SPORT_AT_END = /\b(?:football|basketball|baseball|hockey|soccer)\b[\s.,®™*]*$/i;
+
+/**
+ * The product line with the lines it wraps onto joined back up. Only one that ends in the sport
+ * counts. After "from", or a line that stops partway through the product, the rest may be any
+ * words. After a bare "2024 TOPPS" it must be words of a set we know, so a bio's "college
+ * football" never joins it.
+ */
+function wrappedProductLine(lines: readonly string[], index: number): string {
+  const start = PRODUCT_LINE_START.exec(lines[index]);
+  if (!start || /\b(?:football|basketball|baseball|hockey|soccer)\b/i.test(start[2])) return "";
+  const anyWords = Boolean(start[1]) || Boolean(start[2].trim());
+  const known = (line: string) => normInterest(line.replace(SPORT_AT_END, "")).split(" ").filter(Boolean).every((word) => SET_WORDS.has(word));
+  const next = lines[index + 1] ?? "";
+  if (SPORT_AT_END.test(next) && (anyWords || known(next))) return `${lines[index]} ${next}`;
+  const after = lines[index + 2] ?? "";
+  return next && SPORT_AT_END.test(after) && known(next) && known(after) ? `${lines[index]} ${next} ${after}` : "";
+}
+
+export type ProductLine = {
+  /** "Topps Motif". "" when the line names only the maker ("2024 TOPPS FOOTBALL"). */
+  product: string;
+  year: string;
+  sport: string;
+  /** "FROM 2024 TOPPS" with the rest of the line not read: which Topps product is unknown. */
+  cut?: true;
+};
+
+/**
+ * The product line this side prints, whole or wrapped. "FROM 2025 TOPPS SERIES 1 BASEBALL" beats any
+ * other: an insert can also print the old design it copies ("1990 TOPPS CHROME BASEBALL"). Null when there is none.
+ */
+export function productLineOf(lines: readonly string[]): ProductLine | null {
+  const clean = lines.map((line) => line.replace(/\s+/g, " ").trim());
+  const read = clean.flatMap((line, index): (ProductLine & { from: boolean })[] => {
+    const from = /^\W*from\b/i.test(line);
+    const found = PRODUCT_LINE.exec(line) ?? PRODUCT_LINE.exec(wrappedProductLine(clean, index));
+    if (!found) return CUT_PRODUCT_LINE.test(line) ? [{ product: "", year: "", sport: "", cut: true, from }] : [];
+    const maker = found[2].replace(/\s+/g, " ");
+    const name = found[3].replace(/[^A-Za-z0-9'& ]+/g, " ").replace(/\s+/g, " ").trim();
+    const count = name ? name.split(" ").length : 0;
+    if (count > 4 || (count > 0 && !/[a-z]/i.test(name))) return [];
+    const product = count === 0 ? "" : `${maker} ${name}`.toLowerCase().replace(/(?<!')\b[a-z]/g, (letter) => letter.toUpperCase());
+    return [{ product, year: found[1].replace(/\s+/g, ""), sport: found[4], from }];
+  });
+  const best = read.sort((a, b) => Number(b.from) - Number(a.from) || Number(Boolean(b.product)) - Number(Boolean(a.product)) || Number(a.cut ?? false) - Number(b.cut ?? false))[0];
+  return best ? { product: best.product, year: best.year, sport: best.sport, ...(best.cut ? { cut: true as const } : {}) } : null;
+}
 
 /**
  * The product a back's product line names in full ("2023 PANINI - ILLUSIONS FOOTBALL" is Panini
@@ -270,18 +332,7 @@ const PRODUCT_LINE =
  * "" when there is no such line, or the name is bare (just the maker) or reads like a sentence.
  */
 export function printedProduct(lines: readonly string[]): string {
-  for (const line of lines) {
-    const found = PRODUCT_LINE.exec(line.replace(/\s+/g, " ").trim());
-    if (!found) continue;
-    const maker = found[1].replace(/\s+/g, " ");
-    const name = found[2].replace(/[^A-Za-z0-9'& ]+/g, " ").replace(/\s+/g, " ").trim();
-    const count = name ? name.split(" ").length : 0;
-    if (count === 0 || count > 4 || !/[a-z]/i.test(name)) continue;
-    return `${maker} ${name}`
-      .toLowerCase()
-      .replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
-  }
-  return "";
+  return productLineOf(lines)?.product ?? "";
 }
 
 /** Makers whose backs print the product line as a rule ("2024 PANINI - DONRUSS ELITE FOOTBALL"). */
@@ -373,7 +424,7 @@ function fixOcrLetters(line: string): string {
 }
 
 /** Edit distance, or max + 1 once it is clearly over max. */
-function boundedDistance(a: string, b: string, max: number): number {
+export function boundedDistance(a: string, b: string, max: number): number {
   if (Math.abs(a.length - b.length) > max) return max + 1;
   let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i += 1) {
@@ -1584,7 +1635,7 @@ export function readRawCardText(
     clean.some((line) => /\b1ST\s+BOWMAN\b/i.test(line)) ||
     (clean.some((line) => /^1ST$/i.test(line.trim())) && clean.some((line) => /\bbowman\b/i.test(line)));
   const sets = readSets(
-    lineWords.filter((_words, i) => !maker(clean[i]) && !statHeader(clean[i]) && !clubColumn(clean, i)),
+    lineWords.filter((_words, i) => !maker(clean[i]) && !TRADEMARK_LIST.test(clean[i]) && !statHeader(clean[i]) && !clubColumn(clean, i)),
     { back: options.side === "back" },
   );
   let kept = withoutUnlistedProducts(sets.names, clean);
