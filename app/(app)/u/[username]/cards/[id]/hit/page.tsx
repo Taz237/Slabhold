@@ -4,7 +4,7 @@ import { ClaimHit } from "@/components/hits/claim-hit";
 import { hitShareText } from "@/lib/hits/claim";
 import { loadHitCard } from "@/lib/hits/load-hit";
 import { cardOgImagePath } from "@/lib/social/link-preview";
-import { requirePublicCard } from "@/lib/social/require-record";
+import { normalizeUsername } from "@/lib/social/usernames";
 
 type Props = { params: Promise<{ username: string; id: string }> };
 
@@ -27,7 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function HitPage({ params }: Props) {
   const { username, id } = await params;
-  const [{ owner }, card] = await Promise.all([requirePublicCard(username, id), loadHitCard(id)]);
-  if (!card || !owner || owner.id !== card.ownerId) notFound();
-  return <ClaimHit card={card} owner={{ username: owner.username, displayName: owner.displayName }} />;
+  const card = await loadHitCard(id);
+  // Private, deleted, or under someone else's name.
+  if (!card || normalizeUsername(card.owner.username) !== normalizeUsername(username)) notFound();
+  return <ClaimHit card={card} />;
 }

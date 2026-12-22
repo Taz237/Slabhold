@@ -7,7 +7,7 @@ import { HIT_COPY, hitHandoff, hitInvitePath, hitPath, hitShareText, isHitLink, 
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const card = (over: Partial<HitCard> = {}): HitCard => ({
-  id: ID, ownerId: "owner", playerName: "Test Player", sport: "Basketball", yearLabel: "2024-25", setBrand: "Test Set",
+  id: ID, ownerId: "owner", owner: { username: "breaker", displayName: "Breaker" }, playerName: "Test Player", sport: "Basketball", yearLabel: "2024-25", setBrand: "Test Set",
   cardNumber: "12", parallel: "Gold", serialRun: 10, isRookie: true, isAuto: false, isRelic: false,
   grade: "PSA 10", gradeQualifier: "", imageUrl: null, ...over,
 });
@@ -65,6 +65,11 @@ describe("the hit handed to Add card", () => {
   it("asks for what the breaker left empty", () => {
     const hit = hitHandoff(card({ cardNumber: "", parallel: "" }), "s");
     assert.equal(hit.sureness.number, "unsure");
+    assert.equal(hit.sureness.parallel, "unsure");
+  });
+  it("asks for a parallel the breaker wasn't sure of, and never passes the words along", () => {
+    const hit = hitHandoff(card({ parallel: "Parallel (not sure)" }), "s");
+    assert.equal(hit.parallel, "");
     assert.equal(hit.sureness.parallel, "unsure");
   });
   it("a raw card has no grade", () => {

@@ -155,6 +155,7 @@ export const PAGE_PATTERNS = [
   "/u/[username]/badges/[category]/[tier]",
   "/u/[username]/cards",
   "/u/[username]/cards/[id]",
+  "/u/[username]/cards/[id]/hit",
   "/u/[username]/collection",
   "/u/[username]/followers",
   "/u/[username]/following",

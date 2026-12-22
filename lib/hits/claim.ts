@@ -2,6 +2,7 @@ import { parseGrade, RAW_GRADE } from "@/lib/card-options";
 import type { ScanHandoff } from "@/lib/scan/handoff";
 import { SCAN_HANDOFF_VERSION } from "@/lib/scan/handoff";
 import { cardInvitePath, handle } from "@/lib/share/links";
+import { isNotSureParallel } from "@/lib/value/match-confidence";
 import { userHref } from "@/lib/social/user-href";
 
 /**
@@ -52,6 +53,7 @@ export function hitShareText(card: { playerName: string; yearLabel: string; setB
 export type HitCard = {
   id: string;
   ownerId: string;
+  owner: { username: string; displayName: string };
   playerName: string;
   sport: string;
   yearLabel: string;
@@ -68,6 +70,11 @@ export type HitCard = {
   imageUrl: string | null;
 };
 
+/** The parallel when the breaker knew it, or "". */
+export function hitParallel(card: Pick<HitCard, "parallel">): string {
+  return isNotSureParallel(card.parallel) ? "" : card.parallel.trim();
+}
+
 /**
  * The hit as Add card takes a scan. The breaker typed or scanned these and can see the card, so they
  * are filled in, and Add card opens on Review for the new owner to check. It never saves on its own.
@@ -77,6 +84,8 @@ export type HitCard = {
 export function hitHandoff(card: HitCard, id: string): ScanHandoff {
   const grade = parseGrade(card.grade);
   const graded = Boolean(grade.company) && grade.company !== RAW_GRADE;
+  // "Parallel (not sure)" is a question the breaker left open, so the new owner is asked it.
+  const parallel = hitParallel(card);
   const sure = (value: string) => (value.trim() ? ("sure" as const) : ("unsure" as const));
   return {
     v: SCAN_HANDOFF_VERSION,
@@ -87,14 +96,14 @@ export function hitHandoff(card: HitCard, id: string): ScanHandoff {
     yearLabel: card.yearLabel,
     setBrand: card.setBrand,
     cardNumber: card.cardNumber,
-    parallel: card.parallel,
+    parallel,
     serialRun: card.serialRun,
     serialNo: "",
     isRookie: card.isRookie,
     isAuto: card.isAuto,
     ...(card.isRelic ? { isRelic: true } : {}),
     grade: graded ? { company: grade.company, number: grade.number, qualifier: card.gradeQualifier, certNumber: "", authentic: false, autoGrade: "" } : null,
-    sureness: { player: sure(card.playerName), year: sure(card.yearLabel), set: sure(card.setBrand), number: sure(card.cardNumber), parallel: sure(card.parallel) },
+    sureness: { player: sure(card.playerName), year: sure(card.yearLabel), set: sure(card.setBrand), number: sure(card.cardNumber), parallel: sure(parallel) },
     autoSave: false,
     insertName: "",
   };

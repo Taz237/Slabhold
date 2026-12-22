@@ -7,7 +7,7 @@ import { CardStage } from "@/components/card-page/card-stage";
 import { useSocial } from "@/components/social-provider";
 import { signupPath } from "@/lib/auth/safe-next";
 import { canonicalParallelName } from "@/lib/cards/parallels";
-import { HIT_COPY, hitHandoff, hitPath, type HitCard } from "@/lib/hits/claim";
+import { HIT_COPY, hitHandoff, hitParallel, hitPath, type HitCard } from "@/lib/hits/claim";
 import { stageHit } from "@/lib/hits/stage";
 import { newScanId, scanAddPath } from "@/lib/scan/handoff";
 import { userHref } from "@/lib/social/user-href";
@@ -34,7 +34,8 @@ const primary =
 const quiet = "inline-flex min-h-11 w-full items-center justify-center text-sm font-medium text-zinc-600 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white";
 
 /** The page a breaker's link opens: the card, who pulled it, and one button. */
-export function ClaimHit({ card, owner }: { card: HitCard; owner: { username: string; displayName: string } }) {
+export function ClaimHit({ card }: { card: HitCard }) {
+  const { owner } = card;
   const router = useRouter();
   const { ready, user } = useSocial();
   const [opening, setOpening] = useState(false);
@@ -42,7 +43,8 @@ export function ClaimHit({ card, owner }: { card: HitCard; owner: { username: st
   const mine = Boolean(user && user.id === card.ownerId);
   const cardHref = `${userHref(owner.username)}/cards/${encodeURIComponent(card.id)}`;
   const run = card.serialRun ? `/${card.serialRun}` : "";
-  const parallel = card.parallel.trim() && card.parallel.trim().toLowerCase() !== "base" ? canonicalParallelName(card.setBrand, card.parallel) : "";
+  const known = hitParallel(card);
+  const parallel = known && known.toLowerCase() !== "base" ? canonicalParallelName(card.setBrand, known) : "";
   const details = [`${card.yearLabel} ${card.setBrand}`.trim(), card.cardNumber ? `#${card.cardNumber}` : "", parallel, run, card.grade].filter(Boolean).join(" · ");
 
   async function claim() {

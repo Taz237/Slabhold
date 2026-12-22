@@ -6,7 +6,7 @@ import { hitHandoff } from "./claim";
 import { stageHit } from "./stage";
 
 const card = {
-  id: "c", ownerId: "o", playerName: "Test Player", sport: "Basketball", yearLabel: "2024-25", setBrand: "Test Set", cardNumber: "12",
+  id: "c", ownerId: "o", owner: { username: "o", displayName: "O" }, playerName: "Test Player", sport: "Basketball", yearLabel: "2024-25", setBrand: "Test Set", cardNumber: "12",
   parallel: "Gold", serialRun: 10, isRookie: false, isAuto: false, isRelic: false, grade: "", gradeQualifier: "", imageUrl: null,
 };
 const had = Object.getOwnPropertyDescriptor(globalThis, "sessionStorage");

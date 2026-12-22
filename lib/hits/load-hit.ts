@@ -20,11 +20,17 @@ export const loadHitCard = cache(async (cardId: string): Promise<HitCard | null>
   if (error) throw new Error("Couldn't load this card");
   if (!data) return null;
   const row = data as unknown as Record<string, unknown>;
+  // Read fresh with the card, so a failed read is an error to retry and never "not found".
+  const person = await client.from("profiles").select("username, display_name").eq("id", text(row.user_id)).maybeSingle();
+  if (person.error) throw new Error("Couldn't load this card");
+  const username = text(person.data?.username);
+  if (!username) return null;
   const grader = text(row.grader);
   const grade = text(row.grade);
   return {
     id: text(row.id),
     ownerId: text(row.user_id),
+    owner: { username, displayName: text(person.data?.display_name) || username },
     playerName: text(row.player),
     sport: text(row.sport),
     yearLabel: text(row.year_label) || text(row.year),
