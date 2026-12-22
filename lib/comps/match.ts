@@ -906,7 +906,7 @@ function titleNamesParentSet(title: string, card: Pick<MatchCard, "setBrand" | "
   const brand = PARENT_BRANDS.find((name) => set.startsWith(`${name} `));
   if (!brand || !new RegExp(`\\b${phrasePattern(brand)}\\b`, "i").test(title)) return false;
   // Any word of the sub-brand's own ("Chrome", "Ginter", "TSC") and the title does name this set.
-  const own = set.slice(brand.length).split(/[^a-z0-9]+/).filter((word) => word.length > 1);
+  const own = set.slice(brand.length).split(/[^a-z0-9]+/).filter((word) => word.length > 1 && !SPORT_WORDS.has(word));
   const text = joinParallelSpellings(title.toLowerCase()).replace(/\ba\s*&\s*g\b/g, "a&g");
   return !own.flatMap((word) => [word, ...(SUB_BRAND_HINTS[word] ?? [])]).some((word) => new RegExp(`(?<![a-z0-9])${escapeRegExp(word)}(?![a-z0-9])`).test(text));
 }

@@ -312,4 +312,10 @@ export const PRICE_CASES: PriceCase[] = [
     yes: [["2024 Topps Series 2 Elly De La Cruz #400 Reds", 2], ["2024 Topps Series 1 & 2 Elly De La Cruz #400", 2]],
     no: [["2024 Topps Series 1 Elly De La Cruz #400", 1]],
   },
+  {
+    name: "Flagg saved as Topps Chrome Basketball raw",
+    card: { playerName: "Cooper Flagg", year: 2025, yearLabel: "2025-26", setBrand: "Topps Chrome Basketball", cardNumber: "201", parallel: "Base", sport: "Basketball", ...raw },
+    yes: [["2025-26 Topps Chrome Basketball Cooper Flagg #201 RC", 40]],
+    no: [["2025-26 Topps Basketball Cooper Flagg #201 RC", 12]],
+  },
 ];
