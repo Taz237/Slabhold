@@ -1,4 +1,5 @@
-import { nameSays, tidyName } from "@/lib/cards/tidy-name";
+import { nameSays } from "@/lib/cards/name-print";
+import { tidyName } from "@/lib/cards/tidy-name";
 import { POST_LIMIT } from "./types";
 
 /** The words and rules of the "Post it" sheet. The offer itself lives in post-offer.ts. */

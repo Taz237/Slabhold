@@ -1,6 +1,6 @@
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { normInterest } from "@/lib/social/follow-rank";
-import { nameLooksWrong } from "./tidy-name";
+import { nameLooksWrong } from "./name-print";
 
 /** Words a card or its label puts right in front of the player. Anything else there could be another person. */
 const BEFORE_NAME = new Set(

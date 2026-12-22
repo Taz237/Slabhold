@@ -7,7 +7,8 @@ import { INDEXED_DIRECTORY } from "@/lib/players/directory";
 import { landingTimeline } from "@/lib/landing/timeline";
 import { postItCaption } from "@/lib/social/post-it";
 import { suggestedPlayer } from "./name-fix";
-import { nameLooksWrong, nameSays, tidyName } from "./tidy-name";
+import { nameLooksWrong, nameSays } from "./name-print";
+import { tidyName } from "./tidy-name";
 
 const WHOLE_CARD = "2025-26 Topps finest basketball Arrivals #A-3 VJ Edgecombe /25";
 

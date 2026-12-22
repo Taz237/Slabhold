@@ -1,4 +1,5 @@
-import { nameLooksWrong, tidyName } from "@/lib/cards/tidy-name";
+import { nameLooksWrong } from "@/lib/cards/name-print";
+import { tidyName } from "@/lib/cards/tidy-name";
 import { landingTextBlocked } from "@/lib/landing/blocked-words";
 import { FOUNDER_USERNAME } from "@/lib/landing/founder";
 import { isRenderablePostPhoto } from "@/lib/social/post-photos";

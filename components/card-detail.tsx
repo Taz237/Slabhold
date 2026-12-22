@@ -57,7 +57,7 @@ import {
   subscribeFirstCardPrivacy,
 } from "@/lib/collection/first-card-privacy";
 import { copyCardPath, showAddedPanel } from "@/lib/cards/added-panel";
-import { nameLooksWrong } from "@/lib/cards/tidy-name";
+import { nameLooksWrong } from "@/lib/cards/name-print";
 import { todayDateInput } from "@/lib/cards/form-defaults";
 import { gradeDetailSpecs } from "@/lib/cards/grading-company";
 import { insertSpec } from "@/lib/cards/insert-name";
