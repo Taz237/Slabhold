@@ -464,6 +464,7 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
       {!editing && nameLooksWrong(card.playerName) ? (
         <NameFix
           name={card.playerName}
+          card={card}
           onRename={(playerName) => updateCard(card.id, { playerName })}
           onEdit={() => {
             setMenuOpen(false);

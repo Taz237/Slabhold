@@ -53,6 +53,24 @@ describe("a name with the whole card in it", () => {
   });
 });
 
+describe("real names from the feed", () => {
+  const offer = (name: string, setBrand: string, parallel: string) => (assert.equal(nameLooksWrong(name), true, name), suggestedPlayer(name, INDEXED_DIRECTORY, { setBrand, parallel }));
+  it("offers the player when everything else is card print", () => {
+    for (const [name, set, parallel] of [
+      ["2025-26 Topps finest basketball Arrivals #A-3 VJ Edgecombe /25", "Topps Finest", "Orange"],
+      ["2025-26 Panini Donruss Zero Gravity Jazz #4 VJ Edgecombe (/49)", "Panini Donruss", "Jazz"],
+      ["2025-26 Topps Chrome Update Series Basketball Clutch City Aqua Refractor #YQ-3 VJ Edgecombe Rookie Card (148/199)", "Topps Chrome Update", "Aqua Refractor"],
+      ["2025–26 Topps x Bob Ross The Joy of Basketball – VJ Edgecombe RC (#66)", "Topps x Bob Ross The Joy of Basketball", "Base"],
+      ["2025-26 Panini Court Kings Rookie Jersey Autographs #RJA-VJE VJ Edgecombe 85/99", "Panini Court Kings", "RPA"],
+      ["2025-26 Panini Noir Shadow Signatures VJ Edgecombe #SDS-VJ /35", "Panini - Noir Basketball", "Silver"],
+    ]) assert.equal(offer(name, set, parallel), "VJ Edgecombe", name);
+  });
+  it("sends the owner to the editor when the parallel is wrong too: a rename alone would price another card", () => {
+    assert.equal(offer("2025-26 Topps Finest Finishers #FI-10 VJ Edgecombe X-Fractor", "Topps Finest", "Base"), null);
+    assert.equal(offer("2025-26 Topps Chrome Gold Refractor #12 VJ Edgecombe /50", "Topps Chrome", "Refractor"), null);
+  });
+});
+
 describe("what the review caught", () => {
   it("never offers a father for his son, or one of two players", () => {
     for (const name of ["1997 Pacific Tony Gwynn Jr. #3", "2025 Prizm Patrick Mahomes Sr. #1", "2024 Leaf Kobe Bryant / Gigi Bryant #3", "2024 Leaf Kobe Bryant & Gigi Bryant #3", "2024 Leaf Kobe Bryant, Gigi Bryant #3", "2024 Leaf Kobe Bryant - Gigi Bryant #3", "2024 Leaf Kobe Bryant x Gigi Bryant #3", "2024 Leaf Kobe Bryant vs. Gigi Bryant #3", "2024 Leaf Kobe Bryant Gigi Bryant #3", "2024 Leaf Gigi Bryant Kobe Bryant #3", "2024 Leaf Gigi Bryant, Kobe Bryant #3", "1997 Pacific Tony Gwynn Junior #3", "1997 Pacific Tony Gwynn V #3", "2024 Leaf Kobe Bryant #3 Gigi Bryant /25", "2024 Leaf Gigi Bryant #3 Kobe Bryant /25", "2024 Prizm Kobe Bryant #8 & Shaq /10", "1997 Pacific #3 Tony Gwynn /50 Jr."]) assert.equal(suggestedPlayer(name, INDEXED_DIRECTORY), null, name);
