@@ -1,3 +1,4 @@
+import { loadProductData } from "@/lib/cards/product-data";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -6,7 +7,11 @@ import { SCAN_DIRECTORY } from "@/lib/players/scan-directory";
 import { INDEXED_DIRECTORY } from "@/lib/players/directory";
 import { landingTimeline } from "@/lib/landing/timeline";
 import { postItCaption } from "@/lib/social/post-it";
-import { suggestedPlayer } from "./name-fix";
+import { suggestedPlayer, type NamedCard } from "./name-fix";
+
+/** The year and card # as the name prints them, so a test checks only what it changes. */
+const printedOn = (name: string) => ({ yearLabel: name.slice(0, 7), cardNumber: /#\s?([^\s)]+)/.exec(name)?.[1] ?? "" });
+const AS_SAVED: NamedCard = { setBrand: "Topps Finest", parallel: "Orange", serialRun: 25, yearLabel: "2025-26", cardNumber: "A-3" };
 import { nameLooksWrong, nameSays } from "./name-print";
 import { tidyName } from "./tidy-name";
 
@@ -46,16 +51,65 @@ describe("a name with the whole card in it", () => {
   });
 
   it("offers the one player it spells out, and nobody when it names none or two", () => {
-    assert.equal(suggestedPlayer(WHOLE_CARD, INDEXED_DIRECTORY), "VJ Edgecombe");
-    assert.equal(suggestedPlayer("*signature Selections «%", INDEXED_DIRECTORY), null);
-    assert.equal(suggestedPlayer("2024 Topps #5 Aaron Judge Shohei Ohtani", INDEXED_DIRECTORY), null);
-    assert.equal(suggestedPlayer("Aaron Judge", INDEXED_DIRECTORY), null);
+    assert.equal(suggestedPlayer(WHOLE_CARD, INDEXED_DIRECTORY, AS_SAVED), "VJ Edgecombe");
+    assert.equal(suggestedPlayer("*signature Selections «%", INDEXED_DIRECTORY, AS_SAVED), null);
+    assert.equal(suggestedPlayer("2024 Topps #5 Aaron Judge Shohei Ohtani", INDEXED_DIRECTORY, AS_SAVED), null);
+    assert.equal(suggestedPlayer("Aaron Judge", INDEXED_DIRECTORY, AS_SAVED), null);
+  });
+});
+
+describe("real names from the feed", () => {
+  const offer = (name: string, setBrand: string, parallel: string, rest: Partial<NamedCard> = {}) => (assert.equal(nameLooksWrong(name), true, name), suggestedPlayer(name, INDEXED_DIRECTORY, { ...printedOn(name), setBrand, parallel, ...rest }));
+  it("offers the player when everything else is card print", () => {
+    for (const [name, set, parallel, rest] of [
+      ["2025-26 Topps finest basketball Arrivals #A-3 VJ Edgecombe /25", "Topps Finest", "Orange", { serialRun: 25 }],
+      ["2025-26 Panini Donruss Zero Gravity Jazz #4 VJ Edgecombe (/49)", "Panini Donruss", "Jazz", { serialRun: 49 }],
+      ["2025-26 Topps Chrome Update Series Basketball Clutch City Aqua Refractor #YQ-3 VJ Edgecombe Rookie Card (148/199)", "Topps Chrome Update", "Aqua Refractor", { serialRun: 199 }],
+      ["2025–26 Topps x Bob Ross The Joy of Basketball – VJ Edgecombe RC (#66)", "Topps x Bob Ross The Joy of Basketball", "Base"],
+      ["2025-26 Panini Court Kings Rookie Jersey Autographs #RJA-VJE VJ Edgecombe 85/99", "Panini Court Kings", "RPA", { serialRun: 99, isAuto: true, isRelic: true }],
+      ["2025-26 Panini Noir Shadow Signatures VJ Edgecombe #SDS-VJ /35", "Panini - Noir Basketball", "Silver", { serialRun: 35, isAuto: true }],
+    ] as [string, string, string, Partial<NamedCard>?][]) assert.equal(offer(name, set, parallel, rest), "VJ Edgecombe", name);
+  });
+  it("sends the owner to the editor when the parallel is wrong too: a rename alone would price another card", () => {
+    assert.equal(offer("2025-26 Topps Finest Finishers #FI-10 VJ Edgecombe X-Fractor", "Topps Finest", "Base"), null);
+    assert.equal(offer("2025-26 Topps Chrome Gold Refractor #12 VJ Edgecombe /50", "Topps Chrome", "Refractor"), null);
+  });
+});
+
+describe("a name that says more than the card does", () => {
+  const offer = (name: string, card: Partial<NamedCard> = {}) => suggestedPlayer(name, INDEXED_DIRECTORY, { ...printedOn(name), setBrand: "Panini Prizm", parallel: "Silver", ...card });
+  it("opens the editor for another parallel, set, run, auto or patch", () => {
+    for (const word of ["Hyper", "Neon", "Scope", "Camo", "Tiger", "Zebra", "Lazer", "Fast Break", "Rainbow", "Magenta", "Snakeskin", "Color Blast", "Kaboom", "Downtown", "Auto", "Patch", "Mosaic"]) assert.equal(offer(`2024 Prizm ${word} #3 Shohei Ohtani`), null, word);
+    assert.equal(offer("2024 Bowman Chrome #3 Shohei Ohtani", { setBrand: "Topps", parallel: "Base" }), null);
+    assert.equal(offer("2024 Prizm #3 Shohei Ohtani /25"), null);
+    assert.equal(offer("2024 Prizm Silver #3 Shohei Ohtani"), "Shohei Ohtani");
+  });
+  it("opens the editor when the year or card # is saved wrong", () => {
+    assert.equal(offer("2023 Prizm Silver #3 Shohei Ohtani", { yearLabel: "2024" }), null);
+    assert.equal(offer("2024 Prizm Silver #3 Shohei Ohtani", { cardNumber: "5" }), null);
+  });
+  it("knows every parallel on our product lists", async () => {
+    const common = /^(?:base|basketball|and|artist|ball|card|day|debut|drop|edition|electricity|first|football|hall|high|hoops|issue|jack|jersey|legends?|light|line|load|logos?|lx|marketing|mosaic|multi|name|national|nba|nfl|no|number|o|of|off|one|panini|pas\w*|preferred|premier|pride|prizm|rated|rc|rookies?|sapphire|season|series|set|stars?|stat|studio|suite|team|test|the|tip|to|topps|training|true|wnba|x|years?|\d+\w*)$/;
+    const missed = new Set<string>();
+    for (const product of await loadProductData()) for (const row of product.parallels) {
+      const words = row.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ");
+      if (!words.every((word) => common.test(word)) && offer(`2024 Prizm ${row.name} #3 Shohei Ohtani`, { parallel: "Base", setBrand: "Panini Prizm" })) missed.add(row.name);
+    }
+    assert.deepEqual([...missed], []);
+  });
+  it("never one of two people, even one we don't know", () => {
+    for (const name of ["Mia Hamm", "Usain Bolt"]) assert.equal(offer(`2024 Leaf ${name} #3 Kobe Bryant`, { setBrand: "Leaf", parallel: "Base" }), null, name);
+    assert.equal(offer("2024 Topps Schoendienst Bob Gibson #3", { setBrand: "Topps", parallel: "Base" }), null);
+    assert.equal(offer("2024 Leaf Pele Kobe Bryant #3", { setBrand: "Leaf", parallel: "Base" }), null);
+  });
+  it("leaves clubs and dates alone", () => {
+    for (const name of ["2024 50/50 Club", "2001 9/11"]) assert.equal(nameLooksWrong(name), false, name);
   });
 });
 
 describe("what the review caught", () => {
   it("never offers a father for his son, or one of two players", () => {
-    for (const name of ["1997 Pacific Tony Gwynn Jr. #3", "2025 Prizm Patrick Mahomes Sr. #1", "2024 Leaf Kobe Bryant / Gigi Bryant #3", "2024 Leaf Kobe Bryant & Gigi Bryant #3", "2024 Leaf Kobe Bryant, Gigi Bryant #3", "2024 Leaf Kobe Bryant - Gigi Bryant #3", "2024 Leaf Kobe Bryant x Gigi Bryant #3", "2024 Leaf Kobe Bryant vs. Gigi Bryant #3", "2024 Leaf Kobe Bryant Gigi Bryant #3", "2024 Leaf Gigi Bryant Kobe Bryant #3", "2024 Leaf Gigi Bryant, Kobe Bryant #3", "1997 Pacific Tony Gwynn Junior #3", "1997 Pacific Tony Gwynn V #3", "2024 Leaf Kobe Bryant #3 Gigi Bryant /25", "2024 Leaf Gigi Bryant #3 Kobe Bryant /25", "2024 Prizm Kobe Bryant #8 & Shaq /10", "1997 Pacific #3 Tony Gwynn /50 Jr."]) assert.equal(suggestedPlayer(name, INDEXED_DIRECTORY), null, name);
+    for (const name of ["1997 Pacific Tony Gwynn Jr. #3", "2025 Prizm Patrick Mahomes Sr. #1", "2024 Leaf Kobe Bryant / Gigi Bryant #3", "2024 Leaf Kobe Bryant & Gigi Bryant #3", "2024 Leaf Kobe Bryant, Gigi Bryant #3", "2024 Leaf Kobe Bryant - Gigi Bryant #3", "2024 Leaf Kobe Bryant x Gigi Bryant #3", "2024 Leaf Kobe Bryant vs. Gigi Bryant #3", "2024 Leaf Kobe Bryant Gigi Bryant #3", "2024 Leaf Gigi Bryant Kobe Bryant #3", "2024 Leaf Gigi Bryant, Kobe Bryant #3", "1997 Pacific Tony Gwynn Junior #3", "1997 Pacific Tony Gwynn V #3", "2024 Leaf Kobe Bryant #3 Gigi Bryant /25", "2024 Leaf Gigi Bryant #3 Kobe Bryant /25", "2024 Prizm Kobe Bryant #8 & Shaq /10", "1997 Pacific #3 Tony Gwynn /50 Jr."]) assert.equal(suggestedPlayer(name, INDEXED_DIRECTORY, AS_SAVED), null, name);
   });
   it("leaves team and event names alone, and separators people typed", () => {
     for (const name of ["2016 Chicago Cubs", "1992 Dream Team", "Team USA / 1992", "LeBron James | Bronny James", "A·ja Wilson"]) {
