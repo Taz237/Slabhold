@@ -1807,6 +1807,35 @@ function withBackNumberByChecklist(evidence: Evidence, checklists: readonly Chec
 const LETTERS_CODE = /^(?=[A-Z0-9]*[A-Z])[A-Z0-9]{1,6}-[A-Z]{2,4}$/i;
 
 /**
+ * A letters-only code (CPA-KG) against this set's checklist. Listed for this player: it is the card #.
+ * Not listed for anyone: a list can miss a signed card, so it stays when the set uses that prefix and
+ * the code ends in his initials. Anything else was misread (CPF-KG for CPA-KG) or is someone else's,
+ * and the # stays open. A list with no letter codes, or no list, says nothing.
+ */
+function keepLetterCode(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
+  if (!name) return evidence;
+  const set = evidence.setNames[0] ?? (evidence.setText ? titleCase(evidence.setText) : "");
+  if (!set) return evidence;
+  const years = evidence.yearLabel ? [evidence.yearLabel] : checklistYears(evidence);
+  const cards = checklists
+    .filter((product) => checklistPhrase(product.product) === checklistPhrase(set))
+    .filter((product) => years.length === 0 || years.some((yearLabel) => sameSeason(product.yearLabel, yearLabel)))
+    .filter((product) => !evidence.sport || product.sport.toLowerCase() === evidence.sport.toLowerCase())
+    .flatMap((product) => product.sections.flatMap((section) => section.cards))
+    .filter(([number]) => LETTERS_CODE.test(number));
+  if (cards.length === 0) return evidence;
+  const key = checklistNumberKey(evidence.cardNumber);
+  const there = cards.filter(([number]) => checklistNumberKey(number) === key);
+  const his = there.find(([, player]) => namesAgree(player, name));
+  if (his) return { ...evidence, cardNumber: his[0] };
+  const [prefix, end] = evidence.cardNumber.toUpperCase().split("-");
+  // A name we don't have exactly may itself be misread: a code that is listed can still say who he is.
+  if (there.length > 0 && !evidence.players.some((hit) => hit.score === 1)) return evidence;
+  if (there.length === 0 && end === initialsOf(name) && cards.some(([number]) => number.toUpperCase().startsWith(`${prefix}-`))) return evidence;
+  return { ...evidence, cardNumber: "", numberFromFront: false };
+}
+
+/**
  * A code read off the back (81CRA-LP, DCO-16, HC48, H12) is the card # only when a loaded
  * checklist for the set that was read, and the year when one was read, lists that exact code
  * for this player. A missing code or someone else's stays open. The year and the set are not
@@ -1827,7 +1856,8 @@ function keepBackCodeOnlyWhenListed(evidence: Evidence, checklists: readonly Che
   const code = evidence.cardNumber.trim();
   const setBrand = evidence.setNames[0] ?? "";
   // A code with both a letter and a digit: 81CRA-LP, DCO-16, HC48, H12, BP-27. A letters-only
-  // autograph code (CPA-KG) is left to its own check. No exact player yet: the code can still name him.
+  // autograph code (CPA-KG) has its own check. No exact player yet: the code can still name him.
+  if (LETTERS_CODE.test(code) && !/\d/.test(code)) return keepLetterCode(evidence, checklists, name);
   if (!code || !/[a-z]/i.test(code) || !/\d/.test(code) || !setBrand || !name || checklists.length === 0 || !evidence.players.some((hit) => hit.score === 1)) return evidence;
   const settled = evidence.yearLabel;
   const years = settled ? [settled] : checklistYears(evidence);
