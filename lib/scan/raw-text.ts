@@ -31,6 +31,8 @@ export type RawPlayerHit = {
   more?: true;
 };
 
+export type PrintedCode = { code: string; placed: boolean };
+
 export type RawCardRead = {
   /** Up to 3, best first. Empty when no full name was read. */
   players: RawPlayerHit[];
@@ -76,6 +78,12 @@ export type RawCardRead = {
    * checklist that has this player at the code makes one the card # (the matcher checks).
    */
   codeHints: string[];
+  /**
+   * Codes the back prints where a card # goes: after "No.", or alone on a line ("RRA-MNA", "No. SS-EW",
+   * "81BK-F0"). As read, whatever the letters look like. A checklist that has this player at the code
+   * makes it the card #. `placed`: after "No.", or at the very top or bottom of the back.
+   */
+  printedCodes?: PrintedCode[];
   /** The card says it is signed: "CERTIFIED AUTOGRAPH ISSUE", "AUTOGRAPH", or an autograph checklist code. */
   isAuto: boolean;
   /** The card says it holds a piece of memorabilia (a patch, a jersey swatch, a relic): the back's notice, or a relic line. */
@@ -1371,6 +1379,40 @@ function readCodeHints(lines: readonly string[]): string[] {
   return hints;
 }
 
+/** A code alone on its line, in capitals: letters or digits, a hyphen, letters or digits. */
+const CODE_LINE = /^([A-Z0-9]{1,6})\s?[-–—‐]\s?([A-Z0-9]{1,5})$/;
+/** The same after "No." or "#", with nothing else on the line. */
+const NUMBERED_CODE_LINE = /^(?:NO\.?|No\.?|#)\s*([A-Z0-9]{1,6})\s?[-–—‐]\s?([A-Z0-9]{1,5})$/;
+
+/** The codes a back prints where its card # goes. Never trusted here: the matcher checks each one. */
+function readPrintedCodes(lines: readonly string[]): PrintedCode[] {
+  const out: PrintedCode[] = [];
+  lines.forEach((line, index) => {
+    const text = line.trim();
+    const numbered = NUMBERED_CODE_LINE.exec(text);
+    const match = numbered ?? CODE_LINE.exec(text);
+    if (!match || !/[A-Z]/.test(match[1])) return;
+    const code = `${match[1]}-${match[2]}`;
+    const placed = Boolean(numbered) || index <= 1 || index >= lines.length - 2;
+    const seen = out.find((item) => item.code === code);
+    if (seen) seen.placed ||= placed;
+    else out.push({ code, placed });
+  });
+  return out;
+}
+
+/** Two halves of an everyday word, not a code: "DIE-CUT", "TIP-OFF", "ALL-PRO". */
+const HYPHEN_WORD_HALF = new Set([
+  "DIE", "CUT", "TIP", "PLAY", "PRE", "MID", "NON", "SEMI", "PRO", "HALL", "HIGH", "LOW", "BIG", "HOME", "HAND", "RED", "HOT", "RE", "CO",
+  "MAN", "MVP", "ACC", "SEC", "NBA", "NFL", "MLB", "NHL", "USA", "STAR", "TEAM", "GAME", "TIME", "YARD", "FOOT", "INCH", "POINT", "BALL",
+  "PAC", "TEN", "NCAA", "WNBA", "FIBA", "UEFA", "FIFA", "NIL", "NIT",
+]);
+
+/** The code reads like a word with a hyphen or a position line, not like a card #. */
+export function readsAsWord(code: string): boolean {
+  return wordCode(code) || code.split("-").some((half) => HYPHEN_WORD_HALF.has(half) || NOT_CODE_PREFIX.has(half));
+}
+
 const TOPPS_MADE = /\b(?:topps|bowman)\b/i;
 const OTHER_MAKER = /\bpanini\b|\bupper\s+deck\b|\bleaf\b|\bdonruss\b/i;
 /** Words a position line is made of: "QUARTERBACK", "SECOND BASE", "RHP", "SS / 3B". */
@@ -1513,6 +1555,16 @@ const AUTO_WORD = /(?<![\w-])AUTO(?![\w-])/i;
 
 /** The signed-card notices: legal text, never the set. */
 const AUTOGRAPH_NOTICE = /\bcertified\s+autograph\s+issue\b|\bguarantees?\s+the\s+authenticity\b/i;
+/** "TOPPS CERTIFIED AUTOGRAPH ISSUE" glued or cut off ("AUTOGRAPHISSUE", "AUTO"), as it reads up a card's edge. */
+const CUT_AUTOGRAPH_NOTICE = /^\W*topps\s+certified(?:\s+aut\S*(?:\s+\S{1,6})?)?\W*$/i;
+/** The Bowman logo alone on its line, whole or with its first or last letter unread. */
+const BOWMAN_LOGO_LINE = /^\W*(?:bowman|bowma|owman)\W*$/i;
+
+/** The signed-card notice on a card that prints the Bowman logo: it names Topps, and the card is not a Topps card. */
+export function bowmanNotice(lines: readonly string[]): (line: string) => boolean {
+  const bowman = lines.some((line) => BOWMAN_LOGO_LINE.test(line));
+  return (line) => bowman && (AUTOGRAPH_NOTICE.test(line) || CUT_AUTOGRAPH_NOTICE.test(line));
+}
 
 /** "FACSIMILE AUTOGRAPH", "FACSIMILE AUTO", "FACSIMILE SIGNATURE": a signature printed on the card, not signed by hand. */
 const PRINTED_SIGNATURE = /\bFACSIMILE\s+(?:SIGNATURES?|AUTOGRAPH(?:S|ED)?|AUTOS?)\b/gi;
@@ -1582,11 +1634,13 @@ export function readRawCardText(
   read.lines = clean;
   if (clean.length === 0) return read;
 
-  const lineWords = clean.map((line) => normInterest(line).split(" ").filter(Boolean));
+  // The Bowman logo with its first or last letter unread, alone on its line, is still that logo.
+  const lineWords = clean.map((line) => normInterest(line).split(" ").filter(Boolean)).map((line) => (line.length === 1 && /^(?:bowma|owman)$/.test(line[0]) ? ["bowman"] : line));
   // The back's maker lines name the company, not the set, and their year is the © year.
   // "TOPPS CERTIFIED AUTOGRAPH ISSUE" and "Topps guarantees the authenticity of the autograph(s)" say
   // the card is signed and who vouches for it: every signed Topps or Bowman card prints them.
-  const maker = (line: string) => MAKER_LINE.test(line) || AUTOGRAPH_NOTICE.test(line) || (options.side === "back" && MAKER_ONLY_LINE.test(line));
+  const onBowman = bowmanNotice(clean);
+  const maker = (line: string) => MAKER_LINE.test(line) || AUTOGRAPH_NOTICE.test(line) || onBowman(line) || (options.side === "back" && MAKER_ONLY_LINE.test(line));
   const printed = clean.filter((line) => !maker(line));
 
   // A scanned nameplate with its team glued on ("DARRYN PETERSON UTA") is read as the name alone.
@@ -1622,6 +1676,10 @@ export function readRawCardText(
   read.baseballSign = readBaseballSign(clean, read, directory);
   read.letterCodes = readLetterCodes(clean, Boolean(options.side), directory);
   read.codeHints = options.side ? readCodeHints(codeLines).filter((code) => code !== read.cardNumber) : [];
+  if (options.side === "back") {
+    const printedCodes = readPrintedCodes(codeLines);
+    if (printedCodes.length > 0) read.printedCodes = printedCodes;
+  }
   read.isAuto =
     clean.some((line, index) => saysAuto(line, clean[index - 1] ?? "")) ||
     clean.some((line, index) => saysSignedTitle(line, clean[index - 1] ?? "")) ||
