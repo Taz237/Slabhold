@@ -1,5 +1,6 @@
 "use client";
 
+import { tidyName } from "@/lib/cards/tidy-name";
 import Link from "next/link";
 import { WalletCards } from "lucide-react";
 import { Avatar } from "@/components/avatar";
@@ -33,7 +34,7 @@ function CollectionGridTile({ card, username, index }: { card: PublicCard; usern
           priority={index < 4}
           className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-1"
         />
-        <p className="mt-2 truncate px-0.5 text-14 leading-5 font-semibold tracking-tight">{card.playerName}</p>
+        <p className="mt-2 truncate px-0.5 text-14 leading-5 font-semibold tracking-tight">{tidyName(card.playerName)}</p>
         <p className="truncate px-0.5 text-12 leading-4 text-zinc-500">{cardLine(card)}</p>
       </Link>
     </li>

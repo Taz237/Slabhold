@@ -2,24 +2,29 @@ import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { normInterest } from "@/lib/social/follow-rank";
 import { nameLooksWrong } from "./tidy-name";
 
-/** "Kobe Bryant / Gigi Bryant", "A & B": a second person, listed or not. "/25" is a print run. */
-const TWO_NAMES = /[/&|+•·]\s*\p{L}|\s(?:and|with)\s/iu;
+/** Words a card or its label puts right in front of the player. Anything else there could be another person. */
+const BEFORE_NAME = new Set(
+  "topps panini bowman donruss prizm chrome finest select optic mosaic leaf pacific fleer score upper deck skybox hoops contenders phoenix heritage update sapphire stadium club origins certified spectra immaculate obsidian revolution basketball football baseball hockey soccer refractor rookie rc auto autograph".split(" "),
+);
 
 /**
  * The one player a wrong-looking card name spells out in full, or null. Two players, half a name or
- * a near spelling is not an answer: the owner types it instead. Only ever offered, never saved for them.
+ * a near spelling is not an answer: the owner types it instead. So the name has to stand alone: card
+ * print or nothing on each side of it, never a word that could be a suffix or another person. Only ever offered, never saved for them.
  */
 export function suggestedPlayer(name: string, directory: readonly IndexedDirectoryPlayer[]): string | null {
-  if (!nameLooksWrong(name) || TWO_NAMES.test(name)) return null;
-  const text = ` ${normInterest(name)} `;
+  if (!nameLooksWrong(name)) return null;
+  // "#A-3" and "/25" become one number each, so they read as print and not as words.
+  const text = ` ${normInterest(name.replace(/#\s?\S+|\/\s?\d+\b/g, " 0 ").replace(/[&/|+•·,]/g, " and "))} `;
   const found = directory.filter((player) => player.words.length > 1 && text.includes(` ${player.norm} `));
   // "Ken Griffey" inside "Ken Griffey Jr." is the same words: the longer name is the one printed.
   const longest = found.filter((player) => !found.some((other) => other.norm !== player.norm && ` ${other.norm} `.includes(` ${player.norm} `)));
   const names = [...new Set(longest.map((player) => player.name))];
   if (names.length !== 1) return null;
-  // "Tony Gwynn Jr." when only his father is listed is someone else.
-  if (longest.some((player) => new RegExp(` ${player.norm} (?:jr|sr|ii|iii|iv) `).test(text))) return null;
-  return names[0];
+  const [before, after] = text.split(` ${longest[0].norm} `).map((side) => side.trim().split(" "));
+  const last = before[before.length - 1];
+  const standsAlone = (last === "" || /\d/.test(last) || BEFORE_NAME.has(last)) && (after[0] === "" || /\d/.test(after[0]));
+  return standsAlone ? names[0] : null;
 }
 
 export const NAME_FIX_COPY = {
