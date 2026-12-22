@@ -129,6 +129,13 @@ async function run(subject: Subject, capture: ScanCapture): Promise<ScanMatchRes
   return rankScanMatches(read, [], { directory: SCAN_DIRECTORY, products: await loadProductData(), soldTitles: [], checklists });
 }
 
+/** The same card in a case whose grading label didn't read: only the card's own print, called a slab by its shape. */
+const cased = (subject: Subject): Subject => ({
+  ...subject,
+  name: `${subject.name} (cased)`,
+  front: { ...subject.front, kind: "slab" },
+});
+
 type Row = { subject: Subject; asked: boolean; before: Marks; after: Marks };
 
 async function score(subject: Subject): Promise<Row> {
@@ -169,6 +176,13 @@ describe("Flip it over, before and after", () => {
     console.log(lines.join("\n"));
     assert.ok(BAKEOFF.length >= 20 && HARD.length >= 70, `${BAKEOFF.length} bake-off, ${HARD.length} hard`);
     assert.equal(slabAsks, 0);
+    assert.deepEqual([...bakeoff, ...hard].flatMap(wrongs), []);
+  });
+
+  it("the same cards in a case whose label didn't read: the back is asked for and pins them, 0 wrong", async () => {
+    const bakeoff = await Promise.all(BAKEOFF.map(cased).map(score));
+    const hard = await Promise.all(HARD.map(cased).map(score));
+    console.log([board("Cased bake-off", bakeoff, "before"), board("Cased bake-off", bakeoff, "after"), board("Cased hard cards", hard, "before"), board("Cased hard cards", hard, "after"), `  asked for the back on ${[...bakeoff, ...hard].filter((row) => row.asked).length} of ${bakeoff.length + hard.length}`].join("\n"));
     assert.deepEqual([...bakeoff, ...hard].flatMap(wrongs), []);
   });
 });

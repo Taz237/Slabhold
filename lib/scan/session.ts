@@ -1,12 +1,12 @@
 import type { ConfirmSheetState } from "@/components/scan/confirm-sheet";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
-import type { ScanMatchResult, ScanRead } from "./match";
+import type { CasedCard, ScanMatchResult, ScanRead } from "./match";
 import { readAsNamed, type NamedCard } from "./named-card";
 import type { PictureGrade } from "./picture";
 import { withNativeBorder, type PhotoLook } from "./photo-look";
 import { findPlayers, readRawCardText } from "./raw-text";
 import { withPrintedProduct } from "./printed-product";
-import { looksLikeSlabLabel, readSlabLabel, type SlabLabelRead } from "./slab-label";
+import { looksLikeSlabLabel, printsGrading, readSlabLabel, type SlabLabelRead } from "./slab-label";
 
 export { HUB_COPY, addCardScanHref } from "./entry";
 
@@ -102,6 +102,43 @@ export function slabLabelOf(capture: ScanCapture, directory: readonly IndexedDir
   return label;
 }
 
+/** The phone's own lines: what the collector picked on the sheet ("PSA 10", "SILVER") was not printed. */
+function printedLines(capture: ScanCapture): string[] {
+  const lines = [...capture.lines];
+  for (const picked of [capture.gradeLine, capture.versionLine]) {
+    const at = picked ? lines.lastIndexOf(picked) : -1;
+    if (at >= 0) lines.splice(at, 1);
+  }
+  return lines;
+}
+
+/**
+ * A slab whose grading label didn't read at all (glare, a tight crop, a label out of the frame): no
+ * grader, grade words or cert, and no whole year, set and player either. Its lines are then the
+ * card's own print, so it is read as the card it is, in its case. Null when any of the label read:
+ * the label is gold, and what it left out is asked.
+ */
+function casedCardOf(capture: ScanCapture, directory: readonly IndexedDirectoryPlayer[]): CasedCard | null {
+  const label = slabLabelOf({ ...capture, lines: printedLines(capture), gradeLine: null, versionLine: null }, directory);
+  if (printsGrading(label)) return null;
+  const named = findPlayers([label.playerText], directory).some((hit) => !hit.more);
+  if (label.yearLabel && (label.setName || label.setText) && label.playerText && (named || label.cardNumber)) return null;
+  // Only the grade the collector picked. A number alone on a card is a jersey, never a grade.
+  const grade = readSlabLabel(capture.gradeLine ? [capture.gradeLine] : []);
+  return {
+    grade: {
+      company: grade.grader,
+      number: grade.gradeNumber,
+      qualifier: grade.gradeQualifier,
+      certNumber: capture.cert || "",
+      authentic: grade.authentic,
+      autoGrade: grade.autoGrade,
+      ...(grade.gradeChoices ? { choices: grade.gradeChoices } : {}),
+    },
+    ...(capture.versionLine ? { version: capture.versionLine } : {}),
+  };
+}
+
 /**
  * The scanner's slab or card call wins; with no call, a label-looking read is a slab. A card the
  * scan was told (the picture match, a confirmed photo, a tapped guess) is then read as that card.
@@ -115,7 +152,10 @@ export function scanReadFrom(capture: ScanCapture, directory: readonly IndexedDi
 function textReadFrom(capture: ScanCapture, directory: readonly IndexedDirectoryPlayer[]): ScanRead {
   const ownSlab = capture.kind === "slab" || (capture.kind === null && looksLikeSlabLabel(capture.lines));
   const slab = ownSlab || Boolean(capture.slabRead);
-  if (slab) {
+  // Only the scanner's own slab, and only while nobody told us the card: a told card is already known,
+  // and a slab only the picture match saw keeps the rules just below.
+  const cased = ownSlab && !capture.named ? casedCardOf(capture, directory) : null;
+  if (slab && !cased) {
     const label = slabLabelOf(capture, directory);
     // The picture match saw a slab the camera took for a card: the lines are the whole card's, so
     // no version is read from them. It is asked, never named.
@@ -129,13 +169,14 @@ function textReadFrom(capture: ScanCapture, directory: readonly IndexedDirectory
     // The back through the case: a printed "No. 47" fills a card # the label didn't give.
     return { kind: "slab", label, back: capture.backLines?.length ? readRawCardText(capture.backLines, directory, { side: "back" }) : null };
   }
-  const front = readRawCardText(capture.lines, directory, { side: "front" });
+  const front = readRawCardText(cased ? printedLines(capture) : capture.lines, directory, { side: "front" });
   const back = capture.backLines ? readRawCardText(capture.backLines, directory, { side: "back" }) : null;
   return {
     kind: "raw",
     ...withPrintedProduct(front, back),
     border: capture.border ?? null,
     look: withNativeBorder(capture.look ?? null, capture.border),
+    ...(cased ? { cased } : {}),
   };
 }
 

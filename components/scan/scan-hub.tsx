@@ -692,7 +692,7 @@ export function ScanHub({
       // The front alone can't pin the card: ask for the back first. No sold search runs until
       // the collector scans it or skips.
       if (source && needsBackStep(capture, result, source)) {
-        waitingBack.current = { front: { ...scanned, look }, capture, result };
+        waitingBack.current = { front: { ...scanned, look, ...(capture.slabRead ? { slabRead: capture.slabRead } : {}) }, capture, result };
         setSheet({ kind: "back", matches: result.matches });
         return;
       }

@@ -2,7 +2,7 @@ import { parallelMatchKey } from "@/lib/cards/parallels";
 import type { ChecklistProduct } from "@/lib/cards/checklists";
 import { checklistNumberKey, isBaseSection, sameChecklistProduct } from "@/lib/cards/checklists";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
-import type { ScanMatch, ScanRead } from "./match";
+import type { ScanGrade, ScanMatch, ScanRead } from "./match";
 import type { PictureCard, PictureGrade } from "./picture";
 import { nameKey } from "./player-lookup";
 import { readRawCardText, type RawCardRead, type RawPlayerHit } from "./raw-text";
@@ -150,6 +150,17 @@ function withSlabRead<T extends Extract<ScanRead, { kind: "slab" }>>(read: T, sl
   return { ...read, label };
 }
 
+/** The same for a slab whose label didn't read: whatever the picture match gave, over what was left open. */
+function withPictureGrade(grade: ScanGrade, slab: PictureGrade): ScanGrade {
+  const { choices, ...rest } = grade;
+  return {
+    ...rest,
+    company: slab.company || grade.company,
+    certNumber: slab.cert || grade.certNumber,
+    ...(slab.grade ? { number: slab.grade, authentic: false } : choices ? { choices } : {}),
+  };
+}
+
 /**
  * The scan's own read, as the card it was told. The player, year, set and card # are the told
  * card's. What the card itself shows of its version stays as read: the serial number, the color
@@ -173,6 +184,7 @@ export function readAsNamed(read: ScanRead, told: { named?: NamedCard | null; sl
       back: graded.back ? quiet(graded.back, named) : graded.back,
     };
   }
+  if (read.cased && told.slabRead) read = { ...read, cased: { ...read.cased, grade: withPictureGrade(read.cased.grade, told.slabRead) } };
   if (!named) return read;
   const hit = playerHit(named, directory);
   const front: RawCardRead = {
