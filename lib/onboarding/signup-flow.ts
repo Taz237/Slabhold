@@ -15,8 +15,6 @@ export type SignupValues = {
 /** Where the live username check stands. "unknown" means the lookup failed. */
 export type UsernameState = "idle" | "checking" | "available" | "taken" | "invalid" | "unknown";
 
-export const DISPLAY_NAME_MAX = 50;
-
 export function nextSignupStep(step: SignupStep): SignupStep | "submit" {
   const index = SIGNUP_STEPS.indexOf(step);
   return SIGNUP_STEPS[index + 1] ?? "submit";

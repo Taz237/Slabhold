@@ -5,7 +5,7 @@ import { HANDLE_PATH, needsHandle } from "@/lib/auth/oauth";
 import { afterAuthPath, loginPath } from "@/lib/auth/safe-next";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
-export const metadata: Metadata = { title: "Pick your handle · Slabhold" };
+export const metadata: Metadata = { title: "Pick a username · Slabhold" };
 export const dynamic = "force-dynamic";
 
 type Props = { searchParams: Promise<{ next?: string | string[] }> };
@@ -19,7 +19,5 @@ export default async function HandlePage({ searchParams }: Props) {
   const user = data.user;
   if (!user) redirect(loginPath(`${HANDLE_PATH}?next=${encodeURIComponent(next)}`));
   if (!needsHandle(user)) redirect(next);
-  const meta = (user.user_metadata ?? {}) as { full_name?: unknown; name?: unknown };
-  const name = typeof meta.full_name === "string" ? meta.full_name : typeof meta.name === "string" ? meta.name : "";
-  return <HandleSetup next={next} suggestedName={name.trim()} />;
+  return <HandleSetup next={next} />;
 }
