@@ -3,7 +3,8 @@ import { describe, it } from "node:test";
 import { requiresAccount, routeAccess } from "@/lib/auth/route-access";
 import { safeNext } from "@/lib/auth/safe-next";
 import { newScanId, parseScanHandoff, scanCardStart } from "@/lib/scan/handoff";
-import { HIT_COPY, hitHandoff, hitInvitePath, hitPath, hitShareText, isHitLink, type HitCard } from "./claim";
+import { HIT_COPY, hitInvitePath, hitPath, hitShareText, isHitLink, type HitCard } from "./claim";
+import { hitHandoff } from "./hit-handoff";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const card = (over: Partial<HitCard> = {}): HitCard => ({

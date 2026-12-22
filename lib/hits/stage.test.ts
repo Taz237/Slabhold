@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, it } from "node:test";
 import { peekScan, readScanMatch, saveScan, saveScanMissFinish, takeScanMissFinish } from "@/lib/capture";
 import { newScanId } from "@/lib/scan/handoff";
-import { hitHandoff } from "./claim";
+import { hitHandoff } from "./hit-handoff";
 import { stageHit } from "./stage";
 
 const card = {
