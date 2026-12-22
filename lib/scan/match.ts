@@ -8,7 +8,7 @@ import { setMatchPhrase } from "@/lib/comps/match";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { compactNorm, normInterest } from "@/lib/social/follow-rank";
 import { decideHolidayNumber, holidayProductName } from "./holiday-number";
-import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, prizmDraftPicksLine, printsStatHeader, readRawCardText, type RawCardRead, type RawPlayerHit } from "./raw-text";
+import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, bowmanNotice, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, prizmDraftPicksLine, printsStatHeader, readRawCardText, readsAsWord, type PrintedCode, type RawCardRead, type RawPlayerHit } from "./raw-text";
 
 export { looksLikeCatalogSku };
 import type { SlabLabelRead } from "./slab-label";
@@ -332,6 +332,10 @@ type Evidence = {
   checklistNumbers?: string[];
   /** Codes read too loosely to trust alone ("RC 3", "RC" over "3"): a checklist must back one (RawCardRead.codeHints). */
   codeHints: string[];
+  /** Codes the back prints where a card # goes (RawCardRead.printedCodes). Raw cards only. */
+  printedCodes?: readonly PrintedCode[];
+  /** The one level of its set the back prints on a line of its own ("COURTSIDE"), as a whole word. Raw cards only. */
+  printedLevel?: string;
   /** The one maker the back names (Topps, Panini, Leaf, Upper Deck). A card by another maker is never shown. */
   backMaker: CardMaker | null;
   serial: { number: string; run: string } | null;
@@ -390,10 +394,14 @@ const STAT_HEADER = /%\s*$|\/\s*G\s*$|^(?:career|year|totals?|pts|reb|ast|stl|bl
 export function checklistNumbers(back: RawCardRead | null | undefined): string[] {
   const lines = (back?.lines ?? []).map((line) => line.trim());
   const count = (text: string) => lines.filter((line) => line === text).length;
+  // The whole back read twice over (two photos' lines in one list): its headings read twice too, so
+  // a number that reads exactly twice was printed once.
+  // Two would be one back with two tables (REGULAR SEASON and TEAM TOTALS over each).
+  const readTwice = new Set(lines.filter((line) => /^[A-Z][A-Z .'-]{7,}$/.test(line) && count(line) > 1)).size >= 3;
   const out: string[] = [];
   lines.forEach((line, index) => {
     if (!/^[1-9]\d{0,3}$/.test(line) || /^(?:19|20)\d{2}$/.test(line)) return;
-    if (count(line) > 1) return;
+    if (count(line) > 1 && !(readTwice && count(line) === 2)) return;
     if (lines.some((other) => other === `.${line}` || other === `0.${line}`)) return;
     if ([lines[index - 1], lines[index + 1]].some((beside) => Boolean(beside) && STAT_HEADER.test(beside!))) return;
     const key = cardNumberKey(line);
@@ -658,6 +666,8 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     backNumbers: loneNumbers(read.back),
     checklistNumbers: checklistNumbers(read.back),
     codeHints: [...(read.back?.codeHints ?? []), ...read.front.codeHints].filter((code, index, all) => all.indexOf(code) === index),
+    ...(read.back?.printedCodes ? { printedCodes: read.back.printedCodes } : {}),
+    ...(printedLevel(read.back, setNames) ? { printedLevel: printedLevel(read.back, setNames) } : {}),
     backMaker: read.back ? backMakerOf(read.back.lines) : null,
     serial: sides.map((side) => side.serial).find(Boolean) ?? null,
     parallelWords,
@@ -792,7 +802,10 @@ function withPrizmDraftPicks(sides: readonly RawCardRead[], names: string[]): st
  * anywhere on the card, a set guessed from that word alone is not proven: it stays open.
  */
 function withoutLoneChrome(sides: readonly RawCardRead[], names: string[]): string[] {
-  const lines = sides.flatMap((side) => side.lines);
+  // The signed-card notice names Topps on a Bowman card too.
+  const all = sides.flatMap((side) => side.lines);
+  const onBowman = bowmanNotice(all);
+  const lines = all.filter((line) => !onBowman(line));
   if (lines.some((line) => /\b(?:topps|bowman)\b/i.test(line) || toppsMarkLine(line) || gluedToppsMark(line))) return names;
   // "Topps Chrome Update" stands only when the card prints CHROME UPDATE itself.
   return names.filter((name) => {
@@ -1143,7 +1156,9 @@ export function scanChecklistKey(read: ScanRead, directory: readonly IndexedDire
   // A back read cell by cell (a stat table) counts too: its numbers are checked, never trusted.
   // So does a basketball or hockey card with only a © year: the checklists say which of its two seasons it is.
   const season = seasonSport(evidence);
-  if (numbersToCheck(evidence).length === 0 && !(statYear(evidence) && evidence.cardNumber) && !season) return null;
+  // And a code printed where the card # goes, or a Select card's level.
+  const printed = !evidence.cardNumber && (Boolean(evidence.printedCodes?.length) || Boolean(evidence.printedLevel));
+  if (numbersToCheck(evidence).length === 0 && !(statYear(evidence) && evidence.cardNumber) && !season && !printed) return null;
   return { years, setBrand, sport: evidence.sport || season };
 }
 
@@ -1390,6 +1405,83 @@ function settleToppsBack(
   return { next: { ...evidence, setNames: [pick.setBrand], cardNumber: pick.cardNumber, yearLabel: evidence.yearLabel || pick.yearLabel, sport: evidence.sport || sport }, at };
 }
 
+/** The levels Panini Select prints on the back of its base cards, each with card #s of its own. */
+const SELECT_LEVELS = ["concourse", "premier", "courtside", "mezzanine", "diamond", "field", "club", "suite"];
+
+/**
+ * The level a Select back prints on a line of its own: "COURTSIDE", "PREMIER LEVEL", or the end of one
+ * with its start unread ("RTSIDE"). "" for none, or for two.
+ */
+function printedLevel(back: RawCardRead | null | undefined, setNames: readonly string[]): string {
+  if (!back || setNames[0] !== "Panini Select") return "";
+  const found = new Set<string>();
+  for (const line of back.lines) {
+    const word = /^([A-Z]+)(?: LEVEL)?$/.exec(line.trim())?.[1].toLowerCase() ?? "";
+    if (!word) continue;
+    for (const level of SELECT_LEVELS) if (word === level || (word.length >= 6 && level.endsWith(word))) found.add(level);
+  }
+  return found.size === 1 ? [...found][0] : "";
+}
+
+/**
+ * A Select back that prints its level, with the card # unread: his one card in that level's base
+ * section is the card #. Each level numbers its cards on its own, so the level picks between them.
+ * Base cards only: never a signed or relic card, or one that prints the name of an insert he is in
+ * ("DIAMOND" over "ACTION" over "SIGNATURES").
+ */
+function withNumberFromLevel(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string, lines: readonly string[]): Evidence {
+  if (!evidence.printedLevel || evidence.isAuto || evidence.isRelic || evidence.cardNumber || !name || !evidence.players.some((hit) => hit.score === 1)) return evidence;
+  const years = checklistYears(evidence);
+  if (years.length !== 1) return evidence;
+  const printed = new Set(lines.filter((line) => line.split(/\s+/).length <= 4).flatMap(words));
+  const found = new Set<string>();
+  for (const product of productsForCard(evidence, checklists, years)) {
+    for (const section of product.sections) {
+      if (!isBaseSection(section.name) && words(section.name).every((word) => printed.has(word)) && section.cards.some(([, player]) => namesAgree(player, name))) return evidence;
+      if (!new RegExp(`^base ${evidence.printedLevel}(?: level)?$`, "i").test(section.name.trim())) continue;
+      for (const [number, player] of section.cards) if (namesAgree(player, name)) found.add(number);
+    }
+  }
+  return found.size === 1 ? { ...evidence, cardNumber: [...found][0], numberFromFront: false } : evidence;
+}
+
+/** Letters and digits a camera swaps, as one: 81BK-F0 is 81BK-FO. */
+function lookAlikeKey(code: string): string {
+  return code.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/[OQ]/g, "0").replace(/[IL]/g, "1").replace(/S/g, "5").replace(/B/g, "8").replace(/Z/g, "2");
+}
+
+/**
+ * A code the back prints where its card # goes. With this set's checklist loaded, the one that lists
+ * this player is the card #: as printed, or with a letter and a digit that look alike swapped when no
+ * one has the code as read. A checklist that numbers its signed cards 1, 2, 3 can't check a letter code:
+ * then only a signed, relic or numbered card's, in the card #'s own place, ending in this player's
+ * initials and a letter more (SSS-TWN for Tyler Warren). A list that has letter codes and not this one
+ * says it was misread (RBA-MNA for RRA-MNA), and with no list nothing says it wasn't: both stay open.
+ */
+function withPrintedCode(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
+  const codes = evidence.printedCodes ?? [];
+  if (codes.length === 0 || !name || !evidence.players.some((hit) => hit.score === 1) || (evidence.cardNumber && !evidence.numberFromFront)) return evidence;
+  const years = checklistYears(evidence);
+  const cards = productsForCard(evidence, checklists, years).flatMap((product) => product.sections.flatMap((section) => section.cards));
+  const his = cards.filter(([, player]) => namesAgree(player, name)).map(([number]) => number);
+  const listed = (code: string) => cards.some(([number]) => checklistNumberKey(number) === checklistNumberKey(code));
+  const found = new Set<string>();
+  for (const { code } of codes) {
+    const exact = his.filter((number) => checklistNumberKey(number) === checklistNumberKey(code));
+    const alike = listed(code) ? [] : his.filter((number) => /[a-z]/i.test(number) && lookAlikeKey(number) === lookAlikeKey(code));
+    for (const number of exact.length > 0 ? exact : alike) found.add(number);
+  }
+  if (found.size === 1) return { ...evidence, cardNumber: [...found][0], numberFromFront: false };
+  if (found.size > 1 || !his.length || !(evidence.isAuto || evidence.isRelic || evidence.serial)) return evidence;
+  if (cards.some(([number]) => LETTERS_CODE.test(number))) return evidence;
+  const [first, last] = initialsOf(name);
+  const own = codes.filter(({ code, placed }) => {
+    const [prefix, end] = code.split("-");
+    return placed && !listed(code) && !readsAsWord(code) && /^[A-Z]{2,5}$/.test(prefix) && /^[A-Z]{3}$/.test(end) && end[0] === first && end.slice(1).includes(last);
+  });
+  return own.length === 1 ? { ...evidence, cardNumber: own[0].code, numberFromFront: false } : evidence;
+}
+
 /** The back's bare numbers a checklist may check: the one or two a clean back prints, and the rest with the stat cells dropped. */
 function numbersToCheck(evidence: Evidence): string[] {
   return [...new Set([...evidence.backNumbers, ...(evidence.checklistNumbers ?? [])])];
@@ -1459,7 +1551,7 @@ function withPlayerFromToppsNumber(evidence: Evidence, checklists: readonly Chec
 
 /** The checklists this card can be on: its set's for its years, or every Topps product for a plain Topps back. */
 function productsForCard(evidence: Evidence, checklists: readonly ChecklistProduct[], years: readonly string[]): ChecklistProduct[] {
-  const setBrand = evidence.setNames[0] ?? "";
+  const setBrand = evidence.setNames[0] ?? (evidence.setText ? titleCase(evidence.setText) : "");
   const sport = (evidence.sport || toppsBackSport(evidence)).toLowerCase();
   return checklists.filter((product) => {
     if (sport && product.sport.toLowerCase() !== sport) return false;
@@ -1711,6 +1803,9 @@ function withBackNumberByChecklist(evidence: Evidence, checklists: readonly Chec
   return found.length === 1 ? { ...evidence, cardNumber: found[0], numberFromFront: false } : evidence;
 }
 
+/** A checklist's letter code: CPA-KG, RRA-MNA. */
+const LETTERS_CODE = /^(?=[A-Z0-9]*[A-Z])[A-Z0-9]{1,6}-[A-Z]{2,4}$/i;
+
 /**
  * A code read off the back (81CRA-LP, DCO-16, HC48, H12) is the card # only when a loaded
  * checklist for the set that was read, and the year when one was read, lists that exact code
@@ -1798,6 +1893,8 @@ function withChecklistNumber(
   // A slab's label prints its #: its checklist only ever backs the name (withLookedUpPlayer).
   if (evidence.slab) return evidence;
   const name = bestPlayerName(evidence);
+  evidence = withPrintedCode(evidence, checklists ?? [], name);
+  evidence = withNumberFromLevel(evidence, checklists ?? [], name, lines);
   const printedCode = evidence.cardNumber;
   // A mixed code with no checklist to check is not the card #: never shown as sure.
   evidence = keepBackCodeOnlyWhenListed(evidence, checklists ?? [], name);
