@@ -592,6 +592,7 @@ function toPublicCard(card: {
   parallel: string;
   purchasePrice: number | null;
   openToOffers?: boolean | null;
+  serialRun?: number | null;
 }): PublicCard {
   return {
     id: card.id,
@@ -607,6 +608,7 @@ function toPublicCard(card: {
     parallel: card.parallel,
     purchasePrice: card.purchasePrice,
     openToOffers: card.openToOffers ?? null,
+    serialRun: card.serialRun ?? null,
   };
 }
 
