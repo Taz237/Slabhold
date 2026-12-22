@@ -1,6 +1,5 @@
 import { parseGrade, RAW_GRADE } from "./card-options";
 import { insertNameOf } from "./cards/insert-name";
-import { SEED_CARDS } from "./seed";
 import type { ConditionType, SportsCard } from "./types";
 
 export const STORAGE_KEY = "cardflip.cards.v1";
@@ -57,19 +56,17 @@ function normalizeCard(card: Partial<SportsCard> & { id: string }): SportsCard {
   };
 }
 
-export function loadCollection(): SportsCard[] {
-  if (typeof window === "undefined") return SEED_CARDS;
+/** The cards saved in this browser, or null when there are none to read. */
+export function loadCollection(): SportsCard[] | null {
+  if (typeof window === "undefined") return null;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_CARDS));
-      return SEED_CARDS;
-    }
+    if (!raw) return null;
     const parsed = JSON.parse(raw) as SportsCard[];
-    if (!Array.isArray(parsed)) return SEED_CARDS;
+    if (!Array.isArray(parsed)) return null;
     return parsed.map((card) => normalizeCard(card));
   } catch {
-    return SEED_CARDS;
+    return null;
   }
 }
 
