@@ -22,10 +22,12 @@ import {
 import { formatPct, pctTone } from "@/lib/chart/range";
 import { saleTrend, splitOutliers, vsDaysAgo, type ChartSale } from "@/lib/chart/sales";
 import { MOVE_PILL } from "@/lib/chart/theme";
+import { haptic } from "@/lib/ios/haptics";
 import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 import { soldFreshnessLabel } from "@/lib/comps/freshness";
 import { middleFifty } from "@/lib/comps/stats";
 import { money } from "@/lib/format";
+import { useSlidingPill } from "@/lib/ui/sliding-pill";
 import { soldBeside } from "@/lib/value/last-sold-place";
 import type { PriceRead } from "@/lib/value/price-fallback";
 import { saleSpan, saleSpanLabel, type SaleSpan } from "@/lib/value/sale-span";
@@ -49,8 +51,8 @@ export function ChangePill({ pct }: { pct: number }) {
 /**
  * The card page's value section: the head (one price, one pill, one line, ⓘ)
  * over the sales chart. The price is the median the page worked out from the
- * sales on screen, shown at once with no count-up; nothing here changes that
- * math. A shorter range reads its own median, as before.
+ * sales on screen; nothing here changes that math. A shorter range reads its
+ * own median, and the figure rolls to it (RollingPrice in value-head).
  */
 export function CardValue({
   read,
@@ -97,6 +99,7 @@ export function CardValue({
   const [chosenRange, setChosenRange] = useState<CompRange>("all");
   const range: CompRange = ranges.includes(chosenRange) ? chosenRange : "all";
   const zoomed = range !== "all";
+  const rangeRow = useSlidingPill(range);
   const sales = useMemo(() => salesInCompRange(allSales, range, today), [allSales, range, today]);
   // A shorter range reads its own median. All is exactly the page's read.
   const windowRead = useMemo(() => (zoomed ? middleFifty(sales.map((sale) => sale.price)) : null), [zoomed, sales]);
@@ -159,7 +162,7 @@ export function CardValue({
         info={info.length ? <PriceInfo lines={info} /> : null}
         aside={
           ranges.length > 1 ? (
-            <div role="group" aria-label="Sales range" data-comp-ranges="" className="flex shrink-0 items-center gap-1">
+            <div ref={rangeRow} role="group" aria-label="Sales range" data-comp-ranges="" className="isolate flex shrink-0 items-center gap-1">
               {COMP_RANGES.filter((item) => ranges.includes(item.id)).map((item) => {
                 const on = item.id === range;
                 return (
@@ -167,16 +170,19 @@ export function CardValue({
                     key={item.id}
                     type="button"
                     aria-pressed={on}
+                    data-pill-tab={item.id}
                     onClick={() => {
+                      if (!on) haptic("select");
                       onSelectSale?.(null);
                       setChosenRange(item.id);
                     }}
-                    className={`hit-44 h-8 min-w-11 rounded-full px-2.5 text-xs font-medium tabular-nums outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-violet-600 motion-reduce:transition-none ${
+                    className={`hit-44 tap h-8 min-w-11 rounded-full px-2.5 text-xs font-medium tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-violet-600 ${
                       on
-                        ? "bg-zinc-950/[0.07] text-zinc-950 dark:bg-white/10 dark:text-zinc-50"
-                        : "text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                        ? "isolate z-0 text-zinc-950 dark:text-zinc-50"
+                        : "z-[1] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                     }`}
                   >
+                    {on ? <span data-pill="" aria-hidden="true" className="absolute inset-0 -z-10 rounded-full bg-zinc-950/[0.07] dark:bg-white/10" /> : null}
                     {item.label}
                   </button>
                 );

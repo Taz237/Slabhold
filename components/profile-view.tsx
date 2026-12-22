@@ -20,6 +20,7 @@ import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import { useCollection } from "@/components/collection-provider";
 import { useSocial } from "@/components/social-provider";
 import { loginPath, signupPath } from "@/lib/auth/safe-next";
+import { haptic } from "@/lib/ios/haptics";
 import { userHref } from "@/lib/social/user-href";
 import { useFollowCounts } from "@/lib/social/use-follow-counts";
 import { useProfiles } from "@/lib/social/use-profiles";
@@ -508,7 +509,10 @@ export function ProfileView({
           <ProfileTab
             key={item.id}
             active={tab === item.id}
-            onClick={() => setTab(item.id)}
+            onClick={() => {
+              if (tab !== item.id) haptic("select");
+              setTab(item.id);
+            }}
           >
             {item.label}
           </ProfileTab>

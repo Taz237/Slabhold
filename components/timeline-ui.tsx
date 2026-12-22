@@ -12,6 +12,7 @@ import {
 } from "react";
 import { ArrowUp } from "lucide-react";
 import { MentionText } from "@/components/mention-text";
+import { haptic } from "@/lib/ios/haptics";
 import {
   createLaneScrollMemory,
   createRowHeights,
@@ -103,7 +104,10 @@ export function LaneTabs({ lane, onChange }: { lane: HomeLane; onChange: (lane: 
               aria-selected={active}
               aria-controls="home-lane-panel"
               tabIndex={active ? 0 : -1}
-              onClick={() => onChange(item.id)}
+              onClick={() => {
+                if (!active) haptic("select");
+                onChange(item.id);
+              }}
               className={`tap-fade min-h-12 text-15 tracking-tight transition-colors duration-200 hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03] ${
                 active ? "font-semibold text-[var(--foreground)]" : "font-medium text-zinc-500 dark:text-zinc-400"
               }`}

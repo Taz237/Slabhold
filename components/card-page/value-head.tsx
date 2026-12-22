@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cardSection, cardSectionTitle } from "@/components/card-page/section-styles";
+import { PriceWaiting, RollingPrice } from "@/components/rolling-price";
 import { PRICE_BASIS_LINE, TRAWL_ATTRIBUTION } from "@/lib/comps/price-basis";
 import { soldBeside } from "@/lib/value/last-sold-place";
 import { SIMILAR_CARDS_LABEL, type PriceRead } from "@/lib/value/price-fallback";
@@ -99,8 +100,8 @@ export function ValueHead({
   aside,
 }: {
   headline: ValueHeadline | null;
-  /** Drawn in place of the headline's price (the count-up). */
-  price?: ReactNode;
+  /** Drawn in place of the headline's price (a shorter range's median). */
+  price?: string;
   /** The change pill, beside the price. */
   chip?: ReactNode;
   /** The one short line under the price. */
@@ -116,13 +117,16 @@ export function ValueHead({
       <div className="flex min-h-11 items-center justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2">
           {price || headline?.price ? (
-            <p data-value-price="" className={price || headline?.estimate ? valuePrice : valuePriceSmall}>
-              {price ?? headline?.price}
-            </p>
+            <RollingPrice data-value-price="" className={price || headline?.estimate ? valuePrice : valuePriceSmall}>
+              {price || headline?.price || ""}
+            </RollingPrice>
           ) : headline?.text ? (
             <p className={`min-w-0 ${valueText}`}>{headline.text}</p>
           ) : (
-            <span data-skeleton="hero" className="skeleton-shimmer block h-8 w-36 rounded-lg bg-zinc-200/70 dark:bg-white/5" />
+            <>
+              <PriceWaiting />
+              <span data-skeleton="hero" className="skeleton-shimmer block h-8 w-36 rounded-lg bg-zinc-200/70 dark:bg-white/5" />
+            </>
           )}
           {chip}
         </div>

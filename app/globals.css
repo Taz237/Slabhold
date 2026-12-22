@@ -1243,6 +1243,26 @@ button[data-pressed]:not(.tap, .tap-row, .tap-fade) {
 }
 
 /*
+ * The big card tilts under a sideways drag (lib/ui/card-tilt.ts). An up-and-down
+ * swipe on it still scrolls the page, and two fingers still zoom.
+ */
+[data-tilt] {
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Its light: one soft white band with a faint violet edge. Moved and faded by the tilt, never on its own. */
+.card-sheen {
+  background: linear-gradient(
+    112deg,
+    transparent 36%,
+    rgb(196 181 253 / 0.1) 43%,
+    rgb(255 255 255 / 0.34) 50%,
+    rgb(255 255 255 / 0.1) 55%,
+    transparent 63%
+  );
+}
+
+/*
  * A card tile tap shows the card skeleton at once (NavPendingSkeleton), with
  * the same slide a pushed screen gets. The page then swaps in place.
  */

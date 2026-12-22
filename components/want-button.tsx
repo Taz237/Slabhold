@@ -7,6 +7,7 @@ import { Star } from "lucide-react";
 import { useSocial } from "@/components/social-provider";
 import { signupPath } from "@/lib/auth/safe-next";
 import { cardIdentityKey, type IdentityCard } from "@/lib/social/card-identity";
+import { haptic } from "@/lib/ios/haptics";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import { isUuid } from "@/lib/value/card-value-access";
 import { money } from "@/lib/format";
@@ -38,6 +39,8 @@ export function WantButton({
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  /** Bumped by a save, so the star pops once. 0 for a want that was already saved. */
+  const [pop, setPop] = useState(0);
 
   const cardKey = cardIdentityKey(card);
   const scope = user ? `${user.id}:${cardKey}` : null;
@@ -90,7 +93,7 @@ export function WantButton({
   }, [cardKey, scope, user]);
 
   const compactClass =
-    "grid h-11 w-11 place-items-center rounded-full outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-violet-600 motion-reduce:transition-none";
+    "tap grid h-11 w-11 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-violet-600";
   const compactIdle =
     "bg-zinc-950/[0.05] text-zinc-600 hover:bg-zinc-950/[0.09] dark:bg-white/[0.08] dark:text-zinc-300 dark:hover:bg-white/[0.12]";
 
@@ -159,6 +162,8 @@ export function WantButton({
         targetPrice: data.target_price == null ? null : Number(data.target_price),
       },
     });
+    haptic("save");
+    setPop((count) => count + 1);
     setError(null);
     setOpen(false);
   }
@@ -194,7 +199,12 @@ export function WantButton({
             want ? "bg-violet-500/15 text-violet-700 dark:bg-violet-400/15 dark:text-violet-300" : compactIdle
           }`}
         >
-          <Star aria-hidden="true" className={`h-5 w-5 ${want ? "fill-current" : ""}`} strokeWidth={1.5} />
+          <Star
+            key={pop}
+            aria-hidden="true"
+            className={`h-5 w-5 ${want ? "fill-current" : ""} ${pop ? "motion-safe:animate-[like-pop_380ms_cubic-bezier(0.2,0.7,0.2,1)]" : ""}`}
+            strokeWidth={1.5}
+          />
         </button>
       ) : (
       <button

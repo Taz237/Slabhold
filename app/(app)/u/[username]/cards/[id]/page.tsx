@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PublicCardView } from "@/components/public-card-view";
+import { PriceMemory } from "@/components/rolling-price";
 import { getPublicCardComps } from "@/lib/comps/public";
 import { cardSeoMeta } from "@/lib/seo/card-meta";
 import { cardOgImagePath, previewMetadata, withCardOgImage } from "@/lib/social/link-preview";
@@ -50,12 +51,14 @@ export default async function PublicCardPage({ params }: Props) {
     getPublicCardComps(id),
   ]);
   return (
-    <PublicCardView
-      username={username}
-      id={id}
-      publicComps={publicComps}
-      initialCard={card}
-      initialOwner={owner}
-    />
+    <PriceMemory key={id}>
+      <PublicCardView
+        username={username}
+        id={id}
+        publicComps={publicComps}
+        initialCard={card}
+        initialOwner={owner}
+      />
+    </PriceMemory>
   );
 }
