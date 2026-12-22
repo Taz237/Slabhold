@@ -62,6 +62,27 @@ describe("what only rules the short name out leaves the set open", () => {
   });
 });
 
+describe("a product line with part of its name cut off", () => {
+  const front = ["TAANACULATE", "310", "Signature", "PEP GUARDIOLA"];
+  const back = (...line: string[]) => ["PEP GUARDIOLA", "SMA-PG", "No.", ...line, "© 2025 Panini America, Inc."];
+
+  it("never becomes a made-up set: the set stays open", () => {
+    for (const line of [["2024-25 PANINI -", "ICULATE COLLECTION SOCCER"], ["2024-25 PANINI - ACULATE COLLECTION SOCCER"], ["2024-25 PANINI -", "ACULATE SOCCER"]]) {
+      const top = matches(front, back(...line))[0];
+      assert.equal(top?.setBrand ?? "", "", line.join(" / "));
+      assert.equal(top?.playerName, "Pep Guardiola", line.join(" / "));
+    }
+  });
+
+  it("a real product we don't list still keeps the name it prints", () => {
+    for (const [line, name] of [
+      ["2025-26 PANINI - SIGNATURE SERIES BASKETBALL", "Panini Signature Series"],
+      ["2023 PANINI - ILLUSIONS FOOTBALL", "Panini Illusions"],
+      ["2024 PANINI - THREE AND TWO BASEBALL", "Panini Three And Two"],
+    ]) assert.equal(setOf(["LEBRON JAMES"], ["No. 12", "LEBRON JAMES", line]), name, line);
+  });
+});
+
 describe("the short name stays when nothing longer is printed", () => {
   it("a trademark list across two lines, a year beside TOPPS on the front, and OPTIC PREVIEW", () => {
     assert.equal(setOf(JUDGE, ["300", "AARON JUDGE", "TOPPS, CHROME AND BOWMAN ARE REGISTERED", "TRADEMARKS OF THE TOPPS COMPANY, INC."]), "Topps");

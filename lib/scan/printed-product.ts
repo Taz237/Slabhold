@@ -99,8 +99,23 @@ type Verdict =
   | { kind: "open"; keep?: boolean }
   | null;
 
-/** The product a product line names, in our own spelling when we have it. One letter off a name we know is that name. */
-function productNamed(product: string): { name: string; listed: boolean } {
+/** Every word of a product we know. */
+const PRODUCT_WORDS = new Set(PRODUCTS.flatMap((item) => item.words));
+
+/**
+ * The end of a longer product word we know, its start not read: "ACULATE" or "ICULATE" is part of
+ * IMMACULATE. One letter missing is a slip, not a cut (productNamed).
+ */
+function cutWord(word: string): boolean {
+  if (word.length < 6 || PRODUCT_WORDS.has(word)) return false;
+  return [...PRODUCT_WORDS].some((known) => known.length >= word.length + 2 && boundedDistance(word, known.slice(-word.length), 1) <= 1);
+}
+
+/**
+ * The product a product line names, in our own spelling when we have it. One letter off a name we
+ * know is that name. Null when a word of the name is cut off: that is no product at all.
+ */
+function productNamed(product: string): { name: string; listed: boolean } | null {
   const phrase = checklistPhrase(product.replace(/\bnil\b/gi, " "));
   const words = wordsOf(product);
   const same = SETS.filter((name) => checklistPhrase(name) === phrase);
@@ -112,7 +127,8 @@ function productNamed(product: string): { name: string; listed: boolean } {
     const other = checklistPhrase(item.name);
     return Math.max(...item.words.map((word) => word.length)) >= 6 && phrase.length >= 9 && boundedDistance(phrase, other, 1) <= 1;
   });
-  return slip.length === 1 ? { name: slip[0].name, listed: slip[0].listed } : { name: product, listed: false };
+  if (slip.length === 1) return { name: slip[0].name, listed: slip[0].listed };
+  return words.some(cutWord) ? null : { name: product, listed: false };
 }
 
 /** A product our set list doesn't have, printed whole on a short line: "TOPPS TRIBUTE", "O-PEE-CHEE PLATINUM". */
@@ -169,6 +185,7 @@ function verdictFor(sides: readonly RawCardRead[], top: string, topPrinted: bool
     .sort((a, b) => Number(Boolean(b.product)) - Number(Boolean(a.product)) || Number(a.cut ?? false) - Number(b.cut ?? false))[0];
   if (line?.product) {
     const named = productNamed(line.product);
+    if (!named) return { kind: "open" };
     // Bowman U and a Sapphire Edition are read from more than this line (match.ts).
     if (/^bowman u\b/i.test(top) || (top && sapphireOf(named.name) === top)) return null;
     if (checklistPhrase(named.name) === checklistPhrase(top)) return null;
