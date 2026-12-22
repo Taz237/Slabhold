@@ -1,5 +1,6 @@
 "use client";
 
+import { tidyName } from "@/lib/cards/tidy-name";
 import { backLinkClick } from "@/components/nav-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -425,7 +426,7 @@ function PublicCardAnalytics({
       <div className="space-y-4">
         <CardHeading
           eyebrow={cardTitle(card)}
-          name={<LazyPlayerNameLink name={card.playerName} sport={card.sport} className="hover:underline" />}
+          name={<LazyPlayerNameLink name={tidyName(card.playerName)} sport={card.sport} className="hover:underline" />}
           specs={cardSpecs(card, canonicalParallelName)}
           tag={showOpenToOffersBadge(card.openToOffers) ? <OpenToOffersBadge tone="brand" /> : null}
           action={

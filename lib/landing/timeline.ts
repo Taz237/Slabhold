@@ -97,11 +97,12 @@ function clip(text: string): string {
   return `${text.slice(0, MAX_TEXT).replace(/\s+\S*$/, "")}…`;
 }
 
-const ADDED_POST = /^(?:Just added my|Added) (.+?)(?: to the collection)?$/i;
+const ADDED_POST = /^(?:Just added my (.+)|Added (.+) to the collection)$/i;
 
 /** "Added …" is written by the app, not typed: its name has stray marks, or says its season twice. */
 function hasStrayName(content: string): boolean {
-  const line = ADDED_POST.exec(content.trim())?.[1];
+  const match = ADDED_POST.exec(content.trim());
+  const line = match?.[1] ?? match?.[2];
   if (!line) return false;
   if (tidyName(line) !== line.replace(/\s+/g, " ").trim()) return true;
   const seasons = line.match(/\b(?:19|20)\d\d(?:-\d\d)?\b/g) ?? [];

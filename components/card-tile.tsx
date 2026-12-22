@@ -1,5 +1,6 @@
 "use client";
 
+import { tidyName } from "@/lib/cards/tidy-name";
 import Link from "next/link";
 import { useCallback, useState, type CSSProperties, type ReactNode } from "react";
 import { Camera } from "lucide-react";
@@ -45,7 +46,7 @@ export type TileCard = {
 /** Fills the fields a PublicCard may not have. */
 export function tileArtCard(card: TileCard): ArtCard {
   return {
-    playerName: card.playerName,
+    playerName: tidyName(card.playerName),
     year: card.year,
     yearLabel: card.yearLabel ?? "",
     setBrand: card.setBrand,
@@ -200,7 +201,7 @@ export function CardTile({
                   : `min-w-0 truncate ${mainText} font-semibold tracking-tight`
               }
             >
-              {card.playerName}
+              {tidyName(card.playerName)}
             </p>
             {card.isRookie ? (
               <span className="shrink-0 rounded bg-violet-500/15 px-1 text-12 leading-4 font-medium text-violet-700 dark:text-[#A78BFA]">

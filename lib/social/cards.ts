@@ -1,4 +1,3 @@
-import { tidyName } from "@/lib/cards/tidy-name";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { cardCategory, rememberCategory } from "@/lib/card-category";
 import {
@@ -189,8 +188,7 @@ export function mapPublicCard(
   return {
     ownerId: row.user_id,
     id: row.id,
-    // Everyone else sees the name without scan leftovers. The owner's own list keeps it, to fix it.
-    playerName: tidyName(row.player),
+    playerName: row.player,
     year: row.year,
     setBrand,
     cardNumber: row.card_number ?? "",

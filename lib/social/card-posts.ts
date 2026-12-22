@@ -1,4 +1,3 @@
-import { tidyName } from "@/lib/cards/tidy-name";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { withAuthorSafety } from "@/lib/safety/filters";
 import { formatGrade, parseGrade } from "@/lib/card-options";
@@ -344,7 +343,7 @@ function attachedCard(row: AboutCardRow): PublicCard | null {
   const condition = row.attached_condition;
   return toPublicAttachment({
     id: row.attached_id,
-    playerName: tidyName(row.attached_player),
+    playerName: row.attached_player ?? "",
     year: Number(row.attached_year) || 0,
     yearLabel: row.attached_year_label ?? undefined,
     setBrand: row.attached_set ?? "",

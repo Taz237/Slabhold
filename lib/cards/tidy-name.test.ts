@@ -52,6 +52,25 @@ describe("a name with the whole card in it", () => {
   });
 });
 
+describe("what the review caught", () => {
+  it("never offers a father for his son, or one of two players", () => {
+    for (const name of ["1997 Pacific Tony Gwynn Jr. #3", "2025 Prizm Patrick Mahomes Sr. #1", "2024 Leaf Kobe Bryant / Gigi Bryant #3", "2024 Leaf Kobe Bryant & Gigi Bryant #3"]) assert.equal(suggestedPlayer(name, INDEXED_DIRECTORY), null, name);
+  });
+  it("leaves team and event names alone, and separators people typed", () => {
+    for (const name of ["2016 Chicago Cubs", "1992 Dream Team", "Team USA / 1992", "LeBron James | Bronny James", "A·ja Wilson"]) {
+      assert.equal(nameLooksWrong(name), false, name);
+      assert.equal(tidyName(name), name);
+    }
+    assert.equal(tidyName("| VJ Edgecombe ·"), "VJ Edgecombe");
+  });
+  it("keeps a parallel that is also the player's name", () => {
+    assert.match(postItCaption({ playerName: "Jalen Green", yearLabel: "2021-22", setBrand: "Panini Prizm", parallel: "Green" }), /Prizm Green to/);
+  });
+  it("wants and owners match on the saved name, so what everyone reads isn't changed on the way in", () => {
+    for (const file of ["lib/social/cards.ts", "lib/public-catalog/query.ts", "lib/social/card-posts.ts"]) assert.doesNotMatch(readFileSync(file, "utf8"), /tidyName/);
+  });
+});
+
 describe("the post caption", () => {
   it("says the season and the set once", () => {
     assert.equal(
@@ -86,7 +105,7 @@ describe("the homepage", () => {
       [
         post("a", `Added ${WHOLE_CARD} 2025-26 Topps Finest Orange Refractor to the collection`, "aaaaaaaa-1", "2026-12-05"),
         post("b", "Just added my 2025 Panini Prizm Gold *signature Selections «%", "aaaaaaaa-2", "2026-12-04"),
-        post("c", "Pulled this *today* 2025 or 2025, who cares", null, "2026-12-03"),
+        post("c", "Added two 1989 Griffeys and one more 1989 Upper Deck *love it*", null, "2026-12-03"),
         post("d", "Added Fixture Player 2025 Topps to the collection", "aaaaaaaa-3", "2026-12-02"),
       ],
       ["a", "b", "c", "d"].map(profile),

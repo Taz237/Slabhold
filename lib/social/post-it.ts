@@ -41,7 +41,8 @@ export function postItCaption(card: {
   const named = parallel && parallel.toLowerCase() !== "base" && parallel.toLowerCase() !== NOT_SURE ? parallel : "";
   const name = tidyName(card.playerName);
   // A name that already holds the season or the set ("2025-26 Topps Finest VJ Edgecombe") says them once.
-  const parts = [name, ...[year, clean(card.setBrand), named].filter((part) => part && !nameSays(name, part))].filter(Boolean);
+  // The parallel always stays: Jalen Green can be a Green.
+  const parts = [name, ...[year, clean(card.setBrand)].filter((part) => part && !nameSays(name, part)), named].filter(Boolean);
   if (parts.length === 0) return "Added a card to the collection";
   return Array.from(`Added ${parts.join(" ")} to the collection`).slice(0, POST_LIMIT).join("");
 }
