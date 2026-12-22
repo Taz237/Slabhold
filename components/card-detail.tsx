@@ -57,6 +57,7 @@ import {
   subscribeFirstCardPrivacy,
 } from "@/lib/collection/first-card-privacy";
 import { copyCardPath, showAddedPanel } from "@/lib/cards/added-panel";
+import { nameLooksWrong } from "@/lib/cards/tidy-name";
 import { todayDateInput } from "@/lib/cards/form-defaults";
 import { gradeDetailSpecs } from "@/lib/cards/grading-company";
 import { insertSpec } from "@/lib/cards/insert-name";
@@ -103,6 +104,9 @@ const DealSheet = lazyPart(() => import("@/components/deal-sheet").then((mod) =>
   name: "deal-sheet",
   failed: SheetLoadFailed,
 });
+
+/** Only for a card whose name has scan leftovers in it: its own chunk, with the player list. */
+const NameFix = lazyPart(() => import("@/components/card-page/name-fix").then((mod) => mod.NameFix), null, { name: "name-fix" });
 
 function subscribeCardValueMemory() {
   return () => {};
@@ -451,6 +455,18 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
           setEditing(true);
         }}
       />
+
+      {!editing && nameLooksWrong(card.playerName) ? (
+        <NameFix
+          name={card.playerName}
+          onRename={(playerName) => updateCard(card.id, { playerName })}
+          onEdit={() => {
+            setMenuOpen(false);
+            setFormFailed(false);
+            setEditing(true);
+          }}
+        />
+      ) : null}
 
       {heldCopy && !editing && !(showAddedPanel({ added, owned: true, dismissed: addedDismissed })) ? (
         <p

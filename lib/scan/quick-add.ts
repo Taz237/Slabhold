@@ -1,3 +1,4 @@
+import { tidyName } from "@/lib/cards/tidy-name";
 import { parseGrade, RAW_GRADE } from "@/lib/card-options";
 import { insertNameOf } from "@/lib/cards/insert-name";
 import { isNotSureParallel, NOT_SURE_PARALLEL } from "@/lib/value/match-confidence";
@@ -72,7 +73,7 @@ export function cardInputFromScan(
       : `${match.grade!.company} ${match.grade!.number}`;
   const serialNo = match.serialRun && /^\d+$/.test(match.serialNo) ? Number(match.serialNo) : null;
   return {
-    playerName: match.playerName.trim(),
+    playerName: tidyName(match.playerName),
     year,
     yearLabel: match.yearLabel.trim(),
     setBrand: match.setBrand.trim(),

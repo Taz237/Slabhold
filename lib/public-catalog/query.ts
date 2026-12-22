@@ -1,3 +1,4 @@
+import { tidyName } from "@/lib/cards/tidy-name";
 import { escapeIlike } from "@/lib/db/escape-ilike";
 import { money } from "@/lib/format";
 import { userHref } from "@/lib/social/user-href";
@@ -168,7 +169,7 @@ export function catalogTileFromRow(row: Row, username: string): CatalogTile | nu
   return {
     id,
     href: `${userHref(username)}/cards/${encodeURIComponent(id)}`,
-    player: text(row.player) || "Card",
+    player: tidyName(text(row.player)) || "Card",
     yearLabel,
     setName: text(row.set_name) || text(row.set),
     grade: graded ? [grader, gradeText].filter(Boolean).join(" ") : gradeText,

@@ -1,5 +1,6 @@
 "use client";
 
+import { tidyName } from "@/lib/cards/tidy-name";
 import { useRouter } from "next/navigation";
 import { Fragment, Suspense, lazy, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type SetStateAction } from "react";
 import { ChevronDown, Loader2 } from "lucide-react";
@@ -907,7 +908,7 @@ export function CardForm({
     );
     const insertNamePatch: { insertName?: string } = insertName === undefined ? {} : { insertName };
     const payload = {
-      playerName: values.playerName.trim(),
+      playerName: tidyName(values.playerName),
       year: parsed.year,
       yearLabel: parsed.yearLabel,
       setBrand: values.setBrand.trim(),
