@@ -44,15 +44,18 @@ export function missingFields(match: ScanMatch | undefined): BackField[] {
 
 /**
  * Ask for the back: a raw card read from its front only, the search worked, and the top match is
- * missing its year, set or card # (or there is no match yet). Never for a slab (its label has them),
+ * missing its year, set or card # (or there is no match yet). Never for a slab whose label read (it has them),
  * never when the back is already in, and never right after the phone's camera asked and was skipped.
  */
 export function needsBackStep(capture: ScanCapture, result: ScanMatchResult | null, source: ScanSource): boolean {
   if (!result) return false;
-  if (capture.kind === "slab" || result.matches[0]?.grade?.company) return false;
+  const slab = capture.kind === "slab";
+  if (!result.labelUnread && (slab || result.matches[0]?.grade?.company)) return false;
   if (capture.backLines?.length) return false;
   if (capture.lines.length === 0) return false;
   if (capture.backAsked) return false;
+  // The phone's camera never asks for a slab's back, so nobody is asked twice.
+  if (slab || result.labelUnread) return missingFields(result.matches[0]).length > 0;
   if (source === "camera" && nativeAskedForBack(capture.lines)) return false;
   return missingFields(result.matches[0]).length > 0;
 }

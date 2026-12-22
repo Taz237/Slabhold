@@ -806,6 +806,11 @@ function readCardLines(read: SlabLabelRead, lines: string[], options: SlabLabelO
   if (options.indented && from.some((index) => options.indented![placeOf(index)] === true)) read.varietyIndented = true;
 }
 
+/** Something only a grading label prints was read: the grader, grade words, a cert, or sub-grades. */
+export function printsGrading(read: SlabLabelRead): boolean {
+  return Boolean(read.grader || read.gradeWords || read.authentic || read.certNumber || read.hasSubgrades || read.autoGrade);
+}
+
 /** True when the lines read like a grading label rather than a raw card. */
 export function looksLikeSlabLabel(lines: readonly string[]): boolean {
   const read = readSlabLabel(lines);

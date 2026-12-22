@@ -162,6 +162,32 @@ function pricedComp() {
 }
 
 describe("the hybrid scan", () => {
+  it("a slab's grade from the picture match is still on the scan after its back is read: never a raw card", async () => {
+    const seen: Seen = { pictures: 0, identified: [], saved: [] };
+    const slabRead = { company: "PSA", grade: "8", cert: "" };
+    const front: ScanCapture = { lines: ["JADEN HARDY", "MAVERICKS"], backLines: null, image: PHOTO, kind: "slab" };
+    const scans = [front, { lines: ["No. 248", "JADEN HARDY"], backLines: null, image: PHOTO, kind: "slab" } as ScanCapture];
+    const view = await mount(
+      hubDeps(seen, {
+        scan: async () => scans.shift() ?? null,
+        picture: async () => step({ slab: slabRead }),
+        identify: async (capture) => {
+          seen.identified.push(capture);
+          return { matches: [match({ cardNumber: capture.backLines ? "248" : "", grade: { company: "PSA", number: "8", qualifier: "", certNumber: "", authentic: false, autoGrade: "" } })], settled: false, labelUnread: true };
+        },
+      }),
+    );
+    try {
+      await waitFor(() => text().includes("Flip it over"));
+      await act(async () => button("Scan the back").click());
+      await waitFor(() => seen.identified.length > 1);
+      assert.deepEqual(seen.identified[1].backLines, ["No. 248", "JADEN HARDY"]);
+      assert.deepEqual(seen.identified[1].slabRead, slabRead);
+    } finally {
+      view.unmount();
+    }
+  });
+
   it("uses a High answer as the card: Joel Embiid stays Joel Embiid over the back's bio", async () => {
     const seen = fresh();
     const view = await mount(hubDeps(seen, { picture: async () => (seen.pictures++, step({ source: "cardsight", confidence: "High", use: EMBIID })) }));

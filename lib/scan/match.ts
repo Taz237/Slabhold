@@ -39,6 +39,14 @@ import { SAPPHIRE_WORD, inSapphireFamily, isSapphireSet, sapphireOf, sapphireOpt
  * rankScanMatches is pure. matchScan adds at most 2 catalog searches.
  */
 
+/** A slab whose grading label didn't say which card it is: the card inside, read as the card it is. */
+export type CasedCard = {
+  /** What was read or picked of the grade. Open parts are asked ("Which grader?"): it is never a raw card. */
+  grade: ScanGrade;
+  /** The version the collector picked on the sheet. */
+  version?: string;
+};
+
 export type ScanRead =
   | {
       kind: "slab";
@@ -54,6 +62,8 @@ export type ScanRead =
       border?: string | null;
       /** The photo's look (border color, rainbow sheen). Only orders "Which version?": it never names a parallel. */
       look?: PhotoLook | null;
+      /** The card is in a grading case whose label didn't read. */
+      cased?: CasedCard;
     };
 
 export type FieldSureness = "sure" | "likely" | "unsure";
@@ -169,6 +179,8 @@ export type ScanMatchResult = {
   unpinned?: boolean;
   /** The top match is settled on the phone: no AI step needed. */
   settled: boolean;
+  /** A slab whose label didn't say which card it is: its back is worth asking for (back-step.ts). */
+  labelUnread?: true;
 };
 
 /** One cached eBay sold listing (sold_comps_cache): the title is what identifies the card. */
@@ -252,6 +264,8 @@ function slabParallelWords(varietyText: string): string[] {
 
 type Evidence = {
   slab: boolean;
+  /** A slab whose label didn't read: the card in the case, read as a card (`slab` is false). Its version is always asked. */
+  cased?: boolean;
   players: RawPlayerHit[];
   /** A printed player name (slab label, or a raw card's nameplate) used when the directory doesn't know it. */
   playerText: string;
@@ -610,7 +624,10 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   }
   const merged = mergedSetNames(sides, cardNumber);
   // "2026 TOPPS HOLIDAY BASEBALL" is Topps Holiday, not flagship Topps. Chrome in that line is a signal, not a different product.
-  const setNames = holidaySet
+  // In a case with only the front read, a logo is not the set (TOPPS is on Topps Update too): open
+  // until the back or the label says it. A year printed beside the brand is the card's own line.
+  const logoOnly = Boolean(read.cased) && !read.back && !sides.some((side) => side.yearLabel);
+  const setNames = logoOnly ? [] : holidaySet
     ? [holidaySet]
     : merged.some((name) => checklistPhrase(name) === checklistPhrase(productLine))
       ? merged
@@ -623,10 +640,10 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   const copyrightYear = sides.map((side) => side.copyrightYear).find(Boolean) ?? "";
   const statSeason = sides.map((side) => side.statSeason ?? "").find(Boolean) ?? "";
   const yearOpen = sides.some((side) => side.seasonOpen) || (!yearLabel && /^\d{4}$/.test(copyrightYear) && Boolean(statSeason) && Number(copyrightYear) - Number(statSeason) === 2);
-  const parallelWords: string[] = [];
+  const parallelWords: string[] = read.cased?.version ? slabParallelWords(read.cased.version) : [];
   // In a set with a Sapphire Edition, "Sapphire" names the product, never the parallel.
   const sapphireProduct = Boolean(setNames[0]) && inSapphireFamily(setNames[0]);
-  for (const phrase of sides.flatMap((side) => side.parallelWords)) {
+  for (const phrase of read.cased?.version ? [] : sides.flatMap((side) => side.parallelWords)) {
     for (const word of words(phrase)) {
       if (sapphireProduct && word === "sapphire") continue;
       if (!parallelWords.includes(word)) parallelWords.push(word);
@@ -674,7 +691,9 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     isRookie: sides.some((side) => side.isRookie),
     isAuto: sides.some((side) => side.isAuto) || AUTO_CODE_PREFIX.test(numberPrefix),
     ...(sides.some((side) => side.isRelic) ? { isRelic: true } : {}),
-    grade: null,
+    grade: read.cased?.grade ?? null,
+    ...(read.cased ? { cased: true } : {}),
+    ...(read.cased?.version ? { versionPicked: true } : {}),
   };
 }
 
@@ -2743,7 +2762,8 @@ function settleSerialFinish(
   setBrand: string,
   titles: readonly TitleFacts[] = [],
 ): ParallelPick {
-  if (evidence.slab || evidence.insert) return pick;
+  // The collector's own pick is the version: no finish word on the card overrules it.
+  if (evidence.slab || evidence.insert || evidence.versionPicked) return pick;
   const run = evidence.serial ? Number(evidence.serial.run) : null;
   const finishes = finishWordsRead(lines, setBrand);
   const paper = paperWordRead(lines);
@@ -2809,7 +2829,7 @@ function pickParallel(
 ): ParallelPick {
   const runOf = (option: ProductParallel | undefined) => option?.serialRun ?? null;
 
-  if (evidence.slab) {
+  if (evidence.slab || evidence.versionPicked) {
     // The card's own checklist versions join the set's list when the label contains them.
     // "Red Ice" is then on the list a 2022-23 Prizm slab is matched against, ahead of Red and True Red.
     if (evidence.listedVersions?.length && evidence.parallelWords.length > 0) {
@@ -3711,6 +3731,16 @@ export function rankScanMatches(
     if (parallel.serialRun == null && parallel.parallel && card.titles?.length) {
       parallel.serialRun = titleRunFor(card.titles, parallel.parallel);
     }
+    // A card in a case whose label didn't read: the label would name the version, and a word read off
+    // the case may be half of it ("RED" of "RED STARS"). So it is always asked, as on any slab, with
+    // Base first and what the card showed next. Never a version, or Base, on our say-so.
+    if (evidence.cased && !evidence.versionPicked) {
+      const isBase = (name: string) => parallelMatchKey(name) === "base";
+      const shown = parallel.parallel && !isBase(parallel.parallel) ? [{ name: parallel.parallel, serialRun: parallel.serialRun }] : [];
+      const run = evidence.serial && !evidence.runUnsure ? Number(evidence.serial.run) : null;
+      const offered = [...shown, ...parallel.options.filter((option) => !isBase(option.name) && !shown.some((item) => parallelMatchKey(item.name) === parallelMatchKey(option.name)))];
+      parallel = { parallel: "", sureness: "unsure", serialRun: run, options: run == null ? [{ name: "Base", serialRun: null }, ...offered] : offered };
+    }
     const parallelBonus = parallel.sureness === "sure" ? 10 : parallel.sureness === "likely" ? 5 : 0;
     const rowId = parallel.parallel ? card.rowsByParallel.get(parallelMatchKey(parallel.parallel)) : undefined;
     // The insert this card # is in: the one the front named, else the checklist's section for it.
@@ -3797,7 +3827,12 @@ export function rankScanMatches(
       top.sureness.number === "sure" &&
       top.sureness.parallel === "sure",
   );
-  return { matches, settled, ...(ranked.length > 0 && fitting.length === 0 ? { unpinned: true } : {}) };
+  return {
+    matches,
+    settled,
+    ...(ranked.length > 0 && fitting.length === 0 ? { unpinned: true } : {}),
+    ...(read.kind === "raw" && read.cased ? { labelUnread: true as const } : {}),
+  };
 }
 
 /** The match names another card # than the one the card printed, a season after its © year, or a set by another maker than the back signs. */
