@@ -200,6 +200,17 @@ describe("first-run setup", () => {
     assert.equal(onboardingState().welcomePending, true);
   });
 
+  it("opens each step at its top, however far down the last one was", async () => {
+    const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
+    await mount(createElement(FirstRunSetup));
+    const scroller = win.document.querySelector<HTMLElement>("[data-setup-scroll]");
+    assert.ok(scroller);
+    scroller.scrollTop = 240;
+    await click("Skip");
+    assert.equal(setupHeading(), "Follow a few collectors");
+    assert.equal(scroller.scrollTop, 0);
+  });
+
   it("goes straight into Scan from the last step", async () => {
     const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
     win.localStorage.setItem("slabhold.setup.user-ada", "card");

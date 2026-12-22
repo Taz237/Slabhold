@@ -156,6 +156,7 @@ export function FirstRunSetup() {
   const [peopleCards, setPeopleCards] = useState<ReadonlyMap<string, SuggestionCard[]> | null>(null);
   const [limitNote, setLimitNote] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<() => void>(() => {});
   const titleId = useId();
   const sportOptions = useCollectSports(catalogSports);
@@ -288,6 +289,11 @@ export function FirstRunSetup() {
       window.clearTimeout(timer);
     };
   }, [wantCards, peopleIds]);
+
+  // Each step opens at its top, however far down the last one was.
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [step]);
 
   useEffect(() => {
     closeRef.current = () => {
@@ -497,7 +503,7 @@ export function FirstRunSetup() {
         </div>
       </header>
 
-      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={scrollRef} data-setup-scroll="" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto w-full max-w-lg px-5 pt-5 empty:hidden">
           <InviteWelcome />
         </div>
