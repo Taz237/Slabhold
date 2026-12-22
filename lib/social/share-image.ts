@@ -85,7 +85,7 @@ const UUID =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 const USERNAME = /^[a-z0-9_]{3,20}$/;
 const DOLLAR = /^\$\d[\d,]*(?:\.\d{1,2})?$/;
-const LAST_SOLD = /^Last sold \$[\d,]+\.\d{2}(?: on [A-Z][a-z]{2} \d{1,2})?$/;
+const LAST_SOLD = /^Last sold \$[\d,]+\.\d{2}(?: on [A-Z][a-z]{2} \d{1,2}(?:, \d{4})?)?$/;
 const RANGE =
   /^(?:~\$[\d,]+\.\d{2}|\$[\d,]+\.\d{2}(?:\u2013\$[\d,]+\.\d{2})?) from \d+ sales?$/;
 const AMOUNT = /\$[\d,]+(?:\.\d{1,2})?/g;

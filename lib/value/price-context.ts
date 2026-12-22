@@ -268,7 +268,7 @@ export async function readPriceContext(
     if (similarRelation(card, candidate)) cousins.push(candidate);
   }
 
-  const exact = mergeExactSales(subjectFlags, exactGroups);
+  const exact = mergeExactSales(subjectFlags, exactGroups, now);
   return {
     sales: exact,
     cousins: exact.length >= NORMAL_ESTIMATE_MIN_SALES ? [] : cousins,

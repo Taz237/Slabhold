@@ -198,7 +198,7 @@ function prices(context: PriceContext): number[] {
 }
 
 describe("borrowed sales older than 90 days", () => {
-  it("drops an old copy sale, keeps a fresh one, and keeps an old sale from this card", async () => {
+  it("drops an old copy sale and keeps a fresh one, and this card's own old sale steps aside for it", async () => {
     const ownKey = buildQueryKey(CARD);
     const copy = publicRow({ id: "card-copy", user_id: "user-2", condition_type: "raw" });
     const key = await copyKey(copy);
@@ -211,7 +211,7 @@ describe("borrowed sales older than 90 days", () => {
         cacheRow(key, "copy-fresh", 40, FRESH),
       ],
     );
-    assert.deepEqual(prices(context), [11, 40, 42]);
+    assert.deepEqual(prices(context), [11, 40]);
   });
 
   it("keeps a borrowed sale exactly 90 days old and drops one a moment older", async () => {

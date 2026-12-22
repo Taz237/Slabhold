@@ -110,7 +110,7 @@ export function recentSoldPrices(
       key: comp.id ?? `${index}-${comp.soldDate}`,
       price: comp.soldPrice,
       priceText: money(comp.soldPrice),
-      dateText: saleDayLabel(comp.soldDate),
+      dateText: saleDayLabel(comp.soldDate, Date.now()),
     }));
 }
 

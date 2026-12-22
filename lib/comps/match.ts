@@ -1689,6 +1689,31 @@ export function dedupeSales(sales: CleanedSale[]): CleanedSale[] {
  * Does not drop price outliers. The card page re-filters through this so a
  * second outlier pass cannot shrink the list the server already priced.
  */
+/** A sold search reaches about this far back, so sales further apart than this never came from one search. */
+const SALE_WINDOW_MS = 91 * 24 * 60 * 60 * 1000;
+
+/**
+ * An older sale steps aside once there is a newer one: a price never mixes last winter's sale with
+ * this week's. Counted from the newest sale, so one search's own sales always stay together. A sale
+ * with no date stays.
+ */
+export function recentSales<T extends { soldAt?: string | null }>(sales: readonly T[]): T[] {
+  const times = sales.map((sale) => Date.parse(sale.soldAt ?? ""));
+  const newest = Math.max(...times.filter(Number.isFinite));
+  return sales.filter((_, index) => !Number.isFinite(times[index]) || newest - times[index] <= SALE_WINDOW_MS);
+}
+
+/**
+ * With a sale from the last 90 days or so, every older one steps aside. Where sales from different
+ * searches meet (a card's own saved sales, another copy's, a scan's), one of them can be a last known
+ * sale from months back.
+ */
+export function withoutOldBesideNew<T extends { soldAt?: string | null }>(sales: readonly T[], now: number = Date.now()): T[] {
+  const old = (sale: T) => now - Date.parse(sale.soldAt ?? "") > SALE_WINDOW_MS;
+  const fresh = sales.some((sale) => Number.isFinite(Date.parse(sale.soldAt ?? "")) && !old(sale));
+  return fresh ? sales.filter((sale) => !old(sale)) : [...sales];
+}
+
 export function matchComps(
   card: MatchCard,
   comps: TrawlSoldResult[] | CleanedSale[],
@@ -1739,7 +1764,7 @@ export function matchComps(
     });
   }
 
-  const kept = dedupeSales(sales);
+  const kept = recentSales(dedupeSales(sales));
   return isWideInsertCard(card) ? agreeOnOneCard(card, kept) : kept;
 }
 

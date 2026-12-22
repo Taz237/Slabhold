@@ -9,12 +9,14 @@ import { fairLowFromPrices } from "@/lib/wants/effective-target";
 import {
   listCachedItemIds,
   readLatestSoldCompsBatch,
+  readLatestSoldCompsBatchStrict,
   readSoldCompsCache,
   writeSoldCompsCache,
 } from "./cache";
 import { keptAndDroppedTitles } from "./classify-titles";
 import { trawlSkipReason, type TrawlSkipReason } from "./lookup-guard";
 import { isLowConfidence } from "./clean";
+import { lastKnownSale } from "./last-known-sale";
 import { cleanedToCompListings, historyFromSales } from "./map";
 import {
   buildSoldSearchPlan,
@@ -22,6 +24,8 @@ import {
   matchComps,
   type MatchCard,
 } from "./match";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { readOwnerFlaggedItemIds } from "./owner-flags";
 import { buildQueryKey } from "./query-key";
 import { mockCompsForCard } from "./sample";
 import {
@@ -191,6 +195,18 @@ export function payloadFromSales(
 }
 
 /**
+ * The last known sale of a card the new search found nothing for. A sale its owner flagged as wrong
+ * counts as nothing, and is never the one kept.
+ */
+async function keptSale(cardId: string, card: MatchCard, queryKey: string, found: readonly CleanedSale[]): Promise<CleanedSale | null> {
+  const client = createSupabaseAdmin();
+  const flagged = client ? await readOwnerFlaggedItemIds(client, cardId) : new Set<string>();
+  if (found.some((sale) => !flagged?.has(sale.itemId))) return null;
+  if (!flagged) throw new Error("the owner's flags can't be read");
+  return lastKnownSale(card, await readLatestSoldCompsBatchStrict(queryKey), flagged);
+}
+
+/**
  * Generic sold-comps resolver. Trawl key stays server-side.
  * A fresh Trawl lookup runs sharedCompValue (match + the outlier pass) and
  * stores those sales. Saved sales go through sharedCompValue again on every
@@ -294,7 +310,11 @@ export async function getSoldComps(
     }
 
     const results = result.results;
-    const saved = sharedCompValue(matchCard, results).sales;
+    const found = sharedCompValue(matchCard, results).sales;
+    // Saving replaces the last batch, so a card with nothing new keeps its last known sale.
+    // If that batch can't be read this throws, so nothing is saved over it and the card keeps its price.
+    const kept = await keptSale(card.id, matchCard, queryKey, found);
+    const saved = kept ? [kept] : found;
     // Price what was saved the way every saved read does, so fresh equals saved.
     const sales = sharedCompValue(matchCard, saved).sales;
     reportClassification(options, results, sales, false);
