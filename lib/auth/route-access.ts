@@ -98,6 +98,8 @@ function isPublicPath(path: string): boolean {
   if (/^\/u\/[^/]+\/(?:followers|following|badges)$/.test(path)) return true;
   if (/^\/u\/[^/]+\/badges\/[^/]+\/[^/]+$/.test(path)) return true;
   if (/^\/u\/[^/]+\/cards\/[^/]+$/.test(path)) return true;
+  // A breaker's "Claim your hit" link opens before the buyer has an account.
+  if (/^\/u\/[^/]+\/cards\/[^/]+\/hit$/.test(path)) return true;
   // Invite a collector, and Share my collection.
   if (/^\/i\/[^/]+$/.test(path)) return true;
   if (/^\/u\/[^/]+\/collection$/.test(path)) return true;

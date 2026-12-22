@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { InviteLanding } from "@/components/invite/invite-landing";
+import { HIT_PARAM, isHitLink } from "@/lib/hits/claim";
 import { inviteHandle } from "@/lib/invites/attribution";
 import { INVITE_CODE_PARAM, inviteCode } from "@/lib/invites/code";
 import { loadInviteCardPath, loadInviteCollector } from "@/lib/invites/load";
@@ -47,7 +48,9 @@ export default async function InvitePage({ params, searchParams }: Props) {
   const handle = inviteHandle(username);
   const code = inviteCode(query[INVITE_CODE_PARAM]);
   const collector = handle ? await loadInviteCollector(handle) : null;
-  const cardPath = await loadInviteCardPath(collector, inviteCardId(query[INVITE_CARD_PARAM]));
+  const invitedCard = await loadInviteCardPath(collector, inviteCardId(query[INVITE_CARD_PARAM]));
+  // A breaker's link (&hit=1) opens the same card as a hit to claim.
+  const cardPath = invitedCard && isHitLink(query[HIT_PARAM]) ? `${invitedCard}/hit` : invitedCard;
   // Already signed in: go straight to the card, or their profile, where Follow is.
   if (collector && (await getAuthUserId())) redirect(cardPath ?? userHref(collector.username));
   return <InviteLanding handle={handle} code={code} collector={collector} cardPath={cardPath} />;

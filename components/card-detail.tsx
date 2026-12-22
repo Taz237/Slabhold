@@ -20,6 +20,7 @@ import { CategorySwitch } from "@/components/card-page/category-switch";
 import { CardVisibilitySwitch } from "@/components/card-visibility";
 import { CardShareButton } from "@/components/card-share";
 import { FirstCardPrivacyPrompt } from "@/components/first-card-privacy-prompt";
+import { SendHit } from "@/components/hits/send-hit";
 import { SharedPostNote } from "@/components/shared-post-note";
 import { useCollection } from "@/components/collection-provider";
 import { SheetLoadFailed } from "@/components/part-load-failed";
@@ -560,6 +561,7 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
           >
             Copy this card
           </Link>
+          {card.isPublic && user?.username && !cardSold ? <SendHit card={card} username={user.username} /> : null}
           <div>
             <h2 className="font-semibold">Value</h2>
             <div className="mt-3 grid min-w-0 grid-cols-1 gap-3">
