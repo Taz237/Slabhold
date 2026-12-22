@@ -206,11 +206,37 @@ describe("Collection redesign: what is on the page", () => {
     assert.equal(host.querySelectorAll("h1").length, 1);
   });
 
+  it("shows what moved since the last look on this phone, but never an edited card as a gain", async () => {
+    const key = `slabhold.collection.visit.${OWNER}`;
+    await mount();
+    const saved = JSON.parse(win.localStorage.getItem(key) ?? "null");
+    assert.equal(saved.base, null, "a first look has nothing to compare with");
+    assert.equal(saved.prices.a[0], 10500, "the price on screen, in cents");
+    assert.doesNotMatch(host.textContent ?? "", /Since your|Since [A-Z]/);
+
+    // Three weeks later: a was $100 then, and b was a different card (its details have changed since).
+    act(() => root!.unmount());
+    root = createRoot(host);
+    const past = new Date(Date.now() - 21 * 864e5);
+    saved.day = past.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    saved.at = past.getTime();
+    saved.prices.a[0] = 10000;
+    saved.prices.b = [100, "another-card"];
+    win.localStorage.setItem(key, JSON.stringify(saved));
+    await mount();
+    const movers = host.querySelector('[data-movers="visit"]');
+    assert.match(movers?.textContent ?? "", /\+\$5\.00/);
+    assert.match(movers?.textContent ?? "", /\$100 → \$105/);
+    assert.equal(movers?.querySelectorAll("a").length, 1, "only the card that really moved");
+  });
+
   it("keeps Geist weights at 600 and under, and brand purple only, in every file it touches", () => {
     for (const file of [
       "components/dashboard.tsx",
       "components/portfolio-hero.tsx",
       "components/collection-movers.tsx",
+      "components/next-badge.tsx",
+      "components/first-card-welcome.tsx",
       "components/collection-actions.tsx",
       "components/collection-share-sheet-view.tsx",
       "components/collection-leaderboard-sheet-view.tsx",

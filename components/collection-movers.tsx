@@ -6,8 +6,9 @@ import { ShapedCardThumb } from "@/components/card-thumb";
 import { ValueChart } from "@/components/charts/value-chart";
 import { formatPct, pctTone, type ChangeTone } from "@/lib/chart/range";
 import { MOVE_PILL, collectionMinSpan } from "@/lib/chart/theme";
+import type { SinceVisit } from "@/lib/collection/since-visit";
 import type { MoverCard, MoverRow } from "@/lib/collection/value-series";
-import { cardTitle, money } from "@/lib/format";
+import { cardTitle, money, signedMoney } from "@/lib/format";
 import type { SportsCard } from "@/lib/types";
 import { MoveArrow } from "@/components/move-arrow";
 
@@ -20,9 +21,33 @@ export const muted = "text-zinc-500 dark:text-zinc-400";
 /** ▲ up, ▼ down, nothing when flat, plus the word for screen readers. */
 export { MoveArrow };
 
-export type MoverBasis = "week" | "paid";
+export type MoverBasis = "visit" | "week" | "paid";
 
-const HEADING: Record<MoverBasis, string> = {
+/** A card that moved since the last visit, with the price it moved from and to. */
+export type VisitMover = MoverRow<HeroCard> & { from: number; to: number; delta: number };
+
+/** The last visit's moves for the cards on screen, three at most. The total covers every one that moved. */
+export type VisitMoves = { since: string; rows: VisitMover[]; moved: number; delta: number; held: number };
+
+/** The visit's moves for these cards. Null with nothing to say about any of them. */
+export function visitMoves(since: SinceVisit | null, cards: readonly HeroCard[], limit = 3): VisitMoves | null {
+  if (!since) return null;
+  const mine = new Map(cards.filter((card) => !card.sold).map((card) => [card.id, card]));
+  const moves = since.moves.filter((move) => mine.has(move.cardId));
+  const held = since.held.filter((id) => mine.has(id)).length;
+  if (moves.length === 0 && held === 0) return null;
+  return {
+    since: since.since,
+    moved: moves.length,
+    held,
+    delta: moves.reduce((sum, move) => sum + Math.round(move.delta * 100), 0) / 100,
+    rows: moves
+      .slice(0, limit)
+      .map((move) => ({ card: mine.get(move.cardId) as HeroCard, pct: move.pct, fresh: false, points: [], from: move.from, to: move.to, delta: move.delta })),
+  };
+}
+
+const HEADING: Record<Exclude<MoverBasis, "visit">, string> = {
   week: "Biggest movers this week",
   paid: "Since you paid",
 };
@@ -30,24 +55,56 @@ const HEADING: Record<MoverBasis, string> = {
 /**
  * The collection's movers, between the hero and the grid: one swipe row of
  * small cards, each with its thumbnail, a brand spark and the real change.
- * Opens on the market price change this week; with none, on the change since
- * the price paid. Both: a Week | Paid toggle. Neither: nothing is drawn.
+ * Opens on what moved since the last visit; else on the market price change
+ * this week; else on the change since the price paid. Two or more of them: a
+ * toggle. None: nothing is drawn.
  */
-export function TopMovers({ week, paid }: { week: MoverRow<HeroCard>[]; paid: MoverRow<HeroCard>[] }) {
-  const [picked, setPicked] = useState<MoverBasis>("week");
-  if (!week.length && !paid.length) return null;
-  const both = week.length > 0 && paid.length > 0;
-  const basis: MoverBasis = both ? picked : week.length ? "week" : "paid";
-  const rows = basis === "week" ? week : paid;
+export function TopMovers({
+  visit = null,
+  week,
+  paid,
+}: {
+  visit?: VisitMoves | null;
+  week: MoverRow<HeroCard>[];
+  paid: MoverRow<HeroCard>[];
+}) {
+  const [picked, setPicked] = useState<MoverBasis | null>(null);
+  // A week where every price held has no movers: a row of 0.0% is not one.
+  const moved = week.some((row) => pctTone(row.pct) !== "flat");
+  const sets: Record<MoverBasis, MoverRow<HeroCard>[]> = { visit: visit?.rows ?? [], week: moved ? week : [], paid };
+  const shown = (["visit", "week", "paid"] as const).filter((id) => sets[id].length > 0);
+  // Looked, and nothing moved: said in one line, so a quiet day is never a blank.
+  const steady = visit && visit.moved === 0 && visit.held > 0 ? <SteadyLine visit={visit} /> : null;
+  if (!shown.length) return steady;
+  const basis = picked && shown.includes(picked) ? picked : shown[0];
+  const rows = sets[basis];
+  const tone: ChangeTone = !visit || visit.delta === 0 ? "flat" : visit.delta > 0 ? "up" : "down";
   return (
     <section aria-labelledby="top-movers-title" data-movers={basis}>
+      {steady}
       <div className="flex h-7 items-center justify-between gap-2">
-        <h2 id="top-movers-title" className={`truncate text-13 font-medium ${muted}`}>
-          {HEADING[basis]}
+        <h2 id="top-movers-title" className={`flex min-w-0 items-center gap-2 text-13 font-medium ${basis === "visit" ? "" : muted}`}>
+          {basis === "visit" && visit ? (
+            <>
+              <span className="truncate">Since {visit.since}</span>
+              <span
+                data-visit-total={tone}
+                className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 font-mono text-xs font-semibold tabular-nums ${MOVE_PILL[tone]} ${
+                  // The smallest phones have room for the day or the total beside three choices. The day wins.
+                  shown.length > 2 ? "max-[359px]:hidden" : ""
+                }`}
+              >
+                <MoveArrow tone={tone} />
+                {visit.delta === 0 ? money(0) : signedMoney(visit.delta)}
+              </span>
+            </>
+          ) : (
+            <span className="truncate">{HEADING[basis === "paid" ? "paid" : "week"]}</span>
+          )}
         </h2>
-        {both ? (
+        {shown.length > 1 ? (
           <div role="group" aria-label="Movers basis" className="flex shrink-0 rounded-full bg-zinc-500/10 p-0.5 dark:bg-white/[0.06]">
-            {(["week", "paid"] as const).map((id) => (
+            {shown.map((id) => (
               <button
                 key={id}
                 type="button"
@@ -59,8 +116,8 @@ export function TopMovers({ week, paid }: { week: MoverRow<HeroCard>[]; paid: Mo
                     : muted
                 }`}
               >
-                {id === "week" ? "Week" : "Paid"}
-                <span className="sr-only">{id === "week" ? ": biggest movers this week" : ": since you paid"}</span>
+                {BASIS_LABEL[id].word}
+                <span className="sr-only">: {BASIS_LABEL[id].spoken}</span>
               </button>
             ))}
           </div>
@@ -75,13 +132,47 @@ export function TopMovers({ week, paid }: { week: MoverRow<HeroCard>[]; paid: Mo
         {rows.map((row) => (
           <MoverItem key={row.card.id} row={row} basis={basis} />
         ))}
+        {/* The total counts these too, so it never looks wrong beside the three shown. */}
+        {basis === "visit" && visit && visit.moved > rows.length ? (
+          <li className={`flex min-h-14 shrink-0 snap-start items-center px-3 text-13 whitespace-nowrap ${muted}`}>
+            and {visit.moved - rows.length} more
+          </li>
+        ) : null}
       </ul>
     </section>
   );
 }
 
+const BASIS_LABEL: Record<MoverBasis, { word: string; spoken: string }> = {
+  visit: { word: "Visit", spoken: "since your last visit" },
+  week: { word: "Week", spoken: "biggest movers this week" },
+  paid: { word: "Paid", spoken: "since you paid" },
+};
+
+function SteadyLine({ visit }: { visit: VisitMoves }) {
+  return (
+    <p data-visit-steady="" className={`mb-1 truncate text-13 leading-5 ${muted}`}>
+      No price changes on {visit.held === 1 ? "1 card" : `${visit.held} cards`} since {visit.since}
+    </p>
+  );
+}
+
+/** "$44" or "$43.63": cents only when they carry the change. */
+function shortMoney(value: number, whole: boolean): string {
+  const text = money(value);
+  return whole ? text.replace(/\.\d\d$/, "") : text;
+}
+
+/** From and to, in whole dollars when they still read as different. */
+export function fromTo(from: number, to: number): string {
+  const whole = Number.isInteger(from) && Number.isInteger(to);
+  return `${shortMoney(from, whole)} → ${shortMoney(to, whole)}`;
+}
+
 function MoverItem({ row, basis }: { row: MoverRow<HeroCard>; basis: MoverBasis }) {
-  const rowTone: ChangeTone = row.fresh ? "flat" : pctTone(row.pct);
+  const visit = basis === "visit" && "delta" in row ? (row as VisitMover) : null;
+  // Since the last visit, a move is its dollars: a small % on a big card would read 0.0%.
+  const rowTone: ChangeTone = visit ? (visit.delta > 0 ? "up" : "down") : row.fresh ? "flat" : pctTone(row.pct);
   const word = rowTone === "flat" ? "unchanged" : `${rowTone} ${formatPct(row.pct, false)}`;
   const last = row.points[row.points.length - 1]?.value ?? 0;
   const spark = row.points.length >= 2;
@@ -106,7 +197,7 @@ function MoverItem({ row, basis }: { row: MoverRow<HeroCard>; basis: MoverBasis 
               {row.fresh ? "New" : (
                 <>
                   <MoveArrow tone={rowTone} />
-                  {formatPct(row.pct)}
+                  {visit ? signedMoney(visit.delta) : formatPct(row.pct)}
                 </>
               )}
             </span>
@@ -121,6 +212,10 @@ function MoverItem({ row, basis }: { row: MoverRow<HeroCard>; basis: MoverBasis 
                   minSpan={collectionMinSpan(last)}
                   ariaLabel={`${row.card.playerName}, ${word} this week`}
                 />
+              </span>
+            ) : visit ? (
+              <span className={`font-mono text-xs leading-4 whitespace-nowrap tabular-nums ${muted}`}>
+                {fromTo(visit.from, visit.to)}
               </span>
             ) : paidLine ? (
               <span className={`font-mono text-xs leading-4 tabular-nums ${muted}`}>Paid {money(row.card.paid as number).replace(/\.00$/, "")}</span>

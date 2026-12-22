@@ -79,7 +79,7 @@ describe("launch copy: collection load error", () => {
     assert.doesNotMatch(dash, /syncError \? null :/);
     assert.match(
       dash,
-      /shouldShowFirstCardWelcome\(\{ cardCount: cards\.length, ready, syncError: loadFailed \? syncError : null \}\) \? \(\s*<FirstCardWelcome \/>/,
+      /shouldShowFirstCardWelcome\(\{ cardCount: cards\.length, ready, syncError: loadFailed \? syncError : null \}\) \? \(\s*<FirstCardWelcome handle=/,
     );
     // A failed load shows Couldn't load with Try again, never the welcome.
     assert.match(dash, /if \(loadFailed && cards\.length === 0\)[\s\S]{0,300}<ReadRetry title=\{COLLECTION_LOAD_ERROR\} onRetry=\{reload\} \/>/);

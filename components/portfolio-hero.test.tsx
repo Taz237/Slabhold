@@ -10,6 +10,7 @@ import { PortfolioHero, type PortfolioHeroProps } from "@/components/portfolio-h
 import type { ChartShare } from "@/components/collection-actions";
 import { addDays } from "@/lib/chart/range";
 import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
+import type { SinceVisit } from "@/lib/collection/since-visit";
 import type { SportsCard } from "@/lib/types";
 import type { CardValueResult } from "@/lib/value/types";
 
@@ -287,12 +288,86 @@ describe("PortfolioHero top movers and best card", () => {
 
   it("shows a mover with no change as a gray 0.0%, not green", () => {
     win.localStorage.clear();
-    const cards = [fixtureCard("a", "Jordan Love", 40)];
-    const cardHistory = new Map([["a", [{ date: addDays(today, -20), value: 120 }, { date: today, value: 120 }]]]);
-    const out = html({ cards, values: new Map([["a", okValue(120)]]), cardHistory });
+    const cards = [fixtureCard("a", "Jordan Love", 40), fixtureCard("b", "Drake Maye", null)];
+    const cardHistory = new Map([
+      ["a", [{ date: addDays(today, -20), value: 120 }, { date: today, value: 120 }]],
+      ["b", [{ date: addDays(today, -20), value: 100 }, { date: today, value: 110 }]],
+    ]);
+    const out = html({ cards, values: new Map([["a", okValue(120)], ["b", okValue(110)]]), cardHistory });
     const movers = out.slice(out.indexOf(MOVERS));
     assert.match(movers, /data-gain="flat"[^>]*class="[^"]*zinc[^"]*"[^>]*>0\.0%</);
     assert.match(movers, /aria-label="Jordan Love, unchanged this week"/);
+  });
+});
+
+describe("PortfolioHero since the last visit", () => {
+  const cards = [fixtureCard("a", "Jordan Love", null), fixtureCard("b", "Drake Maye", null), fixtureCard("c", "Bo Nix", null)];
+  const values = new Map([["a", okValue(48)], ["b", okValue(20)], ["c", okValue(9.5)]]);
+  const since: SinceVisit = {
+    since: "Saturday",
+    held: ["b"],
+    moves: [
+      { cardId: "a", from: 44, to: 48, delta: 4, pct: 9.09 },
+      { cardId: "c", from: 10, to: 9.5, delta: -0.5, pct: -5 },
+    ],
+  };
+  const cardHistory = new Map([["a", [{ date: addDays(today, -20), value: 44 }, { date: today, value: 48 }]]]);
+
+  it("opens on it: the total, then each card's dollars and the price it moved from and to", () => {
+    const out = html({ cards, values, cardHistory, since });
+    const block = out.slice(out.indexOf(MOVERS));
+    assert.match(out, /data-movers="visit"/);
+    assert.match(text(block), /Since Saturday ▲ up \+\$3\.50/);
+    assert.match(text(block), /Jordan Love ▲ up \+\$4\.00 \$44 → \$48/);
+    assert.match(text(block), /Bo Nix ▼ down −\$0\.50 \$10\.00 → \$9\.50/);
+    assert.match(text(block), /Visit : since your last visit/);
+    assert.doesNotMatch(block, /emerald|rose-|red-|green-/, "a drop is gray, never an alarm");
+  });
+
+  it("a lane shows only its own cards, with their own total, and nothing when none of them moved or were checked", () => {
+    const lane = html({ cards: [cards[2]], values, since });
+    assert.match(text(lane), /Since Saturday ▼ down −\$0\.50/);
+    assert.doesNotMatch(lane, /Jordan Love/);
+    assert.doesNotMatch(text(html({ cards: [cards[1]], values, since: { ...since, held: [] } })), /Saturday/);
+  });
+
+  it("says how many more moved when the total covers cards it doesn't show", () => {
+    const five = ["a", "b", "c", "d", "e"].map((id) => fixtureCard(id, `Player ${id}`, null));
+    const moves = five.map((card, i) => ({ cardId: card.id, from: 10, to: 20 - i, delta: 10 - i, pct: 10 }));
+    assert.match(text(html({ cards: five, values, since: { since: "Saturday", held: [], moves } })), /and 2 more/);
+    assert.doesNotMatch(text(html({ cards, values, since })), /and \d+ more/);
+  });
+
+  it("says so in one line when nothing changed, and never lists a week of 0.0% as movers", () => {
+    const flat = new Map([["a", [{ date: addDays(today, -20), value: 48 }, { date: today, value: 48 }]]]);
+    const out = html({ cards, values, cardHistory: flat, since: { since: "yesterday", held: ["a", "b"], moves: [] } });
+    assert.match(text(out), /No price changes on 2 cards since yesterday/);
+    assert.doesNotMatch(text(out), /Biggest movers this week/);
+  });
+
+  it("is silent on a first visit", () => {
+    assert.doesNotMatch(text(html({ cards, values, since: null })), /Since |No price changes/);
+  });
+});
+
+describe("PortfolioHero with no prices at all", () => {
+  const none: CardValueResult = { status: "no_sales", median: null, low: null, high: null, nSales: 0, matchedAt: "2026-12-20T00:00:00Z" };
+  const bare = { collectionValue: 0, pricedCount: 0, cardCount: 2, withoutValueCount: 2, values: new Map([["a", none], ["b", none]]) };
+
+  it("says No price yet and why, never $0.00, with no chart controls", () => {
+    const out = html({ ...bare, cards: [fixtureCard("a", "Jordan Love", null), fixtureCard("b", "Drake Maye", null)] });
+    assert.match(text(out), /No price yet/);
+    assert.match(text(out), /No recent sales of these 2 cards/);
+    assert.match(text(out), /Waiting on a sale/);
+    assert.doesNotMatch(text(out), /\$0/);
+    assert.doesNotMatch(out, /data-slot="mode-toggle"|data-slot="range-track"/);
+  });
+
+  it("keeps a real total when even one card has a price, and a sold-only collection as it was", () => {
+    const cards = [fixtureCard("a", "Jordan Love", null)];
+    assert.match(text(html({ cards, collectionValue: 12, pricedCount: 1 })), /\$12\.00/);
+    const sold = [{ ...cards[0], sellPrice: 30, sellDate: "2026-11-01" }];
+    assert.doesNotMatch(text(html({ ...bare, cards: sold })), /No price yet/);
   });
 });
 

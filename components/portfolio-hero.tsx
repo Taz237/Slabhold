@@ -5,7 +5,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { ChevronRight, Layers, Trophy } from "lucide-react";
 import { AddCardLink } from "@/components/add-card-link";
 import type { ChartShare } from "@/components/collection-actions";
-import { MoveArrow, TopMovers, muted, type HeroCard } from "@/components/collection-movers";
+import { MoveArrow, TopMovers, muted, visitMoves, type HeroCard } from "@/components/collection-movers";
 import { ShapedCardThumb } from "@/components/card-thumb";
 import { ValueChart, type ChartPoint } from "@/components/charts/value-chart";
 import { athIndex, dayLabel } from "@/lib/chart/geometry";
@@ -51,10 +51,12 @@ import {
   weekMovers,
   type BestCard,
 } from "@/lib/collection/value-series";
+import type { SinceVisit } from "@/lib/collection/since-visit";
 import { hasPaid, isSold, money, signedMoney } from "@/lib/format";
 import type { SportsCard } from "@/lib/types";
 import { shownCardValue } from "@/lib/value/format";
 import type { CardValueResult } from "@/lib/value/types";
+import { unpricedCollection, type Unpriced } from "@/lib/value/unpriced";
 
 export type PortfolioHeroProps = {
   cardCount: number;
@@ -81,6 +83,10 @@ export type PortfolioHeroProps = {
    * switch). Handed the chart share when the chart can be shared, else null.
    */
   actions?: (chart: ChartShare | null) => ReactNode;
+  /** What moved since the last visit. */
+  since?: SinceVisit | null;
+  /** The last chip in the stat strip: the next badge. */
+  badge?: ReactNode;
   /** Tests pass saved days in. The app reads them. */
   snapshots?: CollectionSnapshots;
   /** Tests pass per-card days in. The app reads them. */
@@ -176,6 +182,8 @@ export function PortfolioHero(props: PortfolioHeroProps) {
   const today = snapshotDateInNewYork();
   const moversWeek = useMemo(() => weekMovers(movers, history, today), [movers, history, today]);
   const moversPaid = useMemo(() => paidMovers(movers), [movers]);
+  const since = props.since ?? null;
+  const moversVisit = useMemo(() => visitMoves(since, movers), [since, movers]);
   const markers = useMemo(() => addedMarkers(cards), [cards]);
   const cardIds = useMemo(() => cards.map((card) => card.id), [cards]);
   const readDays = useCardDaySnapshots(cardIds, cards.length > 0 && props.cardDays === undefined);
@@ -198,6 +206,12 @@ export function PortfolioHero(props: PortfolioHeroProps) {
     [days.rows, cards, values, today, liveReady],
   );
 
+  // Cards held, and not one has a price: never a big "$0.00", which reads as worth nothing.
+  const unpriced = useMemo(
+    () => (liveReady && collectionValue === 0 ? unpricedCollection(cards.filter((card) => !isSold(card)), values) : null),
+    [liveReady, collectionValue, cards, values],
+  );
+
   return (
     <div className="space-y-3">
       <CollectionValueCard
@@ -213,6 +227,7 @@ export function PortfolioHero(props: PortfolioHeroProps) {
         actions={props.actions}
         perf={perf}
         perfLoading={days.loading}
+        unpriced={unpriced}
       />
       <StatRow
         cardCount={cardCount}
@@ -221,8 +236,9 @@ export function PortfolioHero(props: PortfolioHeroProps) {
         pick={pick}
         loading={valuesLoading}
         failed={valuesFailed}
+        badge={props.badge}
       />
-      {!valuesLoading && !valuesFailed && cards.length > 0 ? <TopMovers week={moversWeek} paid={moversPaid} /> : null}
+      {!valuesLoading && !valuesFailed && cards.length > 0 ? <TopMovers visit={moversVisit} week={moversWeek} paid={moversPaid} /> : null}
     </div>
   );
 }
@@ -241,6 +257,8 @@ type ValueCardProps = {
   /** Market-only daily performance, oldest first. */
   perf: PerformancePoint[];
   perfLoading: boolean;
+  /** No held card has a price: the words in place of a total and a chart. */
+  unpriced: Unpriced | null;
 };
 
 export type ChartMode = "performance" | "value";
@@ -315,6 +333,7 @@ const CollectionValueCard = memo(function CollectionValueCard({
   actions,
   perf,
   perfLoading,
+  unpriced,
 }: ValueCardProps) {
   const [chosen, setChosen] = useState<RangeId | null>(() => readStoredRange(storage(), CHART_ID));
   const [mode, setMode] = useState<ChartMode>(() => readStoredMode(storage()));
@@ -384,7 +403,8 @@ const CollectionValueCard = memo(function CollectionValueCard({
       (move ? { delta: 0, pct: 0, up: true } : null))
     : null;
   const headline = scrub ? (valueOn.get(scrub.date) ?? collectionValue) : collectionValue;
-  const loading = valuesLoading || snapshots.loading || (performance && perfLoading);
+  // With no price at all there is no chart to wait for.
+  const loading = !unpriced && (valuesLoading || snapshots.loading || (performance && perfLoading));
   const canChart = chartReady(allPoints);
   const perfReady = move != null && indexed.length >= 2;
   const ariaLabel = moveSummary(collectionValue, move, range, firstDate);
@@ -452,12 +472,12 @@ const CollectionValueCard = memo(function CollectionValueCard({
 
   const shownMove = scrub ? scrubMove : move;
   const shownTone = moveTone(shownMove);
-  const changeLoading = valuesLoading || perfLoading;
+  const changeLoading = !unpriced && (valuesLoading || perfLoading);
 
   const chartShare: ChartShare | null =
-    shareable && canChart && liveReady ? { share: () => void share(), sharing, failed: shareFailed } : null;
-  const ranges = canChart && available.length > 1 && !loading ? RANGES.filter((item) => available.includes(item.id)) : [];
-  const showModes = canChart && !valuesLoading && !snapshots.loading;
+    shareable && canChart && liveReady && !unpriced ? { share: () => void share(), sharing, failed: shareFailed } : null;
+  const ranges = !unpriced && canChart && available.length > 1 && !loading ? RANGES.filter((item) => available.includes(item.id)) : [];
+  const showModes = !unpriced && canChart && !valuesLoading && !snapshots.loading;
 
   return (
     <section className="collection-hero relative" aria-label="Collection value">
@@ -477,10 +497,10 @@ const CollectionValueCard = memo(function CollectionValueCard({
         <p
           ref={headlineRef}
           data-slot="hero-value"
-          className="mt-1 text-[2.75rem] leading-[3.25rem] font-semibold tracking-[-0.035em] tabular-nums max-[359px]:text-[2.375rem]"
+          className={`mt-1 leading-[3.25rem] font-semibold tracking-[-0.035em] tabular-nums ${unpriced ? "text-[2rem]" : "text-[2.75rem] max-[359px]:text-[2.375rem]"}`}
           aria-live={scrub ? "off" : "polite"}
         >
-          {valuesFailed ? "—" : money(headline)}
+          {valuesFailed ? "—" : unpriced ? NO_PRICE_TITLE : money(headline)}
         </p>
       )}
 
@@ -494,6 +514,10 @@ const CollectionValueCard = memo(function CollectionValueCard({
           <ValuesRetry onRetry={onRetry} detail={valuesMessage} oneLine />
         ) : changeLoading ? (
           <span className={`block h-5 w-36 rounded-full ${pulse}`} aria-hidden />
+        ) : unpriced ? (
+          <span className={`text-xs font-medium ${muted}`}>
+            {unpriced.line}
+          </span>
         ) : liveReady && canChart && shownMove ? (
           <>
             <span
@@ -521,6 +545,8 @@ const CollectionValueCard = memo(function CollectionValueCard({
       <div className="hero-chart relative mt-3 max-sm:-mr-2 max-sm:-ml-4" style={{ minHeight: CHART_HEIGHT }}>
         {loading ? (
           <div className="skeleton-shimmer rounded-xl bg-zinc-100 max-sm:mr-2 max-sm:ml-4 dark:bg-white/5" style={{ height: CHART_HEIGHT }} aria-hidden />
+        ) : unpriced ? (
+          <ThinChart title={unpriced.title} detail={unpriced.detail} />
         ) : !canChart ? (
           <ThinChart />
         ) : performance && !perfReady ? (
@@ -623,6 +649,8 @@ const CollectionValueCard = memo(function CollectionValueCard({
   );
 });
 
+const NO_PRICE_TITLE = "No price yet";
+
 /** Under two saved days (or too little to measure): a placeholder, never a flat line. */
 function ThinChart({
   title = "Your chart starts today",
@@ -634,14 +662,14 @@ function ThinChart({
 
   return (
     <div
-      className="relative flex flex-col items-center justify-center gap-1 overflow-hidden rounded-xl bg-zinc-50 px-6 py-4 text-center max-sm:mr-2 max-sm:ml-4 dark:bg-white/[0.03]"
+      className="relative flex flex-col items-center gap-1 overflow-hidden rounded-xl bg-zinc-50 px-6 pt-6 pb-16 text-center max-sm:mr-2 max-sm:ml-4 dark:bg-white/[0.03]"
       style={{ minHeight: CHART_HEIGHT }}
     >
       <svg
         aria-hidden
         viewBox="0 0 300 80"
         preserveAspectRatio="none"
-        className="absolute inset-x-4 bottom-6 h-20 w-[calc(100%-2rem)] overflow-visible text-violet-600 dark:text-violet-400"
+        className="absolute inset-x-4 bottom-4 h-10 w-[calc(100%-2rem)] overflow-visible text-violet-600 dark:text-violet-400"
       >
         <path
           d="M0 64 C60 60 90 50 130 52 S210 30 300 22"
@@ -655,7 +683,7 @@ function ThinChart({
         <path d="M300 22h0" stroke="currentColor" strokeWidth={8} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
       <p className="relative text-sm font-semibold">{title}</p>
-      <p className={`relative text-xs ${muted}`}>{detail}</p>
+      <p className={`relative text-xs leading-4 text-pretty ${muted}`}>{detail}</p>
     </div>
   );
 }
@@ -709,6 +737,7 @@ function StatRow({
   pick,
   loading,
   failed,
+  badge,
 }: {
   cardCount: number;
   withoutValueCount: number;
@@ -716,6 +745,7 @@ function StatRow({
   pick: StatPick | null;
   loading: boolean;
   failed: boolean;
+  badge?: ReactNode;
 }) {
   const withoutText = `${withoutValueCount} without a value yet`;
   const name = pick?.kind === "top" ? "Top card" : "Best card";
@@ -781,6 +811,7 @@ function StatRow({
       ) : showWithout ? (
         <p className={`${chip} ${muted}`}>{withoutText}</p>
       ) : null}
+      {badge}
       {/* Room after the last chip: Safari ignores a scroller's end padding. */}
       <span className="w-2 shrink-0" aria-hidden />
     </div>

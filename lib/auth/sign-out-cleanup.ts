@@ -19,8 +19,8 @@ export const SIGN_OUT_SESSION_KEYS = ["cardflip.compose", "cardflip.scan", "slab
  */
 export const SIGN_OUT_LOCAL_KEYS: readonly string[] = [SHARED_RECENT_SEARCH_KEY, "slabhold:add-recent-players"];
 
-/** Every account's recent searches, guest included. */
-const SIGN_OUT_LOCAL_PREFIXES = [`${SHARED_RECENT_SEARCH_KEY}.`];
+/** Every account's recent searches, guest included, and the prices their Collection last showed here. */
+const SIGN_OUT_LOCAL_PREFIXES = [`${SHARED_RECENT_SEARCH_KEY}.`, "slabhold.collection.visit."];
 
 type Store = Pick<Storage, "getItem" | "removeItem" | "key" | "length">;
 

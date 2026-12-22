@@ -4,8 +4,11 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ImageConfigContext } from "next/dist/shared/lib/image-config-context.shared-runtime";
 import { imageConfigDefault } from "next/dist/shared/lib/image-config";
-import { WeekStripView, weekStripMovers } from "@/components/week-strip";
-import { weekRecap, type RecapDay } from "@/lib/collection/week-recap";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { addDays } from "@/lib/chart/range";
+import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
+import { WeekRow, WeekStrip, WeekStripView, weekStripMovers } from "@/components/week-strip";
+import { recapDayFromRow, weekRecap, type RecapDay } from "@/lib/collection/week-recap";
 import { mapCardRow, type CardRow } from "@/lib/social/cards";
 import nextConfig from "@/next.config";
 import type { SportsCard } from "@/lib/types";
@@ -56,6 +59,43 @@ function render(element: ReactElement) {
 
 const nabers = card("nabers", "Malik Nabers");
 const flagg = card("flagg", "Cooper Flagg");
+
+describe("where the week shows", () => {
+  const days = () => {
+    const end = addDays(snapshotDateInNewYork(), -1);
+    const row = { cardId: "nabers", nSales: 4, selfReported: false, status: "ok", held: true };
+    return [{ ...row, date: addDays(end, -7), median: 100 }, { ...row, date: end, median: 110 }];
+  };
+  const at = (query: string, place: "top" | "row") =>
+    render(
+      createElement(
+        SearchParamsContext.Provider,
+        { value: new URLSearchParams(query) as never },
+        createElement(WeekStrip, { cards: [nabers], days: days(), place }),
+      ),
+    );
+
+  it("everyday: one row under the value, nothing at the top", () => {
+    assert.equal(at("", "top"), "");
+    assert.match(at("", "row"), /data-week-row="up"/);
+  });
+
+  it("from the weekly push: the full strip at the top, drawn by the server, and no row", () => {
+    assert.match(at("week=1", "top"), /data-week-strip="up"/);
+    assert.equal(at("week=1", "row"), "");
+  });
+
+  it("a card edited mid-week is not a price move", () => {
+    const [from, to] = days();
+    const recap = weekRecap([{ ...from, queryKey: "2024|prizm|raw" }, { ...to, queryKey: "2024|prizm|psa 10" }], to.date);
+    assert.equal(recap?.priced, 0);
+    assert.equal(weekRecap([{ ...from, queryKey: "k" }, { ...to, queryKey: "k" }], to.date)?.priced, 1);
+    const saved = (player: string) =>
+      recapDayFromRow({ card_id: "a", snapshot_date: to.date, median: 5, n_sales: 3, self_reported: false, status: "ok", held: true, query_key: "k", player })?.queryKey;
+    assert.notEqual(saved("Malik Nabers"), saved("Drake Maye"), "a corrected player is another card too");
+    assert.equal(saved("Malik Nabers"), saved(" malik nabers "));
+  });
+});
 
 describe("This week strip", () => {
   it("an up week: the total in green, then the biggest gain and the biggest drop as cards", () => {
@@ -131,6 +171,17 @@ describe("This week strip", () => {
     assert.match(opened, /No movement this week/);
     const early = render(<WeekStripView recap={null} cards={[nabers]} opened />);
     assert.match(early, /Your first week is still coming in/);
+  });
+
+  it("everyday, is one quiet row: no red, no big number, and it says it opens", () => {
+    const recap = weekRecap([...pair("nabers", 100, 70), ...pair("flagg", 80, 84)], END);
+    assert.ok(recap);
+    const html = render(<WeekRow recap={recap} open={false} onToggle={() => {}} />);
+    assert.match(html, /This week/);
+    assert.match(html, /1 up · 1 down/);
+    assert.match(html, /−\$26\.00/);
+    assert.match(html, /aria-expanded="false"/);
+    assert.doesNotMatch(html, /rose-|emerald-|text-\[2/);
   });
 
   it("has names for every control and no broken slots", () => {
