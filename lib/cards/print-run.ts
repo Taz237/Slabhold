@@ -1,6 +1,7 @@
 import { parallelMatchKey } from "@/lib/cards/parallels";
 import { ownershipMatchKey } from "@/lib/social/card-identity";
-import { isTestAccount } from "@/lib/test-accounts";
+import { normInterest } from "@/lib/social/follow-rank";
+import { isReviewAccount, isTestAccount } from "@/lib/test-accounts";
 import { validRun } from "@/lib/cards/run-link";
 import { userHref } from "@/lib/social/user-href";
 
@@ -24,6 +25,8 @@ export type RunRow = {
   parallel: string;
   serialRun: number | null;
   serialNo: number | null;
+  isAuto: boolean;
+  isRelic: boolean;
   grade: string;
   imageUrl: string | null;
 };
@@ -59,9 +62,24 @@ export type CardRun = {
   slots: { no: number; cardId: string | null }[];
 };
 
-/** The same printed card: player, season, set, card #, parallel and run. The grade doesn't matter. */
+const SEASON_IN_FRONT = /^(?:19|20)\d\d(?:-\d\d)?\s+(?=\S)/;
+
+/**
+ * The same printed card: player, season, set, card #, parallel, auto, relic and run. The grade
+ * doesn't matter. How people type it doesn't either: "V.J." is "VJ", "2025" is "2025-26", and a
+ * season typed into the set is dropped. An auto and the same card without one are two cards.
+ */
 function runKey(row: RunRow): string {
-  return `${ownershipMatchKey(row)}|${row.serialRun ?? ""}`;
+  const year = row.year || Number(row.yearLabel.slice(0, 4)) || 0;
+  const card = ownershipMatchKey({
+    playerName: normInterest(row.playerName).replace(/\s+/g, ""),
+    year,
+    yearLabel: String(year || ""),
+    setBrand: row.setBrand.trim().replace(SEASON_IN_FRONT, ""),
+    cardNumber: row.cardNumber,
+    parallel: row.parallel,
+  });
+  return [card, row.isAuto, row.isRelic, row.serialRun ?? ""].join("|");
 }
 
 export function buildRun(cardId: string, rows: readonly RunRow[], profiles: readonly RunProfile[]): CardRun | null {
@@ -72,13 +90,13 @@ export function buildRun(cardId: string, rows: readonly RunRow[], profiles: read
   const run = anchor.serialRun;
   const people = new Map(profiles.map((profile) => [profile.id, profile]));
   const key = runKey(anchor);
-  const copies: RunCopy[] = [];
+  let copies: RunCopy[] = [];
   for (const row of rows) {
     if (row.id !== cardId && (alone || runKey(row) !== key)) continue;
     const owner = people.get(row.userId);
     const username = owner?.username.trim() ?? "";
     if (!owner || !username) continue;
-    if (row.id !== cardId && (owner.isTest || isTestAccount(username))) continue;
+    if (row.id !== cardId && (owner.isTest || isTestAccount(username) || isReviewAccount(username))) continue;
     // 80/75 is a typo, not a copy we can place.
     const serialNo = row.serialNo != null && Number.isInteger(row.serialNo) && row.serialNo >= 1 && row.serialNo <= run ? row.serialNo : null;
     copies.push({
@@ -96,6 +114,7 @@ export function buildRun(cardId: string, rows: readonly RunRow[], profiles: read
   }
   const here = copies.find((copy) => copy.here);
   if (!here) return null;
+  copies = oneOfEach(copies);
   copies.sort((a, b) => (a.serialNo ?? Infinity) - (b.serialNo ?? Infinity) || a.displayName.localeCompare(b.displayName));
   const base = parallelMatchKey(anchor.parallel) === "base";
   return {
@@ -106,6 +125,12 @@ export function buildRun(cardId: string, rows: readonly RunRow[], profiles: read
     run,
     ...tally(copies, run),
   };
+}
+
+/** One person with 5/50 saved twice holds one card. The page's own row is the one kept. */
+function oneOfEach(copies: readonly RunCopy[]): RunCopy[] {
+  const same = (a: RunCopy, b: RunCopy) => a.serialNo != null && a.ownerId === b.ownerId && a.serialNo === b.serialNo;
+  return copies.filter((copy, index) => copy.here || !copies.some((other, at) => same(copy, other) && (other.here || at < index)));
 }
 
 /** The copies, the slots they fill, and how many different numbers are found. */

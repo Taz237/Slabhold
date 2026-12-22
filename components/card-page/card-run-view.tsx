@@ -23,7 +23,7 @@ export function CardRunView({ run: loaded }: { run: CardRun }) {
   const { copied, share } = useShare(
     runHref(run.username, run.cardId),
     run.title,
-    runShareText({ title: run.title, run: run.run, serialNo: here?.serialNo ?? null, found: run.found }),
+    runShareText({ title: run.title, run: run.run, serialNo: here?.serialNo ?? null, found: run.found, copies: run.copies.length }),
   );
   return (
     <div className="space-y-6" data-card-run="">
@@ -40,7 +40,7 @@ export function CardRunView({ run: loaded }: { run: CardRun }) {
       <header>
         <p className="truncate text-13 leading-5 text-zinc-500 dark:text-zinc-400">{run.detail}</p>
         <h1 className="text-[1.75rem] leading-9 font-semibold tracking-tight text-balance">{run.title}</h1>
-        <p className="mt-1 text-15 text-zinc-600 tabular-nums dark:text-zinc-300">{runHeadline(run.found, run.run)}</p>
+        <p className="mt-1 text-15 text-zinc-600 tabular-nums dark:text-zinc-300">{runHeadline(run.found, run.run, run.copies.length)}</p>
       </header>
 
       {run.slots.length > 0 ? (

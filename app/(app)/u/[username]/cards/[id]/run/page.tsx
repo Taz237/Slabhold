@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CardRunView } from "@/components/card-page/card-run-view";
-import { loadCardRun } from "@/lib/cards/load-run";
+import { loadRunForViewer } from "@/lib/cards/load-run";
 import { runHeadline } from "@/lib/cards/print-run-copy";
 import { runHref } from "@/lib/cards/run-link";
 import { requirePublicCard } from "@/lib/social/require-record";
@@ -14,9 +14,9 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username, id } = await params;
-  const run = await loadCardRun(id);
+  const run = await loadRunForViewer(id);
   if (!run || run === "error") return { title: "Slabhold", robots: "noindex, nofollow" };
-  const title = `${run.title} /${run.run}: ${runHeadline(run.found, run.run)}`;
+  const title = `${run.title} /${run.run}: ${runHeadline(run.found, run.run, run.copies.length)}`;
   const images = [cardOgImagePath(id, null, username)];
   return {
     title: `${title} · Slabhold`,
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CardRunPage({ params }: Props) {
   const { username, id } = await params;
-  const [run] = await Promise.all([loadCardRun(id), requirePublicCard(username, id)]);
+  const [run] = await Promise.all([loadRunForViewer(id), requirePublicCard(username, id)]);
   if (run === "error") throw new Error("Couldn't load this run");
   if (!run) notFound();
   return <CardRunView run={run} />;

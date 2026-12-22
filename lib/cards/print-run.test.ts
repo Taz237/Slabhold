@@ -16,6 +16,8 @@ const row = (id: string, over: Partial<RunRow> = {}): RunRow => ({
   parallel: "Yellow X-Fractor",
   serialRun: 75,
   serialNo: null,
+  isAuto: false,
+  isRelic: false,
   grade: "",
   imageUrl: null,
   ...over,
@@ -71,6 +73,26 @@ describe("The Run", () => {
     assert.deepEqual([seen.found, seen.copies.map((copy) => copy.cardId), seen.slots[3].cardId], [1, ["a"], null]);
   });
 
+  it("an auto or a relic is a different card from the plain one", () => {
+    const out = run([row("a", { serialNo: 1 }), row("b", { serialNo: 2, isAuto: true }), row("c", { serialNo: 3, isRelic: true })]);
+    assert.deepEqual(out.copies.map((copy) => copy.cardId), ["a"]);
+  });
+
+  it("the same card typed another way is the same card", () => {
+    const out = run([
+      row("a", { serialNo: 1, playerName: "VJ Edgecombe", setBrand: "Topps Chrome" }),
+      row("b", { serialNo: 2, playerName: "V.J. Edgecombe", setBrand: "Topps Chrome", yearLabel: "2025" }),
+      row("c", { serialNo: 3, playerName: "*VJ Edgecombe «", setBrand: "2025-26 Topps Chrome" }),
+    ]);
+    assert.equal(out.found, 3);
+  });
+
+  it("one person's number saved twice is one copy, and the review account isn't a collector", () => {
+    const rows = [row("a", { serialNo: 5 }), row("b", { serialNo: 5, userId: "u-a" }), row("c", { serialNo: 6 })];
+    const out = run(rows, [who("a"), who("c", { username: "slabhold_review" })]);
+    assert.deepEqual(out.copies.map((copy) => copy.cardId), ["a"]);
+  });
+
   it("has a page for a run of two or more, never a 1/1 or an unnumbered card", () => {
     assert.equal(hasRunPage({ serialRun: 75 }), true);
     for (const serialRun of [1, 0, null, undefined, 2.5]) assert.equal(hasRunPage({ serialRun }), false);
@@ -85,16 +107,17 @@ describe("The Run", () => {
   });
 
   it("the share line asks for the rest, and only says a number the owner gave", () => {
-    assert.equal(runHeadline(1, 75), "1 of 75 found");
-    assert.equal(runShareText({ title: "Fixture Guard", run: 75, serialNo: 16, found: 1 }), "Fixture Guard 16/75 is here. Where are the other 74?");
-    assert.equal(runShareText({ title: "Fixture Guard", run: 75, serialNo: null, found: 0 }), "Fixture Guard /75: 0 of 75 found. Where are the other 75?");
-    assert.equal(runShareText({ title: "Fixture Guard", run: 2, serialNo: 1, found: 1 }), "Fixture Guard 1/2 is here. Where is the last one?");
-    assert.equal(runShareText({ title: "Fixture Guard", run: 2, serialNo: 1, found: 2 }), "Fixture Guard 1/2 is here. The whole run is found.");
+    assert.equal(runHeadline(1, 75, 1), "1 of 75 found");
+    assert.equal(runShareText({ title: "Fixture Guard", run: 75, serialNo: 16, found: 1, copies: 1 }), "Fixture Guard 16/75 is here. Where are the other 74?");
+    assert.equal(runShareText({ title: "Fixture Guard", run: 75, serialNo: null, found: 0, copies: 1 }), "Fixture Guard /75: 1 copy here, out of 75. Where are the rest?");
+    assert.equal(runShareText({ title: "Fixture Guard", run: 2, serialNo: 1, found: 1, copies: 1 }), "Fixture Guard 1/2 is here. Where is the last one?");
+    assert.equal(runShareText({ title: "Fixture Guard", run: 2, serialNo: 1, found: 2, copies: 2 }), "Fixture Guard 1/2 is here. The whole run is found.");
   });
 
   it("reads only the public view, logged out, and is linked only for a public card", () => {
     const load = readFileSync("lib/cards/load-run.ts", "utf8");
     assert.match(load, /createAnonReader\(\)/);
+    assert.match(load, /rpc\("can_interact"/);
     assert.doesNotMatch(load, /from\("cards"\)|paid_price|purchase|notes|cert_number|createSupabaseAdmin|estimated_value/);
     assert.match(readFileSync("components/card-detail.tsx", "utf8"), /card\.isPublic && !editing && hasRunPage\(card\)/);
     assert.match(readFileSync("app/(app)/u/[username]/cards/[id]/run/page.tsx", "utf8"), /dynamic = "force-dynamic"/);
