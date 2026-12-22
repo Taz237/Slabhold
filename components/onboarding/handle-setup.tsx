@@ -2,11 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { SlabLabel } from "@/components/onboarding/slab-label";
 import { useUsernameCheck } from "@/components/onboarding/use-username-check";
 import { useSocial } from "@/components/social-provider";
 import { USERNAME_HINT, usernameFieldError } from "@/lib/auth/signup-fields";
 import { browserSignupSource, signupSourceData } from "@/lib/invites/signup-source";
-import { DISPLAY_NAME_MAX } from "@/lib/onboarding/signup-flow";
 import { normalizeUsername } from "@/lib/social/usernames";
 import { TAKEN_USERNAME } from "@/lib/social/username-taken";
 import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
@@ -22,31 +22,36 @@ const errorText = "text-rose-600 dark:text-rose-400";
 const skeleton = "skeleton-shimmer rounded-2xl";
 
 /**
- * Apple and Google sign-ups skip the email form's handle and name steps, so
- * they get them here before first-run setup. Saving writes the handle to
- * user_metadata, so this only shows once.
+ * Apple and Google sign-ups skip the email form's username step, so they get
+ * it here before first-run setup, on the same slab. Their name starts as the
+ * @handle, like everyone's: the real name Apple or Google sent is never put on
+ * a public profile for them. Saving writes the handle to user_metadata, so
+ * this only shows once.
  */
-export function HandleSetup({ next, suggestedName }: { next: string; suggestedName: string }) {
+export function HandleSetup({ next }: { next: string }) {
   const router = useRouter();
   const { ready, user, updateProfile } = useSocial();
   const [seeded, setSeeded] = useState<string | null>(null);
   const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Start from the handle we made from the email, and the name Apple or Google sent.
+  // Start from the handle we made from the email.
   if (user && seeded !== user.id) {
     setSeeded(user.id);
     setUsername(user.username);
-    setDisplayName(suggestedName || user.displayName);
+  }
+
+  function changeUsername(value: string) {
+    setError(null);
+    setUsername(value);
   }
 
   const name = normalizeUsername(username);
   const rule = usernameFieldError(username);
   const changed = Boolean(user) && name !== user?.username;
   const check = useUsernameCheck(username, changed && (rule === null || rule === TAKEN_USERNAME));
-  const blocked = busy || !user || rule !== null || (changed && check.status !== "available");
+  const blocked = busy || !user || rule !== null || (changed && check.status !== "available" && check.status !== "unknown");
 
   let status: ReactNode = <span className="text-zinc-500">{USERNAME_HINT}</span>;
   if (rule && rule !== TAKEN_USERNAME && name.length >= 3) status = <span className={errorText}>{rule}</span>;
@@ -61,7 +66,7 @@ export function HandleSetup({ next, suggestedName }: { next: string; suggestedNa
         {check.suggestion ? (
           <button
             type="button"
-            onClick={() => setUsername(check.suggestion!)}
+            onClick={() => changeUsername(check.suggestion!)}
             className="inline-flex min-h-11 items-center font-semibold text-violet-700 underline underline-offset-2 dark:text-[#A78BFA]"
           >
             Try @{check.suggestion}
@@ -75,11 +80,10 @@ export function HandleSetup({ next, suggestedName }: { next: string; suggestedNa
     if (!user || blocked) return;
     setBusy(true);
     setError(null);
-    const finalName = displayName.trim() || name;
-    if (changed || finalName !== user.displayName) {
+    if (changed || name !== user.displayName) {
       const result = await updateProfile({
         username: name,
-        displayName: finalName,
+        displayName: name,
         bio: user.bio,
         avatarDataUrl: user.avatarDataUrl,
         coverDataUrl: user.coverDataUrl,
@@ -95,7 +99,7 @@ export function HandleSetup({ next, suggestedName }: { next: string; suggestedNa
     // this runs (auth user metadata, never a table).
     const supabase = await loadSupabaseBrowser().catch(() => null);
     await supabase?.auth
-      .updateUser({ data: { ...signupSourceData(browserSignupSource()), username: name, display_name: finalName } })
+      .updateUser({ data: { ...signupSourceData(browserSignupSource()), username: name, display_name: name } })
       .catch(() => null);
     router.replace(next);
   }
@@ -103,7 +107,8 @@ export function HandleSetup({ next, suggestedName }: { next: string; suggestedNa
   if (!ready || !user) {
     return (
       <div className="mx-auto max-w-md pt-10" aria-busy="true" aria-label="Loading">
-        <div className={`h-8 w-2/3 ${skeleton}`} />
+        <div className={`h-[82px] w-full ${skeleton}`} />
+        <div className={`mt-6 h-8 w-2/3 ${skeleton}`} />
         <div className={`mt-3 h-5 w-full ${skeleton}`} />
         <div className={`mt-8 h-14 w-full ${skeleton}`} />
         <div className={`mt-8 h-14 w-full ${skeleton}`} />
@@ -113,9 +118,10 @@ export function HandleSetup({ next, suggestedName }: { next: string; suggestedNa
 
   return (
     <div className="mx-auto max-w-md pt-10">
-      <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight">Pick your handle</h1>
+      <SlabLabel handle={name} joined={user.createdAt} />
+      <h1 className="mt-6 text-[1.75rem] font-semibold leading-tight tracking-tight">Pick a username</h1>
       <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">
-        This is your @handle on Slabhold. Keep the one we made or choose your own.
+        It goes on your slab, your profile and your posts. Keep the one we made or type your own.
       </p>
       <form onSubmit={(event) => void save(event)} noValidate className="mt-6 space-y-3">
         <div>
@@ -127,12 +133,12 @@ export function HandleSetup({ next, suggestedName }: { next: string; suggestedNa
               </span>
               <input
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
+                onChange={(e) => changeUsername(e.target.value)}
                 autoComplete="username"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                enterKeyHint="next"
+                enterKeyHint="go"
                 maxLength={20}
                 aria-invalid={check.status === "taken" || (rule !== null && rule !== TAKEN_USERNAME) ? true : undefined}
                 aria-describedby="handle-status"
@@ -144,21 +150,6 @@ export function HandleSetup({ next, suggestedName }: { next: string; suggestedNa
             {status}
           </p>
         </div>
-        <label className="block">
-          <span className={labelClass}>Display name</span>
-          <input
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            autoComplete="name"
-            enterKeyHint="go"
-            maxLength={DISPLAY_NAME_MAX}
-            placeholder={name || "Your name"}
-            className={inputClass}
-          />
-          <span className="mt-1.5 block text-sm text-zinc-500">
-            Shown on your profile and posts, next to @{name || "you"}.
-          </span>
-        </label>
         {error ? (
           <p role="alert" className={`text-sm ${errorText}`}>
             {error}
