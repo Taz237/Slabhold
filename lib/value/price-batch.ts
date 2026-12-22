@@ -1,5 +1,5 @@
 import { CompsResultError } from "@/lib/comps/comps-result-cache";
-import { recentSales } from "@/lib/comps/match";
+import { recentSales, withoutOldBesideNew } from "@/lib/comps/match";
 import { sharedCompValue } from "@/lib/comps/shared-value";
 import type { CleanedSale, SoldCompCard } from "@/lib/comps/types";
 import type { CardValueSale } from "@/lib/value/types";
@@ -343,6 +343,7 @@ export function fallbackSales(
 export function mergeExactSales(
   subjectFlaggedItemIds: ReadonlySet<string>,
   groups: readonly (readonly FallbackSale[])[],
+  now: Date = new Date(),
 ): CardValueSale[] {
   const seen = new Set<string>();
   const out: CardValueSale[] = [];
@@ -358,5 +359,5 @@ export function mergeExactSales(
       out.push({ price: sale.price, soldAt: sale.soldAt ?? null });
     }
   }
-  return recentSales(out);
+  return withoutOldBesideNew(recentSales(out), now.getTime());
 }

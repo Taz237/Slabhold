@@ -30,3 +30,8 @@ export function lastKnownSale(card: MatchCard, saved: CachedSoldBatch | null, fl
   });
   return sharedCompValue(card, old).sales.sort((a, b) => b.soldAt.localeCompare(a.soldAt))[0] ?? null;
 }
+
+/** A saved sale already too old for the search that saved it: a last known sale, kept on purpose. */
+export function isKeptSale(soldAt: string | null, fetchedAt: string | null): boolean {
+  return Date.parse(fetchedAt ?? "") - Date.parse(soldAt ?? "") > (SOLD_SEARCH_DAYS + 1) * DAY_MS;
+}

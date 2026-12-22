@@ -3,10 +3,15 @@ import "server-only";
 import type { createSupabaseAdmin } from "@/lib/supabase/admin";
 
 /** The sales a card's owner marked as wrong. Empty when that can't be read. */
-export async function loadOwnerFlaggedItemIds(
+export async function loadOwnerFlaggedItemIds(client: NonNullable<ReturnType<typeof createSupabaseAdmin>>, cardId: string): Promise<Set<string>> {
+  return (await readOwnerFlaggedItemIds(client, cardId)) ?? new Set();
+}
+
+/** The same, but null when it can't be read, for a caller about to drop a sale for good. */
+export async function readOwnerFlaggedItemIds(
   client: NonNullable<ReturnType<typeof createSupabaseAdmin>>,
   cardId: string,
-): Promise<Set<string>> {
+): Promise<Set<string> | null> {
   const { data: ownerRow, error: ownerError } = await client
     .from("cards")
     .select("user_id")
@@ -14,7 +19,7 @@ export async function loadOwnerFlaggedItemIds(
     .maybeSingle();
   if (ownerError) {
     console.warn("[comp_flags] owner read failed:", ownerError.message);
-    return new Set();
+    return null;
   }
   const ownerId = ownerRow?.user_id ? String(ownerRow.user_id) : "";
   if (!ownerId) return new Set();
@@ -26,7 +31,7 @@ export async function loadOwnerFlaggedItemIds(
     .eq("user_id", ownerId);
   if (error) {
     console.warn("[comp_flags] read failed:", error.message);
-    return new Set();
+    return null;
   }
   return new Set(
     (data ?? [])

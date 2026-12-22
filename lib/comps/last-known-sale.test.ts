@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, it } from "node:test";
 import { installFakeCompsBackend, trawlRow, type FakeCompsBackend } from "@/lib/test/fake-comps-backend";
 import { resolvePriceRead, saleDayLabel, shortPriceText } from "@/lib/value/price-fallback";
 import { getSoldComps } from "./index";
-import { lastKnownSale } from "./last-known-sale";
-import { recentSales } from "./match";
+import { isKeptSale, lastKnownSale } from "./last-known-sale";
+import { recentSales, withoutOldBesideNew } from "./match";
 import { buildQueryKey } from "./query-key";
 import { sharedCompValue } from "./shared-value";
 import type { CleanedSale, SoldCompCard } from "./types";
@@ -94,6 +94,19 @@ describe("a refresh that finds nothing new", () => {
     }
     assert.deepEqual(backend.cache, before);
   });
+  it("is never lost to a save that failed", async () => {
+    save([sale("b", 1000, 110)], ago(20));
+    const before = structuredClone(backend.cache);
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      (init?.method ?? "GET") === "POST" && String(input).includes("sold_comps_cache") ? new Response(JSON.stringify({ message: "down" }), { status: 500 }) : real(input, init)) as typeof fetch;
+    try {
+      await getSoldComps(card);
+    } finally {
+      globalThis.fetch = real;
+    }
+    assert.deepEqual(backend.cache, before);
+  });
   it("makes no extra lookup", async () => {
     await prices();
     const without = backend.trawlCalls;
@@ -103,10 +116,21 @@ describe("a refresh that finds nothing new", () => {
   });
 });
 
+describe("the scanner", () => {
+  it("skips a kept sale, and only that", () => {
+    assert.equal(isKeptSale(ago(120), ago(1)), true);
+    assert.equal(isKeptSale(ago(120), ago(60)), false);
+    assert.equal(isKeptSale(null, ago(1)), false);
+    assert.equal(isKeptSale(ago(120), null), false);
+  });
+});
+
 describe("old and new sales", () => {
   it("never share a price: the old one steps aside", () => {
     assert.deepEqual(recentSales([sale("old", 1000, 300), sale("new", 500, 3), sale("mid", 550, 80)]).map((row) => row.itemId), ["new", "mid"]);
     assert.deepEqual(sharedCompValue(card, [sale("old", 1000, 300), sale("new", 500, 3)]).sales.map((row) => row.price), [500]);
+    assert.deepEqual(withoutOldBesideNew([sale("kept", 1000, 120), sale("new", 500, 40)]).map((row) => row.itemId), ["new"], "80 days apart, but one is over 90 days old");
+    assert.equal(withoutOldBesideNew([sale("kept", 1000, 120)]).length, 1);
     assert.equal(recentSales([sale("a", 1, 300), sale("b", 2, 340)]).length, 2, "one search's own sales stay together");
   });
 });

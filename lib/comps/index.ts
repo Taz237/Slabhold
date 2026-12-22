@@ -25,7 +25,7 @@ import {
   type MatchCard,
 } from "./match";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
-import { loadOwnerFlaggedItemIds } from "./owner-flags";
+import { readOwnerFlaggedItemIds } from "./owner-flags";
 import { buildQueryKey } from "./query-key";
 import { mockCompsForCard } from "./sample";
 import {
@@ -194,12 +194,16 @@ export function payloadFromSales(
   };
 }
 
-/** The last known sale of a card a new search found nothing for, leaving out any its owner flagged. */
-async function keptSale(cardId: string, card: MatchCard, queryKey: string): Promise<CleanedSale | null> {
-  const last = await readLatestSoldCompsBatchStrict(queryKey);
-  if (!last?.sales.length) return null;
+/**
+ * The last known sale of a card the new search found nothing for. A sale its owner flagged as wrong
+ * counts as nothing, and is never the one kept.
+ */
+async function keptSale(cardId: string, card: MatchCard, queryKey: string, found: readonly CleanedSale[]): Promise<CleanedSale | null> {
   const client = createSupabaseAdmin();
-  return lastKnownSale(card, last, client ? await loadOwnerFlaggedItemIds(client, cardId) : undefined);
+  const flagged = client ? await readOwnerFlaggedItemIds(client, cardId) : new Set<string>();
+  if (found.some((sale) => !flagged?.has(sale.itemId))) return null;
+  if (!flagged) throw new Error("the owner's flags can't be read");
+  return lastKnownSale(card, await readLatestSoldCompsBatchStrict(queryKey), flagged);
 }
 
 /**
@@ -309,7 +313,7 @@ export async function getSoldComps(
     const found = sharedCompValue(matchCard, results).sales;
     // Saving replaces the last batch, so a card with nothing new keeps its last known sale.
     // If that batch can't be read this throws, so nothing is saved over it and the card keeps its price.
-    const kept = found.length ? null : await keptSale(card.id, matchCard, queryKey);
+    const kept = await keptSale(card.id, matchCard, queryKey, found);
     const saved = kept ? [kept] : found;
     // Price what was saved the way every saved read does, so fresh equals saved.
     const sales = sharedCompValue(matchCard, saved).sales;

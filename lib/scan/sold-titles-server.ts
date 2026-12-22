@@ -1,6 +1,7 @@
 import "server-only";
 
 import { isUsd } from "@/lib/comps/currency";
+import { isKeptSale } from "@/lib/comps/last-known-sale";
 import { titleHasPlayer } from "@/lib/comps/match";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import type { SoldTitle } from "./match";
@@ -10,7 +11,8 @@ import { MAX_SOLD_TITLES, soldTitlePattern } from "./sold-titles";
  * Reads cached eBay sold listings (sold_comps_cache) whose titles name this
  * player, newest first. A read of what card pages already saved: no Trawl
  * call, no live eBay search, no writes. A sale that is not in US dollars is left out here, while its
- * label is still known: a title carries none.
+ * label is still known: a title carries none. So is a card's last known sale, kept from months back for its
+ * own page: a scan prices from recent ones.
  */
 export async function searchCachedSoldTitles(player: string): Promise<SoldTitle[]> {
   const pattern = soldTitlePattern(player);
@@ -32,6 +34,7 @@ export async function searchCachedSoldTitles(player: string): Promise<SoldTitle[
     if (!title || !titleHasPlayer(title, player)) continue;
     const price = Number(row.price);
     const soldAt = typeof row.sold_at === "string" ? row.sold_at : null;
+    if (isKeptSale(soldAt, typeof row.fetched_at === "string" ? row.fetched_at : null)) continue;
     // The same listing can be cached for more than one card page.
     const key = `${title}|${soldAt}|${price}`;
     if (seen.has(key)) continue;

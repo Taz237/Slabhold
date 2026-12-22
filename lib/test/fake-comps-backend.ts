@@ -30,6 +30,7 @@ function json(body: unknown, status = 200): Response {
 function matches(row: Record<string, unknown>, params: URLSearchParams): boolean {
   for (const [key, value] of params) {
     if (["select", "order", "limit", "offset", "columns", "on_conflict"].includes(key)) continue;
+    if (value.startsWith("neq.") && String(row[key]) === decodeURIComponent(value.slice(4))) return false;
     if (!value.startsWith("eq.")) continue;
     if (String(row[key]) !== decodeURIComponent(value.slice(3))) return false;
   }
@@ -74,7 +75,10 @@ export function installFakeCompsBackend(): FakeCompsBackend {
     }
     if (method === "POST") {
       const body = JSON.parse(String(init?.body ?? "[]")) as Record<string, unknown>[];
-      backend.cache.push(...(Array.isArray(body) ? body : [body]));
+      const added = Array.isArray(body) ? body : [body];
+      const conflict = url.searchParams.get("on_conflict")?.split(",");
+      if (conflict) backend.cache = backend.cache.filter((row) => !added.some((next) => conflict.every((key) => row[key] != null && row[key] === next[key])));
+      backend.cache.push(...added);
       return json(null, 201);
     }
     let rows = backend.cache.filter((row) => matches(row, url.searchParams));

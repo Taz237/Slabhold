@@ -1703,6 +1703,17 @@ export function recentSales<T extends { soldAt?: string | null }>(sales: readonl
   return sales.filter((_, index) => !Number.isFinite(times[index]) || newest - times[index] <= SALE_WINDOW_MS);
 }
 
+/**
+ * With a sale from the last 90 days or so, every older one steps aside. Where sales from different
+ * searches meet (a card's own saved sales, another copy's, a scan's), one of them can be a last known
+ * sale from months back.
+ */
+export function withoutOldBesideNew<T extends { soldAt?: string | null }>(sales: readonly T[], now: number = Date.now()): T[] {
+  const old = (sale: T) => now - Date.parse(sale.soldAt ?? "") > SALE_WINDOW_MS;
+  const fresh = sales.some((sale) => Number.isFinite(Date.parse(sale.soldAt ?? "")) && !old(sale));
+  return fresh ? sales.filter((sale) => !old(sale)) : [...sales];
+}
+
 export function matchComps(
   card: MatchCard,
   comps: TrawlSoldResult[] | CleanedSale[],

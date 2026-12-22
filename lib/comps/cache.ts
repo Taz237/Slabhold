@@ -163,15 +163,6 @@ export async function writeSoldCompsCache(
 
   const fetchedAt = new Date().toISOString();
 
-  const { error: deleteError } = await client
-    .from("sold_comps_cache")
-    .delete()
-    .eq("query_key", queryKey);
-
-  if (deleteError) {
-    console.warn("[sold_comps_cache] delete failed:", deleteError.message);
-  }
-
   const rows =
     sales.length > 0
       ? sales.map((sale) => ({
@@ -203,10 +194,13 @@ export async function writeSoldCompsCache(
           },
         ];
 
-  const { error } = await client.from("sold_comps_cache").insert(rows);
+  // Save first, then clear the older batches: a save that fails must not cost the card its last known sale.
+  const { error } = await client.from("sold_comps_cache").upsert(rows, { onConflict: "query_key,item_id,sold_at" });
   if (error) {
     console.warn("[sold_comps_cache] write failed:", error.message);
     return null;
   }
+  const { error: deleteError } = await client.from("sold_comps_cache").delete().eq("query_key", queryKey).neq("fetched_at", fetchedAt);
+  if (deleteError) console.warn("[sold_comps_cache] delete failed:", deleteError.message);
   return fetchedAt;
 }
