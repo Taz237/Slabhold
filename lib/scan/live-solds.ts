@@ -138,7 +138,8 @@ export type LiveSoldsResult = {
 
 /** A slab with its parallel open and versions to choose from ("Which version?"), even if Base is the only one. */
 export function awaitsVersion(match: ScanMatch | undefined): boolean {
-  return Boolean(match?.grade) && !match!.parallel && match!.serialRun == null && match!.parallelOptions.length > 0;
+  if (!match?.grade || match.parallel) return false;
+  return Boolean(match.versionAsked) || (match.serialRun == null && match.parallelOptions.length > 0);
 }
 
 /** A slab whose grader (or grade) wasn't read ("Which grader?"): never priced as a raw card, never as a guessed grade. */

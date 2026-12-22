@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SCAN_DIRECTORY } from "@/lib/players/scan-directory";
 import { loadChecklistsFor } from "@/lib/cards/checklist-load";
+import { loadProductData } from "@/lib/cards/product-data";
 import { needsBackStep, withBack } from "./back-step";
+import { lookupLiveSolds, type LiveSoldsDeps } from "./live-solds";
 import { rankScanMatches, scanChecklistKey } from "./match";
 import { scanReadFrom, withGradeLine, withVersionLine, type ScanCapture } from "./session";
 
@@ -123,6 +125,51 @@ describe("a part of the label among the card's words", () => {
     const green = slab(["JALEN GREEN"], ["No. 10", "JALEN GREEN", "ROCKETS", "PRIZM", "2022-23 PANINI - SELECT BASKETBALL", "© 2023 Panini America, Inc."]);
     assert.equal((await scan(withVersionLine(green, "SILVER"))).matches[0]?.parallel, "Silver");
   });
+});
+
+describe("nothing is searched or priced until the version is picked", () => {
+  function harness() {
+    const queries: string[] = [];
+    const sale = (id: string) => ({
+      title: "2022-23 Donruss Optic Jaden Hardy #248 Purple Stars /249 PSA 9",
+      sale_price: 40,
+      shipping_price: 0,
+      currency: "USD",
+      condition: "Graded",
+      condition_raw: null,
+      date_sold: "2026-11-10T18:00:00.000Z",
+      buying_format: "Auction",
+      item_id: id,
+      item_link: "",
+      image_url: null,
+      details: { grading: { graded: true, grader: "PSA", grade: "9", condition: null } },
+    });
+    const deps: LiveSoldsDeps = {
+      directory: SCAN_DIRECTORY,
+      products: loadProductData,
+      checklists: (key) => loadChecklistsFor(key),
+      cachedTitles: async () => [],
+      quickCompCache: async () => null,
+      liveSearch: async (query) => {
+        queries.push(query);
+        return { ok: true, results: [sale("a"), sale("b"), sale("c")], fetchedAt: "2026-11-16T12:00:00.000Z" };
+      },
+      storeQuickComp: async () => {},
+    };
+    return { deps, queries };
+  }
+
+  for (const [name, back] of [["numbered", BACK], ["unnumbered", BACK.filter((line) => line !== "178/249")]] as const) {
+    it(`a ${name} card: sales never name it, and a pick lets the search run`, async () => {
+      const front = withGradeLine(slab(["JADEN HARDY"], [...back]), "PSA 9");
+      const { deps, queries } = harness();
+      const open = await lookupLiveSolds({ capture: front, rows: [] }, "fixture-user", deps);
+      assert.deepEqual([open.comp.status, open.matches[0]?.parallel, queries.length], ["version", "", 0]);
+      const picked = await lookupLiveSolds({ capture: withVersionLine(front, "PURPLE STARS"), rows: [] }, "fixture-user", deps);
+      assert.equal(picked.matches[0]?.parallel, "Purple Stars");
+      assert.ok(queries.length > 0);
+    });
+  }
 });
 
 describe("a card already known, or a slab only the picture match saw, keeps its rules", () => {

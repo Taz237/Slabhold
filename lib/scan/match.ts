@@ -81,6 +81,8 @@ export type ScanGrade = {
 };
 
 export type ScanMatch = {
+  /** A slab whose label didn't read, with no version picked: it waits for "Which version?", numbered or not. Sales never name it. */
+  versionAsked?: true;
   /** The catalog row this card came from, or null when built from the card alone. */
   catalogId: string | null;
   playerName: string;
@@ -3790,6 +3792,7 @@ export function rankScanMatches(
       ...(colorRunOpen ? { colorRunOpen: true } : {}),
       ...(evidence.runUnsure ? { runUnsure: true } : {}),
       ...(cardRun != null ? { runRead: cardRun } : {}),
+      ...(evidence.cased && !evidence.versionPicked ? { versionAsked: true as const } : {}),
       ...(evidence.lookedUp && compactName(card.playerName) === compactName(evidence.lookedUp.name) ? { playerSource: evidence.lookedUp.source } : {}),
     };
     const cardChoices = cardChoicesFor(match, options.checklists);
