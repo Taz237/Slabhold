@@ -16,7 +16,7 @@ export function NextBadge({ userId, cards }: { userId: string; cards: readonly S
     <Link
       href="/achievements"
       data-next-badge={next.tier}
-      className="tap flex min-h-16 items-center gap-3 px-3 py-2 outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-inset"
+      className="tap flex min-h-16 items-center gap-3 px-3 outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-inset"
     >
       <Badge category="collector" tier={next.tier} size={44} locked progress={next.count / next.target} label="" />
       <span className="min-w-0 flex-1">

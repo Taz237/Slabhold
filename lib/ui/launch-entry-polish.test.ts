@@ -98,7 +98,7 @@ describe("empty card prompts", () => {
     assert.match(feed, /showWelcome \? <HomeBrowse \/> : null/);
     assert.doesNotMatch(feed, /HomeFirstCardPrompt|<FirstCardWelcome/);
     const dash = read("components/dashboard.tsx");
-    assert.match(dash, /<FirstCardWelcome \/>/);
+    assert.match(dash, /<FirstCardWelcome handle=/);
   });
 });
 

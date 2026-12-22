@@ -405,7 +405,8 @@ const CollectionValueCard = memo(function CollectionValueCard({
       (move ? { delta: 0, pct: 0, up: true } : null))
     : null;
   const headline = scrub ? (valueOn.get(scrub.date) ?? collectionValue) : collectionValue;
-  const loading = valuesLoading || snapshots.loading || (performance && perfLoading);
+  // With no price at all there is no chart to wait for.
+  const loading = !unpriced && (valuesLoading || snapshots.loading || (performance && perfLoading));
   const canChart = chartReady(allPoints);
   const perfReady = move != null && indexed.length >= 2;
   const ariaLabel = moveSummary(collectionValue, move, range, firstDate);
@@ -473,7 +474,7 @@ const CollectionValueCard = memo(function CollectionValueCard({
 
   const shownMove = scrub ? scrubMove : move;
   const shownTone = moveTone(shownMove);
-  const changeLoading = valuesLoading || perfLoading;
+  const changeLoading = !unpriced && (valuesLoading || perfLoading);
 
   const chartShare: ChartShare | null =
     shareable && canChart && liveReady && !unpriced ? { share: () => void share(), sharing, failed: shareFailed } : null;

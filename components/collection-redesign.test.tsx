@@ -206,11 +206,19 @@ describe("Collection redesign: what is on the page", () => {
     assert.equal(host.querySelectorAll("h1").length, 1);
   });
 
+  it("notes today's visit on this device: a day, never a price", async () => {
+    await mount();
+    const saved = win.localStorage.getItem(`slabhold.collection.visit.${OWNER}`);
+    assert.match(saved ?? "", /^\d{4}-\d{2}-\d{2}\|$/);
+  });
+
   it("keeps Geist weights at 600 and under, and brand purple only, in every file it touches", () => {
     for (const file of [
       "components/dashboard.tsx",
       "components/portfolio-hero.tsx",
       "components/collection-movers.tsx",
+      "components/next-badge.tsx",
+      "components/first-card-welcome.tsx",
       "components/collection-actions.tsx",
       "components/collection-share-sheet-view.tsx",
       "components/collection-leaderboard-sheet-view.tsx",

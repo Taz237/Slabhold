@@ -15,8 +15,10 @@ const focusRing = /focus-visible:ring-2/;
 
 describe("Add a card on Collection", () => {
   it("is the main call to action when the collection is empty", () => {
-    // Empty Collection: one friendly line and Scan, nothing else.
-    const html = renderToStaticMarkup(createElement(FirstCardWelcome));
+    // Empty Collection: their own slab (a picture, hidden from screen readers), one friendly line and Scan.
+    const full = renderToStaticMarkup(createElement(FirstCardWelcome, { handle: "wax_room", joined: "2026-12-01T00:00:00Z" }));
+    assert.match(full, /aria-hidden="true"[\s\S]*@wax_room[\s\S]*2026/);
+    const html = full.slice(full.lastIndexOf("<p "));
     assert.match(html, />Your collection starts with one card\.</);
     assert.match(html, /href="\/scan"/);
     assert.match(html, /Scan a card</);

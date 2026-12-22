@@ -4,7 +4,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ImageConfigContext } from "next/dist/shared/lib/image-config-context.shared-runtime";
 import { imageConfigDefault } from "next/dist/shared/lib/image-config";
-import { WeekStripView, weekStripMovers } from "@/components/week-strip";
+import { WeekRow, WeekStripView, weekStripMovers } from "@/components/week-strip";
 import { weekRecap, type RecapDay } from "@/lib/collection/week-recap";
 import { mapCardRow, type CardRow } from "@/lib/social/cards";
 import nextConfig from "@/next.config";
@@ -131,6 +131,17 @@ describe("This week strip", () => {
     assert.match(opened, /No movement this week/);
     const early = render(<WeekStripView recap={null} cards={[nabers]} opened />);
     assert.match(early, /Your first week is still coming in/);
+  });
+
+  it("everyday, is one quiet row: no red, no big number, and it says it opens", () => {
+    const recap = weekRecap([...pair("nabers", 100, 70), ...pair("flagg", 80, 84)], END);
+    assert.ok(recap);
+    const html = render(<WeekRow recap={recap} open={false} onToggle={() => {}} />);
+    assert.match(html, /This week/);
+    assert.match(html, /1 up · 1 down/);
+    assert.match(html, /−\$26\.00/);
+    assert.match(html, /aria-expanded="false"/);
+    assert.doesNotMatch(html, /rose-|emerald-|text-\[2/);
   });
 
   it("has names for every control and no broken slots", () => {
