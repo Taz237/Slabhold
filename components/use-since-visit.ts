@@ -2,16 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  VISIT_CARDS_MAX,
   cardStamp,
+  checkedSinceEdit,
   openVisit,
   parseVisit,
+  pricesToSave,
   sinceVisit,
   trustedCents,
   visitKey,
   type LivePrice,
   type Look,
-  type SeenPrice,
   type SinceVisit,
 } from "@/lib/collection/since-visit";
 import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
@@ -23,10 +23,9 @@ import type { CardValueResult } from "@/lib/value/types";
 /** Saves what is on screen now on this device, and gives back the earlier look to compare with. */
 function noteVisit(userId: string, today: string, live: ReadonlyMap<string, LivePrice>): Look | null {
   try {
-    const prices: Record<string, SeenPrice> = {};
-    for (const [id, price] of [...live].slice(0, VISIT_CARDS_MAX)) prices[id] = [price.cents, price.stamp];
     const key = visitKey(userId);
-    const visit = openVisit(parseVisit(window.localStorage.getItem(key)), { day: today, at: Date.now(), prices });
+    const saved = parseVisit(window.localStorage.getItem(key));
+    const visit = openVisit(saved, { day: today, at: Date.now(), prices: pricesToSave(live, saved?.prices ?? null) });
     window.localStorage.setItem(key, JSON.stringify(visit));
     return visit.base;
   } catch {
@@ -62,7 +61,7 @@ export function useSinceVisit({
       if (isSold(card)) continue;
       const value = values.get(card.id);
       const cents = trustedCents(shownCardValue(card, value), value);
-      if (cents != null) prices.set(card.id, { cents, stamp: cardStamp(card), checkedAt: value?.matchedAt ?? null });
+      if (cents != null) prices.set(card.id, { cents, stamp: cardStamp(card), fresh: checkedSinceEdit(value?.matchedAt, card.updatedAt) });
     }
     return prices;
   }, [ready, cards, values]);

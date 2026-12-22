@@ -19,7 +19,10 @@ describe("why a card has no price", () => {
   it("knows a missing detail, no card number, and a sale too thin to price on", () => {
     assert.equal(unpricedReason(card("a", { cardNumber: "" }), value({ matchedAt: null })), "details");
     assert.equal(unpricedReason(card("a", { cardNumber: "", noNumber: true }), undefined), "number");
-    assert.equal(unpricedReason(card("a", { cardNumber: "", noNumber: true }), value()), "none", "a named insert is looked up without one");
+    assert.equal(unpricedReason(card("a", { cardNumber: "", noNumber: true }), value()), "number", "also when it was looked up back when it had one");
+    const insert = { cardNumber: "", noNumber: true, setBrand: "Prizm Color Blast", parallel: "Color Blast", insertName: "Color Blast" };
+    assert.equal(unpricedReason(card("a", insert), value()), "none", "a named insert is looked up without one");
+    assert.equal(unpricedReason(card("a", insert), undefined), "checking");
     assert.equal(unpricedReason(card("a", { isAuto: true }), value({ status: "ok", median: 3, nSales: 1 })), "few");
     assert.equal(unpricedReason(card("a"), value({ status: "ok", median: 30, nSales: 3 })), null);
   });

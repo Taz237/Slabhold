@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { SportsCard } from "@/lib/types";
-import { cardStamp, openVisit, parseVisit, sinceVisit, trustedCents, visitDayName, visitKey, type LivePrice, type Look } from "./since-visit";
+import { cardStamp, checkedSinceEdit, openVisit, parseVisit, pricesToSave, sinceVisit, trustedCents, visitDayName, visitKey, type LivePrice, type Look } from "./since-visit";
 
 const T = Date.parse("2026-12-19T15:00:00Z");
 const look = (day: string, prices: Look["prices"] = {}, at = T): Look => ({ day, at, prices });
-const live = (rows: Record<string, [number, string?, string?]>) =>
-  new Map<string, LivePrice>(Object.entries(rows).map(([id, [cents, stamp = "s", checkedAt]]) => [id, { cents, stamp, checkedAt: checkedAt ?? null }]));
+const live = (rows: Record<string, [number, string?, boolean?]>) =>
+  new Map<string, LivePrice>(Object.entries(rows).map(([id, [cents, stamp = "s", fresh = true]]) => [id, { cents, stamp, fresh }]));
 const TODAY = "2026-12-22";
 
 describe("remembering the last look", () => {
@@ -52,10 +52,26 @@ describe("what moved since then", () => {
     assert.equal(sinceVisit(base, live({ a: [40000, "psa10"] }), TODAY), null);
   });
 
-  it("says a price held only when it was looked up again after that visit", () => {
-    const got = sinceVisit(base, live({ a: [4400, "s", "2026-12-21T03:00:00Z"], b: [1000, "s", "2026-12-18T03:00:00Z"], c: [2000] }), TODAY);
-    assert.deepEqual(got, { since: "Saturday", moves: [], held: ["a"] });
-    assert.equal(sinceVisit(base, live({ b: [1000, "s", "2026-12-18T03:00:00Z"] }), TODAY), null);
+  it("an edit that still shows the old card's price is never remembered as the new card, so its next price is no gain", () => {
+    const saved = { a: [4400, "raw"] } as const;
+    // Edited to PSA 10: Collection still shows $44 until the new lookup lands.
+    const during = pricesToSave(live({ a: [4400, "psa10", false] }), saved);
+    assert.deepEqual(during, saved);
+    assert.equal(sinceVisit(look("2026-12-21", during), live({ a: [40000, "psa10"] }), TODAY), null, "next day, at $400");
+    // Once looked up as the new card, it is remembered as that.
+    assert.deepEqual(pricesToSave(live({ a: [40000, "psa10"] }), during), { a: [40000, "psa10"] });
+  });
+
+  it("a new card waits for its own lookup, and a known one always keeps up", () => {
+    assert.deepEqual(pricesToSave(live({ a: [4400, "s", false], b: [900, "s", false] }), { b: [1000, "s"] }), { b: [900, "s"] });
+    assert.equal(checkedSinceEdit("2026-12-20T00:00:00Z", "2026-12-19T00:00:00Z"), true);
+    assert.equal(checkedSinceEdit("2026-12-18T00:00:00Z", "2026-12-19T00:00:00Z"), false);
+    assert.equal(checkedSinceEdit(null, "2026-12-19T00:00:00Z"), false);
+    assert.equal(checkedSinceEdit("2026-12-20T00:00:00Z", ""), true);
+  });
+
+  it("says which cards show the same price as then", () => {
+    assert.deepEqual(sinceVisit(base, live({ a: [4400], b: [1000, "edited"] }), TODAY), { since: "Saturday", moves: [], held: ["a"] });
   });
 
   it("has nothing to say on a first visit", () => {

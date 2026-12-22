@@ -8,7 +8,7 @@ import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.s
 import { addDays } from "@/lib/chart/range";
 import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 import { WeekRow, WeekStrip, WeekStripView, weekStripMovers } from "@/components/week-strip";
-import { weekRecap, type RecapDay } from "@/lib/collection/week-recap";
+import { recapDayFromRow, weekRecap, type RecapDay } from "@/lib/collection/week-recap";
 import { mapCardRow, type CardRow } from "@/lib/social/cards";
 import nextConfig from "@/next.config";
 import type { SportsCard } from "@/lib/types";
@@ -90,6 +90,10 @@ describe("where the week shows", () => {
     const recap = weekRecap([{ ...from, queryKey: "2024|prizm|raw" }, { ...to, queryKey: "2024|prizm|psa 10" }], to.date);
     assert.equal(recap?.priced, 0);
     assert.equal(weekRecap([{ ...from, queryKey: "k" }, { ...to, queryKey: "k" }], to.date)?.priced, 1);
+    const saved = (player: string) =>
+      recapDayFromRow({ card_id: "a", snapshot_date: to.date, median: 5, n_sales: 3, self_reported: false, status: "ok", held: true, query_key: "k", player })?.queryKey;
+    assert.notEqual(saved("Malik Nabers"), saved("Drake Maye"), "a corrected player is another card too");
+    assert.equal(saved("Malik Nabers"), saved(" malik nabers "));
   });
 });
 

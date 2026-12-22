@@ -107,7 +107,38 @@ export function trustedCents(shown: number | null, value: CardValueResult | unde
   return Math.round(shown * 100);
 }
 
-export type LivePrice = { cents: number; stamp: string; checkedAt: string | null };
+export type LivePrice = {
+  cents: number;
+  stamp: string;
+  /** Looked up after the card was last edited, so it can't be the price of what the card was before. */
+  fresh: boolean;
+};
+
+/** Checked after the last edit. An edit shows the old card's price until its new lookup lands. */
+export function checkedSinceEdit(matchedAt: string | null | undefined, updatedAt: string | null | undefined): boolean {
+  const checked = matchedAt ? Date.parse(matchedAt) : Number.NaN;
+  const edited = updatedAt ? Date.parse(updatedAt) : Number.NaN;
+  return Number.isFinite(checked) && (!Number.isFinite(edited) || checked > edited);
+}
+
+/**
+ * The prices to remember from what is on screen. A card already remembered as this same card is always
+ * kept up to date. A new or edited one waits for a price looked up after its last edit; until then what
+ * was remembered (as the card it was) stays, so it is never compared.
+ */
+export function pricesToSave(live: ReadonlyMap<string, LivePrice>, saved: SeenPrices | null): SeenPrices {
+  const prices: Record<string, SeenPrice> = {};
+  let count = 0;
+  for (const [id, now] of live) {
+    if (count >= VISIT_CARDS_MAX) break;
+    const before = saved?.[id];
+    if (now.fresh || before?.[1] === now.stamp) prices[id] = [now.cents, now.stamp];
+    else if (before) prices[id] = before;
+    else continue;
+    count += 1;
+  }
+  return prices;
+}
 
 export type VisitMove = { cardId: string; from: number; to: number; delta: number; pct: number };
 
@@ -116,7 +147,7 @@ export type SinceVisit = {
   since: string;
   /** Cards that moved, most dollars first. */
   moves: VisitMove[];
-  /** Cards whose sales were looked up again since then and came back the same. */
+  /** Cards showing the same price as then. */
   held: string[];
 };
 
@@ -129,7 +160,7 @@ export function sinceVisit(base: Look | null, live: ReadonlyMap<string, LivePric
     if (!seen || seen[1] !== now.stamp) continue;
     const change = now.cents - seen[0];
     if (change === 0) {
-      if (now.checkedAt && Date.parse(now.checkedAt) > base.at) held.push(cardId);
+      held.push(cardId);
       continue;
     }
     moves.push({ cardId, from: seen[0] / 100, to: now.cents / 100, delta: change / 100, pct: (change / seen[0]) * 100 });

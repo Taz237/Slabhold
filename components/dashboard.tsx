@@ -155,7 +155,7 @@ export function Dashboard({
   } = useCardValues(cardIds, seeded?.values);
   const valuesFailed = valuesError && !valuesLoading;
 
-  const since = useSinceVisit({ userId: user?.id ?? null, cards, values, ready: ready && !valuesLoading && !valuesError });
+  const since = useSinceVisit({ userId: user?.id ?? null, cards, values, ready: ready && !loadFailed && !valuesLoading && !valuesError });
 
   const inLane = useMemo(
     () => cards.filter((card) => matchesCategory(card, summaryLane)),

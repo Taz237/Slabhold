@@ -338,15 +338,15 @@ describe("PortfolioHero since the last visit", () => {
     assert.doesNotMatch(text(html({ cards, values, since })), /and \d+ more/);
   });
 
-  it("says no change only about prices that were checked again, and never lists a week of 0.0% as movers", () => {
+  it("says so in one line when nothing changed, and never lists a week of 0.0% as movers", () => {
     const flat = new Map([["a", [{ date: addDays(today, -20), value: 48 }, { date: today, value: 48 }]]]);
     const out = html({ cards, values, cardHistory: flat, since: { since: "yesterday", held: ["a", "b"], moves: [] } });
-    assert.match(text(out), /2 prices checked since yesterday, no change/);
+    assert.match(text(out), /No price changes since yesterday/);
     assert.doesNotMatch(text(out), /Biggest movers this week/);
   });
 
   it("is silent on a first visit", () => {
-    assert.doesNotMatch(text(html({ cards, values, since: null })), /Since |no change/);
+    assert.doesNotMatch(text(html({ cards, values, since: null })), /Since |No price changes/);
   });
 });
 

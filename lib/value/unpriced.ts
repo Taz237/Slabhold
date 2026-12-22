@@ -1,10 +1,11 @@
+import { isWideInsertCard } from "@/lib/comps/match";
 import { needsDetails, type SportsCard } from "@/lib/types";
 import { cardValueHasAmount, shownCardValue } from "@/lib/value/format";
 import type { CardValueResult } from "@/lib/value/types";
 
 /**
  * Why a held card shows no price. Only a card we really looked up may say it has no recent sales.
- * - details: something sales are matched on is missing, so nothing was searched.
+ * - details: something sales are matched on is missing.
  * - number: marked as having no card number. Sales are looked up by number (a few named inserts aside).
  * - few: there is a sale, too little to price an auto or a low-numbered card on.
  * - none: looked up, and nothing recent matched.
@@ -16,8 +17,10 @@ export function unpricedReason(card: SportsCard, value: CardValueResult | undefi
   if (shownCardValue(card, value) != null) return null;
   if (cardValueHasAmount(value)) return "few";
   if (needsDetails(card)) return "details";
+  // Marked as having no number: only a named insert is looked up without one.
+  if (card.noNumber && !isWideInsertCard(card)) return "number";
   if (value?.matchedAt && (value.status === "no_sales" || value.status === "stale")) return "none";
-  return card.noNumber ? "number" : "checking";
+  return "checking";
 }
 
 export type Unpriced = { line: string; title: string; detail: string };
@@ -39,7 +42,7 @@ export function unpricedCollection(cards: readonly SportsCard[], values: Readonl
     return {
       line: many(count.details, total, "needs a detail", "need a detail"),
       title: "One more detail",
-      detail: "Tap a card marked Needs and fill it in, so we can look for sales.",
+      detail: "Tap a card marked Needs and fill it in, so we can match its sales.",
     };
   }
   if (count.checking) {
@@ -49,7 +52,7 @@ export function unpricedCollection(cards: readonly SportsCard[], values: Readonl
     return {
       line: many(count.number, total, "has no number", "have no number"),
       title: "No number to look up",
-      detail: "We find sales by card number, so we can't price a card without one yet.",
+      detail: "We find sales by card number, so we can't price these yet.",
     };
   }
   if (count.few) {

@@ -48,6 +48,16 @@ describe("sign-out cleanup", () => {
     assert.equal(session.getItem("cardflip.compose"), null);
   });
 
+  it("clears the prices Collection last showed, for every account, and keeps other settings", () => {
+    const { local, env } = device();
+    local.setItem("slabhold.collection.visit.u1", "{}");
+    local.setItem("slabhold.collection.visit.u2", "{}");
+    local.setItem("slabhold.setup.u1", "done");
+    clearSignedOutDevice(env);
+    assert.deepEqual([...local.map.keys()].filter((key) => key.startsWith("slabhold.collection")), []);
+    assert.equal(local.getItem("slabhold.setup.u1"), "done");
+  });
+
   it("expires the email hint cookie", () => {
     const { cookies, env } = device();
     clearSignedOutDevice(env);
