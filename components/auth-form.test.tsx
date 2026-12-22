@@ -161,7 +161,7 @@ describe("sign-up flow", () => {
     cleanup = view.unmount;
 
     assert.equal(heading(), "What's your email?");
-    assert.equal(progress(), "Step 1 of 4");
+    assert.equal(progress(), "Step 1 of 3");
     assert.equal(input().type, "email");
     assert.equal(input().autocomplete, "email");
 
@@ -172,7 +172,7 @@ describe("sign-up flow", () => {
     await type("ada@example.com");
     await pressEnter();
     assert.equal(heading(), "Make a password");
-    assert.equal(progress(), "Step 2 of 4");
+    assert.equal(progress(), "Step 2 of 3");
     assert.equal(input().autocomplete, "new-password");
     assert.equal(input().type, "password");
 
@@ -188,7 +188,7 @@ describe("sign-up flow", () => {
     await pressEnter();
     await pressEnter();
     assert.equal(heading(), "Pick a username");
-    assert.equal(progress(), "Step 3 of 4");
+    assert.equal(progress(), "Step 3 of 3");
     assert.equal(input().autocomplete, "username");
   });
 
@@ -205,16 +205,13 @@ describe("sign-up flow", () => {
     assert.match(view.host.textContent ?? "", /Checking…/);
     await waitForText(/That username is taken\./);
     await pressEnter();
-    assert.equal(heading(), "Pick a username", "a taken name can't continue");
+    assert.equal(calls.length, 0, "a taken name can't sign up");
 
     await click("Try @waxroom_cards");
     assert.equal(input().value, "waxroom_cards");
     await waitForText(/@waxroom_cards is available/);
 
-    await pressEnter();
-    assert.equal(heading(), "What should we call you?");
-    assert.equal(input().value, "waxroom_cards", "display name starts as the username");
-    assert.equal(input().autocomplete, "name");
+    assert.match(win.document.querySelector("[data-slab-label]")?.textContent ?? "", /@waxroom_cards/, "it prints on their slab");
   });
 
   it("creates the account from the last step and shows Check your email", async () => {
@@ -228,8 +225,6 @@ describe("sign-up flow", () => {
     await type("wax_room");
     await waitForText(/@wax_room is available/);
     await pressEnter();
-    await type("Ada");
-    await pressEnter();
 
     assert.equal(calls.length, 1);
     assert.deepEqual(
@@ -238,7 +233,8 @@ describe("sign-up flow", () => {
         email: "ada@example.com",
         password: "secret12",
         username: "wax_room",
-        displayName: "Ada",
+        // Their name starts as the @handle.
+        displayName: "wax_room",
         next: undefined,
         captchaToken: undefined,
         // No invite or campaign link on this device: direct, on the web.
@@ -265,7 +261,6 @@ describe("sign-up flow", () => {
     await type("wax_room");
     await waitForText(/@wax_room is available/);
     await pressEnter();
-    await pressEnter();
     assert.equal(calls.length, 1);
     assert.equal(heading(), "Pick a username");
     assert.match(view.host.textContent ?? "", /That username is taken\./);
@@ -282,9 +277,6 @@ describe("sign-up flow", () => {
     await pressEnter();
     await type("wax_room");
     await waitForText(/@wax_room is available/);
-    await pressEnter();
-    assert.equal(heading(), "What should we call you?");
-
     const create = [...win.document.querySelectorAll<HTMLButtonElement>("button")].find(
       (button) => button.textContent === "Create account",
     );
@@ -318,7 +310,7 @@ describe("the iPhone app's first screen: Create account", () => {
     const view = await mount([]);
     cleanup = view.unmount;
     assert.equal(heading(), "Create your account");
-    assert.equal(progress(), "Step 1 of 4");
+    assert.equal(progress(), "Step 1 of 3");
     assert.equal(input().type, "email");
     assert.equal(loginLink()?.textContent?.replace(/\s+/g, " ").trim(), "Already have an account? Log in");
     assert.equal(loginLink()?.getAttribute("href"), "/login?next=%2F");
@@ -359,7 +351,6 @@ describe("the iPhone app's first screen: Create account", () => {
     await pressEnter();
     await type("ada_cards");
     await waitForText(/available/i);
-    await pressEnter();
     await click("Create account");
     await waitForText(/Check your email/);
     assert.equal(deviceHasAccount(), true);

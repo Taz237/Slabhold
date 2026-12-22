@@ -2173,3 +2173,39 @@ html:not([data-get-started-hidden]) [data-after-get-started] {
     transform: scaleX(0);
   }
 }
+
+/* Setup's last step: a scan line crosses the sample card twice, then what it finds ticks off. */
+@keyframes first-scan-line {
+  0% {
+    opacity: 0;
+    top: 0;
+  }
+  8%,
+  92% {
+    opacity: 1;
+  }
+  50% {
+    top: 100%;
+  }
+  100% {
+    opacity: 0;
+    top: 0;
+  }
+}
+
+@keyframes first-scan-find {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .first-scan-line {
+    animation: first-scan-line 1300ms cubic-bezier(0.45, 0, 0.55, 1) 250ms both;
+  }
+
+  .first-scan-find {
+    animation: first-scan-find 280ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+}

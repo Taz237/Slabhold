@@ -10,7 +10,6 @@ import {
   setupProgress,
   setupStepAfter,
   setupVisible,
-  tourAutoStarts,
   tourKey,
   tourStepFrom,
 } from "./first-run";
@@ -118,12 +117,6 @@ describe("quick tour", () => {
 
   it("is stored per user in localStorage", () => {
     assert.equal(tourKey("u1"), "slabhold.tour.seen.u1");
-  });
-
-  it("starts once, right after setup", () => {
-    assert.equal(tourAutoStarts({ seen: false, setupJustFinished: true }), true);
-    assert.equal(tourAutoStarts({ seen: true, setupJustFinished: true }), false);
-    assert.equal(tourAutoStarts({ seen: false, setupJustFinished: false }), false);
   });
 
   it("skips a step whose element is not on screen", () => {

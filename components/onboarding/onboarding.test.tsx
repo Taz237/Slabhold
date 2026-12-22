@@ -69,6 +69,7 @@ function social(mode: "local" | "supabase" = "local") {
     isFollowing: () => false,
     toggleFollow: async () => ({}),
     followingCount: () => 0,
+    follows: [],
   };
 }
 
@@ -168,7 +169,12 @@ describe("first-run setup", () => {
     assert.equal(onboardingState().setupActive, true);
     assert.equal(win.document.querySelector('[role="progressbar"]')?.getAttribute("aria-valuetext"), "Step 1 of 3");
     const football = win.document.querySelector<HTMLButtonElement>('[aria-label="Sports"] button');
-    assert.ok(football && football.className.includes("min-h-14"), "big tappable chips");
+    assert.ok(football && /\bh-24\b/.test(football.className), "big tappable tiles");
+
+    assert.match(win.document.querySelector("[data-slab-label]")?.textContent ?? "", /@ada/, "their own slab");
+    await act(async () => football.click());
+    assert.equal(football.getAttribute("aria-pressed"), "true");
+    assert.match(win.document.querySelector("[data-slab-label]")?.textContent ?? "", /Football/, "the pick goes on the slab");
 
     await click("Skip");
     assert.equal(setupHeading(), "Follow a few collectors");
@@ -291,7 +297,7 @@ function bubble() {
 }
 
 describe("quick tour", () => {
-  it("follows You're in once, skips missing UI, and is stored as seen", async () => {
+  it("never opens on its own after You're in, skips missing UI when replayed, and is stored as seen", async () => {
     const { YoureIn, YOURE_IN_MS } = await import("@/components/onboarding/youre-in");
     const { CoachTour } = await import("@/components/onboarding/coach-tour");
     const store = await import("@/lib/onboarding/store");
@@ -299,14 +305,14 @@ describe("quick tour", () => {
     try {
       store.completeSetup();
       await mount(
-        createElement("div", null, createElement(YoureIn, { userId: ada.id, username: ada.username }), createElement(CoachTour, { userId: ada.id })),
+        createElement("div", null, createElement(YoureIn, { username: ada.username }), createElement(CoachTour, { userId: ada.id })),
       );
       const status = win.document.querySelector('[role="status"]');
       assert.match(status?.textContent ?? "", /You're in\./);
-      assert.equal(bubble(), null, "the tour waits for the moment to finish");
-
       await wait(YOURE_IN_MS + 60);
       assert.equal(win.document.querySelector('[role="status"]'), null);
+      assert.equal(bubble(), null, "Home is theirs: no pop-ups");
+      await act(async () => store.startTour());
       assert.equal(bubble()?.getAttribute("aria-modal"), "true");
       assert.match(bubble()?.textContent ?? "", /Your profile, achievements, leaderboard and settings\./);
       assert.match(bubble()?.textContent ?? "", /1 of 5/);
@@ -323,11 +329,6 @@ describe("quick tour", () => {
       await click("Done");
       assert.equal(bubble(), null);
       assert.equal(win.localStorage.getItem("slabhold.tour.seen.user-ada"), "1");
-
-      // Another setup finish doesn't show it again.
-      await act(async () => store.completeSetup());
-      await wait(YOURE_IN_MS + 60);
-      assert.equal(bubble(), null);
     } finally {
       remove();
     }

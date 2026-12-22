@@ -3,7 +3,6 @@ import { describe, it } from "node:test";
 import { TAKEN_USERNAME } from "@/lib/social/username-taken";
 import {
   SIGNUP_STEPS,
-  displayNameFor,
   nextSignupStep,
   openMailTarget,
   passwordStrength,
@@ -22,30 +21,26 @@ const filled = {
   email: "ada@example.com",
   password: "secret12",
   username: "wax_room",
-  displayName: "Ada",
 };
 
 describe("sign-up steps", () => {
-  it("goes email, password, username, display name, then submits", () => {
-    assert.deepEqual([...SIGNUP_STEPS], ["email", "password", "username", "name"]);
+  it("goes email, password, username, then submits", () => {
+    assert.deepEqual([...SIGNUP_STEPS], ["email", "password", "username"]);
     assert.equal(nextSignupStep("email"), "password");
     assert.equal(nextSignupStep("password"), "username");
-    assert.equal(nextSignupStep("username"), "name");
-    assert.equal(nextSignupStep("name"), "submit");
+    assert.equal(nextSignupStep("username"), "submit");
   });
 
   it("goes back one step at a time and leaves from the first", () => {
-    assert.equal(previousSignupStep("name"), "username");
     assert.equal(previousSignupStep("username"), "password");
     assert.equal(previousSignupStep("password"), "email");
     assert.equal(previousSignupStep("email"), "exit");
   });
 
-  it("fills the progress bar a quarter per step", () => {
-    assert.equal(signupProgress("email"), 0.25);
-    assert.equal(signupProgress("password"), 0.5);
-    assert.equal(signupProgress("username"), 0.75);
-    assert.equal(signupProgress("name"), 1);
+  it("fills the progress bar a third per step", () => {
+    assert.equal(signupProgress("email"), 1 / 3);
+    assert.equal(signupProgress("password"), 2 / 3);
+    assert.equal(signupProgress("username"), 1);
   });
 
   it("blocks each step with the same rules as the server", () => {
@@ -60,15 +55,6 @@ describe("sign-up steps", () => {
     assert.equal(signupStepBlocked("username", filled, "available"), null);
     // A failed lookup does not trap anyone. The server still checks on submit.
     assert.equal(signupStepBlocked("username", filled, "unknown"), null);
-    assert.equal(signupStepBlocked("name", { ...filled, displayName: "" }, "available"), null);
-    assert.equal(signupStepBlocked("name", { ...filled, displayName: "x".repeat(51) }, "available"), "Keep it under 50 characters.");
-  });
-
-  it("prefills the display name from the username until it is edited", () => {
-    assert.equal(displayNameFor({ current: "", username: "Wax_Room", edited: false }), "wax_room");
-    assert.equal(displayNameFor({ current: "old", username: "new_name", edited: false }), "new_name");
-    assert.equal(displayNameFor({ current: "Ada Chen", username: "wax_room", edited: true }), "Ada Chen");
-    assert.equal(displayNameFor({ current: "", username: "wax_room", edited: true }), "");
   });
 
   it("sends a server error back to the step that can fix it", () => {

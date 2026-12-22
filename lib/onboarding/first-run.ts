@@ -77,11 +77,6 @@ export function tourKey(userId: string) {
   return `slabhold.tour.seen.${userId}`;
 }
 
-/** The tour starts on its own once, right after setup. The menu can replay it. */
-export function tourAutoStarts(input: { seen: boolean; setupJustFinished: boolean }): boolean {
-  return input.setupJustFinished && !input.seen;
-}
-
 /**
  * The first step at or past `from` (in `direction`) whose element is on
  * screen. Null when none is left, which ends the tour.

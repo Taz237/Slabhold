@@ -6,6 +6,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, lazy, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, Eye, EyeOff, MailCheck } from "lucide-react";
 import { Captcha, useCaptchaWatch, type CaptchaHandle } from "@/components/captcha";
+import { SlabLabel } from "@/components/onboarding/slab-label";
+import { normalizeUsername } from "@/lib/social/usernames";
 import { Logo } from "@/components/logo";
 import { useSocial } from "@/components/social-provider";
 import { useUsernameCheck } from "@/components/onboarding/use-username-check";
@@ -37,9 +39,7 @@ import {
   usernameFieldError,
 } from "@/lib/auth/signup-fields";
 import {
-  DISPLAY_NAME_MAX,
   SIGNUP_STEPS,
-  displayNameFor,
   nextSignupStep,
   openMailTarget,
   passwordStrength,
@@ -58,18 +58,16 @@ import { loadSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 
 type SignupField = "username" | "email" | "password";
 
-const STEP_FIELD: Record<SignupStep, SignupField | null> = {
+const STEP_FIELD: Record<SignupStep, SignupField> = {
   email: "email",
   password: "password",
   username: "username",
-  name: null,
 };
 
 const STEP_COPY: Record<SignupStep, { title: string; lead: string }> = {
   email: { title: "What's your email?", lead: "You'll confirm it in a minute. We never share it." },
   password: { title: "Make a password", lead: "At least 6 characters. Longer is safer." },
-  username: { title: "Pick a username", lead: "This is your @handle on Slabhold." },
-  name: { title: "What should we call you?", lead: "Your display name. You can change it any time." },
+  username: { title: "Pick a username", lead: "It goes on your slab, your profile and your posts." },
 };
 
 /**
@@ -150,8 +148,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   );
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
-  const [displayName, setDisplayName] = useState("");
-  const [nameEdited, setNameEdited] = useState(false);
   const [step, setStep] = useState<SignupStep>("email");
   const [direction, setDirection] = useState<1 | -1>(1);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
@@ -217,7 +213,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             email,
             password,
             username,
-            displayName,
+            // Their name starts as the @handle. Edit profile changes it any time.
+            displayName: normalizeUsername(username),
             next,
             captchaToken: captchaToken ?? undefined,
             // Invite, campaign link or direct, into auth user metadata. Never a table.
@@ -348,13 +345,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   }
 
   function advance() {
-    const field = STEP_FIELD[step];
-    if (field) touch(field);
+    touch(STEP_FIELD[step]);
     const usernameState = usernameCheck.status;
-    if (signupStepBlocked(step, { email, password, username, displayName }, usernameState)) return;
+    if (signupStepBlocked(step, { email, password, username }, usernameState)) return;
     const following = nextSignupStep(step);
     if (following === "submit") return;
-    if (following === "name") setDisplayName(displayNameFor({ current: displayName, username, edited: nameEdited }));
     setError(null);
     setDirection(1);
     setStep(following);
@@ -675,8 +670,8 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const appDoor = step === "email" && nativeApp;
   const copy = social || appDoor ? SOCIAL_COPY : STEP_COPY[step];
   const stepNumber = SIGNUP_STEPS.indexOf(step) + 1;
-  const blocked = signupStepBlocked(step, { email, password, username, displayName }, usernameCheck.status);
-  const finalStep = step === "name";
+  const blocked = signupStepBlocked(step, { email, password, username }, usernameCheck.status);
+  const finalStep = step === "username";
 
   return (
     <div className={`mx-auto max-w-md ${AUTH_FORM_SCROLL}`}>
@@ -707,7 +702,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         />
       </div>
 
-      <div key={step} className={`mt-8 ${direction === 1 ? STEP_IN : STEP_BACK}`}>
+      <SlabLabel handle={normalizeUsername(username)} className="mt-6" />
+
+      <div key={step} className={`mt-6 ${direction === 1 ? STEP_IN : STEP_BACK}`}>
         <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-balance">{copy.title}</h1>
         <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">{copy.lead}</p>
         {social ? <SocialSignIn next={destination} failed={oauthFailed} /> : null}
@@ -717,6 +714,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (finalStep) {
+              touch("username");
               if (!blocked) void submit(e);
               return;
             }
@@ -768,24 +766,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               error={signupIssue("username")}
               check={usernameCheck}
               onSuggest={(name) => setUsername(name)}
-            />
-          ) : null}
-          {step === "name" ? (
-            <Field
-              label="Display name"
-              name="name"
-              value={displayName}
-              autoComplete="name"
-              enterKeyHint="go"
-              focusOnMount
-              maxLength={DISPLAY_NAME_MAX}
-              required={false}
-              onChange={(value) => {
-                setNameEdited(true);
-                setDisplayName(value);
-              }}
-              placeholder={username || "Your name"}
-              hint={`Shown on your profile and posts, next to @${username}.`}
             />
           ) : null}
           {error ? <p role="alert" className={errorText}>{error}</p> : null}
@@ -1105,7 +1085,7 @@ function UsernameField({
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            enterKeyHint="next"
+            enterKeyHint="go"
             maxLength={20}
             aria-invalid={error || taken ? true : undefined}
             aria-describedby="username-status"

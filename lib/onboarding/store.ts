@@ -112,14 +112,7 @@ export function writeSetupState(userId: string, value: SetupState) {
   writeStorage(setupKey(userId), value);
 }
 
-const seenThisVisit = new Set<string>();
-
-export function tourSeen(userId: string): boolean {
-  return seenThisVisit.has(userId) || readStorage(tourKey(userId)) === "1";
-}
-
 export function markTourSeen(userId: string) {
-  seenThisVisit.add(userId);
   writeStorage(tourKey(userId), "1");
 }
 
