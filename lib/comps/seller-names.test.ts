@@ -21,6 +21,7 @@ describe("a card as sellers write it", () => {
     assert.deepEqual(plainParallelName("Panini Select", "Premier Level Black and Gold Prizm Die-Cut"), { parallel: "Black and Gold Die-Cut", level: "premier" });
     assert.deepEqual(plainParallelName("Panini Select", "Concourse"), { parallel: "Concourse", level: null });
     assert.deepEqual(plainParallelName("Panini Prizm", "Prizms"), { parallel: "Prizms", level: null });
+    assert.deepEqual(plainParallelName("Panini Prizm Black", "Prizms Black"), { parallel: "Prizms Black", level: null });
     // Only Select has levels, and a Donruss "Pink Prizm" keeps its words.
     assert.deepEqual(plainParallelName("Topps Chrome", "Concourse Blue"), { parallel: "Concourse Blue", level: null });
     assert.deepEqual(plainParallelName("Donruss", "Pink Prizm"), { parallel: "Pink Prizm", level: null });
@@ -33,6 +34,17 @@ describe("a card as sellers write it", () => {
       "2025-26 Panini Prizm VJ Edgecombe Zebra Prizm #20", "2025-26 VJ Edgecombe Zebra Prizm #20", "2025-26 Panini Prizm VJ Edgecombe Select Zebra #20",
       "2025-26 Select VJ Edgecombe Zebra Courtside #20", "2025-26 Select VJ Edgecombe Zebra Shock #20 PSA 9", "2025-26 Select VJ Edgecombe Silver Prizm #20",
     ]) assert.equal(titleMatchesCard(title, zebra), false, title);
+  });
+
+  it("keeps Blue and Blue Prizms apart when the list prints both", () => {
+    const others = ["Set - Concourse - Blue", "Set - Courtside - Blue"];
+    const prizms = card({ parallel: "Set - Concourse - Blue Prizms", otherParallels: others });
+    const plain = card({ parallel: "Set - Concourse - Blue", otherParallels: ["Set - Concourse - Blue Prizms"] });
+    const [withWord, without] = ["2025-26 Select VJ Edgecombe Concourse Blue Prizm #20", "2025-26 Select VJ Edgecombe Concourse Blue #20"];
+    assert.deepEqual([titleMatchesCard(withWord, prizms), titleMatchesCard(without, prizms)], [true, false]);
+    assert.deepEqual([titleMatchesCard(withWord, plain), titleMatchesCard(without, plain)], [false, true]);
+    // One of them on the list: either wording is it.
+    assert.ok(titleMatchesCard(without, card({ parallel: "Concourse Blue Prizms", otherParallels: ["Concourse Red Prizms"] })));
   });
 
   it("takes Bowman Chrome for a BC number only, never Sapphire, University or Topps Chrome", () => {

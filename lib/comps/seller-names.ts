@@ -52,7 +52,9 @@ export function plainParallelName(setBrand: string, parallel: string): { paralle
   }
   if (isPrizmFamily(setBrand)) {
     const rest = name.replace(/\bprizms?\b/gi, " ").replace(/\s+/g, " ").trim();
-    if (rest) name = rest;
+    // On the Prizm Black set a bare "Black" is in every title: "Prizms Black" keeps its words.
+    const inSet = new Set(setBrand.toLowerCase().split(/\s+/));
+    if (rest && !rest.toLowerCase().split(" ").every((word) => inSet.has(word))) name = rest;
   }
   if (isOptic(setBrand) && /^(?:silver\s+holo|holo\s+silver)(?:\s+prizms?)?$/i.test(name)) name = "Holo";
   return { parallel: name.replace(/\bholo[\s-]+foil\b/gi, "Holofoil"), level };
@@ -61,7 +63,30 @@ export function plainParallelName(setBrand: string, parallel: string): { paralle
 export type SellerCard = MatchCard & {
   /** The Select level the saved parallel named: a title naming another level is another card. */
   level?: string | null;
+  /**
+   * The card's list prints this name twice, once with "Prizms" (2023-24 Select's Blue and Blue
+   * Prizms are two cards): whether this card is the Prizms one. Null when the list has only one.
+   */
+  prizmsTwin?: boolean | null;
 };
+
+const SAYS_PRIZM = /\bprizms?\b/i;
+
+function prizmsTwinOf(card: MatchCard, own: { parallel: string; level: string | null }): boolean | null {
+  const saved = card.parallel ?? "";
+  // Only for a name picked off our list: someone who typed "Blue" didn't say which.
+  if (!own.level || !isSelect(card.setBrand)) return null;
+  const isPrizms = SAYS_PRIZM.test(saved);
+  const twin = (card.otherParallels ?? []).some((name) => SAYS_PRIZM.test(name) !== isPrizms && plainParallelName(card.setBrand, name).parallel.toLowerCase() === own.parallel.toLowerCase());
+  return twin ? isPrizms : null;
+}
+
+/** The title is the other one of the two (prizmsTwin). */
+export function titleIsPrizmsTwin(title: string, card: SellerCard): boolean {
+  if (card.prizmsTwin == null) return false;
+  const name = (card.parallel ?? "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).join("[\\s-]+");
+  return new RegExp(`\\b${name}[\\s-]+prizms?\\b`, "i").test(title) !== card.prizmsTwin;
+}
 
 export function asSellersWrite(card: MatchCard): SellerCard {
   const setBrand = plainSetName(card.setBrand ?? "");
@@ -71,6 +96,7 @@ export function asSellersWrite(card: MatchCard): SellerCard {
     setBrand,
     ...(card.parallel ? { parallel: own.parallel } : {}),
     level: own.level,
+    prizmsTwin: prizmsTwinOf({ ...card, setBrand }, own),
     ...(card.otherParallels ? { otherParallels: card.otherParallels.map((name) => plainParallelName(setBrand, name).parallel) } : {}),
   };
 }

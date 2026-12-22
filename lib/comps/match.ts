@@ -1,7 +1,7 @@
 import { canonicalParallelName, parallelAliasNames } from "@/lib/cards/parallels";
 import { parseGrade, RAW_GRADE, SLAB_TITLE_GRADER_PATTERN } from "@/lib/card-options";
 import { usdListing } from "./currency";
-import { asSellersWrite, titleForCard, titleMayBePrizmSet, titleNamesOtherLevel } from "./seller-names";
+import { asSellersWrite, titleForCard, titleIsPrizmsTwin, titleMayBePrizmSet, titleNamesOtherLevel } from "./seller-names";
 import { filterPriceOutliers } from "./stats";
 import type { CleanedSale, TrawlSoldResult } from "./types";
 
@@ -1558,7 +1558,7 @@ export function titleMatchesCard(listed: string, saved: MatchCard): boolean {
   if (titleLooksExcluded(listed)) return false;
   const card = asSellersWrite(saved);
   const title = titleForCard(listed, card);
-  if (titleNamesOtherLevel(title, card.level) || titleMayBePrizmSet(title, card.setBrand)) return false;
+  if (titleIsPrizmsTwin(listed, card) || titleNamesOtherLevel(title, card.level) || titleMayBePrizmSet(title, card.setBrand)) return false;
   if (card.playerName.trim() && !titleHasPlayer(title, card.playerName)) {
     return false;
   }
