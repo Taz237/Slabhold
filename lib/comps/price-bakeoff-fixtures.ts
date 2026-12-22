@@ -148,7 +148,7 @@ export const PRICE_CASES: PriceCase[] = [
     name: "Simmons Contenders PSA 9",
     card: { playerName: "Ben Simmons", year: 2018, yearLabel: "2018-19", setBrand: "Panini Contenders", cardNumber: "20", parallel: "Base", sport: "Basketball", ...slab("PSA 9") },
     yes: [["2018-19 Panini Contenders Ben Simmons #20 PSA 9 76ers", 12]],
-    no: [["2018-19 Panini Contenders Optic Ben Simmons #20 PSA 9", 20], ["2018-19 Panini Contenders Draft Picks Ben Simmons #20 PSA 9", 10], ["2017-18 Panini Contenders Ben Simmons #20 PSA 9", 15], ["2018-19 Panini Contenders Ben Simmons Playoff Ticket /249 #20 PSA 9", 30]],
+    no: [["2018-19 Panini Contenders Optic Ben Simmons #20 PSA 9", 20], ["2018-19 Panini Contenders Basketball Draft Pick Ben Simmons #20 PSA 9", 11], ["2018-19 Panini Contenders Draft Picks Ben Simmons #20 PSA 9", 10], ["2017-18 Panini Contenders Ben Simmons #20 PSA 9", 15], ["2018-19 Panini Contenders Ben Simmons Playoff Ticket /249 #20 PSA 9", 30]],
   },
   {
     name: "Neto Prizm auto raw",
@@ -261,14 +261,14 @@ export const PRICE_CASES: PriceCase[] = [
   {
     name: "Judge Allen and Ginter base raw",
     card: { playerName: "Aaron Judge", year: 2024, yearLabel: "2024", setBrand: "Topps Allen & Ginter", cardNumber: "99", parallel: "Base", sport: "Baseball", ...raw },
-    yes: [["2024 Topps A&G Aaron Judge #99", 2], ["2024 Topps Ginter Aaron Judge #99", 2], ["2024 Topps Allen & Ginter Aaron Judge #99", 2.5]],
+    yes: [["2024 Topps A&G Aaron Judge #99", 2], ["2024 Topps A & G Aaron Judge #99", 2], ["2024 Topps Ginter Aaron Judge #99", 2], ["2024 Topps Allen & Ginter Aaron Judge #99", 2.5]],
     no: [["2024 Topps Aaron Judge #99", 1]],
   },
   {
     name: "Kobe Panini base raw",
     card: { playerName: "Kobe Bryant", year: 2012, yearLabel: "2012-13", setBrand: "Panini", cardNumber: "48", parallel: "Base", sport: "Basketball", ...raw },
     yes: [["2012-13 Panini Kobe Bryant #48 Lakers limited time offer", 5], ["2012-13 Panini Kobe Bryant #48 All-Star status", 5], ["2012-13 Panini #48 Kobe Bryant Elite scorer", 6]],
-    no: [["2012-13 Panini Intrigue Kobe Bryant #48", 12], ["2012-13 Panini Limited Kobe Bryant #48", 15], ["2012-13 Prestige Kobe Bryant #48", 4]],
+    no: [["2012-13 Panini Intrigue Kobe Bryant #48", 12], ["2012-13 Panini Limited Kobe Bryant #48", 15], ["2012-13 Prestige Kobe Bryant #48", 4], ["2012-13 Panini Kobe Bryant Prestige #48", 5]],
   },
   {
     name: "Skenes Bowman base raw",
@@ -281,5 +281,35 @@ export const PRICE_CASES: PriceCase[] = [
     card: { playerName: "Shohei Ohtani", year: 2024, yearLabel: "2024", setBrand: "Topps Heritage", cardNumber: "1", parallel: "Black", sport: "Baseball", ...raw },
     yes: [["2024 Topps Heritage Shohei Ohtani Black Foil #1", 30]],
     no: [["2024 Topps Heritage Shohei Ohtani #1", 3]],
+  },
+  {
+    name: "Flagg saved as Topps Basketball raw",
+    card: { playerName: "Cooper Flagg", year: 2025, yearLabel: "2025-26", setBrand: "Topps Basketball", cardNumber: "201", parallel: "Base", sport: "Basketball", ...raw },
+    yes: [["2025-26 Topps Basketball Cooper Flagg #201 RC Mavericks", 12], ["2025-26 Topps Cooper Flagg #201 RC Mavericks", 11]],
+    no: [["2025-26 Topps Chrome Basketball Cooper Flagg #201", 40]],
+  },
+  {
+    name: "McDavid Young Guns raw",
+    card: { playerName: "Connor McDavid", year: 2015, yearLabel: "2015-16", setBrand: "Upper Deck Young Guns", cardNumber: "201", parallel: "Base", sport: "Hockey", ...raw },
+    yes: [["2015-16 Upper Deck Connor McDavid YG RC #201", 900], ["2015-16 Upper Deck Young Guns Connor McDavid #201 Oilers", 920]],
+    no: [["2015-16 Upper Deck Young Guns Connor McDavid #201 PSA 10", 2600]],
+  },
+  {
+    name: "Stroud Donruss Rated Rookie raw",
+    card: { playerName: "CJ Stroud", year: 2023, yearLabel: "2023", setBrand: "Donruss Rated Rookie", cardNumber: "301", parallel: "Base", sport: "Football", ...raw },
+    yes: [["2023 Donruss CJ Stroud RC #301", 4], ["2023 Donruss CJ Stroud Rated Rookie #301 Texans", 4.5]],
+    no: [["2023 Donruss Optic CJ Stroud Rated Rookie #301", 12]],
+  },
+  {
+    name: "Judge Topps Chrome Superfractor raw",
+    card: { playerName: "Aaron Judge", year: 2024, yearLabel: "2024", setBrand: "Topps Chrome", cardNumber: "99", parallel: "Superfractor", serialRun: 1, sport: "Baseball", ...raw },
+    yes: [["2024 Topps Aaron Judge Superfractor 1/1 #99", 9000]],
+    no: [["2024 Topps Chrome Aaron Judge Refractor #99", 10]],
+  },
+  {
+    name: "De La Cruz Topps Series 2 raw",
+    card: { playerName: "Elly De La Cruz", year: 2024, yearLabel: "2024", setBrand: "Topps Series 2", cardNumber: "400", parallel: "Base", sport: "Baseball", ...raw },
+    yes: [["2024 Topps Series 2 Elly De La Cruz #400 Reds", 2], ["2024 Topps Series 1 & 2 Elly De La Cruz #400", 2]],
+    no: [["2024 Topps Series 1 Elly De La Cruz #400", 1]],
   },
 ];

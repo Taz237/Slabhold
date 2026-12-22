@@ -832,15 +832,19 @@ export function titleHasSetName(title: string, setBrand?: string): boolean {
 
 /** A card saved as plain "Panini" (2009-10, 2012-13) is that set. Panini's other products of the time name themselves. */
 const PANINI_PRODUCTS = [
-  "intrigue", "epix", "family", "kobe anthology", "prestige", "threads", "totally certified", "certified", "crown royale", "crusade", "gold standard", "limited", "studio", "playbook", "timeless treasures",
-  "rookies & stars", "rookies and stars", "season update", "past & present", "past and present", "innovation", "titanium", "brilliance", "marquee", "elite", "momentum",
-  "pinnacle", "signatures", "preferred", "excalibur", "luminance", "illusions", "status", "ascension", "vanguard", "adrenalyn", "sticker", "stickers",
+  "intrigue", "epix", "kobe anthology", "prestige", "threads", "totally certified", "crown royale", "crusade", "gold standard", "playbook", "timeless treasures",
+  "rookies & stars", "rookies and stars", "past & present", "past and present", "brilliance", "excalibur", "luminance", "illusions", "vanguard", "adrenalyn",
+] as const;
+/** The ones named with an everyday word: "All-Star status" and "limited time offer" are the seller talking. */
+const PANINI_PLAIN_WORDS = [
+  "family", "certified", "limited", "studio", "season update", "innovation", "titanium", "marquee", "elite", "momentum", "pinnacle", "signatures", "preferred", "status", "ascension", "sticker", "stickers",
 ] as const;
 
 function namesOtherPaniniProduct(title: string, setBrand?: string): boolean {
   if ((setBrand ?? "").trim().toLowerCase() !== "panini") return false;
-  // Right after "Panini" or the season: "All-Star status" and "limited time offer" are the seller talking.
-  return PANINI_PRODUCTS.some((name) => new RegExp(`(?:\\bpanini|\\b(?:19|20)\\d\\d(?:[-/]\\d\\d)?)\\s+${phrasePattern(name)}\\b`, "i").test(title));
+  if (PANINI_PRODUCTS.some((name) => new RegExp(`\\b${phrasePattern(name)}\\b`, "i").test(title))) return true;
+  // Only right after "Panini" or the season.
+  return PANINI_PLAIN_WORDS.some((name) => new RegExp(`(?:\\bpanini|\\b(?:19|20)\\d\\d(?:[-/]\\d\\d)?)\\s+${phrasePattern(name)}\\b`, "i").test(title));
 }
 
 /**
@@ -849,12 +853,12 @@ function namesOtherPaniniProduct(title: string, setBrand?: string): boolean {
  */
 const PLAIN_WORD_PRODUCTS: { set: RegExp; title: RegExp }[] = [
   { set: /^bowman$/, title: /\bbowman\s+(?:chrome\s+)?(?:university|u)\b/i },
-  { set: /^topps(?: series [12])?$/, title: /\btopps\s+(?:opening\s+day|big\s+league)\b/i },
-  { set: /^(?:panini )?contenders$/, title: /\bcontenders\s+(?:optic\s+)?draft\s+picks\b/i },
-  { set: /^(?:panini )?select$/, title: /\bselect\s+draft\s+picks\b/i },
+  { set: /^topps(?: series [12])?$/, title: /\btopps\s+(?:baseball\s+)?(?:opening\s+day|big\s+league)\b/i },
+  { set: /^(?:panini )?contenders$/, title: /\bcontenders\s+(?:(?:optic|football|basketball|baseball)\s+)*draft\s+picks?\b/i },
+  { set: /^(?:panini )?select$/, title: /\bselect\s+(?:(?:football|basketball|baseball)\s+)*draft\s+picks?\b/i },
   { set: /^topps (?:stadium club|heritage|allen & ginter)$/, title: /\b(?:stadium\s+club|tsc|heritage|ginter)\s+chrome\b/i },
   { set: /^topps series 1$/, title: /\bseries\s+(?:2|two)\b/i },
-  { set: /^topps series 2$/, title: /\bseries\s+(?:1|one)\b/i },
+  { set: /^topps series 2$/, title: /\bseries\s+(?:1|one)\b(?!\s*(?:&|and|\/|-)\s*(?:2|two)\b)/i },
 ];
 
 function namesPlainWordProduct(title: string, setBrand?: string): boolean {
@@ -882,7 +886,14 @@ function isPlainGold(parallel?: string): boolean {
 /** Brands whose own flagship set shares card numbers with their sub-brands. */
 const PARENT_BRANDS = ["topps", "bowman", "donruss", "upper deck"] as const;
 /** Short forms and finishes that name the sub-brand without its full name. */
-const SUB_BRAND_HINTS: Record<string, readonly string[]> = { chrome: ["refractor", "refractors", "xfractor"], stadium: ["tsc"], ginter: ["a&g"] };
+const SUB_BRAND_HINTS: Record<string, readonly string[]> = {
+  chrome: ["refractor", "refractors", "xfractor", "superfractor", "raywave", "sepia"],
+  stadium: ["tsc"],
+  ginter: ["a&g"],
+  university: ["u"],
+};
+/** The sub-brands with numbers of their own. "Topps Basketball", "Upper Deck Young Guns" and "Donruss Rated Rookie" are the parent's set. */
+const SUB_BRAND_WORDS = /\b(?:chrome|heritage|stadium|finest|optic|elite|draft|sterling|best|platinum|university|cosmic|ginter|gypsy|archives|gallery|inception|museum|tribute|now|update|resurgence|ignite|sapphire|authentic|spx|mvp|exquisite)\b/;
 
 /**
  * "2025 Topps ... #201" on a Topps Chrome: the title names the parent's own set, so it isn't missing
@@ -891,13 +902,12 @@ const SUB_BRAND_HINTS: Record<string, readonly string[]> = { chrome: ["refractor
 function titleNamesParentSet(title: string, card: Pick<MatchCard, "setBrand" | "cardNumber">): boolean {
   if (!/^\d+$/.test(normalizeCardNumber(card.cardNumber))) return false;
   const set = (card.setBrand ?? "").trim().toLowerCase();
-  // Series 1 and 2 are the parent's own set, numbered straight through.
-  if (/\bseries [12]$/.test(set)) return false;
+  if (!SUB_BRAND_WORDS.test(set)) return false;
   const brand = PARENT_BRANDS.find((name) => set.startsWith(`${name} `));
   if (!brand || !new RegExp(`\\b${phrasePattern(brand)}\\b`, "i").test(title)) return false;
   // Any word of the sub-brand's own ("Chrome", "Ginter", "TSC") and the title does name this set.
   const own = set.slice(brand.length).split(/[^a-z0-9]+/).filter((word) => word.length > 1);
-  const text = joinParallelSpellings(title.toLowerCase());
+  const text = joinParallelSpellings(title.toLowerCase()).replace(/\ba\s*&\s*g\b/g, "a&g");
   return !own.flatMap((word) => [word, ...(SUB_BRAND_HINTS[word] ?? [])]).some((word) => new RegExp(`(?<![a-z0-9])${escapeRegExp(word)}(?![a-z0-9])`).test(text));
 }
 
