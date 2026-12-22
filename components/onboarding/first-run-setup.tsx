@@ -152,8 +152,9 @@ export function FirstRunSetup() {
   const [catalogSports, setCatalogSports] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [people, setPeople] = useState<SetupPerson[] | null>(null);
-  // Null until the cards under them are in (or took too long): the list waits, so nothing moves under a thumb.
-  const [peopleCards, setPeopleCards] = useState<ReadonlyMap<string, SuggestionCard[]> | null>(null);
+  // The cards under one list of people. A new list waits for its own (or for the time limit), so nothing
+  // moves under a thumb, and coming back to the same list keeps what it had.
+  const [peopleCards, setPeopleCards] = useState<{ ids: string; cards: ReadonlyMap<string, SuggestionCard[]> } | null>(null);
   const [limitNote, setLimitNote] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -269,14 +270,15 @@ export function FirstRunSetup() {
   // The cards under each suggested collector, in one read of what's already public.
   const ranked = setupSuggestions(people ?? [], userId).slice(0, SETUP_SUGGESTION_LIMIT);
   const peopleIds = ranked.map((person) => person.userId).join(",");
-  const wantCards = setupShown && step === "people" && peopleIds !== "";
+  const cardsReadyFor = peopleCards?.ids === peopleIds ? peopleCards.cards : null;
+  const wantCards = setupShown && step === "people" && peopleIds !== "" && !cardsReadyFor;
   useEffect(() => {
     if (!wantCards) return;
     let settled = false;
     const settle = (found: ReadonlyMap<string, SuggestionCard[]>) => {
       if (settled) return;
       settled = true;
-      setPeopleCards(found);
+      setPeopleCards({ ids: peopleIds, cards: found });
     };
     const timer = window.setTimeout(() => settle(new Map()), CARDS_WAIT_MS);
     void loadSupabaseBrowser()
@@ -442,8 +444,8 @@ export function FirstRunSetup() {
     setStep(target);
   }
 
-  const shownPeople = withCardsFirst(ranked, peopleCards ?? new Map());
-  const followedHere = Math.min(FOLLOW_AIM, shownPeople.filter((profile) => isFollowing(profile.userId)).length);
+  const shownPeople = withCardsFirst(ranked, cardsReadyFor ?? new Map());
+  const followedHere = Math.min(FOLLOW_AIM, Math.max(chosenFollows, shownPeople.filter((profile) => isFollowing(profile.userId)).length));
   const collects = sports.join(" · ");
   const unfollowed = shownPeople.filter((profile) => !isFollowing(profile.userId));
   const stepNumber = SETUP_STEPS.indexOf(step) + 1;
@@ -510,7 +512,7 @@ export function FirstRunSetup() {
         <div key={step} className={`mx-auto w-full max-w-lg px-5 pt-7 pb-6 ${direction === 1 ? STEP_IN : STEP_BACK}`}>
           {step === "collect" ? (
             <>
-              <SlabLabel handle={me.username} line={collects} className="mb-6" />
+              <SlabLabel handle={me.username} joined={me.createdAt} line={collects} className="mb-6" />
               <h2 id={titleId} className="text-[1.75rem] leading-tight font-semibold tracking-tight">
                 What do you collect?
               </h2>
@@ -549,7 +551,7 @@ export function FirstRunSetup() {
               <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">
                 Their pickups, posts and cards fill your Home feed.
               </p>
-              {shownPeople.length > 0 && !peopleCards ? (
+              {shownPeople.length > 0 && !cardsReadyFor ? (
                 <PeopleSkeleton />
               ) : shownPeople.length > 0 ? (
                 <>
@@ -566,7 +568,7 @@ export function FirstRunSetup() {
                   </div>
                   <ul className="divide-y divide-zinc-200 dark:divide-white/10">
                     {shownPeople.map((profile) => (
-                      <SuggestionRow key={profile.userId} person={profile} cards={peopleCards?.get(profile.userId) ?? []} />
+                      <SuggestionRow key={profile.userId} person={profile} cards={cardsReadyFor?.get(profile.userId) ?? []} />
                     ))}
                   </ul>
                 </>
@@ -592,7 +594,7 @@ export function FirstRunSetup() {
               <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">
                 {FIRST_SCAN_COPY.body}
               </p>
-              <FirstScanDemo handle={me.username} sport={sports[0] ?? null} line={collects} />
+              <FirstScanDemo handle={me.username} joined={me.createdAt} sport={sports[0] ?? null} line={collects} />
             </>
           ) : null}
         </div>
@@ -647,7 +649,11 @@ function FollowMeter({ count }: { count: number }) {
 function PeopleSkeleton() {
   const bone = "bg-zinc-200 dark:bg-white/10";
   return (
-    <div aria-hidden data-people-loading="">
+    <div data-people-loading="">
+      <p role="status" className="sr-only">
+        Loading collectors
+      </p>
+      <div aria-hidden>
       <div className="mt-4 h-11" />
       {[0, 1, 2].map((row) => (
         <div key={row} className="border-b border-zinc-200 py-4 dark:border-white/10">
@@ -662,6 +668,7 @@ function PeopleSkeleton() {
           </div>
         </div>
       ))}
+      </div>
     </div>
   );
 }

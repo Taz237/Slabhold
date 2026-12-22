@@ -149,6 +149,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState("");
   const [step, setStep] = useState<SignupStep>("email");
+  // Tapped Create account while the name was still being checked: it goes through once that's back.
+  const [queued, setQueued] = useState(false);
+  const signupForm = useRef<HTMLFormElement>(null);
   const [direction, setDirection] = useState<1 | -1>(1);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -188,6 +191,17 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const timer = window.setTimeout(() => setNow(signupNow()), 1000);
     return () => window.clearTimeout(timer);
   }, [confirmEmail, resendOpen, resendAt, now]);
+
+  const checkingName = usernameCheck.status === "checking" || usernameCheck.status === "idle";
+  useEffect(() => {
+    if (queued && !checkingName) signupForm.current?.requestSubmit();
+  }, [queued, checkingName]);
+
+  function changeUsername(value: string) {
+    setQueued(false);
+    setError(null);
+    setUsername(value);
+  }
 
   function touch(field: SignupField) {
     setTouched((current) => ({ ...current, [field]: true }));
@@ -339,6 +353,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       router.push(authLogoHref(next));
       return;
     }
+    setQueued(false);
     setError(null);
     setDirection(-1);
     setStep(previous);
@@ -710,11 +725,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         {social ? <SocialSignIn next={destination} failed={oauthFailed} /> : null}
         <form
           id="signup-step"
+          ref={signupForm}
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
             if (finalStep) {
               touch("username");
+              const waiting = checkingName && usernameRule === null && !submitBlocked(busy, captchaToken);
+              setQueued(waiting);
               if (!blocked) void submit(e);
               return;
             }
@@ -760,12 +778,12 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           {step === "username" ? (
             <UsernameField
               value={username}
-              onChange={setUsername}
+              onChange={changeUsername}
               onBlur={() => touch("username")}
               hint={USERNAME_HINT}
               error={signupIssue("username")}
               check={usernameCheck}
-              onSuggest={(name) => setUsername(name)}
+              onSuggest={changeUsername}
             />
           ) : null}
           {error ? <p role="alert" className={errorText}>{error}</p> : null}
@@ -786,9 +804,10 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               type="submit"
               form="signup-step"
               disabled={submitBlocked(busy, captchaToken)}
+              aria-busy={queued || busy}
               className={`${primaryButton} scroll-mb-[40vh]`}
             >
-              {busy ? "Creating your account…" : "Create account"}
+              {busy || queued ? "Creating your account…" : "Create account"}
             </button>
             <p className="text-center text-xs leading-5 text-zinc-500">
               By signing up you confirm you&apos;re 13 or older and agree to the{" "}

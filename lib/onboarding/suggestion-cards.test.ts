@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { groupSuggestionCards, loadSuggestionCards, withCardsFirst } from "./suggestion-cards";
+import { SUGGESTION_CARDS_READ, groupSuggestionCards, loadSuggestionCards, withCardsFirst } from "./suggestion-cards";
 
 const row = (id: string, user_id: string, image_url: string | null = `https://x/${id}.jpg`) => ({ id, user_id, image_url });
 
@@ -33,6 +33,19 @@ describe("cards under suggested collectors", () => {
     assert.equal((await loadSuggestionCards(empty.client, [])).size, 0);
     assert.equal(empty.calls.length, 0);
     assert.equal((await loadSuggestionCards(fakeSupabase({ error: { message: "no" } }).client, ["a"])).size, 0);
+  });
+
+  it("asks again for the people a huge collection pushed out", async () => {
+    const asked: string[][] = [];
+    const big = Array.from({ length: SUGGESTION_CARDS_READ }, (_, i) => row(`big${i}`, "big"));
+    const query: Record<string, unknown> = {};
+    for (const name of ["select", "not", "order"]) query[name] = () => query;
+    query.in = (_: string, ids: string[]) => (asked.push([...ids]), query);
+    query.limit = async () => ({ data: asked.length === 1 ? big : [row("s1", "small")], error: null });
+    const found = await loadSuggestionCards({ from: () => query } as never, ["big", "small", "none"]);
+    assert.deepEqual(asked, [["big", "small", "none"], ["small", "none"]]);
+    assert.equal(found.get("big")?.length, 4);
+    assert.equal(found.get("small")?.length, 1);
   });
 
   it("puts collectors with cards first and keeps our order otherwise", () => {

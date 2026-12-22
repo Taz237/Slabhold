@@ -266,6 +266,53 @@ describe("sign-up flow", () => {
     assert.match(view.host.textContent ?? "", /That username is taken\./);
   });
 
+  it("an early tap on Create account goes through once the name checks out, and only once", async () => {
+    const calls: SignUpCall[] = [];
+    const view = await mount(calls);
+    cleanup = view.unmount;
+    await type("ada@example.com");
+    await pressEnter();
+    await type("secret12");
+    await pressEnter();
+    await type("wax_room");
+    assert.match(view.host.textContent ?? "", /Checking…/);
+    await click("Create account");
+    assert.equal(calls.length, 0, "nothing is sent before the check is back");
+    await waitForText(/Check your email/);
+    assert.equal(calls.length, 1);
+  });
+
+  it("an early tap on a taken name sends nothing, and typing a new one clears it", async () => {
+    const calls: SignUpCall[] = [];
+    const view = await mount(calls);
+    cleanup = view.unmount;
+    await type("ada@example.com");
+    await pressEnter();
+    await type("secret12");
+    await pressEnter();
+    await type("WaxRoom");
+    await click("Create account");
+    await waitForText(/That username is taken\./);
+    await click("Try @waxroom_cards");
+    await waitForText(/@waxroom_cards is available/);
+    assert.equal(calls.length, 0, "the first tap was for the other name");
+  });
+
+  it("clears the server's taken message once they type another name", async () => {
+    const view = await mount([], { error: "That username is taken." });
+    cleanup = view.unmount;
+    await type("ada@example.com");
+    await pressEnter();
+    await type("secret12");
+    await pressEnter();
+    await type("wax_room");
+    await waitForText(/@wax_room is available/);
+    await pressEnter();
+    assert.match(view.host.textContent ?? "", /That username is taken\./);
+    await type("wax_room2");
+    assert.doesNotMatch(view.host.textContent ?? "", /That username is taken\./);
+  });
+
   it("still needs the captcha before creating the account", async () => {
     process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY = "site-key";
     const calls: SignUpCall[] = [];

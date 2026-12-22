@@ -48,6 +48,8 @@ function suggestion(id: string, username: string) {
 }
 
 const followed: string[][] = [];
+/** Who Ada follows. */
+let follows: { followerId: string; followingId: string }[] = [];
 
 function social(mode: "local" | "supabase" = "local") {
   return {
@@ -69,7 +71,7 @@ function social(mode: "local" | "supabase" = "local") {
     isFollowing: () => false,
     toggleFollow: async () => ({}),
     followingCount: () => 0,
-    follows: [],
+    follows,
   };
 }
 
@@ -150,6 +152,7 @@ beforeEach(async () => {
   win.localStorage.setItem("slabhold.intro.seen.user-ada", "1");
   pushed.length = 0;
   followed.length = 0;
+  follows = [];
 });
 
 afterEach(() => {
@@ -209,6 +212,35 @@ describe("first-run setup", () => {
     await click("Skip");
     assert.equal(setupHeading(), "Follow a few collectors");
     assert.equal(scroller.scrollTop, 0);
+  });
+
+  it("shows real cards under people, holds the list still, and fills the meter as they follow", async () => {
+    const { FirstRunSetup } = await import("@/components/onboarding/first-run-setup");
+    win.localStorage.setItem("slabhold.setup.user-ada", "people");
+    follows = [
+      { followerId: ada.id, followingId: "u-90" },
+      { followerId: ada.id, followingId: "u-91" },
+    ];
+    await mount(createElement(FirstRunSetup));
+    assert.equal(win.document.querySelector("[data-people-loading]"), null);
+    const people = () => [...win.document.querySelectorAll("[data-first-run] li")].map((li) => li.textContent ?? "");
+    const before = people();
+    assert.match(win.document.querySelector("[data-first-run]")?.textContent ?? "", /2 of 3/, "people followed before a reload still count");
+    await click("Continue");
+    await click("Back");
+    assert.deepEqual(people(), before, "Back opens the same list, at once");
+  });
+
+  it("puts a collector's card photos under their name, sized, and hides one that won't load", async () => {
+    const { SuggestionRow } = await import("@/components/onboarding/suggestion-row");
+    const person = { userId: "u-1", username: "wax_room", displayName: "Wax Room", avatarUrl: null, accent: null, reason: null };
+    const cards = [{ id: "c1", imageUrl: "https://x.test/1.jpg" }, { id: "c2", imageUrl: "https://x.test/2.jpg" }];
+    await mount(createElement("ul", null, createElement(SuggestionRow, { person, cards })));
+    const strip = () => [...win.document.querySelectorAll<HTMLImageElement>("[data-suggestion-cards] img")];
+    assert.equal(strip().length, 2);
+    await act(async () => void strip()[0].dispatchEvent(new win.Event("error")));
+    assert.equal(strip().length, 1, "no broken image");
+    assert.equal(win.document.querySelectorAll("[data-suggestion-cards] > span").length, 2, "its frame stays");
   });
 
   it("goes straight into Scan from the last step", async () => {

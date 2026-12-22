@@ -69,11 +69,11 @@ describe("generic sample slabs", () => {
     assert.doesNotMatch(html, /data-label="sample"/);
   });
 
-  it("gives onboarding's sample first card the generic label", () => {
-    const source = read("components/onboarding/first-run-setup.tsx");
-    const sample = source.slice(source.indexOf("const SAMPLE_FIRST_CARD"), source.indexOf("};", source.indexOf("const SAMPLE_FIRST_CARD")));
-    assert.doesNotMatch(sample, GRADERS);
-    assert.match(source, /card=\{SAMPLE_FIRST_CARD\}[\s\S]{0,200}label="sample"/);
+  it("keeps onboarding's sample card generic: no grader, no player, no price, and it says Sample", () => {
+    const source = read("components/onboarding/first-scan-demo.tsx");
+    assert.doesNotMatch(source, GRADERS);
+    assert.doesNotMatch(source, /\$\d/);
+    assert.match(source, />Sample</);
   });
 
   it("has no Quick Comp demo left to name a grader on", () => {

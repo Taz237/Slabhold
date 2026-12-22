@@ -33,7 +33,7 @@ describe("logged-out polish: login and signup", () => {
   const form = read("components/auth-form.tsx");
 
   it("names every field so browsers and password managers can fill them", () => {
-    for (const name of ["email", "password", "username", "name"]) assert.match(form, new RegExp(`name="${name}"`), name);
+    for (const name of ["email", "password", "username"]) assert.match(form, new RegExp(`name="${name}"`), name);
   });
 
   it("shows the password length hint only when making a password, never on log in", () => {

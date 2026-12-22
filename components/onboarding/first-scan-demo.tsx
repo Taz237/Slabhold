@@ -11,11 +11,11 @@ export const SCAN_FINDS = ["Player", "Year and set", "Recent sold prices"] as co
  * The last step's picture: their own slab, with a sample card in the scanner's frame. A line crosses
  * it, then what a scan finds ticks off. With reduced motion it is the finished picture.
  */
-export function FirstScanDemo({ handle, sport, line }: { handle: string; sport: string | null; line: string }) {
+export function FirstScanDemo({ handle, joined, sport, line }: { handle: string; joined: string; sport: string | null; line: string }) {
   return (
     <div aria-hidden="true" data-first-scan-demo="" className="mx-auto mt-6 w-full max-w-[280px]">
       <div className="rounded-2xl border border-zinc-300 bg-white p-1.5 shadow-[0_12px_32px_-12px_rgba(9,9,11,0.35)] dark:border-white/15 dark:bg-white/[0.06]">
-        <SlabLabel handle={handle} line={line} className="border-0 bg-transparent p-0 shadow-none dark:bg-transparent" />
+        <SlabLabel handle={handle} joined={joined} line={line} className="border-0 bg-transparent p-0 shadow-none dark:bg-transparent" />
         <div className="relative mt-1.5 grid place-items-center overflow-hidden rounded-xl bg-[#18181B] py-4">
           <div className="relative w-[44%]">
             <div className="grid aspect-[5/7] w-full place-items-center rounded-lg border-4 border-[#F4F4F5] bg-[#2E1065]">

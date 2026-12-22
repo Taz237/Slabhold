@@ -2,8 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** How many of a suggested collector's cards sit under their name. */
 export const SUGGESTION_CARDS_EACH = 4;
-/** One read for the whole list, so a collector with a big collection can't push the rest out by much. */
+/** One read for the whole list. When a big collection fills it, the people it pushed out get another. */
 export const SUGGESTION_CARDS_READ = 240;
+
+const READS_MAX = 4;
 
 export type SuggestionCard = { id: string; imageUrl: string };
 
@@ -30,15 +32,24 @@ export function groupSuggestionCards(rows: readonly Row[]): Map<string, Suggesti
  */
 export async function loadSuggestionCards(supabase: Pick<SupabaseClient, "from">, userIds: readonly string[]): Promise<Map<string, SuggestionCard[]>> {
   if (userIds.length === 0) return new Map();
-  const { data, error } = await supabase
-    .from("public_cards")
-    .select("id, user_id, image_url")
-    .in("user_id", [...userIds])
-    .not("image_url", "is", null)
-    .order("created_at", { ascending: false })
-    .limit(SUGGESTION_CARDS_READ);
-  if (error) return new Map();
-  return groupSuggestionCards((data ?? []) as Row[]);
+  const found = new Map<string, SuggestionCard[]>();
+  let left = [...userIds];
+  for (let read = 0; read < READS_MAX && left.length > 0; read += 1) {
+    const { data, error } = await supabase
+      .from("public_cards")
+      .select("id, user_id, image_url")
+      .in("user_id", left)
+      .not("image_url", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(SUGGESTION_CARDS_READ);
+    if (error) break;
+    const rows = (data ?? []) as Row[];
+    for (const [userId, cards] of groupSuggestionCards(rows)) found.set(userId, cards);
+    // A read that wasn't full saw everyone's cards.
+    if (rows.length < SUGGESTION_CARDS_READ) break;
+    left = left.filter((userId) => (found.get(userId)?.length ?? 0) < SUGGESTION_CARDS_EACH);
+  }
+  return found;
 }
 
 /** Collectors with cards to look at come first. Otherwise our order stands. */
