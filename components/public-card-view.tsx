@@ -1,5 +1,7 @@
 "use client";
 
+import { RunLink } from "@/components/card-page/run-link";
+import { hasRunPage, runHref } from "@/lib/cards/run-link";
 import { backLinkClick } from "@/components/nav-motion";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -438,6 +440,7 @@ function PublicCardAnalytics({
           }
         />
         <CardOwnerRow owner={owner} followReady={followReady} />
+        {hasRunPage(card) ? <RunLink href={runHref(owner.username, card.id)} run={card.serialRun!} /> : null}
         {messageHref ? (
           <Link href={messageHref} className={`${outlineButton} min-h-11 w-full`}>
             Message owner

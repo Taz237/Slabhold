@@ -1,5 +1,7 @@
 "use client";
 
+import { RunLink } from "@/components/card-page/run-link";
+import { hasRunPage, runHref } from "@/lib/cards/run-link";
 import { scrollBehavior } from "@/lib/ui/scroll-behavior";
 import { ActionError, useActionRetry } from "@/components/action-error";
 import { ReadRetry } from "@/components/read-retry";
@@ -451,6 +453,10 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
           setEditing(true);
         }}
       />
+
+      {user?.username && card.isPublic && !editing && hasRunPage(card) ? (
+        <RunLink href={runHref(user.username, card.id)} run={card.serialRun!} />
+      ) : null}
 
       {heldCopy && !editing && !(showAddedPanel({ added, owned: true, dismissed: addedDismissed })) ? (
         <p
