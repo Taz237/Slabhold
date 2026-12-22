@@ -9,6 +9,7 @@ const row = (id: string, over: Partial<RunRow> = {}): RunRow => ({
   id,
   userId: `u-${id}`,
   playerName: "Fixture Guard",
+  sport: "Basketball",
   year: 2025,
   yearLabel: "2025-26",
   setBrand: "Bowman",
@@ -85,6 +86,13 @@ describe("The Run", () => {
       row("c", { serialNo: 3, playerName: "*VJ Edgecombe «", setBrand: "2025-26 Topps Chrome" }),
     ]);
     assert.equal(out.found, 3);
+  });
+
+  it("another sport, an insert named for an old set, or another name in any alphabet is another card", () => {
+    const base = { setBrand: "Topps", year: 2024, yearLabel: "2024" };
+    const out = run([row("a", { ...base, serialNo: 1 }), row("b", { ...base, serialNo: 2, sport: "Baseball" }), row("c", { ...base, serialNo: 3, setBrand: "1989 Topps" })]);
+    assert.deepEqual(out.copies.map((copy) => copy.cardId), ["a"]);
+    assert.equal(run([row("a", { serialNo: 1, playerName: "大谷翔平" }), row("b", { serialNo: 2, playerName: "山本由伸" })]).found, 1);
   });
 
   it("one person's number saved twice is one copy, and the review account isn't a collector", () => {

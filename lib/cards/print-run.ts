@@ -18,6 +18,7 @@ export type RunRow = {
   id: string;
   userId: string;
   playerName: string;
+  sport: string;
   year: number;
   yearLabel: string;
   setBrand: string;
@@ -62,37 +63,44 @@ export type CardRun = {
   slots: { no: number; cardId: string | null }[];
 };
 
-const SEASON_IN_FRONT = /^(?:19|20)\d\d(?:-\d\d)?\s+(?=\S)/;
+const SEASON_IN_FRONT = /^((?:19|20)\d\d)(?:-\d\d)?\s+(?=\S)/;
 
 /**
  * The same printed card: player, season, set, card #, parallel, auto, relic and run. The grade
- * doesn't matter. How people type it doesn't either: "V.J." is "VJ", "2025" is "2025-26", and a
- * season typed into the set is dropped. An auto and the same card without one are two cards.
+ * doesn't matter. How people type it doesn't either: "V.J." is "VJ", "2025" is "2025-26", and the
+ * card's own season typed into the set is dropped ("1989 Topps" on a 2024 card is an insert, and stays). An auto and the same card without one are two cards.
  */
 function runKey(row: RunRow): string {
   const year = row.year || Number(row.yearLabel.slice(0, 4)) || 0;
+  const set = row.setBrand.trim();
   const card = ownershipMatchKey({
-    playerName: normInterest(row.playerName).replace(/\s+/g, ""),
+    playerName: normInterest(row.playerName).replace(/\s+/g, "") || row.playerName,
     year,
     yearLabel: String(year || ""),
-    setBrand: row.setBrand.trim().replace(SEASON_IN_FRONT, ""),
+    setBrand: Number(SEASON_IN_FRONT.exec(set)?.[1]) === year ? set.replace(SEASON_IN_FRONT, "") : set,
     cardNumber: row.cardNumber,
     parallel: row.parallel,
   });
-  return [card, row.isAuto, row.isRelic, row.serialRun ?? ""].join("|");
+  return [card, row.sport.trim().toLowerCase(), row.isAuto, row.isRelic, row.serialRun ?? ""].join("|");
+}
+
+/** The page's card and every row that is the same card. */
+export function rowsInRun(cardId: string, rows: readonly RunRow[]): RunRow[] {
+  const anchor = rows.find((row) => row.id === cardId);
+  if (!anchor) return [];
+  // With no card # two different cards of one player could share a key, so only the card itself counts.
+  if (!anchor.cardNumber.trim()) return [anchor];
+  const key = runKey(anchor);
+  return rows.filter((row) => row.id === cardId || runKey(row) === key);
 }
 
 export function buildRun(cardId: string, rows: readonly RunRow[], profiles: readonly RunProfile[]): CardRun | null {
   const anchor = rows.find((row) => row.id === cardId);
   if (!anchor || !validRun(anchor.serialRun)) return null;
-  // With no card # two different cards of one player could share a key, so only the card itself counts.
-  const alone = !anchor.cardNumber.trim();
   const run = anchor.serialRun;
   const people = new Map(profiles.map((profile) => [profile.id, profile]));
-  const key = runKey(anchor);
   let copies: RunCopy[] = [];
-  for (const row of rows) {
-    if (row.id !== cardId && (alone || runKey(row) !== key)) continue;
+  for (const row of rowsInRun(cardId, rows)) {
     const owner = people.get(row.userId);
     const username = owner?.username.trim() ?? "";
     if (!owner || !username) continue;

@@ -89,7 +89,7 @@ export function CardRunView({ run: loaded }: { run: CardRun }) {
         <ul className="mt-2">
           {run.copies.map((copy) => (
             <li key={copy.cardId} className="border-b border-zinc-200 last:border-b-0 dark:border-white/10">
-              <Link href={copy.href} className="flex min-h-16 items-center gap-3 py-2">
+              <Link href={copy.href} className="flex min-h-[4.5rem] items-center gap-3">
                 <CardThumb card={{ playerName: run.title, photoDataUrl: copy.imageUrl, accent: "#7C3AED" }} className="h-14 w-10 shrink-0 rounded-md" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-15 font-semibold">{copy.displayName}</span>

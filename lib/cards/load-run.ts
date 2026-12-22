@@ -5,7 +5,7 @@ import { formatGrade, parseGrade } from "@/lib/card-options";
 import { createAnonReader } from "@/lib/supabase/anon";
 import { isUuid } from "@/lib/value/card-value-access";
 import { createSupabaseServer } from "@/lib/supabase/server";
-import { buildRun, runForViewer, type CardRun, type RunProfile, type RunRow } from "./print-run";
+import { buildRun, rowsInRun, runForViewer, type CardRun, type RunProfile, type RunRow } from "./print-run";
 
 /**
  * The Run's rows, read as a logged-out visitor from the public_cards view, which never holds a
@@ -13,7 +13,7 @@ import { buildRun, runForViewer, type CardRun, type RunProfile, type RunRow } fr
  * shown as "0 found".
  */
 
-const COLUMNS = "id, user_id, player, year, year_label, set, set_name, card_number, parallel, serial_run, serial_no, is_auto, is_relic, grade, grader, image_url";
+const COLUMNS = "id, user_id, player, sport, year, year_label, set, set_name, card_number, parallel, serial_run, serial_no, is_auto, is_relic, grade, grader, image_url";
 const ROW_LIMIT = 1000;
 
 type Row = Record<string, unknown>;
@@ -32,6 +32,7 @@ function runRow(row: Row): RunRow {
     id: text(row.id),
     userId: text(row.user_id),
     playerName: text(row.player),
+    sport: text(row.sport),
     year: Number(row.year) || 0,
     yearLabel: text(row.year_label),
     setBrand: text(row.set_name) || text(row.set),
@@ -57,7 +58,7 @@ export const loadCardRun = cache(async (cardId: string): Promise<CardRun | null 
   // By run and year, not by player: people spell a name more than one way (buildRun compares them).
   const others = await client.from("public_cards").select(COLUMNS).eq("serial_run", own.serialRun).eq("year", own.year).limit(ROW_LIMIT);
   if (others.error) return "error";
-  const rows = [own, ...((others.data ?? []) as Row[]).map(runRow).filter((row) => row.id !== own.id)];
+  const rows = rowsInRun(own.id, [own, ...((others.data ?? []) as Row[]).map(runRow).filter((row) => row.id !== own.id)]);
   const people = await client.from("profiles").select("id, username, display_name, avatar_url, is_test").in("id", [...new Set(rows.map((row) => row.userId))]);
   if (people.error) return "error";
   const profiles = ((people.data ?? []) as Row[]).map(
@@ -69,20 +70,26 @@ export const loadCardRun = cache(async (cardId: string): Promise<CardRun | null 
 /**
  * The run for whoever is asking, filtered here so a blocked person's name or photo is never sent.
  * Blocks work both ways, as on Owners (lib/cards/owners.ts): can_interact is false when either side
- * blocked the other. If that can't be checked, that person is left out.
+ * blocked the other. If that can't be checked the page
+ * says so and offers a retry: a guess would either show someone blocked or miscount the run.
  */
 export const loadRunForViewer = cache(async (cardId: string): Promise<CardRun | null | "error"> => {
   const run = await loadCardRun(cardId);
   if (!run || run === "error") return run;
   const supabase = await createSupabaseServer();
-  const viewerId = supabase ? ((await supabase.auth.getUser()).data.user?.id ?? null) : null;
-  if (!supabase || !viewerId) return run;
+  if (!supabase) return run;
+  const { data: viewer, error: signIn } = await supabase.auth.getUser();
+  // Signed out is its own named error. Any other means a session we couldn't check.
+  if (signIn && signIn.name !== "AuthSessionMissingError") return "error";
+  const viewerId = viewer.user?.id ?? null;
+  if (!viewerId) return run;
   const others = [...new Set(run.copies.filter((copy) => !copy.here && copy.ownerId !== viewerId).map((copy) => copy.ownerId))];
-  const hidden = await Promise.all(
+  const answers = await Promise.all(
     others.map(async (id) => {
       const { data, error } = await supabase.rpc("can_interact", { other: id });
-      return error || data !== true ? id : null;
+      return { id, failed: Boolean(error), ok: data === true };
     }),
   );
-  return runForViewer(run, hidden.filter((id): id is string => id !== null));
+  if (answers.some((answer) => answer.failed)) return "error";
+  return runForViewer(run, answers.filter((answer) => !answer.ok).map((answer) => answer.id));
 });
