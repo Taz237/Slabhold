@@ -86,8 +86,13 @@ type SubjectCard = {
 
 let saleDayFormat: Intl.DateTimeFormat | null = null;
 
-/** "Oct 2" from an ISO timestamp. Null when the sale has no real date. */
-export function saleDayLabel(iso: string | null | undefined): string | null {
+const OLD_SALE_MS = 90 * 24 * 60 * 60 * 1000;
+
+/**
+ * "Oct 2" from an ISO timestamp. Null when the sale has no real date. With `now`, a sale from another
+ * year that is over 90 days old names it: "Aug 12, 2026".
+ */
+export function saleDayLabel(iso: string | null | undefined, now?: number | Date): string | null {
   if (!iso) return null;
   const day = iso.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
@@ -98,7 +103,11 @@ export function saleDayLabel(iso: string | null | undefined): string | null {
     day: "numeric",
     timeZone: "UTC",
   });
-  return saleDayFormat.format(date);
+  const label = saleDayFormat.format(date);
+  if (now === undefined) return label;
+  const today = new Date(now);
+  const old = today.getTime() - date.getTime() > OLD_SALE_MS && today.getUTCFullYear() !== date.getUTCFullYear();
+  return old ? `${label}, ${date.getUTCFullYear()}` : label;
 }
 
 function playerKey(name: string | null | undefined): string {
@@ -430,7 +439,7 @@ export function resolvePriceRead(input: {
   const list = readSaleList(input);
 
   if (list && list.length === 1 && singleSaleTrusted(input.card, value, list)) {
-    const day = saleDayLabel(list[0].soldAt);
+    const day = saleDayLabel(list[0].soldAt, input.now ?? Date.now());
     const place = day ? saleMarketplace(list[0]) : null;
     return {
       kind: "last_sale",

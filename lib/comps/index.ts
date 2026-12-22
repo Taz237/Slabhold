@@ -15,6 +15,7 @@ import {
 import { keptAndDroppedTitles } from "./classify-titles";
 import { trawlSkipReason, type TrawlSkipReason } from "./lookup-guard";
 import { isLowConfidence } from "./clean";
+import { lastKnownSale } from "./last-known-sale";
 import { cleanedToCompListings, historyFromSales } from "./map";
 import {
   buildSoldSearchPlan,
@@ -294,7 +295,10 @@ export async function getSoldComps(
     }
 
     const results = result.results;
-    const saved = sharedCompValue(matchCard, results).sales;
+    const found = sharedCompValue(matchCard, results).sales;
+    // Saving replaces the last batch, so a card with nothing new keeps its last known sale.
+    const kept = found.length ? null : lastKnownSale(matchCard, await readLatestSoldCompsBatch(queryKey));
+    const saved = kept ? [kept] : found;
     // Price what was saved the way every saved read does, so fresh equals saved.
     const sales = sharedCompValue(matchCard, saved).sales;
     reportClassification(options, results, sales, false);
