@@ -1,3 +1,4 @@
+import { tidyName } from "@/lib/cards/tidy-name";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapPublicCard, PUBLIC_CARD_SELECT } from "@/lib/social/cards";
 import { mailDayPhotoUrls, postShareImage, scrubPublicText, type ShareImage } from "@/lib/social/share-image";
@@ -107,12 +108,12 @@ async function readCards(client: SupabaseClient, post: PostRow): Promise<CardInp
     const mapped = mapPublicCard(row as Parameters<typeof mapPublicCard>[0]);
     return {
       isPublic: true,
-      name: mapped.playerName,
+      name: tidyName(mapped.playerName),
       // No values on a Story: the image is the post, not a price check.
       valueLabel: null,
       imageUrl: mapped.photoDataUrl,
       snapshotImageUrl: snapshots.get(cardId) ?? null,
-      player: mapped.playerName,
+      player: tidyName(mapped.playerName),
       year: mapped.year,
       yearLabel: mapped.yearLabel,
       setBrand: mapped.setBrand,

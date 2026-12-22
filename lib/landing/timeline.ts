@@ -1,3 +1,5 @@
+import { nameLooksWrong } from "@/lib/cards/name-print";
+import { tidyName } from "@/lib/cards/tidy-name";
 import { landingTextBlocked } from "@/lib/landing/blocked-words";
 import { FOUNDER_USERNAME } from "@/lib/landing/founder";
 import { isRenderablePostPhoto } from "@/lib/social/post-photos";
@@ -96,6 +98,18 @@ function clip(text: string): string {
   return `${text.slice(0, MAX_TEXT).replace(/\s+\S*$/, "")}…`;
 }
 
+const ADDED_POST = /^(?:Just added my (.+)|Added (.+) to the collection)$/i;
+
+/** "Added …" is written by the app, not typed: its name has stray marks, or says its season twice. */
+function hasStrayName(content: string): boolean {
+  const match = ADDED_POST.exec(content.trim());
+  const line = match?.[1] ?? match?.[2];
+  if (!line) return false;
+  if (tidyName(line) !== line.replace(/\s+/g, " ").trim()) return true;
+  const seasons = line.match(/\b(?:19|20)\d\d(?:-\d\d)?\b/g) ?? [];
+  return new Set(seasons).size < seasons.length;
+}
+
 /** The id of the card a post attached, if any. */
 export function attachedCardId(card: unknown): string | null {
   if (!card || typeof card !== "object") return null;
@@ -105,7 +119,7 @@ export function attachedCardId(card: unknown): string | null {
 
 function cardLabel(card: TimelineCardRow): string {
   const year = card.year_label?.trim() || (card.year ? String(card.year) : "");
-  return [scrubPublicText(card.player ?? ""), [year, scrubPublicText(card.set ?? "")].filter(Boolean).join(" ")]
+  return [scrubPublicText(tidyName(card.player)), [year, scrubPublicText(card.set ?? "")].filter(Boolean).join(" ")]
     .filter(Boolean)
     .join(" · ");
 }
@@ -139,6 +153,9 @@ export function landingTimeline(
     // Quick Comp is gone from the app, so a post about it would point at nothing.
     if (QUICK_COMP.test(post.content ?? "")) continue;
 
+    // A name with scan leftovers in it, in the post or on its card, is not what a first visitor should see.
+    if (hasStrayName(post.content ?? "")) continue;
+
     // Words that don't belong on the front page (lib/landing/blocked-words.ts).
     if (landingTextBlocked(post.content ?? "") || landingTextBlocked(author.display_name ?? "")) continue;
 
@@ -148,6 +165,7 @@ export function landingTimeline(
     const cardPhoto = card ? remotePhoto(card.image_url) : null;
     const photoUrl = own ?? cardPhoto;
     if (!photoUrl) continue;
+    if (!own && card && nameLooksWrong(card.player)) continue;
 
     fits.push({
       id: post.id,

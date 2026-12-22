@@ -1,3 +1,5 @@
+import { nameSays } from "@/lib/cards/name-print";
+import { tidyName } from "@/lib/cards/tidy-name";
 import { POST_LIMIT } from "./types";
 
 /** The words and rules of the "Post it" sheet. The offer itself lives in post-offer.ts. */
@@ -38,7 +40,10 @@ export function postItCaption(card: {
   const year = clean(card.yearLabel) || (card.year && card.year > 0 ? String(card.year) : "");
   const parallel = clean(card.parallel);
   const named = parallel && parallel.toLowerCase() !== "base" && parallel.toLowerCase() !== NOT_SURE ? parallel : "";
-  const parts = [clean(card.playerName), year, clean(card.setBrand), named].filter(Boolean);
+  const name = tidyName(card.playerName);
+  // A name that already holds the season or the set ("2025-26 Topps Finest VJ Edgecombe") says them once.
+  // The parallel always stays: Jalen Green can be a Green.
+  const parts = [name, ...[year, clean(card.setBrand)].filter((part) => part && !nameSays(name, part)), named].filter(Boolean);
   if (parts.length === 0) return "Added a card to the collection";
   return Array.from(`Added ${parts.join(" ")} to the collection`).slice(0, POST_LIMIT).join("");
 }

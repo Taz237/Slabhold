@@ -1,3 +1,4 @@
+import { tidyName } from "@/lib/cards/tidy-name";
 import { money } from "@/lib/format";
 
 type SeoCard = {
@@ -16,7 +17,7 @@ export function cardSeoName(card: SeoCard): string {
   return [
     year,
     (card.setBrand || "").trim(),
-    (card.playerName || "").trim(),
+    tidyName(card.playerName),
     parallel && parallel.toLowerCase() !== "base" ? parallel : "",
     (card.grade || "").trim(),
   ]

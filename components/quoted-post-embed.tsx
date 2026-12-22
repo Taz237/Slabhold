@@ -1,5 +1,6 @@
 "use client";
 
+import { tidyName } from "@/lib/cards/tidy-name";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo } from "react";
@@ -131,7 +132,7 @@ export function QuotedPostEmbed({
           {card && (price || soldHref) ? (
             <p className="mt-1 truncate text-13 text-zinc-500">
               <LazyPlayerNameLink
-                name={card.playerName}
+                name={tidyName(card.playerName)}
                 sport={card.sport}
                 className="font-semibold text-zinc-800 hover:underline dark:text-zinc-100"
               />
