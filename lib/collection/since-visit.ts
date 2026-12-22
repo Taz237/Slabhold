@@ -122,9 +122,10 @@ export function checkedSinceEdit(matchedAt: string | null | undefined, updatedAt
 }
 
 /**
- * The prices to remember from what is on screen. A card already remembered as this same card is always
- * kept up to date. A new or edited one waits for a price looked up after its last edit; until then what
- * was remembered (as the card it was) stays, so it is never compared.
+ * The prices to remember from what is on screen: only ones looked up since the card was last edited.
+ * With any doubt, what was remembered before stays, stamped as the card it was, so it says nothing
+ * rather than something wrong. An edited card still at the old card's exact price is doubt too: a
+ * lookup that failed keeps the old price but counts as a check.
  */
 export function pricesToSave(live: ReadonlyMap<string, LivePrice>, saved: SeenPrices | null): SeenPrices {
   const prices: Record<string, SeenPrice> = {};
@@ -132,7 +133,8 @@ export function pricesToSave(live: ReadonlyMap<string, LivePrice>, saved: SeenPr
   for (const [id, now] of live) {
     if (count >= VISIT_CARDS_MAX) break;
     const before = saved?.[id];
-    if (now.fresh || before?.[1] === now.stamp) prices[id] = [now.cents, now.stamp];
+    const carriedOver = before !== undefined && before[1] !== now.stamp && before[0] === now.cents;
+    if (now.fresh && !carriedOver) prices[id] = [now.cents, now.stamp];
     else if (before) prices[id] = before;
     else continue;
     count += 1;
@@ -157,7 +159,8 @@ export function sinceVisit(base: Look | null, live: ReadonlyMap<string, LivePric
   const held: string[] = [];
   for (const [cardId, now] of live) {
     const seen = base.prices[cardId];
-    if (!seen || seen[1] !== now.stamp) continue;
+    // Not looked up since its last edit: this may be the price of what it was a minute ago.
+    if (!seen || seen[1] !== now.stamp || !now.fresh) continue;
     const change = now.cents - seen[0];
     if (change === 0) {
       held.push(cardId);

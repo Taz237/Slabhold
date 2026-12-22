@@ -62,8 +62,26 @@ describe("what moved since then", () => {
     assert.deepEqual(pricesToSave(live({ a: [40000, "psa10"] }), during), { a: [40000, "psa10"] });
   });
 
-  it("a new card waits for its own lookup, and a known one always keeps up", () => {
-    assert.deepEqual(pricesToSave(live({ a: [4400, "s", false], b: [900, "s", false] }), { b: [1000, "s"] }), { b: [900, "s"] });
+  it("an edit undone minutes later is no move: not on screen, and not the next day", () => {
+    const yesterday = look("2026-12-21", { a: [4400, "raw"] });
+    // raw to PSA 10, priced at $400, then back to raw: $400 is still showing.
+    const undone = live({ a: [40000, "raw", false] });
+    assert.equal(sinceVisit(yesterday, undone, TODAY), null);
+    const saved = pricesToSave(undone, yesterday.prices);
+    assert.deepEqual(saved, yesterday.prices);
+    assert.deepEqual(pricesToSave(undone, saved), yesterday.prices, "however many times it is opened meanwhile");
+    assert.deepEqual(sinceVisit(look(TODAY, saved), live({ a: [4400, "raw"] }), "2026-12-23")?.moves, []);
+  });
+
+  it("a failed lookup after a corrected name is no gain when the right price lands", () => {
+    // The old price was kept, and the failed lookup counted as a check.
+    const saved = pricesToSave(live({ a: [4400, "fixed-name"] }), { a: [4400, "wrong-name"] });
+    assert.deepEqual(saved, { a: [4400, "wrong-name"] });
+    assert.equal(sinceVisit(look("2026-12-21", saved), live({ a: [40000, "fixed-name"] }), TODAY), null);
+  });
+
+  it("a new card waits for its own lookup", () => {
+    assert.deepEqual(pricesToSave(live({ a: [4400, "s", false], b: [900, "s"] }), { b: [1000, "s"] }), { b: [900, "s"] });
     assert.equal(checkedSinceEdit("2026-12-20T00:00:00Z", "2026-12-19T00:00:00Z"), true);
     assert.equal(checkedSinceEdit("2026-12-18T00:00:00Z", "2026-12-19T00:00:00Z"), false);
     assert.equal(checkedSinceEdit(null, "2026-12-19T00:00:00Z"), false);

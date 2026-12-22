@@ -341,7 +341,7 @@ describe("PortfolioHero since the last visit", () => {
   it("says so in one line when nothing changed, and never lists a week of 0.0% as movers", () => {
     const flat = new Map([["a", [{ date: addDays(today, -20), value: 48 }, { date: today, value: 48 }]]]);
     const out = html({ cards, values, cardHistory: flat, since: { since: "yesterday", held: ["a", "b"], moves: [] } });
-    assert.match(text(out), /No price changes since yesterday/);
+    assert.match(text(out), /No price changes on 2 cards since yesterday/);
     assert.doesNotMatch(text(out), /Biggest movers this week/);
   });
 

@@ -152,7 +152,7 @@ const BASIS_LABEL: Record<MoverBasis, { word: string; spoken: string }> = {
 function SteadyLine({ visit }: { visit: VisitMoves }) {
   return (
     <p data-visit-steady="" className={`mb-1 truncate text-13 leading-5 ${muted}`}>
-      No price changes since {visit.since}
+      No price changes on {visit.held === 1 ? "1 card" : `${visit.held} cards`} since {visit.since}
     </p>
   );
 }
