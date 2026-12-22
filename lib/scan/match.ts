@@ -746,8 +746,9 @@ function bareBackNumber(read: Extract<ScanRead, { kind: "raw" }>, cardNumber: st
 }
 
 /** "Makai Lemon" is ML; "Ja'Marr Chase" is JC. First and last word only. */
+/** "Cal Ripken Jr." signs as CR. */
 function initialsOf(name: string): string {
-  const parts = name.replace(/[^a-z\s-]/gi, "").split(/[\s-]+/).filter(Boolean);
+  const parts = withoutSuffix(name).replace(/[^a-z\s-]/gi, "").split(/[\s-]+/).filter(Boolean);
   if (parts.length < 2) return "";
   return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
@@ -1807,35 +1808,6 @@ function withBackNumberByChecklist(evidence: Evidence, checklists: readonly Chec
 const LETTERS_CODE = /^(?=[A-Z0-9]*[A-Z])[A-Z0-9]{1,6}-[A-Z]{2,4}$/i;
 
 /**
- * A letters-only code (CPA-KG) against this set's checklist. Listed for this player: it is the card #.
- * Not listed for anyone: a list can miss a signed card, so it stays when the set uses that prefix and
- * the code ends in his initials. Anything else was misread (CPF-KG for CPA-KG) or is someone else's,
- * and the # stays open. A list with no letter codes, or no list, says nothing.
- */
-function keepLetterCode(evidence: Evidence, checklists: readonly ChecklistProduct[], name: string): Evidence {
-  if (!name) return evidence;
-  const set = evidence.setNames[0] ?? (evidence.setText ? titleCase(evidence.setText) : "");
-  if (!set) return evidence;
-  const years = evidence.yearLabel ? [evidence.yearLabel] : checklistYears(evidence);
-  const cards = checklists
-    .filter((product) => checklistPhrase(product.product) === checklistPhrase(set))
-    .filter((product) => years.length === 0 || years.some((yearLabel) => sameSeason(product.yearLabel, yearLabel)))
-    .filter((product) => !evidence.sport || product.sport.toLowerCase() === evidence.sport.toLowerCase())
-    .flatMap((product) => product.sections.flatMap((section) => section.cards))
-    .filter(([number]) => LETTERS_CODE.test(number));
-  if (cards.length === 0) return evidence;
-  const key = checklistNumberKey(evidence.cardNumber);
-  const there = cards.filter(([number]) => checklistNumberKey(number) === key);
-  const his = there.find(([, player]) => namesAgree(player, name));
-  if (his) return { ...evidence, cardNumber: his[0] };
-  const [prefix, end] = evidence.cardNumber.toUpperCase().split("-");
-  // A name we don't have exactly may itself be misread: a code that is listed can still say who he is.
-  if (there.length > 0 && !evidence.players.some((hit) => hit.score === 1)) return evidence;
-  if (there.length === 0 && end === initialsOf(name) && cards.some(([number]) => number.toUpperCase().startsWith(`${prefix}-`))) return evidence;
-  return { ...evidence, cardNumber: "", numberFromFront: false };
-}
-
-/**
  * A code read off the back (81CRA-LP, DCO-16, HC48, H12) is the card # only when a loaded
  * checklist for the set that was read, and the year when one was read, lists that exact code
  * for this player. A missing code or someone else's stays open. The year and the set are not
@@ -1856,8 +1828,7 @@ function keepBackCodeOnlyWhenListed(evidence: Evidence, checklists: readonly Che
   const code = evidence.cardNumber.trim();
   const setBrand = evidence.setNames[0] ?? "";
   // A code with both a letter and a digit: 81CRA-LP, DCO-16, HC48, H12, BP-27. A letters-only
-  // autograph code (CPA-KG) has its own check. No exact player yet: the code can still name him.
-  if (LETTERS_CODE.test(code) && !/\d/.test(code)) return keepLetterCode(evidence, checklists, name);
+  // autograph code (CPA-KG) is left to its own check. No exact player yet: the code can still name him.
   if (!code || !/[a-z]/i.test(code) || !/\d/.test(code) || !setBrand || !name || checklists.length === 0 || !evidence.players.some((hit) => hit.score === 1)) return evidence;
   const settled = evidence.yearLabel;
   const years = settled ? [settled] : checklistYears(evidence);
@@ -3557,6 +3528,52 @@ function withHolidayChrome(matches: ScanMatch[], evidence: Evidence, checklists:
   return matches;
 }
 
+/** Two spellings of one person: the same last name and first letter ("Alex Ovechkin" and "Alexander Ovechkin"). */
+function sameSurname(left: string, right: string): boolean {
+  const initials = initialsOf(left);
+  const surname = (name: string) => words(withoutSuffix(name)).pop() ?? "";
+  return Boolean(initials) && initials === initialsOf(right) && surname(left) === surname(right);
+}
+
+/**
+ * A letters-only code (CPA-KG) no one backs, taken off the match it is on. With the set's checklist
+ * loaded the code stays when it is this player's there, or when no one has it, the set uses that
+ * prefix, and it ends in his initials (CPA-KG, RRA-MNA): a list can miss a signed card. Anything else
+ * was misread (CPF-KG) or is someone else's. Done last, on the finished match, so nothing else read
+ * off the card, a sold title or a catalog row moves into the empty #.
+ */
+function withoutMisreadCode(match: ScanMatch, evidence: Evidence, checklists: readonly ChecklistProduct[] | null | undefined, soldTitles: readonly SoldTitle[]): ScanMatch {
+  const code = match.cardNumber.trim().toUpperCase();
+  if (evidence.slab || match.catalogId || !checklists?.length || !match.setBrand || /\d/.test(code) || !LETTERS_CODE.test(code)) return match;
+  if (checklistNumberKey(code) !== checklistNumberKey(evidence.cardNumber)) return match;
+  const cards = checklists
+    .filter((product) => checklistPhrase(product.product) === checklistPhrase(match.setBrand))
+    .filter((product) => !match.yearLabel || sameSeason(product.yearLabel, match.yearLabel))
+    .filter((product) => !match.sport || product.sport.toLowerCase() === match.sport.toLowerCase())
+    .flatMap((product) => product.sections.flatMap((section) => section.cards))
+    .filter(([number]) => LETTERS_CODE.test(number));
+  if (cards.length === 0) return match;
+  const there = cards.filter(([number]) => checklistNumberKey(number) === checklistNumberKey(code));
+  const name = match.playerName;
+  if (name && there.some(([, player]) => namesAgree(player, name) || sameSurname(player, name))) return match;
+  if (there.length === 0) {
+    if (soldTitles.some((item) => item.title.toUpperCase().includes(code) && titleNamesPlayer(item.title, name))) return match;
+    const [prefix, end] = code.split("-");
+    const [first, last] = initialsOf(name);
+    const usesPrefix = cards.some(([number]) => number.toUpperCase().startsWith(`${prefix}-`));
+    // With no name to check it by, the prefix alone decides.
+    if (usesPrefix && (!name || (Boolean(last) && end[0] === first && end.slice(1).includes(last)))) return match;
+  } else if (!evidence.players.some((hit) => hit.score === 1)) {
+    // The name isn't one we know exactly, so it may be the name that was misread.
+    return match;
+  }
+  const open: ScanMatch = { ...match, cardNumber: "", sureness: { ...match.sureness, number: "unsure" } };
+  delete open.cardChoices;
+  delete open.insertName;
+  const cardChoices = cardChoicesFor(open, checklists);
+  return cardChoices.length > 0 ? { ...open, cardChoices } : open;
+}
+
 export function rankScanMatches(
   read: ScanRead,
   rows: readonly CatalogCard[],
@@ -3767,7 +3784,9 @@ export function rankScanMatches(
   // The hard guard: a card by another maker than the back signs, or with another card # than the
   // card printed, is never shown, not even as an alternative. None left: open, never a guess.
   const fitting = ranked.filter((match) => !conflictsWithCard(evidence, match));
-  const matches = withHolidayChrome(fitting.slice(0, MAX_MATCHES), evidence, options.checklists ?? [], scanLines(read));
+  const matches = withHolidayChrome(fitting.slice(0, MAX_MATCHES), evidence, options.checklists ?? [], scanLines(read)).map((match) =>
+    withoutMisreadCode(match, evidence, options.checklists, options.soldTitles ?? []),
+  );
   const top = matches[0];
   const settled = Boolean(
     top &&
