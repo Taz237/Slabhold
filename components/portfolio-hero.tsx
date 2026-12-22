@@ -668,14 +668,14 @@ function ThinChart({
 
   return (
     <div
-      className="relative flex flex-col items-center justify-center gap-1 overflow-hidden rounded-xl bg-zinc-50 px-6 py-4 text-center max-sm:mr-2 max-sm:ml-4 dark:bg-white/[0.03]"
+      className="relative flex flex-col items-center gap-1 overflow-hidden rounded-xl bg-zinc-50 px-6 pt-6 pb-16 text-center max-sm:mr-2 max-sm:ml-4 dark:bg-white/[0.03]"
       style={{ minHeight: CHART_HEIGHT }}
     >
       <svg
         aria-hidden
         viewBox="0 0 300 80"
         preserveAspectRatio="none"
-        className="absolute inset-x-4 bottom-6 h-20 w-[calc(100%-2rem)] overflow-visible text-violet-600 dark:text-violet-400"
+        className="absolute inset-x-4 bottom-4 h-10 w-[calc(100%-2rem)] overflow-visible text-violet-600 dark:text-violet-400"
       >
         <path
           d="M0 64 C60 60 90 50 130 52 S210 30 300 22"
@@ -689,7 +689,7 @@ function ThinChart({
         <path d="M300 22h0" stroke="currentColor" strokeWidth={8} strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       </svg>
       <p className="relative text-sm font-semibold">{title}</p>
-      <p className={`relative text-xs ${muted}`}>{detail}</p>
+      <p className={`relative text-xs leading-4 text-pretty ${muted}`}>{detail}</p>
     </div>
   );
 }

@@ -69,7 +69,9 @@ export function TopMovers({
   paid: MoverRow<HeroCard>[];
 }) {
   const [picked, setPicked] = useState<MoverBasis | null>(null);
-  const sets: Record<MoverBasis, MoverRow<HeroCard>[]> = { visit: visit?.rows ?? [], week, paid };
+  // A week where every price held has no movers: a row of 0.0% is not one.
+  const moved = week.some((row) => pctTone(row.pct) !== "flat");
+  const sets: Record<MoverBasis, MoverRow<HeroCard>[]> = { visit: visit?.rows ?? [], week: moved ? week : [], paid };
   const shown = (["visit", "week", "paid"] as const).filter((id) => sets[id].length > 0);
   // Looked, and nothing moved: said in one line, so a quiet day is never a blank.
   const steady = visit && visit.moved === 0 && visit.compared > 0 ? <SteadyLine visit={visit} /> : null;
