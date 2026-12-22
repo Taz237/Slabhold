@@ -16,6 +16,7 @@ import { StartupError, StartupNotice } from "@/components/startup-error";
 import { useOnboardingBusy } from "@/components/onboarding/use-onboarding";
 import { preloadOnHint, sessionHinted } from "@/lib/auth/session-hint";
 import { afterFirstIdle } from "@/lib/ui/idle";
+import { haptic } from "@/lib/ios/haptics";
 import { isNativeApp } from "@/lib/ios/platform";
 import { useKeyboardOpen } from "@/lib/ui/use-keyboard-inset";
 import { lazyPart } from "@/lib/ui/lazy-part";
@@ -290,6 +291,7 @@ function Shell({
       return;
     }
     if (!isCurrentTabScreen(pathname, href, user?.username ?? null)) {
+      haptic("select");
       if (tabs.some((tab) => tab.href === href)) setTapped({ href, from: pathname });
       return;
     }

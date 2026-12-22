@@ -12,9 +12,11 @@ import type { FieldSureness, ScanMatch } from "@/lib/scan/match";
 import type { ProductParallel } from "@/lib/cards/product-data";
 import { isUnnamedLabel } from "@/lib/scan/scan-sales";
 import { VERSION_COPY, versionRowsShown, type VersionRow } from "@/lib/scan/version-list";
+import { CardSheen } from "@/components/card-sheen";
 import { ListingThumb } from "@/components/scan/listing-photo";
 import { ScanSureLabel } from "@/components/scan/scan-sure";
 import type { ScanSure } from "@/lib/scan/scan-sure";
+import { cardTilt } from "@/lib/ui/card-tilt";
 
 /** The scanner's bottom sheet: a labelled modal dialog with a grabber, a title and Close. */
 export function SheetFrame({
@@ -198,7 +200,7 @@ export function CardHero({
           aria-hidden
           className="pointer-events-none absolute top-1/2 left-1/2 aspect-square w-[80%] max-w-[22rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(124,58,237,0.6),rgba(91,33,182,0.24)_55%,transparent)] blur-2xl"
         />
-        <div data-hero-card className="relative w-[45%] max-w-[13rem]">
+        <div ref={photo ? cardTilt : undefined} data-hero-card className="relative w-[45%] max-w-[13rem]">
           {onPhotoTap ? (
             <button type="button" onClick={onPhotoTap} aria-label={photoTapLabel} className={`block w-full rounded-2xl ${focusRing}`}>
               {card}
@@ -212,6 +214,7 @@ export function CardHero({
               className="absolute -inset-y-[10%] left-0 w-[42%] bg-gradient-to-r from-transparent via-white/40 to-transparent opacity-0 mix-blend-screen motion-safe:animate-[reveal-sweep-final_900ms_cubic-bezier(0.22,1,0.36,1)_380ms_both]"
             />
           </div>
+          {photo ? <CardSheen className="rounded-2xl" /> : null}
         </div>
       </div>
       <div data-slot="card-name" className={`mt-4 flex flex-col items-center text-center ${rise ?? ""}`}>

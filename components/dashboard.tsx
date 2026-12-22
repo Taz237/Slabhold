@@ -42,6 +42,8 @@ import { PartLoadFailed } from "@/components/part-load-failed";
 import { lazyPart } from "@/lib/ui/lazy-part";
 import { PullToRefresh } from "@/components/pull-to-refresh";
 import { pressTick } from "@/lib/ui/press-tick";
+import { haptic } from "@/lib/ios/haptics";
+import { useSlidingPill } from "@/lib/ui/sliding-pill";
 
 const LANES: { id: "all" | CardCategory | "wants"; label: string }[] = [
   { id: "all", label: "All" },
@@ -97,6 +99,10 @@ const chip =
 const chipOn = "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950";
 const chipOff =
   "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/10";
+/** The lanes look like the chips, but the picked one's fill is its own layer that slides under the words. */
+const laneOn = "isolate z-0 text-white dark:text-zinc-950";
+/** No fill in light mode, where a chip is the page's own gray: the sliding fill passes under it. */
+const laneOff = "z-[1] text-zinc-600 hover:bg-zinc-200 dark:bg-white/[0.06] dark:text-zinc-300 dark:hover:bg-white/10";
 
 export function Dashboard({
   seed = null,
@@ -214,9 +220,12 @@ export function Dashboard({
     setFilter("all");
   }
 
+  const laneRow = useSlidingPill(lane);
+
   function chooseLane(next: (typeof LANES)[number]["id"]) {
     if (next !== lane) {
       pressTick();
+      haptic("select");
       setLaneTurn((turn) => turn + 1);
     }
     setLane(next);
@@ -395,7 +404,8 @@ export function Dashboard({
           </label>
         ) : (
           <div
-            className="lane-scroll -ml-4 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overscroll-x-contain pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            ref={laneRow}
+            className="lane-scroll isolate -ml-4 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto overscroll-x-contain pl-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
             role="tablist"
             aria-label="Collection"
             onKeyDown={onLaneKey}
@@ -408,12 +418,14 @@ export function Dashboard({
                   type="button"
                   role="tab"
                   data-lane={item.id}
+                  data-pill-tab={item.id}
                   aria-selected={selected}
                   aria-controls="collection-lane-panel"
                   tabIndex={selected ? 0 : -1}
                   onClick={() => chooseLane(item.id)}
-                  className={`${chip} tap ${selected ? chipOn : chipOff}`}
+                  className={`${chip} tap ${selected ? laneOn : laneOff}`}
                 >
+                  {selected ? <span data-pill="" aria-hidden="true" className="absolute inset-0 -z-10 rounded-full bg-zinc-900 dark:bg-zinc-100" /> : null}
                   {item.label}
                 </button>
               );

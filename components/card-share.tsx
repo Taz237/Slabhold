@@ -7,6 +7,7 @@ import { CardVisibilitySwitch, type VisibilitySave } from "@/components/card-vis
 import { useInviteCode } from "@/components/invite/invite-button";
 import { useShareSheet, type ShareTarget } from "@/components/share-sheet";
 import { cardTitle } from "@/lib/format";
+import { haptic } from "@/lib/ios/haptics";
 import { cardShareState, cardStoryFilename } from "@/lib/share/links";
 
 type ShareCard = {
@@ -19,8 +20,8 @@ type ShareCard = {
 };
 
 const buttonStyles = {
-  icon: "inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-100",
-  row: "inline-flex min-h-11 w-full max-w-sm items-center justify-center gap-2 rounded-full border border-zinc-300 px-5 text-sm font-semibold text-zinc-900 dark:border-white/20 dark:text-zinc-100",
+  icon: "tap inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-100",
+  row: "tap inline-flex min-h-11 w-full max-w-sm items-center justify-center gap-2 rounded-full border border-zinc-300 px-5 text-sm font-semibold text-zinc-900 dark:border-white/20 dark:text-zinc-100",
   /** The Added screen: the second of its two buttons, same height as Add another. */
   pill: "inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full border border-zinc-300 px-5 text-15 font-semibold text-zinc-900 transition-transform duration-150 motion-safe:active:scale-[0.97] focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:outline-none dark:border-white/20 dark:text-zinc-100",
 };
@@ -81,6 +82,7 @@ export function CardShareButton({
 
   function onClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
+    if (variant !== "pill") haptic("tick");
     if (state.kind === "share") void share();
     else if (state.kind === "private") setPrivateOpen(true);
   }

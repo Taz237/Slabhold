@@ -5,6 +5,7 @@ import { Layers, MessageCircle, TrendingUp, UserPlus } from "lucide-react";
 import { LeaderboardSheet, type SheetPerson } from "@/components/leaderboard-sheet";
 import { rankShareLink } from "@/lib/leaderboard/hooks";
 import { haptic } from "@/lib/ios/haptics";
+import { useSlidingPill } from "@/lib/ui/sliding-pill";
 import { clearPendingNav } from "@/lib/ui/tap-feedback";
 
 const BOARD_ICON: Record<string, typeof Layers> = {
@@ -57,6 +58,7 @@ export function LeaderboardStage({
   const root = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const activeRef = useRef(active);
+  const tabRow = useSlidingPill(active);
 
   const go = useCallback(
     (id: string, focusTab = false) => {
@@ -176,7 +178,8 @@ export function LeaderboardStage({
         role="tablist"
         aria-label="Boards"
         data-board-tabs=""
-        className="grid gap-1 rounded-2xl bg-black/25 p-1 ring-1 ring-white/10"
+        ref={tabRow}
+        className="isolate grid gap-1 rounded-2xl bg-black/25 p-1 ring-1 ring-white/10"
         style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
       >
         {tabs.map((tab, index) => {
@@ -187,6 +190,7 @@ export function LeaderboardStage({
               key={tab.id}
               id={`tab-${tab.id}`}
               role="tab"
+              data-pill-tab={tab.id}
               href={rankShareLink(tab.id, week)}
               aria-selected={selected}
               aria-controls={`board-${tab.id}`}
@@ -197,10 +201,11 @@ export function LeaderboardStage({
                 go(tab.id);
               }}
               onKeyDown={(event) => onKeyDown(event, index)}
-              className={`tap flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-13 leading-[1.15] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400 ${
-                selected ? "bg-white/[0.12] text-white" : "text-zinc-400 hover:text-zinc-200"
+              className={`tap relative flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-13 leading-[1.15] font-medium transition-colors duration-150 motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400 ${
+                selected ? "isolate z-0 text-white" : "z-[1] text-zinc-400 hover:text-zinc-200"
               }`}
             >
+              {selected ? <span data-pill="" aria-hidden="true" className="absolute inset-0 -z-10 rounded-xl bg-white/[0.12]" /> : null}
               <Icon aria-hidden="true" className={`h-[18px] w-[18px] ${selected ? "text-[#C4B5FD]" : ""}`} strokeWidth={1.75} />
               <span className="text-balance">{tab.label}</span>
             </a>

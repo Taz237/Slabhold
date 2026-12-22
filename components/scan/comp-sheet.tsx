@@ -7,6 +7,7 @@ import { rowsWithVersion, sameCardRow, versionReadKey } from "@/lib/scan/version
 import { Chip, PrimaryButton, QuietButton, SectionLabel } from "@/components/add-card/flow-ui";
 import { MoveArrow } from "@/components/move-arrow";
 import type { ConfirmSheetState } from "@/components/scan/confirm-sheet";
+import { PriceMemory, PriceWaiting, RollingPrice } from "@/components/rolling-price";
 import { SalesDots } from "@/components/scan/sales-dots";
 import {
   CardHero,
@@ -503,20 +504,22 @@ export function CardPrice({
           <HeldValue match={top} photo={photo} />
         </ValueCard>
       ) : target ? (
-        <ValuePanel
-          result={result}
-          looking={looking}
-          onRetry={retry}
-          assumedBase={assumedBase}
-          serialRun={serialRun}
-          insertName={top.insertName}
-          onPick={(label) => {
-            setPick({ name: label, serialRun: top.serialRun });
-            setAddError(null);
-          }}
-          // Only beside the scan's own "No sales yet": another parallel or grade tapped has no estimate.
-          estimate={fromScan && solds?.status === "done" ? (solds.similar?.estimate ?? null) : null}
-        />
+        <PriceMemory>
+          <ValuePanel
+            result={result}
+            looking={looking}
+            onRetry={retry}
+            assumedBase={assumedBase}
+            serialRun={serialRun}
+            insertName={top.insertName}
+            onPick={(label) => {
+              setPick({ name: label, serialRun: top.serialRun });
+              setAddError(null);
+            }}
+            // Only beside the scan's own "No sales yet": another parallel or grade tapped has no estimate.
+            estimate={fromScan && solds?.status === "done" ? (solds.similar?.estimate ?? null) : null}
+          />
+        </PriceMemory>
       ) : (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">{top.playerName ? COMP_COPY.needYear : COMP_COPY.needPlayer}</p>
       )}
@@ -1101,6 +1104,9 @@ function ValuePanel({
             {COMP_COPY.checking}
           </p>
         )}
+        <PriceWaiting />
+        <PriceWaiting slot="low" />
+        <PriceWaiting slot="high" />
         <div className={`h-4 w-12 ${skeletonBar}`} />
         <div className={`mt-2 h-10 w-36 ${skeletonBar}`} />
         <div className={`mt-2 h-4 w-56 ${skeletonBar}`} />
@@ -1182,9 +1188,9 @@ function ValuePanel({
             {result.parallel ? named(result.parallel !== "Base") : assumedBase ? <span> · Base</span> : null}
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p data-slot="value-price" className="font-mono text-[2.5rem] leading-none font-semibold tracking-tight tabular-nums">
+            <RollingPrice data-slot="value-price" className="font-mono text-[2.5rem] leading-none font-semibold tracking-tight tabular-nums">
               {dollars(result.medianCents)}
-            </p>
+            </RollingPrice>
             {tone ? (
               <span className={`inline-flex h-7 items-center gap-1 rounded-full px-3 text-xs font-medium ${MOVE_PILL[tone]}`}>
                 <MoveArrow tone={tone} />
@@ -1193,9 +1199,19 @@ function ValuePanel({
             ) : null}
           </div>
           <p className="mt-2 text-sm leading-5 text-zinc-600 tabular-nums dark:text-zinc-400">
-            {result.lowCents != null && result.highCents != null && result.lowCents !== result.highCents
-              ? `${COMP_COPY.range} ${dollars(result.lowCents)} and ${dollars(result.highCents)} · `
-              : ""}
+            {result.lowCents != null && result.highCents != null && result.lowCents !== result.highCents ? (
+              <>
+                {COMP_COPY.range}{" "}
+                <RollingPrice as="span" slot="low">
+                  {dollars(result.lowCents)}
+                </RollingPrice>{" "}
+                and{" "}
+                <RollingPrice as="span" slot="high">
+                  {dollars(result.highCents)}
+                </RollingPrice>
+                {" · "}
+              </>
+            ) : null}
             {COMP_COPY.basedOn} {scanSaleSpanLabel(result)}
           </p>
         </>

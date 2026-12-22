@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CardDetail } from "@/components/card-detail";
+import { PriceMemory } from "@/components/rolling-price";
 import { SeededViewer } from "@/components/viewer-seed";
 import { isAddedParam } from "@/lib/cards/added-panel";
 import { loadViewerSeed } from "@/lib/collection/load-viewer-seed";
@@ -36,8 +37,10 @@ export default async function CardDetailPage({ params, searchParams }: Props) {
     viewerTask.then((viewer) => (viewer ? loadViewerSeed(viewer) : null)),
   ]);
   return (
-    <SeededViewer seed={seed}>
-      <CardDetail id={id} added={isAddedParam(added)} />
-    </SeededViewer>
+    <PriceMemory key={id}>
+      <SeededViewer seed={seed}>
+        <CardDetail id={id} added={isAddedParam(added)} />
+      </SeededViewer>
+    </PriceMemory>
   );
 }

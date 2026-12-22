@@ -1,10 +1,12 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { CardSheen } from "@/components/card-sheen";
 import { CardThumb } from "@/components/card-thumb";
 import { useImageLightbox } from "@/components/image-lightbox";
 import { cardPhotoLabelName, type CardExtraPhoto } from "@/lib/cards/card-photo-labels";
 import type { SportsCard } from "@/lib/types";
+import { cardTilt } from "@/lib/ui/card-tilt";
 import { thumbnailsIn } from "@/lib/ui/thumbnail-origins";
 import { CARD_ART, CardStageFrame, STAGE_HEIGHT, STAGE_WIDTH } from "@/components/card-page/card-stage-frame";
 
@@ -13,6 +15,7 @@ import { CARD_ART, CardStageFrame, STAGE_HEIGHT, STAGE_WIDTH } from "@/component
  * Spotlight carousel uses (see card-stage-frame). A portrait card fills the
  * stage; a sideways card sits whole in its middle at its true shape. Nothing
  * is cropped or stretched: the photo keeps its own ratio. Tap opens it full screen.
+ * A sideways drag (or a mouse over it) tilts the card and a light crosses it.
  *
  * A card with extra photos (back, corners) keeps the front on the stage and
  * adds a small "1 / N" count with dots in the stage's bottom padding. A tap, or
@@ -80,6 +83,7 @@ export function CardStage({
     >
       {src ? (
         <button
+          ref={cardTilt}
           type="button"
           aria-label={many ? `View ${card.playerName} photos, 1 of ${total}` : `View ${card.playerName} full screen`}
           onClick={(event) => {
@@ -113,7 +117,7 @@ export function CardStage({
                 }
               : undefined
           }
-          className={`tap block cursor-zoom-in rounded-xl border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]${many ? " touch-pan-y" : ""}`}
+          className={`tap relative block cursor-zoom-in rounded-xl border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-violet-600 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]${many ? " touch-pan-y" : ""}`}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -131,6 +135,7 @@ export function CardStage({
             className={`block h-auto w-auto ${CARD_ART}`}
             style={{ maxHeight: STAGE_HEIGHT, maxWidth: STAGE_WIDTH }}
           />
+          <CardSheen className="rounded-xl" />
         </button>
       ) : (
         <CardThumb card={{ ...card, photoDataUrl: null }} className={`aspect-[5/7] h-full text-2xl ${CARD_ART}`} />

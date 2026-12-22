@@ -26,10 +26,10 @@ export const cardPanelClass =
   "rounded-2xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.03] sm:p-5";
 
 const editButtonClass =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-full bg-violet-600 px-3.5 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-60";
+  "tap inline-flex min-h-11 items-center gap-1.5 rounded-full bg-violet-600 px-3.5 text-sm font-semibold text-white hover:bg-violet-500 disabled:opacity-60";
 
 const menuButtonClass =
-  "inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-100";
+  "tap inline-flex h-11 w-11 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 dark:border-white/10 dark:bg-white/5 dark:text-zinc-100";
 
 export function cardDetailIdFromPath(pathname: string): string | null {
   const match = /^\/cards\/([^/]+)$/.exec(pathname);
