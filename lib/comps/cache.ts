@@ -87,8 +87,11 @@ export async function listCachedItemIds(
   return ids;
 }
 
-/** Latest stored batch, even when the 6h cache TTL has passed. Null when none exists. */
-export async function readLatestSoldCompsBatch(
+/** A read of the last batch that failed. Not the same as "nothing saved". */
+export class SoldBatchReadError extends Error {}
+
+/** The latest stored batch, like readLatestSoldCompsBatch, but a failed read throws: a caller about to replace it must know. */
+export async function readLatestSoldCompsBatchStrict(
   queryKey: string,
 ): Promise<CachedSoldBatch | null> {
   const client = createSupabaseAdmin();
@@ -102,7 +105,8 @@ export async function readLatestSoldCompsBatch(
     .limit(1)
     .maybeSingle();
 
-  if (latestError || !latest?.fetched_at) return null;
+  if (latestError) throw new SoldBatchReadError(latestError.message);
+  if (!latest?.fetched_at) return null;
 
   const fetchedAt = latest.fetched_at as string;
   const { data, error } = await client
@@ -113,8 +117,19 @@ export async function readLatestSoldCompsBatch(
     .eq("query_key", queryKey)
     .eq("fetched_at", fetchedAt);
 
-  if (error || !data?.length) return { sales: [], fetchedAt };
+  if (error) throw new SoldBatchReadError(error.message);
+  if (!data?.length) return { sales: [], fetchedAt };
   return { sales: rowsToSales(data as CacheRow[], fetchedAt), fetchedAt };
+}
+
+/** Latest stored batch, even when the 6h cache TTL has passed. Null when none exists or it can't be read. */
+export async function readLatestSoldCompsBatch(queryKey: string): Promise<CachedSoldBatch | null> {
+  try {
+    return await readLatestSoldCompsBatchStrict(queryKey);
+  } catch (error) {
+    if (error instanceof SoldBatchReadError) return null;
+    throw error;
+  }
 }
 
 /** Latest stored matched sales in US dollars, even when the 6h cache TTL has passed. */

@@ -9,6 +9,7 @@ import { fairLowFromPrices } from "@/lib/wants/effective-target";
 import {
   listCachedItemIds,
   readLatestSoldCompsBatch,
+  readLatestSoldCompsBatchStrict,
   readSoldCompsCache,
   writeSoldCompsCache,
 } from "./cache";
@@ -23,6 +24,8 @@ import {
   matchComps,
   type MatchCard,
 } from "./match";
+import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { loadOwnerFlaggedItemIds } from "./owner-flags";
 import { buildQueryKey } from "./query-key";
 import { mockCompsForCard } from "./sample";
 import {
@@ -191,6 +194,14 @@ export function payloadFromSales(
   };
 }
 
+/** The last known sale of a card a new search found nothing for, leaving out any its owner flagged. */
+async function keptSale(cardId: string, card: MatchCard, queryKey: string): Promise<CleanedSale | null> {
+  const last = await readLatestSoldCompsBatchStrict(queryKey);
+  if (!last?.sales.length) return null;
+  const client = createSupabaseAdmin();
+  return lastKnownSale(card, last, client ? await loadOwnerFlaggedItemIds(client, cardId) : undefined);
+}
+
 /**
  * Generic sold-comps resolver. Trawl key stays server-side.
  * A fresh Trawl lookup runs sharedCompValue (match + the outlier pass) and
@@ -297,7 +308,8 @@ export async function getSoldComps(
     const results = result.results;
     const found = sharedCompValue(matchCard, results).sales;
     // Saving replaces the last batch, so a card with nothing new keeps its last known sale.
-    const kept = found.length ? null : lastKnownSale(matchCard, await readLatestSoldCompsBatch(queryKey));
+    // If that batch can't be read this throws, so nothing is saved over it and the card keeps its price.
+    const kept = found.length ? null : await keptSale(card.id, matchCard, queryKey);
     const saved = kept ? [kept] : found;
     // Price what was saved the way every saved read does, so fresh equals saved.
     const sales = sharedCompValue(matchCard, saved).sales;

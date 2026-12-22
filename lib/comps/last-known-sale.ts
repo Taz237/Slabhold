@@ -17,11 +17,13 @@ const DAY_MS = 86_400_000;
  * Only a sale too old for the search to find. One it should have found and didn't may have been
  * undone, so that goes. It is matched to the card again with today's rules.
  */
-export function lastKnownSale(card: MatchCard, saved: CachedSoldBatch | null, now = Date.now()): CleanedSale | null {
+export function lastKnownSale(card: MatchCard, saved: CachedSoldBatch | null, flagged: ReadonlySet<string> = new Set(), now = Date.now()): CleanedSale | null {
   if (!saved) return null;
   // The search counts whole UTC days.
   const reach = Math.floor(now / DAY_MS) * DAY_MS - SOLD_SEARCH_DAYS * DAY_MS;
   const old = saved.sales.filter((sale) => {
+    // The owner said this one isn't their card.
+    if (flagged.has(sale.itemId)) return false;
     // A sale saved with no date reads as sold the moment it was saved.
     const at = sale.soldAt === saved.fetchedAt ? NaN : Date.parse(sale.soldAt);
     return at < reach && now - at <= LAST_KNOWN_MAX_DAYS * DAY_MS;

@@ -3,6 +3,7 @@ import "server-only";
 import { readLatestSoldComps } from "@/lib/comps/cache";
 import { buildQueryKey } from "@/lib/comps/query-key";
 import type { SoldCompCard } from "@/lib/comps/types";
+import { borrowedSaleCounts } from "@/lib/value/price-batch";
 import { cardIdentityKey } from "@/lib/social/card-identity";
 import { mapCardRow, type CardRow } from "@/lib/social/cards";
 import type { SportsCard } from "@/lib/types";
@@ -180,7 +181,8 @@ async function latestPricesFor(
   await Promise.all(
     [...uniqueKeys].map(async (queryKey) => {
       const sales = await readLatestSoldComps(queryKey);
-      priceByQuery.set(queryKey, latestPrice(sales));
+      // A last known sale from months ago (lib/comps/last-known-sale.ts) can't say today is a deal.
+      priceByQuery.set(queryKey, latestPrice(sales.filter((sale) => borrowedSaleCounts(sale.soldAt, new Date()))));
     }),
   );
 

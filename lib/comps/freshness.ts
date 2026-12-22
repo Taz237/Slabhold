@@ -19,7 +19,7 @@ export function soldFreshnessLabel(
   }
   const checkedAt = fetchedAt ? new Date(fetchedAt).getTime() : NaN;
   return [
-    newest ? `Newest sale ${saleDayLabel(newest)}` : null,
+    newest ? `Newest sale ${saleDayLabel(newest, now)}` : null,
     Number.isNaN(checkedAt) ? null : `checked ${formatRelativeTime(fetchedAt, now)}`,
   ]
     .filter(Boolean)

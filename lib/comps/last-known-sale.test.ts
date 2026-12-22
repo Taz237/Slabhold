@@ -5,7 +5,9 @@ import { installFakeCompsBackend, trawlRow, type FakeCompsBackend } from "@/lib/
 import { resolvePriceRead, saleDayLabel, shortPriceText } from "@/lib/value/price-fallback";
 import { getSoldComps } from "./index";
 import { lastKnownSale } from "./last-known-sale";
+import { recentSales } from "./match";
 import { buildQueryKey } from "./query-key";
+import { sharedCompValue } from "./shared-value";
 import type { CleanedSale, SoldCompCard } from "./types";
 
 const DAY = 86_400_000;
@@ -24,6 +26,9 @@ describe("the last known sale", () => {
 
   it("is the newest one too old to look up again", () => {
     assert.equal(lastKnownSale(card, batch([sale("a", 900, 140), sale("b", 1000, 110)]))?.itemId, "b");
+  });
+  it("is never one the owner flagged: the good one behind it is kept", () => {
+    assert.equal(lastKnownSale(card, batch([sale("bad", 9000, 100), sale("good", 1000, 130)]), new Set(["bad"]))?.itemId, "good");
   });
   it("is never a sale the search should still have found: it may have been undone", () => {
     assert.equal(lastKnownSale(card, batch([sale("a", 900, 30)])), null);
@@ -71,12 +76,38 @@ describe("a refresh that finds nothing new", () => {
     assert.deepEqual(await prices(), []);
     assert.equal(backend.cache[0]?.item_id, "__empty__");
   });
+  it("is never lost to a read that failed: nothing is saved over it", async () => {
+    save([sale("b", 1000, 110)], ago(20));
+    const before = structuredClone(backend.cache);
+    const real = globalThis.fetch;
+    let reads = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      // The first read is the 6-hour cache check. The next is the batch about to be replaced.
+      if (url.includes("sold_comps_cache") && (init?.method ?? "GET") === "GET" && url.includes("limit=1") && (reads += 1) > 1) return new Response(JSON.stringify({ message: "down" }), { status: 500 });
+      return real(input, init);
+    }) as typeof fetch;
+    try {
+      assert.equal((await getSoldComps(card)).ok, false);
+    } finally {
+      globalThis.fetch = real;
+    }
+    assert.deepEqual(backend.cache, before);
+  });
   it("makes no extra lookup", async () => {
     await prices();
     const without = backend.trawlCalls;
     save([sale("b", 1000, 110)], ago(20));
     await prices();
     assert.equal(backend.trawlCalls - without, without);
+  });
+});
+
+describe("old and new sales", () => {
+  it("never share a price: the old one steps aside", () => {
+    assert.deepEqual(recentSales([sale("old", 1000, 300), sale("new", 500, 3), sale("mid", 550, 80)]).map((row) => row.itemId), ["new", "mid"]);
+    assert.deepEqual(sharedCompValue(card, [sale("old", 1000, 300), sale("new", 500, 3)]).sales.map((row) => row.price), [500]);
+    assert.equal(recentSales([sale("a", 1, 300), sale("b", 2, 340)]).length, 2, "one search's own sales stay together");
   });
 });
 

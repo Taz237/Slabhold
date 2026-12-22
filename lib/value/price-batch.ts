@@ -1,4 +1,5 @@
 import { CompsResultError } from "@/lib/comps/comps-result-cache";
+import { recentSales } from "@/lib/comps/match";
 import { sharedCompValue } from "@/lib/comps/shared-value";
 import type { CleanedSale, SoldCompCard } from "@/lib/comps/types";
 import type { CardValueSale } from "@/lib/value/types";
@@ -357,5 +358,5 @@ export function mergeExactSales(
       out.push({ price: sale.price, soldAt: sale.soldAt ?? null });
     }
   }
-  return out;
+  return recentSales(out);
 }
