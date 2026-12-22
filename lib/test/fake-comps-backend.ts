@@ -30,7 +30,7 @@ function json(body: unknown, status = 200): Response {
 function matches(row: Record<string, unknown>, params: URLSearchParams): boolean {
   for (const [key, value] of params) {
     if (["select", "order", "limit", "offset", "columns", "on_conflict"].includes(key)) continue;
-    if (value.startsWith("neq.") && String(row[key]) === decodeURIComponent(value.slice(4))) return false;
+    if (value.startsWith("lt.") && !(String(row[key]) < decodeURIComponent(value.slice(3)))) return false;
     if (!value.startsWith("eq.")) continue;
     if (String(row[key]) !== decodeURIComponent(value.slice(3))) return false;
   }

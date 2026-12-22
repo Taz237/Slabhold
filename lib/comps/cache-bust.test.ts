@@ -156,7 +156,7 @@ function fakeAdmin() {
         upsert() {
           return self;
         },
-        neq() {
+        lt() {
           return self;
         },
         eq() {

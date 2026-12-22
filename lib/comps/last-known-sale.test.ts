@@ -6,6 +6,7 @@ import { resolvePriceRead, saleDayLabel, shortPriceText } from "@/lib/value/pric
 import { getSoldComps } from "./index";
 import { isKeptSale, lastKnownSale } from "./last-known-sale";
 import { recentSales, withoutOldBesideNew } from "./match";
+import { writeSoldCompsCache } from "./cache";
 import { buildQueryKey } from "./query-key";
 import { sharedCompValue } from "./shared-value";
 import type { CleanedSale, SoldCompCard } from "./types";
@@ -106,6 +107,41 @@ describe("a refresh that finds nothing new", () => {
       globalThis.fetch = real;
     }
     assert.deepEqual(backend.cache, before);
+  });
+  it("survives two refreshes at once: neither clears what the other just saved", async () => {
+    save([sale("b", 1000, 110)], ago(20));
+    const real = globalThis.fetch;
+    const waiting: (() => void)[] = [];
+    // Hold every cleanup until both refreshes have saved.
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      if ((init?.method ?? "GET") === "DELETE") {
+        await new Promise<void>((resolve) => {
+          waiting.push(resolve);
+          if (waiting.length === 2) waiting.forEach((go) => go());
+        });
+      }
+      return real(input, init);
+    }) as typeof fetch;
+    try {
+      const first = getSoldComps(card);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await Promise.all([first, writeSoldCompsCache(card.id, buildQueryKey(card), [sale("b", 1000, 110)])]);
+    } finally {
+      globalThis.fetch = real;
+    }
+    assert.equal(backend.cache.filter((row) => row.item_id === "b").length > 0, true);
+  });
+  it("still saves where the database has no unique rule", async () => {
+    const real = globalThis.fetch;
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).includes("on_conflict") ? new Response(JSON.stringify({ message: "no unique constraint", code: "42P10" }), { status: 400 }) : real(input, init)) as typeof fetch;
+    try {
+      backend.trawlResults = [{ ...trawlRow("new", TITLE, 750, 1), date_sold: ago(3) }];
+      assert.deepEqual(await prices(), [750]);
+    } finally {
+      globalThis.fetch = real;
+    }
+    assert.equal(backend.cache.some((row) => row.item_id === "new"), true);
   });
   it("makes no extra lookup", async () => {
     await prices();
