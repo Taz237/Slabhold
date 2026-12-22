@@ -6,9 +6,9 @@ import { useRef, useState } from "react";
 import { CardStage } from "@/components/card-page/card-stage";
 import { useSocial } from "@/components/social-provider";
 import { signupPath } from "@/lib/auth/safe-next";
-import { saveScan, saveScanMatch } from "@/lib/capture";
 import { canonicalParallelName } from "@/lib/cards/parallels";
 import { HIT_COPY, hitHandoff, hitPath, type HitCard } from "@/lib/hits/claim";
+import { stageHit } from "@/lib/hits/stage";
 import { newScanId, scanAddPath } from "@/lib/scan/handoff";
 import { userHref } from "@/lib/social/user-href";
 
@@ -51,8 +51,7 @@ export function ClaimHit({ card, owner }: { card: HitCard; owner: { username: st
     setOpening(true);
     const photo = await hitPhoto(card.imageUrl);
     const id = newScanId();
-    if (photo) saveScan(photo);
-    saveScanMatch(hitHandoff(card, id));
+    stageHit(hitHandoff(card, id), photo);
     router.push(scanAddPath(id));
   }
 
