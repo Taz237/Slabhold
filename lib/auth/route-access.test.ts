@@ -32,6 +32,7 @@ describe("route access", () => {
       "/u/maya/badges/collector/gold?ref=share",
       "/u/maya/following",
       `/u/maya/cards/${CARD}`,
+      `/u/maya/cards/${CARD}/run`,
       `/cards/${CARD}/posts`,
       "/p/cj-stroud",
       "/p/will-smith-baseball",

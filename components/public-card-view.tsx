@@ -1,5 +1,7 @@
 "use client";
 
+import { RunLink } from "@/components/card-page/run-link";
+import { hasRunPage, runHref } from "@/lib/cards/run-link";
 import { tidyName } from "@/lib/cards/tidy-name";
 import { backLinkClick } from "@/components/nav-motion";
 import Link from "next/link";
@@ -439,6 +441,7 @@ function PublicCardAnalytics({
           }
         />
         <CardOwnerRow owner={owner} followReady={followReady} />
+        {hasRunPage(card) ? <RunLink href={runHref(owner.username, card.id)} run={card.serialRun!} /> : null}
         {messageHref ? (
           <Link href={messageHref} className={`${outlineButton} min-h-11 w-full`}>
             Message owner
@@ -590,6 +593,7 @@ function toPublicCard(card: {
   parallel: string;
   purchasePrice: number | null;
   openToOffers?: boolean | null;
+  serialRun?: number | null;
 }): PublicCard {
   return {
     id: card.id,
@@ -605,6 +609,7 @@ function toPublicCard(card: {
     parallel: card.parallel,
     purchasePrice: card.purchasePrice,
     openToOffers: card.openToOffers ?? null,
+    serialRun: card.serialRun ?? null,
   };
 }
 
