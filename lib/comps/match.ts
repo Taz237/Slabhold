@@ -1,7 +1,7 @@
 import { canonicalParallelName, parallelAliasNames } from "@/lib/cards/parallels";
 import { parseGrade, RAW_GRADE, SLAB_TITLE_GRADER_PATTERN } from "@/lib/card-options";
 import { usdListing } from "./currency";
-import { asSellersWrite, titleForCard, titleIsPrizmsTwin, titleMayBePrizmSet, titleNamesOtherLevel } from "./seller-names";
+import { asSellersWrite, titleForCard, titleIsPrizmsTwin, titleIsLookAlike, titleMayBePrizmSet, titleMissesUpperDeckSet, titleNamesOtherLevel } from "./seller-names";
 import { filterPriceOutliers } from "./stats";
 import type { CleanedSale, TrawlSoldResult } from "./types";
 
@@ -641,6 +641,8 @@ export function buildSoldSearchPlan(saved: MatchCard): SoldSearchPlan {
   const player = numbered ? lastNameOf(card.playerName) : nameWithoutSuffix(card.playerName);
   const parallel = (card.parallel ?? "").trim();
   const named = parallel && !parallelIsBase(parallel) ? parallel : "";
+  // A saved name with a color word ("Silver Holo", read as Holo) never made a second search, and still doesn't.
+  const savedColor = parallelNameWords(saved.parallel ?? "").some((word) => SEARCH_COLOR_WORDS.has(word));
   const colors = numbered ? parallelNameWords(named).filter((word) => SEARCH_COLOR_WORDS.has(word)) : [];
   const parallelPart = colors.length > 0
     ? named.split(/\s+/).filter((word) => SEARCH_COLOR_WORDS.has(word.toLowerCase())).join(" ")
@@ -652,7 +654,7 @@ export function buildSoldSearchPlan(saved: MatchCard): SoldSearchPlan {
 
   const primary = join(year, set, player, numbered ? num : "", parallelPart, gradePart);
   // A name with no color word ("Sandglitter") is searched as written. One looser search drops it.
-  if (numbered && named && colors.length === 0) return { primary, looser: join(year, set, player, num, gradePart), looserBelow: 1 };
+  if (numbered && named && colors.length === 0 && !savedColor) return { primary, looser: join(year, set, player, num, gradePart), looserBelow: 1 };
   // Some sellers print only the serial ("#50/50"), never the card number: search without it.
   if (numbered && named && card.numberOptional) return { primary, looser: join(year, set, player, parallelPart, gradePart), looserBelow: 3 };
   return { primary, looser: null };
@@ -709,8 +711,12 @@ export function titleHasCardNumber(
   return new RegExp(`(?<![\\w#-])${cardNumberPattern(num)}\\b`, "i").test(title);
 }
 
-/** "BCV-76" and "BCV76" are one number. Only a dash after a letter: "1-23" is never "123". */
+/**
+ * "BCV-76" and "BCV76" are one number. Only a dash after a letter ("1-23" is never "123"), and only on
+ * a code long enough to be nothing else: "R-C" is never "RC", nor "T-1" a "T1".
+ */
 function withoutLetterDash(num: string): string {
+  if (!/^[A-Z]{2,}-\d/.test(num) && !/^[A-Z]{2,}\d/.test(num) && num.replace(/-/g, "").length < 5) return num;
   return num.replace(/(?<=[A-Z])-(?=[A-Z0-9])/g, "");
 }
 
@@ -719,7 +725,7 @@ function cardNumberPattern(num: string): string {
   return withoutLetterDash(num)
     .split(/(?<=[A-Z])(?=[A-Z0-9])/)
     .map(escapeRegExp)
-    .join("-?");
+    .join(num === withoutLetterDash(num) && num.includes("-") ? "" : "-?");
 }
 
 /**
@@ -1558,6 +1564,9 @@ export function titleMatchesCard(listed: string, saved: MatchCard): boolean {
   if (titleLooksExcluded(listed)) return false;
   const card = asSellersWrite(saved);
   const title = titleForCard(listed, card);
+  // A level name comes off our own list. With no list to say what else the set prints, stay open.
+  if (card.level && !card.otherParallels?.length) return false;
+  if (titleMissesUpperDeckSet(title, card.setBrand)) return false;
   if (titleIsPrizmsTwin(listed, card) || titleNamesOtherLevel(title, card.level) || titleMayBePrizmSet(title, card.setBrand)) return false;
   if (card.playerName.trim() && !titleHasPlayer(title, card.playerName)) {
     return false;
@@ -1585,6 +1594,7 @@ export function titleMatchesCard(listed: string, saved: MatchCard): boolean {
   const titleRuns = titleSerialRuns(title);
   const ownRun = card.serialRun;
   const printsOwnRun = typeof ownRun === "number" && ownRun > 0 && titleRuns.length > 0 && titleRuns.every((run) => run === ownRun);
+  if (titleIsLookAlike(title, card, printsOwnRun)) return false;
   let numberless = false;
   if (isWideInsertCard(card)) {
     // No number to check: the full name has to be there, and matchComps then

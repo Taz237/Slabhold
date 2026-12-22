@@ -1,5 +1,6 @@
 import { parallelMatchKey, sameParallelLoosely } from "@/lib/cards/parallels";
 import { displayParallelName, onlyParallelAtRun, parallelsIn, productPhrase, rowsForCard, sameSeason, type ProductParallelRow, type ProductRecord } from "@/lib/cards/product-data";
+import { plainSetName } from "./seller-names";
 import { SEARCH_COLOR_WORDS, type MatchCard } from "./match";
 
 type RunCard = Pick<MatchCard, "yearLabel" | "year" | "setBrand" | "cardNumber" | "parallel" | "sport">;
@@ -131,7 +132,10 @@ export function withProductList<
     borderRivalRuns?: readonly (number | null)[];
     borderListChecked?: boolean;
   },
->(card: T, products: readonly ProductRecord[] | null): T {
+>(saved: T, products: readonly ProductRecord[] | null): T {
+  // "Panini Select Football" is on the lists as Panini Select.
+  const setBrand = plainSetName(saved.setBrand);
+  const card = setBrand === saved.setBrand ? saved : { ...saved, setBrand };
   const known = withKnownRun(card, products);
   // A "Border" parallel's own list was found and read for rivals: only then may a title skip "Border" (fix 11).
   const borderChecked = /\bborder\b/i.test(card.parallel ?? "") && listsFor(products, card).length > 0 ? { borderListChecked: true } : {};
@@ -226,8 +230,10 @@ export function listedParallelNames(products: readonly ProductRecord[] | null | 
     options.forEach((option, index) => {
       const key = keys[index];
       if (!key || BASE_LEVELS.has(key)) return;
+      // Select's "Concourse - Blue" beside its "Blue Prizms" is a card of its own, however many names start with it.
+      const twin = !BASE_LEVELS.has(key.replace(/^set /, "")) && keys.some((other) => other === `${key} prizms` || other === `${key} prizm`);
       // A tier (three or more names start with it) is where the card sits in the set, not a parallel.
-      if (keys.filter((other) => other.startsWith(`${key} `)).length >= 3 && option.serialRun == null) return;
+      if (keys.filter((other) => other.startsWith(`${key} `)).length >= 3 && option.serialRun == null && !twin) return;
       if (!names.has(key)) names.set(key, option.name);
     });
   }

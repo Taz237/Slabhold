@@ -59,7 +59,7 @@ export function suggestedPlayer(name: string, directory: readonly IndexedDirecto
   const [before, after] = text.split(` ${longest[0].norm} `).map((side) => side.trim().split(" ").filter(Boolean));
   const own = new Set([...wordsOf(card.parallel), ...wordsOf(card.setBrand)]);
   // A Red Geometric is a "Red Geometric Refractor": the family's own word says nothing new. On a Base card it does, and on plain Topps it means Topps Chrome.
-  if (/\b(?:chrome|finest)\b/i.test(card.setBrand) && !/^(?:base)?$/i.test(card.parallel.trim())) for (const word of FAMILY_WORDS) own.add(word);
+  if (/\b(?:chrome|finest)\b/i.test(card.setBrand) && !/fractor|prism/i.test(card.parallel) && !/^(?:base)?$/i.test(card.parallel.trim())) for (const word of FAMILY_WORDS) own.add(word);
   const number = (word: string) => /\d/.test(word);
   const print = (word: string) => number(word) || own.has(word) || CARD_WORDS.has(word) || SET_WORDS.has(word) || AUTO_WORDS.has(word) || RELIC_WORDS.has(word);
   const said = [...before, ...after].filter((word) => !number(word) && !own.has(word));

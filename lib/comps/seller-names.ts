@@ -12,24 +12,26 @@ const LEVELS: { name: string; saved: RegExp; title: RegExp }[] = [
   { name: "concourse", saved: /^concourse\b/i, title: /\bconcourse\b/i },
   { name: "premier", saved: /^premier(?:\s+level)?\b/i, title: /\bpremier\b(?!\s+league)/i },
   { name: "courtside", saved: /^courtside\b/i, title: /\bcourtside\b/i },
-  { name: "club", saved: /^club\s+level\b/i, title: /\bclub\s+level\b/i },
-  { name: "field", saved: /^field\s+level\b/i, title: /\bfield\s+level\b/i },
-  { name: "suite", saved: /^suite\s+level\b/i, title: /\bsuite\s+level\b/i },
+  { name: "club", saved: /^club\s+level\b/i, title: /\bclub\b/i },
+  { name: "field", saved: /^field\s+level\b/i, title: /\bfield\b/i },
+  { name: "suite", saved: /^suite\s+level\b/i, title: /\bsuite\b/i },
   { name: "diamond", saved: /^diamond\s+level\b/i, title: /\bdiamond\s+level\b/i },
+  { name: "mezzanine", saved: /^mezzanine(?:\s+level)?\b/i, title: /\bmezzanine\b/i },
+  { name: "terrace", saved: /^terrace(?:\s+level)?\b/i, title: /\bterrace\b/i },
 ];
 
 const isSelect = (set: string) => /^(?:panini )?select\b/i.test(set);
 const isOptic = (set: string) => /^(?:panini )?(?:donruss )?optic\b/i.test(set);
 const isUpperDeck = (set: string) => /^upper deck\b/i.test(set);
-/** Sets whose parallels are all "Prizms": the word says nothing about which one. */
-const isPrizmFamily = (set: string) => isSelect(set) || /^(?:panini )?prizm\b/i.test(set);
+/** Sets whose parallels are all "Prizms": the word says nothing about which one. Not Prizm Black, where every title already says "Black". */
+const isPrizmFamily = (set: string) => isSelect(set) || /^(?:panini )?prizm\b(?! black)/i.test(set);
 
 /** A set name with typing slips and list marks taken out: "Panini - Noir Basketball" is Panini Noir. */
 export function plainSetName(setBrand: string): string {
   const text = setBrand
     .trim()
     .replace(/^panini(?=[a-z])/i, "Panini ")
-    .replace(/^(?:u\.\s?d\.?|ud)(?=\s)/i, "Upper Deck")
+    .replace(/^u\.\s?d\.?(?=\s)/i, "Upper Deck")
     .replace(/\s+[-–—x]\s+/gi, " ")
     .replace(/\s+/g, " ");
   // "Panini Impeccable Baseball" is Impeccable. "Topps Basketball" and "Panini Football" are the set's whole name.
@@ -52,9 +54,7 @@ export function plainParallelName(setBrand: string, parallel: string): { paralle
   }
   if (isPrizmFamily(setBrand)) {
     const rest = name.replace(/\bprizms?\b/gi, " ").replace(/\s+/g, " ").trim();
-    // On the Prizm Black set a bare "Black" is in every title: "Prizms Black" keeps its words.
-    const inSet = new Set(setBrand.toLowerCase().split(/\s+/));
-    if (rest && !rest.toLowerCase().split(" ").every((word) => inSet.has(word))) name = rest;
+    if (rest) name = rest;
   }
   if (isOptic(setBrand) && /^(?:silver\s+holo|holo\s+silver)(?:\s+prizms?)?$/i.test(name)) name = "Holo";
   return { parallel: name.replace(/\bholo[\s-]+foil\b/gi, "Holofoil"), level };
@@ -106,15 +106,39 @@ export function titleForCard(title: string, card: Pick<MatchCard, "setBrand" | "
   let text = title;
   if (isUpperDeck(card.setBrand)) text = text.replace(/(?<![\w.])(?:u\.\s?d\.?|ud)(?=\s)/gi, "Upper Deck");
   if (/holofoil/i.test(card.parallel ?? "")) text = text.replace(/\bholo[\s-]+foil\b/gi, "Holofoil");
+  // "Rising Stars" and "Dallas Stars" are not Select's Stars parallel.
+  if (isSelect(card.setBrand)) text = text.replace(/\b(?:rising|dallas|all)[\s-]+stars?\b/gi, " ");
   // Bowman packs its chrome cards in the same boxes and numbers them BC-something (BCP, BCV): "Bowman
-  // Chrome ... #BCV-76" is the Bowman card. The paper card (#41) is not: there "Chrome" is another card.
-  if (/^bowman$/i.test(card.setBrand.trim()) && /^#?BC[A-Z]*-?\d+$/i.test((card.cardNumber ?? "").trim())) text = text.replace(/\bchrome\b/gi, " ");
+  // Chrome ... #BCV-76" is the Bowman card. The paper card (#41) is not: there "Chrome" is another card,
+  // and so is a product that names itself (Mega Box, Inception).
+  if (/^bowman$/i.test(card.setBrand.trim()) && /^#?BC[A-Z]*-?\d+$/i.test((card.cardNumber ?? "").trim()) && !/\b(?:mega|inception|university|sapphire|draft|mini)\b/i.test(text)) text = text.replace(/\bchrome\b/gi, " ");
   // "Select ... Dragon Scale Prizm" is the Dragon Scale, not the Prizm set. Only with Select in the title.
   const words = (card.parallel ?? "").toLowerCase().split(/[^a-z0-9]+/).filter((word) => word && word !== "base");
   if (words.length > 0 && isSelect(card.setBrand) && /\bselect\b/i.test(text)) {
     text = text.replace(new RegExp(`\\b(${words.join("[\\s-]+")})[\\s-]+prizms?\\b`, "gi"), "$1");
   }
   return text;
+}
+
+/** Set words sellers leave off an Upper Deck: the Young Guns and the series are the flagship set itself. */
+const UD_FLAGSHIP_WORDS = new Set("young guns series one two 1 2 star rookie rookies hockey basketball football baseball".split(" "));
+
+/** "Upper Deck LeBron #20" isn't the Upper Deck Reserve: the rest of the saved set's name has to be there. */
+export function titleMissesUpperDeckSet(title: string, setBrand: string): boolean {
+  if (!isUpperDeck(setBrand)) return false;
+  const words = setBrand.toLowerCase().replace(/^upper deck\b/, "").split(/[^a-z0-9]+/).filter((word) => word.length > 1 && !UD_FLAGSHIP_WORDS.has(word));
+  return words.some((word) => !new RegExp(`\\b${word}\\b`, "i").test(title));
+}
+
+/**
+ * Other cards that read like this one. Prizm Black is its own set: "Prizm Black #33" is its base card,
+ * not the Prizm set's Black, unless the title prints the Black's run. An Optic Pandora or a photo
+ * variation is not the Holo.
+ */
+export function titleIsLookAlike(title: string, card: Pick<MatchCard, "setBrand" | "parallel" | "serialRun">, printsOwnRun: boolean): boolean {
+  const parallel = (card.parallel ?? "").toLowerCase().replace(/\bprizms?\b/g, "").trim();
+  if (parallel === "black" && /^(?:panini )?prizm\b(?! black)/i.test(card.setBrand) && /\bprizm\s+black\b/i.test(title) && !printsOwnRun && !/\bblack\s+prizms?\b/i.test(title)) return true;
+  return isOptic(card.setBrand) && parallel === "holo" && /\b(?:pandora|variations?)\b/i.test(title);
 }
 
 /** "Zebra Prizm #20" with no "Select" and no level could be the Prizm set's own Zebra. Open beats wrong. */
