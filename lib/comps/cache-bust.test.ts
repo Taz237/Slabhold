@@ -153,7 +153,10 @@ function fakeAdmin() {
         delete() {
           return self;
         },
-        insert() {
+        upsert() {
+          return self;
+        },
+        neq() {
           return self;
         },
         eq() {
