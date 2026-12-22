@@ -28,9 +28,10 @@ export function groupSuggestionCards(rows: readonly Row[]): Map<string, Suggesti
 
 /**
  * Cards to show under the collectors we suggest, from public_cards only: what anyone can already see
- * on their profile. A failed read shows the list without cards.
+ * on their profile. A failed read shows the list without cards. `onFound` gets what each read adds,
+ * so a slow second read never costs the first one's cards.
  */
-export async function loadSuggestionCards(supabase: Pick<SupabaseClient, "from">, userIds: readonly string[]): Promise<Map<string, SuggestionCard[]>> {
+export async function loadSuggestionCards(supabase: Pick<SupabaseClient, "from">, userIds: readonly string[], onFound?: (found: ReadonlyMap<string, SuggestionCard[]>) => void): Promise<Map<string, SuggestionCard[]>> {
   if (userIds.length === 0) return new Map();
   const found = new Map<string, SuggestionCard[]>();
   let left = [...userIds];
@@ -45,6 +46,7 @@ export async function loadSuggestionCards(supabase: Pick<SupabaseClient, "from">
     if (error) break;
     const rows = (data ?? []) as Row[];
     for (const [userId, cards] of groupSuggestionCards(rows)) found.set(userId, cards);
+    onFound?.(new Map(found));
     // A read that wasn't full saw everyone's cards.
     if (rows.length < SUGGESTION_CARDS_READ) break;
     left = left.filter((userId) => (found.get(userId)?.length ?? 0) < SUGGESTION_CARDS_EACH);

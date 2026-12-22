@@ -42,7 +42,9 @@ describe("cards under suggested collectors", () => {
     for (const name of ["select", "not", "order"]) query[name] = () => query;
     query.in = (_: string, ids: string[]) => (asked.push([...ids]), query);
     query.limit = async () => ({ data: asked.length === 1 ? big : [row("s1", "small")], error: null });
-    const found = await loadSuggestionCards({ from: () => query } as never, ["big", "small", "none"]);
+    const steps: number[] = [];
+    const found = await loadSuggestionCards({ from: () => query } as never, ["big", "small", "none"], (sofar) => steps.push(sofar.size));
+    assert.deepEqual(steps, [1, 2], "each read hands over what it has, so a slow one loses nothing");
     assert.deepEqual(asked, [["big", "small", "none"], ["small", "none"]]);
     assert.equal(found.get("big")?.length, 4);
     assert.equal(found.get("small")?.length, 1);

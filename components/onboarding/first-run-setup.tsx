@@ -280,12 +280,13 @@ export function FirstRunSetup() {
       settled = true;
       setPeopleCards({ ids: peopleIds, cards: found });
     };
-    const timer = window.setTimeout(() => settle(new Map()), CARDS_WAIT_MS);
+    let soFar: ReadonlyMap<string, SuggestionCard[]> = new Map();
+    const timer = window.setTimeout(() => settle(soFar), CARDS_WAIT_MS);
     void loadSupabaseBrowser()
-      .then((supabase) => (supabase ? loadSuggestionCards(supabase, peopleIds.split(",")) : new Map<string, SuggestionCard[]>()))
+      .then((supabase) => (supabase ? loadSuggestionCards(supabase, peopleIds.split(","), (found) => (soFar = found)) : new Map<string, SuggestionCard[]>()))
       .then(settle)
       // The list reads fine without them.
-      .catch(() => settle(new Map()));
+      .catch(() => settle(soFar));
     return () => {
       settled = true;
       window.clearTimeout(timer);

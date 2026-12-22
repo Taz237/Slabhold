@@ -807,7 +807,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               aria-busy={queued || busy}
               className={`${primaryButton} scroll-mb-[40vh]`}
             >
-              {busy || queued ? "Creating your account…" : "Create account"}
+              {busy ? "Creating your account…" : queued ? "Checking your username…" : "Create account"}
             </button>
             <p className="text-center text-xs leading-5 text-zinc-500">
               By signing up you confirm you&apos;re 13 or older and agree to the{" "}
