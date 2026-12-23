@@ -4,7 +4,7 @@ import {
   normalizeCardNumber,
   setMatchPhrase,
   yearLabelOf,
-} from "@/lib/comps/match";
+} from "@/lib/comps/card-text";
 
 /** Fields that decide whether two copies are the same card. */
 export type IdentityCard = {

@@ -4,7 +4,7 @@
  * order of the row, which cards hold real DOM, when a snap ticks, and the
  * colour of the glow. The component is components/profile/spotlight-carousel.tsx.
  */
-import { amountFromStoredCompValue } from "@/lib/comps/shared-value";
+import { amountFromStoredCompValue } from "@/lib/comps/stored-value";
 import { slabLabel } from "@/lib/collection/grid";
 import type { PublicCard } from "@/lib/social/types";
 import { shortPriceText, type PriceRead } from "@/lib/value/price-fallback";

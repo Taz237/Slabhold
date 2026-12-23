@@ -3,7 +3,7 @@ import {
   gradingCompanyFromCard,
   isRawGradingCompany,
 } from "@/lib/cards/grading-company";
-import { amountFromStoredCompValue } from "@/lib/comps/shared-value";
+import { amountFromStoredCompValue } from "@/lib/comps/stored-value";
 import { cardTitle, hasPaid, isSold, pct, signedMoney } from "@/lib/format";
 import { cardProfit, cardProfitPct } from "@/lib/portfolio";
 import type { SportsCard } from "@/lib/types";

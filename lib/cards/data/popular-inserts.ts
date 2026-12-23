@@ -1,4 +1,4 @@
-import { setMatchPhrase } from "@/lib/comps/match";
+import { setMatchPhrase } from "@/lib/comps/card-text";
 
 /**
  * A short Slabhold seed of popular insert names (case hits), so they are one

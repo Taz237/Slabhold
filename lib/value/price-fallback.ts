@@ -1,5 +1,5 @@
 import { canonicalParallelName, parallelMatchKey } from "@/lib/cards/parallels";
-import { normalizeCardNumber, setMatchPhrase } from "@/lib/comps/match";
+import { normalizeCardNumber, setMatchPhrase } from "@/lib/comps/card-text";
 import { money } from "@/lib/format";
 import { userHref } from "@/lib/social/user-href";
 import type { EbaySoldCard } from "@/lib/value/ebay-sold";
