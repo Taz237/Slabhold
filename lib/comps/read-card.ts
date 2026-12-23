@@ -1,5 +1,5 @@
 import { CHECKLIST_INDEX, loadChecklistFiles } from "@/lib/cards/checklist-load";
-import { checklistPhrase, type ChecklistProduct } from "@/lib/cards/checklists";
+import { checklistPhrase, sameChecklistProduct, type ChecklistProduct } from "@/lib/cards/checklists";
 import { sameSeason, type ProductRecord } from "@/lib/cards/product-data";
 import { cardFacts, playerAtNumber } from "./checklist-facts";
 import { withProductList } from "./known-run";
@@ -10,6 +10,15 @@ import { normalizeCardNumber, type MatchCard } from "./match";
 const MAX_FILES = 8;
 
 type SavedCard = MatchCard & { insertName?: string | null };
+
+/** The sport of a card saved without one (a public card's row has none): the one sport that has this set this year. */
+function sportOf(card: Pick<MatchCard, "yearLabel" | "year" | "setBrand" | "sport">, index: typeof CHECKLIST_INDEX): string {
+  const saved = (card.sport ?? "").trim();
+  if (saved) return saved;
+  const yearLabel = (card.yearLabel ?? "").trim() || (card.year > 0 ? String(card.year) : "");
+  const sports = new Set(index.filter((entry) => sameChecklistProduct(entry, { yearLabel, setBrand: card.setBrand })).map((entry) => entry.sport));
+  return sports.size === 1 ? [...sports][0] : "";
+}
 
 /** The card's own checklist and every product that year whose name is built on it, or it on theirs. */
 export function checklistFilesNear(card: Pick<MatchCard, "yearLabel" | "year" | "setBrand" | "sport">, index = CHECKLIST_INDEX): string[] {
@@ -43,22 +52,25 @@ function withSeason<T extends SavedCard>(card: T): T {
 /**
  * The saved card as every price read uses it: the search, the match and each re-read of saved sales
  * go through here, so a sale counted once is counted everywhere. The saved card is never changed.
+ * `complete` is false when a checklist it needs didn't load: don't save a refresh made without it.
  */
 export async function readPriceCard<T extends SavedCard>(
   saved: T,
   products: readonly ProductRecord[] | null,
   load: (files: readonly string[]) => Promise<ChecklistProduct[]> = loadChecklistFiles,
-): Promise<{ search: T; match: T }> {
+): Promise<{ search: T; match: T; complete: boolean }> {
   const read = asLookupCard(withSeason(saved));
-  const plain = { search: read, match: withProductList(read, products) };
+  const plain = { search: read, match: withProductList(read, products), complete: true };
   if (read.noNumber || !normalizeCardNumber(read.cardNumber)) return plain;
-  const files = checklistFilesNear(read);
+  const sport = sportOf(read, CHECKLIST_INDEX);
+  const files = checklistFilesNear({ ...read, sport });
   const lists = files.length > 0 ? await load(files).catch(() => []) : [];
   // Every one of them or none: a list that didn't load could hold the player's other card.
-  if (lists.length === 0 || lists.length !== files.length) return plain;
-  const player = playerAtNumber(lists, read);
+  if (files.length === 0) return plain;
+  if (lists.length !== files.length) return { ...plain, complete: false };
+  const player = playerAtNumber(lists, { ...read, sport });
   const search = player ? { ...read, playerName: player } : read;
-  const facts = cardFacts(lists, search, `${saved.playerName} ${saved.insertName ?? ""}`);
+  const facts = cardFacts(lists, { ...search, sport }, `${saved.playerName} ${saved.insertName ?? ""}`);
   const match = withProductList(search, products);
-  return { search, match: facts ? { ...match, facts } : match };
+  return { search, match: facts ? { ...match, facts } : match, complete: true };
 }

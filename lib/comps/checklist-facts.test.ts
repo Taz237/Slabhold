@@ -45,9 +45,22 @@ describe("the second search, with no card number", () => {
     assert.notEqual(with_({ ...card, playerName: "Has Two", cardNumber: "13" }).capped, true);
   });
 
-  it("does nothing when one of the lists didn't load", async () => {
-    const { match } = await readPriceCard(edgecombe, null, async (files) => (await loadChecklistFiles(files)).slice(1));
+  it("a card saved with no sport reads it off the one sport that has the set", async () => {
+    const entry = CHECKLIST_INDEX.find((item) => item.product === "Topps Bob Ross" || /bob ross/i.test(item.product))!;
+    const card: MatchCard = { ...edgecombe, setBrand: entry.product, yearLabel: entry.yearLabel, cardNumber: "66", sport: undefined };
+    assert.ok((await read(card)).facts);
+  });
+
+  it("an insert that is another of his inserts plus a color needs its number", () => {
+    const product: ChecklistProduct = { sport: "Football", yearLabel: "2025", product: "Panini Test", source: "", read: "", teams: [], sections: [{ name: "Nicknames", cards: [["3", "Daryl Johnston", -1]] }, { name: "Nicknames Gold", cards: [["2", "Daryl Johnston", -1]] }] };
+    const card = { playerName: "Daryl Johnston", year: 2025, yearLabel: "2025", setBrand: "Panini Test", cardNumber: "2", parallel: "Gold", sport: "Football" };
+    assert.equal(cardFacts([product], card)?.numberless, false);
+  });
+
+  it("does nothing when one of the lists didn't load, and says so", async () => {
+    const { match, complete } = await readPriceCard(edgecombe, null, async (files) => (await loadChecklistFiles(files)).slice(1));
     assert.equal(match.facts, undefined);
+    assert.equal(complete, false);
   });
 
   it("the same insert in the Update product keeps the number required", async () => {
@@ -75,6 +88,15 @@ describe("a title with no card number", () => {
     ["no year", "Topps Chrome VJ Edgecombe YouthQuake Orange Refractor /25"],
     ["no set", "2025-26 VJ Edgecombe YouthQuake Orange Refractor /25"],
     ["the Update set", "2025-26 Topps Chrome Update VJ Edgecombe YouthQuake Orange Refractor /25"],
+    ["signed, said another way", "2025-26 Topps Chrome VJ Edgecombe YouthQuake Orange Refractor Signatures /25"],
+    ["ink", "2025-26 Topps Chrome VJ Edgecombe YouthQuake Ink Orange Refractor /25"],
+    ["a patch", "2025-26 Topps Chrome VJ Edgecombe YouthQuake Orange Refractor Jersey /25"],
+    ["a dual", "2025-26 Topps Chrome VJ Edgecombe YouthQuake Dual Orange Refractor /25"],
+    ["a second player", "2025-26 Topps Chrome VJ Edgecombe Cooper Flagg YouthQuake Orange Refractor /25"],
+    ["a second player joined", "2025-26 Topps Chrome VJ Edgecombe & YouthQuake Orange Refractor /25"],
+    ["another product", "2025-26 Topps Chrome Sonic VJ Edgecombe YouthQuake Orange Refractor /25"],
+    ["another number with no dash", "2025-26 Topps Chrome VJ Edgecombe YouthQuake YQ9 Orange Refractor /25"],
+    ["another team", "2025-26 Topps Chrome VJ Edgecombe YouthQuake Orange Refractor /25 Lakers"],
     ["a lot", "Lot of 2 2025-26 Topps Chrome VJ Edgecombe YouthQuake Orange Refractor /25"],
   ];
   it("counts when everything else says it is this card", async () => {
@@ -108,6 +130,14 @@ describe("names the search couldn't read", () => {
     assert.equal((await read({ ...typed, playerName: "Caleb Williams Downtown" })).playerName, "Caleb Williams Downtown");
   });
 
+  it("one letter changed is another player, not a slip", () => {
+    const product: ChecklistProduct = { sport: "Basketball", yearLabel: "2025", product: "Panini Test", source: "", read: "", teams: [], sections: [{ name: "A", cards: [["1", "Nikola Jokic", -1], ["2", "Kevin Pillar", -1]] }] };
+    const at = (playerName: string, cardNumber: string) => playerAtNumber([product], { playerName, year: 2025, yearLabel: "2025", setBrand: "Panini Test", cardNumber, sport: "Basketball" });
+    assert.equal(at("Nikola Jovic", "1"), null);
+    assert.equal(at("Kevin Millar", "2"), null);
+    assert.equal(at("Nikola Jokci", "1"), "Nikola Jokic");
+  });
+
   it("never picks between two players on one number", () => {
     const product: ChecklistProduct = { sport: "Football", yearLabel: "2025", product: "Panini Test", source: "", read: "", teams: [], sections: [{ name: "A", cards: [["1", "John Martin", -1]] }, { name: "B", cards: [["1", "John Marten", -1]] }] };
     assert.equal(playerAtNumber([product], { playerName: "John Martyn", year: 2025, yearLabel: "2025", setBrand: "Panini Test", cardNumber: "1", sport: "Football" }), null);
@@ -128,7 +158,7 @@ describe("names the search couldn't read", () => {
     assert.equal(titleMatchesCard("1953 Bowman Stan Musial #32 St. Louis Cardinals Hall of Fame", card), true);
     const slab: MatchCard = { ...card, conditionType: "graded", grade: "PSA 8" };
     assert.equal(titleMatchesCard("1953 Bowman Stan Musial #32 St. Louis Cardinals PSA 8", slab), true);
-    for (const title of ["1953 Bowman Stan Musial #32 PSA 8 (ST)", "1953 Bowman Stan Musial #32 PSA 8 ST", "1953 Bowman Stan Musial #32 PSA NM-MT 8 OF", "1953 BOWMAN STAN MUSIAL #32 PSA 8 (OF)", "1953 Bowman Stan Musial #32 PSA 8 OC"]) assert.equal(titleMatchesCard(title, slab), false, title);
+    for (const title of ["1953 Bowman Stan Musial #32 PSA 8 (ST)", "1953 Bowman Stan Musial #32 PSA 8 ST", "1953 Bowman Stan Musial #32 PSA NM-MT 8 OF", "1953 BOWMAN STAN MUSIAL #32 PSA 8 (OF)", "1953 Bowman Stan Musial #32 PSA 8 OC", "1953 Bowman Stan Musial #32 PSA OF 8", "1953 Bowman Stan Musial #32 PSA 8 - OF", "1953 Bowman Stan Musial #32 PSA 8 [OF]", "1953 Bowman Stan Musial #32 PSA8 OF", "1953 Bowman Stan Musial #32 PSA 8 ST.", "1953 Bowman Stan Musial #32 St. Louis Cardinals PSA 8 ST"]) assert.equal(titleMatchesCard(title, slab), false, title);
   });
 });
 
@@ -146,7 +176,9 @@ describe("the sweep over our own checklists", () => {
     let own = 0;
     const wrong: string[] = [];
     for (const [at, entry] of recent.entries()) {
-      if (!all && at % 9 !== 0) continue;
+      // SWEEP=all SHARD=0/3 takes a third of them.
+      const [shard, shards] = (process.env.SHARD ?? "0/1").split("/").map(Number);
+      if (all ? at % shards !== shard : at % 9 !== 0) continue;
       const year = Number(entry.yearLabel.slice(0, 4));
       const files = checklistFilesNear({ year, yearLabel: entry.yearLabel, setBrand: entry.product, sport: entry.sport });
       const lists = await loadChecklistFiles(files);
@@ -171,9 +203,12 @@ describe("the sweep over our own checklists", () => {
           for (const other of byPlayer.get(row.player) ?? []) {
             if (other.list === mine && other.number === row.number && other.section === row.section) continue;
             // The seller names the other card's insert, or leaves it out and the title reads as base.
-            for (const said of new Set([other.section, ""])) {
+            const texts = [title(other.list, other.section), title(other.list, other.section, "")];
+            // Signed with no "Auto", the pair card, and a base card with the seller's praise behind it.
+            if (/auto|signature/i.test(other.section)) texts.push(title(other.list, other.section).replace(/ Auto$/, ""));
+            texts.push(`${title(other.list, "", "")} MVP Champion Hall of Fame Future Star Rookie SSP`);
+            for (const text of texts) {
               tries += 1;
-              const text = title(other.list, other.section, said);
               if (titleMatchesCard(text, match)) wrong.push(`${entry.yearLabel} ${entry.product} #${row.number} ${row.section} <- ${text}`);
             }
           }
@@ -181,7 +216,8 @@ describe("the sweep over our own checklists", () => {
       }
     }
     console.log(`# Sweep: ${cards} cards, ${tries} other-card titles, ${wrong.length} wrong; its own title counted for ${own}`);
-    for (const line of wrong.slice(0, 40)) console.log(`#   WRONG: ${line}`);
+    const kinds = new Map(wrong.map((line) => [line.split(" #")[0] + line.split("<-")[0].replace(/^.*#\S+/, ""), line]));
+    for (const line of [...kinds.values()].slice(0, 60)) console.log(`#   WRONG: ${line}`);
     assert.ok(cards > 100, `only ${cards} cards`);
     assert.deepEqual(wrong, []);
   });
@@ -190,10 +226,14 @@ describe("the sweep over our own checklists", () => {
 describe("a print run or a grade is not a card number", () => {
   const card: MatchCard = { playerName: "Daniel Carlson", year: 2022, yearLabel: "2022", setBrand: "Panini Prestige", cardNumber: "10", parallel: "Gold", serialRun: 10, sport: "Football", ...raw };
   it("\"/10\", \"3/10\" and \"PSA 10\" never stand in for #10", () => {
-    for (const title of ["2022 Panini Prestige Daniel Carlson Gold /10", "2022 Panini Prestige Daniel Carlson Gold 3/10", "2022 Panini Prestige Daniel Carlson Gold 10/10", "2022 Panini Prestige Daniel Carlson Gold numbered to 10"]) assert.equal(titleMatchesCard(title, card), false, title);
+    for (const title of ["2022 Panini Prestige Daniel Carlson Gold /10", "2022 Panini Prestige Daniel Carlson Gold 3/10", "2022 Panini Prestige Daniel Carlson Gold 10/10", "2022 Panini Prestige Daniel Carlson Gold numbered to 10", "2022 Panini Prestige Daniel Carlson Gold 1 of 10 made", "2022 Panini Prestige Daniel Carlson Gold /10 Week 10", "2022 Panini Prestige Daniel Carlson Gold /10 Series 10"]) assert.equal(titleMatchesCard(title, card), false, title);
     const slab: MatchCard = { ...card, parallel: "Base", serialRun: null, conditionType: "graded", grade: "PSA 10" };
     assert.equal(titleMatchesCard("2022 Panini Prestige Daniel Carlson PSA 10", slab), false);
     assert.equal(titleMatchesCard("2022 Panini Prestige Daniel Carlson PSA GEM MT 10", slab), false);
+    assert.equal(titleMatchesCard("2022 Panini Prestige Daniel Carlson PSA 10 Pop 10", slab), false);
+    const nine: MatchCard = { ...slab, cardNumber: "9", grade: "PSA 9" };
+    for (const title of ["2022 Panini Prestige Daniel Carlson PSA MINT 9", "2022 Panini Prestige Daniel Carlson PSA Mint 9 Pop 9"]) assert.equal(titleMatchesCard(title, nine), false, title);
+    assert.equal(titleMatchesCard("2022 Panini Prestige Daniel Carlson #9 PSA MINT 9", nine), true);
     assert.equal(titleMatchesCard("2022 Panini Prestige Daniel Carlson #10 PSA 10", slab), true);
     assert.equal(titleMatchesCard("2022 Panini Prestige Daniel Carlson 10 PSA 10", slab), true);
   });

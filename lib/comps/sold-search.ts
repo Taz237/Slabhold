@@ -50,7 +50,7 @@ export async function runSoldSearch(input: {
 
   const exact = input.kept(results);
   if (exact >= ENOUGH_EXACT_SALES) return done;
-  const second =
+  let second =
     results.length >= TRAWL_PAGE_SIZE
       ? { query: input.plan.primary, maxPages: 2 }
       : exact < (input.plan.looserBelow ?? 1) && input.plan.looser && input.plan.looser !== input.plan.primary
@@ -58,7 +58,11 @@ export async function runSoldSearch(input: {
         : null;
   if (!second) return done;
   // The shared cap first: once it's used up, nobody spends their own hourly lookups on a search that won't run.
-  if (input.plan.capped && second.query === input.plan.looser && !(await input.allowNumberless?.().catch(() => false))) return done;
+  if (input.plan.capped && second.query === input.plan.looser && !(await input.allowNumberless?.().catch(() => false))) {
+    const before = input.plan.uncapped;
+    if (!before || exact >= before.looserBelow || before.looser === input.plan.primary) return done;
+    second = { query: before.looser, maxPages: 1 };
+  }
   if (input.allowSecond && !(await input.allowSecond())) return done;
 
   const more = await input.fetchSold(second.query, { days, maxPages: second.maxPages }).catch(() => ({ ok: false as const }));

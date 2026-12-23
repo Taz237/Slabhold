@@ -83,6 +83,13 @@ describe("the no-number search in a refresh", () => {
     }
   });
 
+  it("past the cap, a card that had a looser search before still gets that one", async () => {
+    const { getSoldComps } = await import("./index");
+    used = NUMBERLESS_DAY_LIMIT;
+    await getSoldComps({ ...card, parallel: "Sandglitter" });
+    assert.deepEqual(queries, ["2025 Topps Chrome Edgecombe YQ-3 Sandglitter", "2025 Topps Chrome Edgecombe YQ-3"]);
+  });
+
   it("still asks the person's own limit", async () => {
     const { getSoldComps } = await import("./index");
     let own = 0;
