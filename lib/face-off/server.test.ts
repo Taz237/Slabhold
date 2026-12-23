@@ -2,7 +2,7 @@ import "@/lib/test/server-only-stub";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { FaceCard } from "./game";
-import { castFaceOffVote, dayEnds, readBoards, readFaceOffDay, readRunCards } from "./server";
+import { castFaceOffVote, dayEnds, getBoards, readFaceOffDay, readRunCards, readStandings } from "./server";
 
 type Row = Record<string, unknown>;
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -68,6 +68,10 @@ function fake(options: { missing?: boolean; cards?: Row[]; votes?: Row[] } = {})
   return { admin: admin as never, data, counted, pool };
 }
 
+type Standings = NonNullable<Parameters<typeof getBoards>[4]>;
+/** Counted now, not the shared copy. */
+const live: Standings = readStandings;
+
 describe("face-off server", () => {
   it("the first visit makes five pairs and the next one finds the same five", async () => {
     const { admin, data, pool } = fake();
@@ -107,7 +111,7 @@ describe("face-off server", () => {
     const day = await readFaceOffDay(uuid(7), NOW, admin, pool);
     assert.deepEqual([day.ready, day.matchups], [false, []]);
     assert.equal((await readRunCards("seed", null, admin, pool)).length, 11);
-    assert.deepEqual(await readBoards("week", NOW, admin), { players: [], cards: [], collectors: [] });
+    assert.deepEqual(await getBoards("week", null, NOW, admin, live), { players: [], cards: [], collectors: [], optedIn: null });
   });
 
   it("a visitor's pick saves nothing, and only today's pairs answer", async () => {
@@ -134,7 +138,56 @@ describe("face-off server", () => {
 
   it("the boards name only people who turned it on, never test accounts", async () => {
     const { admin } = fake();
-    assert.deepEqual((await readBoards("week", NOW, admin)).players.map((row) => row.person.username), ["p0"]);
+    assert.deepEqual((await getBoards("week", null, NOW, admin, live)).players.map((row) => row.person.username), ["p0"]);
+  });
+
+  it("Winner stays never deals a card that went private or away since the shared read", async () => {
+    const { admin, data, pool } = fake();
+    const old = await pool();
+    const gone = new Set(old.slice(0, 4).map((item) => item.id));
+    data.public_cards = data.public_cards.filter((row) => !gone.has(String(row.id)));
+    for (const seed of ["a", "b", "c"]) {
+      const dealt = await readRunCards(seed, null, admin, async () => old);
+      assert.equal(dealt.length, 11);
+      assert.ok(dealt.every((item) => !gone.has(item.id)));
+      assert.equal(new Set(dealt.map((item) => item.id)).size, 11);
+    }
+  });
+
+  it("the day is made from cards read then, and a card deleted meanwhile doesn't break it", async () => {
+    const { admin, data } = fake();
+    const real = (admin as { rpc: (name: string, args: Row) => unknown }).rpc;
+    let failed = 0;
+    (admin as { rpc: unknown }).rpc = (name: string, args: Row) => {
+      if (name !== "make_face_off_day" || failed > 0) return real(name, args);
+      failed += 1;
+      data.public_cards = data.public_cards.filter((row) => row.id !== (args.p_cards as string[])[0]);
+      return Promise.resolve({ data: null, error: { message: "fk", code: "23503" } });
+    };
+    // No pool handed in: it reads for itself, never the shared copy.
+    const day = await readFaceOffDay(null, NOW, admin);
+    assert.equal(failed, 1);
+    assert.equal(day.matchups.length, 5);
+  });
+
+  it("a kept count never shows a card or a person who left since, and names no owner who isn't on the boards", async () => {
+    const { admin, data } = fake();
+    const kept: Standings = async () => ({
+      players: [{ user_id: uuid(900), called: 3, counted: 4 }, { user_id: uuid(902), called: 2, counted: 4 }],
+      cards: [100, 101, 105].map((n) => ({ card_id: uuid(n), votes: 5, total: 6 })),
+      collectors: [{ user_id: uuid(902), votes: 5, wins: 1, top_card: uuid(102) }],
+    });
+    const before = await getBoards("week", uuid(901), NOW, admin, kept);
+    assert.deepEqual(before.cards.map((row) => [row.card.id, row.card.owner.username]), [[uuid(100), "p0"], [uuid(101), ""], [uuid(105), "p0"]]);
+    assert.equal(before.optedIn, false);
+    data.public_cards = data.public_cards.filter((row) => row.id !== uuid(100) && row.id !== uuid(102));
+    data.profiles[2].leaderboard_opt_in = false;
+    const after = await getBoards("week", null, NOW, admin, kept);
+    assert.deepEqual(after.cards.map((row) => row.card.id), [uuid(101), uuid(105)]);
+    assert.deepEqual(after.players.map((row) => row.person.username), ["p0"]);
+    assert.deepEqual(after.collectors, []);
+    data.blocks.push({ blocker_id: uuid(900), blocked_id: uuid(7) });
+    assert.deepEqual((await getBoards("week", uuid(7), NOW, admin, kept)).players, []);
   });
 
   it("the day ends at midnight in New York, clock changes included", () => {

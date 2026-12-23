@@ -25,6 +25,8 @@
 --   - Nobody votes on a pair with their own card in it.
 --   - Both cards must still be public and not sold.
 --   - The boards count finished days only.
+--   - The two boards that name people read only those who turned on "Show me on leaderboards"
+--     (profiles.leaderboard_opt_in). Everyone's picks still count toward the totals.
 --
 -- Privacy: no browser role can read or write either table or call any function. A
 -- pick is only ever sent back to the person who made it. The boards show totals, and someone
@@ -238,6 +240,7 @@ as $$
   select s.user_id, sum(s.votes)::bigint, sum(s.votes + s.against)::bigint, count(*) filter (where s.votes > s.against), count(*),
     (array_agg(s.card_id order by s.votes desc, s.against, s.card_id))[1]
   from public.face_off_sides(p_from, p_to) s
+  join public.profiles o on o.id = s.user_id and o.leaderboard_opt_in
   group by s.user_id
   having sum(s.votes) > 0
   order by 2 desc, sum(s.votes)::numeric / sum(s.votes + s.against) desc, 4 desc, s.user_id
@@ -267,6 +270,7 @@ as $$
     count(distinct p.day)
   from pairs p
   join public.face_off_votes v on v.matchup_id = p.id
+  join public.profiles o on o.id = v.user_id and o.leaderboard_opt_in
   where p.votes_a + p.votes_b >= 3 and p.votes_a <> p.votes_b
   group by v.user_id
   having count(*) filter (where v.side = case when p.votes_a > p.votes_b then 'a' else 'b' end) > 0

@@ -32,6 +32,7 @@ const TAP_GUARD_MS = 450;
 const SEND_TIMEOUT_MS = 10_000;
 const PICKS_KEY = "slabhold.face-off";
 const RETRY: VoteResult = { ok: false, error: "Couldn't save that pick. Try again.", then: "retry" };
+const NOT_LOGGED_IN: VoteResult = { ok: false, error: "Couldn't save that pick. If it keeps up, log in again.", then: "retry" };
 
 /** Today on this device: a visitor's picks, and pairs with their own card they have seen. */
 type Local = { day: string; picks: Record<string, Side>; watched: string[] };
@@ -98,9 +99,12 @@ export function Play({ initial, active, onBoards }: { initial: FaceOffDay; activ
   const reload = useCallback(async () => {
     try {
       const response = await fetch("/api/face-off", { cache: "no-store" });
-      if (response.ok) setDay((await response.json()) as FaceOffDay);
+      if (!response.ok) return false;
+      setDay((await response.json()) as FaceOffDay);
+      return true;
     } catch {
       // Offline: the old five stay until the next try.
+      return false;
     }
   }, []);
   useEffect(() => {
@@ -113,7 +117,7 @@ export function Play({ initial, active, onBoards }: { initial: FaceOffDay; activ
   return <Today key={`${day.day}:${day.viewerId ?? ""}`} day={day} active={active} onReload={reload} onBoards={onBoards} />;
 }
 
-function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: boolean; onReload: () => Promise<void>; onBoards: () => void }) {
+function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: boolean; onReload: () => Promise<boolean>; onBoards: () => void }) {
   const signedIn = day.viewerId !== null;
   const [matchups, setMatchups] = useState(() => withKept(day));
   const [watched, setWatched] = useState<ReadonlySet<string>>(new Set());
@@ -130,12 +134,12 @@ function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: b
 
   const put = useCallback((id: string, change: Partial<Matchup>) => setMatchups((all) => all.map((item) => (item.id === id ? { ...item, ...change } : item))), []);
   const settle = useCallback(
-    (id: string, side: Side, votes: Votes) => {
-      const pick = { mine: side, votes: signedIn ? votes : plusMine(votes, side) };
+    (id: string, side: Side, votes: Votes, saved: boolean) => {
+      const pick = { mine: side, votes: saved ? votes : plusMine(votes, side) };
       keep(day, id, pick);
       put(id, pick);
     },
-    [day, put, signedIn],
+    [day, put],
   );
   const goTo = useCallback((all: readonly Matchup[], seen: ReadonlySet<string>) => {
     appeared.current = Date.now();
@@ -150,14 +154,14 @@ function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: b
     if (local.watched.length === 0 && waiting.length === 0) return;
     let live = true;
     void Promise.all(waiting.map(async (item) => ({ id: item.id, side: local.picks[item.id], result: await sendPick(item.id, local.picks[item.id]) }))).then((sent) => {
-      const taken = new Map(sent.flatMap(({ id, side, result }) => (result.ok && (!signedIn || result.saved) ? [[id, { side: result.side ?? side, votes: result.votes }] as const] : [])));
+      const taken = new Map(sent.flatMap(({ id, side, result }) => (result.ok && (!signedIn || result.saved) ? [[id, { side: result.side ?? side, votes: result.votes, saved: result.saved }] as const] : [])));
       if (signedIn) changeLocal(day.day, (saved) => taken.forEach((_, id) => delete saved.picks[id]));
       if (!live) return;
       const seen = new Set(local.watched);
       setWatched(seen);
       // Anything picked on screen meanwhile stands.
       const open = [...taken].filter(([id]) => !list.current.find((item) => item.id === id)?.mine);
-      for (const [id, { side, votes }] of open) settle(id, side, votes);
+      for (const [id, { side, votes, saved }] of open) settle(id, side, votes, saved);
       const merged = list.current.map((item) => {
         const pick = open.find(([id]) => id === item.id)?.[1];
         return pick ? { ...item, mine: pick.side, votes: pick.votes } : item;
@@ -185,19 +189,23 @@ function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: b
       put(id, { mine: side });
       void sendPick(id, side).then((answer) => {
         // Signed in but not saved: the session blinked. It must not look saved.
-        const result = answer.ok && signedIn && !answer.saved ? RETRY : answer;
+        const result = answer.ok && signedIn && !answer.saved ? NOT_LOGGED_IN : answer;
         appeared.current = Date.now();
         if (result.ok) {
           if (!signedIn) changeLocal(day.day, (local) => (local.picks[id] = side));
           // Picked on another device first: that pick stands.
-          settle(id, result.side ?? side, result.votes);
+          settle(id, result.side ?? side, result.votes, result.saved);
           haptic("lock");
           next.current?.focus({ preventScroll: true });
           return;
         }
         setError(result.error);
         put(id, { mine: null, votes: null });
-        if (result.then === "reload") void onReload();
+        if (result.then === "reload") {
+          void onReload().then((fresh) => {
+            if (!fresh) setError("That day is over. Couldn't load the new five yet.");
+          });
+        }
         if (result.then === "skip") {
           // This pair can't be played any more. The rest go on.
           const rest = list.current.filter((item) => item.id !== id);
@@ -225,7 +233,7 @@ function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: b
   useArrowPick(active && !running, pick);
 
   if (running || !day.ready || matchups.length === 0) {
-    return <WinnerStays active={active} note={day.ready ? null : "The daily five is on the way"} onBack={running ? () => setRunning(false) : undefined} />;
+    return <WinnerStays active={active} note={!day.ready ? "The daily five is on the way" : !running && day.matchups.length > 0 ? "The rest of today's pairs were taken down" : null} onBack={running ? () => setRunning(false) : undefined} />;
   }
   if (!current) {
     return <Recap day={day} matchups={matchups} onRun={() => setRunning(true)} onReload={onReload} onBoards={onBoards} />;
@@ -288,7 +296,7 @@ const subscribeMinute = (onChange: () => void) => {
 };
 
 /** "6h 12m" until the next five, and a fresh page once they land. */
-function Countdown({ endsAt, onReload }: { endsAt: string; onReload: () => Promise<void> }) {
+function Countdown({ endsAt, onReload }: { endsAt: string; onReload: () => Promise<boolean> }) {
   const left = useSyncExternalStore(subscribeMinute, () => timeLeft(endsAt, Date.now()), () => "");
   if (!left) return null;
   if (left === "0m") {
@@ -301,7 +309,7 @@ function Countdown({ endsAt, onReload }: { endsAt: string; onReload: () => Promi
   return <>Next five in {left}</>;
 }
 
-function Recap({ day, matchups, onRun, onReload, onBoards }: { day: FaceOffDay; matchups: Matchup[]; onRun: () => void; onReload: () => Promise<void>; onBoards: () => void }) {
+function Recap({ day, matchups, onRun, onReload, onBoards }: { day: FaceOffDay; matchups: Matchup[]; onRun: () => void; onReload: () => Promise<boolean>; onBoards: () => void }) {
   const signedIn = day.viewerId !== null;
   const [copied, setCopied] = useState(false);
   const played = matchups.some((item) => item.mine);

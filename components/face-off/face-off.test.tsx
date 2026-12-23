@@ -127,6 +127,12 @@ describe("Face-off on screen", () => {
     assert.doesNotMatch(host.textContent!, /picks/);
   });
 
+  it("a page drawn signed out still counts a saved pick once", async () => {
+    await show(day({ day: "2026-12-21", viewerId: null }), ({ side }) => ({ ok: true, side, votes: { a: 1, b: 0 }, saved: true }));
+    await tap("Pick Player 1");
+    assert.deepEqual([...host.querySelectorAll(".face-figure")].map((item) => item.textContent), ["1", "0"]);
+  });
+
   it("a visitor's line, count and numbers all agree", async () => {
     await show(day({ viewerId: null }), () => ({ ok: true, side: null, votes: { a: 1, b: 1 }, saved: false }));
     await tap("Pick Player 1");
@@ -182,6 +188,14 @@ describe("Face-off on screen", () => {
     await tap("Pick Player 1");
     await wait();
     assert.ok(button("Pick Player 15"));
+  });
+
+  it("someone who isn't on the boards is told, and what turning it on does", async () => {
+    await show(day());
+    await tap("Leaderboard");
+    await tap("Players");
+    assert.match(host.textContent!, /You're not shown here.*It can also put your public cards on the Value board/);
+    assert.ok(button("Show me"));
   });
 
   it("before the votes table exists Winner stays is the game, down to one champion", async () => {

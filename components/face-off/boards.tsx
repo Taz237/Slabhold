@@ -51,7 +51,8 @@ function placesOf(board: BoardId, data: BoardData, me: string | null): Place[] {
         key: card.id,
         href: card.href,
         name: card.player,
-        detail: `${votes} of ${total}, @${card.owner.username}`,
+        // No name on a card whose owner isn't on the boards.
+        detail: `${votes} of ${total}${card.owner.username ? `, @${card.owner.username}` : ""}`,
         score: votes,
         unit: plural(votes, "vote"),
         you: card.owner.id === me,
@@ -78,6 +79,7 @@ export function Boards({ onPlay }: { onPlay: () => void }) {
   const [data, setData] = useState<Partial<Record<BoardSpan, BoardData>>>({});
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
+  const [joined, setJoined] = useState(false);
   const pill = useSlidingPill(board);
   const have = data[span];
 
@@ -94,6 +96,7 @@ export function Boards({ onPlay }: { onPlay: () => void }) {
   }, [have, span, tries]);
 
   const places = have ? placesOf(board, have, user?.id ?? null) : [];
+  const joinCard = board !== "cards" && (joined || have?.optedIn === false);
   const ranks = ranksOf(places.map((place) => place.score));
   const about = BOARDS.find((item) => item.id === board)!.about;
 
@@ -184,8 +187,8 @@ export function Boards({ onPlay }: { onPlay: () => void }) {
               </li>
             ))}
           </ol>
-          {have && board !== "cards" && have.optedIn === false ? <Join /> : null}
-          {have && user && places.length > 0 && !(board !== "cards" && have.optedIn === false) && !places.some((place) => place.you) ? (
+          {have && joinCard ? <Join joined={joined} onJoined={() => setJoined(true)} /> : null}
+          {have && user && places.length > 0 && !joinCard && !places.some((place) => place.you) ? (
             <p className="mt-4 text-center text-13 text-zinc-600 dark:text-zinc-400">
               {board === "players" ? "You're not on this one yet. Play today's five." : "None of your cards are on this one yet."}
             </p>
@@ -197,24 +200,25 @@ export function Boards({ onPlay }: { onPlay: () => void }) {
 }
 
 /** Players and Collectors name people, so each person turns that on themselves. */
-function Join() {
-  const [state, setState] = useState<"idle" | "busy" | "in" | "error">("idle");
+function Join({ joined, onJoined }: { joined: boolean; onJoined: () => void }) {
+  const [state, setState] = useState<"idle" | "busy" | "error">("idle");
   async function join() {
     setState("busy");
     const result = await setLeaderboardOptIn(true).catch(() => ({ optedIn: false }));
-    setState(result.optedIn ? "in" : "error");
+    if (result.optedIn) onJoined();
+    else setState("error");
   }
   return (
     <div className="mt-4 rounded-2xl bg-zinc-100 px-4 py-4 dark:bg-zinc-900">
-      <p className="text-15 font-semibold">{state === "in" ? "You're on the boards" : "You're not shown here"}</p>
+      <p className="text-15 font-semibold">{joined ? "You're in" : "You're not shown here"}</p>
       <p aria-live="polite" className="mt-1 text-13 leading-5 text-zinc-600 dark:text-zinc-400">
-        {state === "in"
-          ? "Your spot shows up in a few minutes. Turn it off any time in Settings, Privacy."
+        {joined
+          ? "You'll show up once your picks or your cards' votes count. Turn it off any time in Settings, Privacy."
           : state === "error"
             ? "Couldn't save that. Try again."
-            : "Turn on Show me on leaderboards to take your spot. It also puts your public cards on the Value board and your name on the Invites board."}
+            : "Turn on Show me on leaderboards to take your spot. It can also put your public cards on the Value board and your name on the Invites board."}
       </p>
-      {state === "in" ? null : (
+      {joined ? null : (
         <button type="button" disabled={state === "busy"} onClick={() => void join()} className={`${PRIMARY} mt-3`}>
           Show me
         </button>

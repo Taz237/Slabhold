@@ -11,12 +11,12 @@ import {
   FACE_OFF_REST_DAYS,
   GRACE_MS,
   pickPairs,
+  RUN_CHALLENGERS,
   runOrder,
   shiftDay,
   STREAK_DAYS,
   toFaceCard,
   type BoardSpan,
-  type Boards,
   type BoardsReply,
   type FaceCard,
   type FaceOffDay,
@@ -35,6 +35,7 @@ type Reply = { data: unknown; error: { message: string; code?: string } | null }
 /** Newest public photos the day's pairs and Winner stays draw from. */
 const POOL = 400;
 const POOL_CACHE_SECONDS = 60;
+const RUN_CARDS = RUN_CHALLENGERS + 1;
 const BOARD_ROWS = 50;
 /** Hidden and test accounts drop out after the read, so ask for more than the board shows. */
 const BOARD_READ = 80;
@@ -42,6 +43,7 @@ const BOARD_CACHE_SECONDS = 300;
 
 /** The tables or functions aren't there yet: the migration hasn't run. */
 const MISSING = new Set(["42P01", "42883", "PGRST202", "PGRST205"]);
+const FOREIGN_KEY = "23503";
 class NotReady extends Error {}
 
 function rows(reply: Reply): Row[] {
@@ -65,7 +67,10 @@ const readPairs = async (admin: Admin, day: string) =>
 
 type Pool = () => Promise<FaceCard[]>;
 const readPool = async (admin: Admin) => (await readPhotoCards(admin, POOL)).flatMap((card) => toFaceCard(card) ?? []);
-/** Every visitor's run and a day with no pairs yet share one read a minute. */
+/**
+ * Winner stays shares one read. The first visit after a quiet spell still gets the old copy, so
+ * these only say which cards to deal: every card is read again before it's shown.
+ */
 const sharedPool: Pool = () =>
   unstable_cache(
     async () => {
@@ -86,7 +91,7 @@ async function hiddenFrom(admin: Admin, viewerId: string | null): Promise<Set<st
   return new Set([...rows(mine as Reply).map((row) => text(row.blocked_id)), ...rows(theirs as Reply).map((row) => text(row.blocker_id))]);
 }
 
-/** Today's pairs. The first visit of the day makes them all at once; a day is never topped up. */
+/** Today's pairs. The first visit of the day makes them all at once, from cards read then; a day is never topped up. */
 async function todaysPairs(admin: Admin, day: string, readCards: Pool): Promise<Row[]> {
   const found = await readPairs(admin, day);
   if (found.length > 0) return found;
@@ -94,9 +99,15 @@ async function todaysPairs(admin: Admin, day: string, readCards: Pool): Promise<
     (await admin.from("face_off_matchups").select("card_a, card_b").gte("day", shiftDay(day, -FACE_OFF_REST_DAYS))) as Reply,
   );
   const resting = new Set(recent.flatMap((row) => [text(row.card_a), text(row.card_b)]));
-  const pairs = pickPairs(await readCards(), day, resting, FACE_OFF_PAIRS);
-  if (pairs.length === 0) return found;
-  rows((await admin.rpc("make_face_off_day", { p_day: day, p_cards: pairs.flatMap(([a, b]) => [a.id, b.id]) })) as Reply);
+  for (let tries = 0; tries < 2; tries += 1) {
+    const pairs = pickPairs(await readCards(), day, resting, FACE_OFF_PAIRS);
+    if (pairs.length === 0) return found;
+    const made = (await admin.rpc("make_face_off_day", { p_day: day, p_cards: pairs.flatMap(([a, b]) => [a.id, b.id]) })) as Reply;
+    // A card deleted since the read fails its foreign key: read again and pick others.
+    if (made.error?.code === FOREIGN_KEY && tries === 0) continue;
+    rows(made);
+    break;
+  }
   return readPairs(admin, day);
 }
 
@@ -107,16 +118,16 @@ async function readCounts(admin: Admin, ids: string[]): Promise<Map<string, Vote
 }
 
 /** Today for one viewer. A pair's votes come only after their own pick, so nobody is led. */
-export async function readFaceOffDay(viewerId: string | null, now = new Date(), admin: Admin | null = createSupabaseAdmin(), readCards: Pool = sharedPool): Promise<FaceOffDay> {
+export async function readFaceOffDay(viewerId: string | null, now = new Date(), admin: Admin | null = createSupabaseAdmin(), readCards?: Pool): Promise<FaceOffDay> {
   const day = snapshotDateInNewYork(now);
   const empty: FaceOffDay = { day, endsAt: dayEnds(now), ready: false, viewerId, matchups: [], days: [] };
   if (!admin) return empty;
   try {
-    const pairs = await todaysPairs(admin, day, readCards);
+    const pairs = await todaysPairs(admin, day, readCards ?? (() => readPool(admin)));
     const ids = pairs.map((row) => text(row.id));
-    const [hidden, cards, mine, played] = await Promise.all([
+    const [hidden, byId, mine, played] = await Promise.all([
       hiddenFrom(admin, viewerId),
-      readFeedCardsById(admin, pairs.flatMap((row) => [text(row.card_a), text(row.card_b)])),
+      readFaces(admin, pairs.flatMap((row) => [text(row.card_a), text(row.card_b)])),
       viewerId && ids.length
         ? admin.from("face_off_votes").select("matchup_id, side").eq("user_id", viewerId).in("matchup_id", ids).then((reply) => rows(reply as Reply))
         : [],
@@ -124,7 +135,6 @@ export async function readFaceOffDay(viewerId: string | null, now = new Date(), 
         ? admin.rpc("face_off_days", { p_user: viewerId, p_from: shiftDay(day, -STREAK_DAYS) }).then((reply) => rows(reply as Reply))
         : [],
     ]);
-    const byId = new Map(cards.flatMap((card) => { const face = toFaceCard(card); return face ? [[face.id, face] as const] : []; }));
     const picks = new Map(mine.map((row) => [text(row.matchup_id), row.side as Side]));
     const shown = pairs.flatMap((row): Omit<Matchup, "votes">[] => {
       const a = byId.get(text(row.card_a));
@@ -170,11 +180,22 @@ export async function castFaceOffVote(viewerId: string | null, matchupId: string
   return { ok: true, side: row.side as Side, votes: { a: num(row.votes_a), b: num(row.votes_b) }, saved: true };
 }
 
+/** Cards as they are right now, by id. Private, sold and deleted ones are missing. */
+async function readFaces(admin: Admin, ids: string[]): Promise<Map<string, FaceCard>> {
+  const cards = await readFeedCardsById(admin, ids);
+  return new Map(cards.flatMap((card) => { const face = toFaceCard(card); return face ? [[face.id, face] as const] : []; }));
+}
+
 /** Eleven public cards for Winner stays, different each time. Needs no votes table. */
 export async function readRunCards(seed: string, viewerId: string | null, admin: Admin | null = createSupabaseAdmin(), readCards: Pool = sharedPool): Promise<FaceCard[]> {
   if (!admin) return [];
   const [pool, hidden] = await Promise.all([readCards(), hiddenFrom(admin, viewerId)]);
-  return runOrder(pool.filter((card) => !hidden.has(card.owner.id)), seed);
+  const deal = (cards: FaceCard[]) => runOrder(cards.filter((card) => !hidden.has(card.owner.id)), seed);
+  const dealt = deal(pool);
+  const now = await readFaces(admin, dealt.map((card) => card.id));
+  const good = dealt.flatMap((card) => now.get(card.id) ?? []);
+  // Some went private, sold or away since the shared read: deal again from cards read now.
+  return good.length === RUN_CARDS ? good : deal(await readPool(admin));
 }
 
 /** Who turned on "Show me on leaderboards". It is off until they do. */
@@ -184,58 +205,64 @@ async function readOptedIn(admin: Admin, ids: string[]): Promise<Set<string>> {
   return new Set(list.filter((row) => row.leaderboard_opt_in === true).map((row) => text(row.id)));
 }
 
-/**
- * The three boards, from finished days only. Players and Collectors name people, so they show
- * only who turned on "Show me on leaderboards". Cards shows public cards, as All cards does.
- * Test, review and Slabhold's own accounts never show.
- */
-export async function readBoards(span: BoardSpan, now = new Date(), admin: Admin | null = createSupabaseAdmin()): Promise<Boards> {
-  const none: Boards = { players: [], cards: [], collectors: [] };
-  if (!admin) return none;
+type Standings = { players: Row[]; cards: Row[]; collectors: Row[] };
+
+/** Who placed where: ids and totals only, from finished days. */
+export async function readStandings(admin: Admin, span: BoardSpan, now: Date): Promise<Standings> {
   const to = shiftDay(snapshotDateInNewYork(new Date(now.getTime() - GRACE_MS)), -1);
   const args = { p_from: span === "week" ? shiftDay(to, -6) : "2026-01-01", p_to: to, p_limit: BOARD_READ };
+  const [players, cards, collectors] = await Promise.all(
+    (["face_off_player_board", "face_off_card_board", "face_off_collector_board"] as const).map(async (name) => rows((await admin.rpc(name, args)) as Reply)),
+  );
+  return { players, cards, collectors };
+}
+
+/** Totals from finished days barely move, so everyone shares one count. */
+const sharedStandings = (admin: Admin, span: BoardSpan, now: Date) =>
+  unstable_cache(() => readStandings(admin, span, now), ["face-off-standings-v1", span, snapshotDateInNewYork(new Date(now.getTime() - GRACE_MS))], { revalidate: BOARD_CACHE_SECONDS })();
+
+/**
+ * The three boards. Only the totals are shared: which cards are public, who turned on "Show me
+ * on leaderboards" and who blocked whom are read each time, so turning something off works at once.
+ * Players and Collectors name only people who turned it on. Cards shows any public card, and
+ * its owner's name only if they turned it on. Test, review and Slabhold's own accounts never show.
+ */
+export async function getBoards(span: BoardSpan, viewerId: string | null, now = new Date(), admin: Admin | null = createSupabaseAdmin(), standings = sharedStandings): Promise<BoardsReply> {
+  const none: BoardsReply = { players: [], cards: [], collectors: [], optedIn: null };
+  if (!admin) return none;
   try {
-    const [players, cards, collectors] = await Promise.all(
-      (["face_off_player_board", "face_off_card_board", "face_off_collector_board"] as const).map(async (name) => rows((await admin.rpc(name, args)) as Reply)),
-    );
-    const ids = [...players, ...collectors].map((row) => text(row.user_id)).filter((id) => id && !isBrandAccount(id));
-    const [everyone, optedIn, found] = await Promise.all([
+    const { players, cards, collectors } = await standings(admin, span, now);
+    const ids = [...players, ...collectors].map((row) => text(row.user_id)).filter(Boolean);
+    const [everyone, hidden, faces] = await Promise.all([
       readOwners(admin, ids),
-      readOptedIn(admin, ids),
-      readFeedCardsById(admin, [...cards.map((row) => text(row.card_id)), ...collectors.map((row) => text(row.top_card))].filter(Boolean)),
+      hiddenFrom(admin, viewerId),
+      readFaces(admin, [...cards.map((row) => text(row.card_id)), ...collectors.map((row) => text(row.top_card))].filter(Boolean)),
     ]);
-    const people = new Map([...everyone].filter(([id]) => optedIn.has(id)));
-    const byId = new Map(found.flatMap((card) => { const face = toFaceCard(card); return face && !isBrandAccount(face.owner.id) ? [[face.id, face] as const] : []; }));
+    const optedIn = await readOptedIn(admin, [...ids, ...[...faces.values()].map((card) => card.owner.id), ...(viewerId ? [viewerId] : [])]);
+    const off = (id: string) => isBrandAccount(id) || hidden.has(id);
+    const person = (row: Row) => {
+      const id = text(row.user_id);
+      return optedIn.has(id) && !off(id) ? everyone.get(id) : undefined;
+    };
+    const face = (id: unknown) => {
+      const card = faces.get(text(id));
+      if (!card || off(card.owner.id)) return undefined;
+      return optedIn.has(card.owner.id) ? card : { ...card, owner: { ...card.owner, username: "" } };
+    };
     return {
       players: players
-        .flatMap((row) => { const person = people.get(text(row.user_id)); return person ? [{ person, called: num(row.called), counted: num(row.counted) }] : []; })
+        .flatMap((row) => { const who = person(row); return who ? [{ person: who, called: num(row.called), counted: num(row.counted) }] : []; })
         .slice(0, BOARD_ROWS),
       cards: cards
-        .flatMap((row) => { const card = byId.get(text(row.card_id)); return card ? [{ card, votes: num(row.votes), total: num(row.total) }] : []; })
+        .flatMap((row) => { const card = face(row.card_id); return card ? [{ card, votes: num(row.votes), total: num(row.total) }] : []; })
         .slice(0, BOARD_ROWS),
       collectors: collectors
-        .flatMap((row) => { const person = people.get(text(row.user_id)); return person ? [{ person, votes: num(row.votes), wins: num(row.wins), card: byId.get(text(row.top_card)) ?? null }] : []; })
+        .flatMap((row) => { const who = person(row); return who ? [{ person: who, votes: num(row.votes), wins: num(row.wins), card: face(row.top_card) ?? null }] : []; })
         .slice(0, BOARD_ROWS),
+      optedIn: viewerId ? optedIn.has(viewerId) : null,
     };
   } catch (error) {
     if (error instanceof NotReady) return none;
     throw error;
   }
-}
-
-/** The shared boards, without anyone this viewer blocked or was blocked by. */
-export async function getBoards(span: BoardSpan, viewerId: string | null): Promise<BoardsReply> {
-  const admin = createSupabaseAdmin();
-  const day = snapshotDateInNewYork(new Date(Date.now() - GRACE_MS));
-  const [boards, hidden, optedIn] = await Promise.all([
-    unstable_cache(() => readBoards(span), ["face-off-boards-v1", span, day], { revalidate: BOARD_CACHE_SECONDS })(),
-    admin ? hiddenFrom(admin, viewerId) : new Set<string>(),
-    admin && viewerId ? readOptedIn(admin, [viewerId]) : new Set<string>(),
-  ]);
-  return {
-    players: boards.players.filter((row) => !hidden.has(row.person.id)),
-    cards: boards.cards.filter((row) => !hidden.has(row.card.owner.id)),
-    collectors: boards.collectors.filter((row) => !hidden.has(row.person.id)),
-    optedIn: viewerId ? optedIn.has(viewerId) : null,
-  };
 }

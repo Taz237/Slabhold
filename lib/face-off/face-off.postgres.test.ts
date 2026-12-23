@@ -16,8 +16,10 @@ create role service_role nologin bypassrls;
 grant usage on schema public to anon, authenticated, service_role;
 create table auth.users (id uuid primary key);
 create table public.cards (id uuid primary key, user_id uuid not null references auth.users (id) on delete cascade, is_public boolean not null default true, sold_at timestamptz);
-grant select on public.cards to service_role;
+create table public.profiles (id uuid primary key references auth.users (id) on delete cascade, leaderboard_opt_in boolean not null default false);
+grant select on public.cards, public.profiles to service_role;
 insert into auth.users select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid from generate_series(1, 9) n;
+insert into public.profiles select id, right(id::text, 1) <> '6' from auth.users;
 insert into public.cards (id, user_id) select ('00000000-0000-4000-8000-' || lpad((n + 10)::text, 12, '0'))::uuid, ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid from generate_series(1, 6) n;
 `;
 
@@ -128,6 +130,11 @@ end $t$;`,
     expect(`select right(user_id::text, 1) u, votes, wins, right(top_card::text, 2) t from public.face_off_collector_board(${range}, 2)`, "(1,3,1,11) (2,2,1,12)", "owners");
     expect(`select right(user_id::text, 1) u, called, counted, days from public.face_off_player_board(${range}, 10)`, "(4,2,2,1) (2,1,1,1) (3,1,1,1) (5,1,1,1)", "players");
     expect(`select day, picks from public.face_off_days('${id(4)}', '2026-12-01')`, "(2026-12-23,1) (2026-12-22,2)", "days");
+    // Someone low down still shows when the people above them aren't on the boards.
+    pg.run(`update public.profiles set leaderboard_opt_in = false where id in ('${id(1)}', '${id(4)}', '${id(2)}');`, "off");
+    expect(`select right(user_id::text, 1) u, called, counted from public.face_off_player_board(${range}, 1)`, "(3,1,1)", "players who turned it on");
+    expect(`select right(user_id::text, 1) u, votes from public.face_off_collector_board(${range}, 1)`, "(5,1)", "owners who turned it on");
+    expect(`select right(card_id::text, 2) c, votes from public.face_off_card_board(${range}, 1)`, "(11,3)", "every public card still counts");
     pg.run(`update public.cards set is_public = false where id = '${id(11)}';`, "private");
     expect(`select right(card_id::text, 2) c from public.face_off_card_board(${range}, 1)`, "(12)", "a private card leaves the board");
   });
