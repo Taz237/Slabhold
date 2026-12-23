@@ -261,8 +261,8 @@ export function answerTitle(
   if (fields.setBrand) add(answerSet(fields.setBrand, now, false));
   if (fields.cardNumber) add(answerCardNumber(fields.cardNumber, false));
   if (player.insert) add(answerParallel(now.setBrand, player.insert, null, now));
-  else if (fields.parallel) add(answerParallel(now.setBrand, fields.parallel, null, now));
-  // A new title is a new card: a run the last one filled in doesn't stay behind.
+  // A new title is a new card: the last one's parallel and run don't stay behind.
+  else add(answerParallel(now.setBrand, fields.parallel ?? "Base", null, now));
   add({ form: { serialRun: fields.serialRun ?? "", serialNo: "" } });
   return { patch, answers: now };
 }

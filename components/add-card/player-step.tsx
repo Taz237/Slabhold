@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Chip, SectionLabel, focusRing } from "@/components/add-card/flow-ui";
 import { PLAYER_SEARCH_DEBOUNCE_MS, searchAddPlayers } from "@/lib/cards/add-flow-players";
-import { TITLE_HINT, readCardTitle } from "@/lib/cards/card-title";
+import { TITLE_HINT, namesWithoutTitles, readCardTitle } from "@/lib/cards/card-title";
 import { usePlayerDirectory } from "@/lib/players/use-directory";
 
 export type PlayerPick = { name: string; sport: string | null };
@@ -46,6 +46,9 @@ export function PlayerStep({
   const exact = hits.some((hit) => !hit.custom && hit.name.toLowerCase() === typed.toLowerCase());
   const waiting = typed !== "" && (directory.status === "loading" || settled !== query) && hits.length === 0;
   const rosterHits = hits.filter((hit) => !hit.custom);
+
+  const recentNames = useMemo(() => namesWithoutTitles(recent.map((name) => ({ name })), directory.players), [recent, directory.players]);
+  const ownedNames = useMemo(() => namesWithoutTitles(owned, directory.players), [owned, directory.players]);
 
   function sportFor(name: string): string | null {
     const key = name.trim().toLowerCase();
@@ -122,13 +125,13 @@ export function PlayerStep({
                   </li>
                 ))}
             {!waiting && title && !title.typed && title.hits.length === 0 ? (
-              <li className="flex min-h-14 items-center px-4 text-sm text-zinc-600 dark:text-zinc-300">{TITLE_HINT}</li>
+              <li role="status" className="flex min-h-14 items-center px-4 text-sm text-zinc-600 dark:text-zinc-300">{TITLE_HINT}</li>
             ) : null}
             {!waiting && typedName && !exact ? (
               <li>
                 <button
                   type="button"
-                  onClick={() => onPick({ name: typedName, sport: sportFor(typedName) })}
+                  onClick={() => onPick({ name: typedName, sport: title?.sport ?? sportFor(typedName) })}
                   className={`flex min-h-14 w-full items-center px-4 text-left text-sm font-semibold text-violet-700 hover:bg-violet-500/5 dark:text-[#A78BFA] ${focusRing} focus-visible:ring-inset`}
                 >
                   Use &ldquo;{typedName}&rdquo;
@@ -150,11 +153,11 @@ export function PlayerStep({
           </p>
         ) : null}
       </div>
-      {recent.length > 0 ? (
+      {recentNames.length > 0 ? (
         <div>
           <SectionLabel>Recent</SectionLabel>
           <div className="flex flex-wrap gap-2">
-            {recent.map((name) => (
+            {recentNames.map(({ name }) => (
               <Chip key={`recent:${name}`} onClick={() => onPick({ name, sport: sportFor(name) })}>
                 {name}
               </Chip>
@@ -163,11 +166,11 @@ export function PlayerStep({
         </div>
       ) : null}
 
-      {owned.length > 0 ? (
+      {ownedNames.length > 0 ? (
         <div>
           <SectionLabel>In your collection</SectionLabel>
           <div className="flex flex-wrap gap-2">
-            {owned.map((item) => (
+            {ownedNames.map((item) => (
               <Chip
                 key={`owned:${item.name}`}
                 onClick={() => onPick({ name: item.name, sport: item.sport || null })}

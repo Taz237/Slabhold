@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { doorEnterPick, doorTypedName, parseDoorQuery } from "@/lib/cards/add-door";
+import { namesWithoutTitles, readCardTitle } from "@/lib/cards/card-title";
 import { INDEXED_DIRECTORY } from "@/lib/players/directory";
 
 /** What the door saves on Enter, and what its "Use ..." row would save. */
@@ -46,7 +47,15 @@ describe("a whole card title in the Add search box", () => {
   });
 
   it("never gives a father's card to the son, or the other way round", () => {
-    assert.equal(door("1998 Score Marvin Harrison #12").enter?.name, "Marvin Harrison");
+    // Both on our list and no "Jr." printed: both rows, and nobody goes in on Enter.
+    for (const [title, names] of [
+      ["2024 Panini Prizm Marvin Harrison Cardinals RC #301", ["Marvin Harrison", "Marvin Harrison Jr."]],
+      ["2023 Topps Chrome Vladimir Guerrero #12", ["Vladimir Guerrero", "Vladimir Guerrero Jr."]],
+    ] as const) {
+      const got = door(title);
+      assert.deepEqual(got.rows, [...names], title);
+      assert.equal(got.enter, null, title);
+    }
     // These aren't on our list, their sons or namesakes are. The name comes back as the title prints it, to tap.
     for (const [title, name] of [
       ["1978 Topps Ken Griffey #80", "Ken Griffey"],
@@ -80,10 +89,27 @@ describe("a whole card title in the Add search box", () => {
     assert.equal(longer.use, "");
   });
 
+  it("doesn't let a tribute, a repeat or a last name that reads like print confuse it", () => {
+    assert.equal(door("2024 Topps Johnny Nobodyson - Derek Jeter Tribute #12 /25").enter, null);
+    const twice = door("2023 Prizm CJ Stroud #339 RC CJ Stroud Texans PSA 10");
+    assert.deepEqual([twice.rows, twice.enter?.name], [["CJ Stroud"], "CJ Stroud"]);
+    assert.equal(door("1970 Topps Billyray Raye Short #5").use, "");
+    assert.equal(door("2022 Panini Prizm World Cup Lionel Messi #7").use, "Lionel Messi");
+    assert.equal(door("2022 Panini Prizm UFC Jon Jonesy #12").use, "Jon Jonesy");
+    assert.equal(door("2025 Topps Chrome Baseball Johnny Nobodyson #12").parsed.title?.sport, "Baseball");
+    // The player list didn't load: no guess from half the words.
+    assert.equal(readCardTitle("2023 Prizm CJ Stroud Texans #339", [])?.typed, "");
+  });
+
+  it("shows old titles saved as names as their player, or not at all", () => {
+    const names = ["2025-26 Panini Donruss Zero Gravity Jazz #4 VJ Edgecombe (/49)", "VJ Edgecombe", "Johnny Nobodyson", "2025-26 Topps Chrome Youthquake #YQ-3 /25"].map((name) => ({ name }));
+    assert.deepEqual(namesWithoutTitles(names, INDEXED_DIRECTORY).map((item) => item.name), ["VJ Edgecombe", "Johnny Nobodyson"]);
+  });
+
   it("leaves a plain name exactly as it was typed", () => {
     for (const name of [
       "VJ Edgecombe", "Ken Griffey Jr.", "Marvin Harrison Jr.", "Robert Griffin III", "Shai Gilgeous-Alexander", "Elly De La Cruz", "Chase Young", "Jordan Love", "Red Grange", "Rookie Davis",
-      "Johnny Nobodyson", "Johnny Nobodyson Jr.", "LeBron James | Bronny James", "2016 Chicago Cubs", "1996 Bulls", "The #1 Pick", "Detroit Tigers®", "Save %", "J.R. Smith", "Silver King", "Leaf Johnson", "Hoops McGee", "Score Board", "Michael Jordan Smith",
+      "Johnny Nobodyson", "Johnny Nobodyson Jr.", "LeBron James | Bronny James", "2016 Chicago Cubs", "1996 Bulls", "The #1 Pick", "Detroit Tigers®", "Save %", "J.R. Smith", "Silver King", "Leaf Johnson", "Hoops McGee", "Score Board", "Michael Jordan Smith", "Alex Bowman", "Alex Bowman #48", "Alex Bowman 2024", "Josh Bowman #12", "1927 Yankees #1", "Ryan Leaf", "1992 Dream Team", "Luka Doncic (Mavs)",
     ]) {
       const got = door(name);
       assert.equal(got.parsed.title, null, name);
@@ -115,6 +141,14 @@ describe("a whole card title in the Add search box", () => {
     assert.deepEqual(door("2025-26 Topps Chrome VJ Edgecombe #'d /25").fields, { yearLabel: "2025-26", setBrand: "Topps Chrome", serialRun: "25" });
     assert.equal(has("2025-26 Topps Chrome VJ Edgecombe #12 BGS 9.5/10", "serialRun"), false);
     assert.equal(has("2025-26 Topps Chrome VJ Edgecombe #12 /25 /50", "serialRun"), false);
+    for (const title of ["2024 Topps Now Shohei Ohtani 50/50 Club #OS-50", "2023 Topps Ronald Acuna Jr. 40/70", "2024 Panini Prizm Josh Allen #12 Condition 10/10", "2024 Panini Prizm Josh Allen #12 sold 11/24", "2024 Panini Prizm Josh Allen #12 Lot 2/3", "2024 Panini Prizm Josh Allen POP 1/5 #12"]) assert.equal(has(title, "serialRun"), false, title);
+    assert.equal(door("2024 Panini Prizm Josh Allen #12 /1,000").fields.serialRun, "1000");
+    assert.deepEqual([door("2024 Topps Chrome Paul Skenes Pirates RC #339 /199").fields.cardNumber, door("2024 Topps Chrome Paul Skenes 1/1").fields.serialRun], ["339", "1"]);
+    // A draft pick or a jersey is the player's number.
+    for (const title of ["2025 Panini Prizm Cam Ward #1 Overall Pick", "2024 Panini Prizm Josh Allen Buffalo #17 jersey"]) assert.equal(has(title, "cardNumber"), false, title);
+    for (const title of ["2025 Panini Prizm - Black Cam Ward #12", "2025 Panini Prizm Cam Ward Black #12", "2024 Panini Prizm Caitlin Clark #12", "2024 Panini Prizm Angel Reese RC #12", "2023-24 Hoops LaMelo Ball Premium Stock #12", "2024 Donruss Josh Allen Clearly #12", "2022 Panini Prizm World Cup Lionel Messi #7"]) {
+      assert.equal(has(title, "setBrand"), false, title);
+    }
     // A parallel only when the words left over are one on that set's own list.
     assert.equal(has("2025-26 Topps Chrome VJ Edgecombe Orange Whatever #12", "parallel"), false);
   });

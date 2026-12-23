@@ -166,6 +166,43 @@ describe("Add card: a pasted card title", () => {
       view.unmount();
     }
   });
+
+  it("one title's print run and insert never stay on the next card", async () => {
+    const view = await mount({ guided: true, initialSport: "Basketball", initialPrefill: null });
+    const preview = () => win.document.querySelector('[aria-label="Card preview"]')?.textContent ?? "";
+    const backToPlayer = async () => {
+      for (let step = 0; step < 6 && !textIncludes("What's on the card?"); step += 1) await clickButton(buttonByLabel("Back")!);
+    };
+    try {
+      await waitFor(() => textIncludes("What's on the card?"));
+      await paste(JAZZ);
+      await waitFor(() => Boolean(buttonWithText("VJ Edgecombe")));
+      await clickButton(buttonWithText("VJ Edgecombe")!);
+      await waitFor(() => textIncludes("Which parallel or insert?"));
+      assert.match(preview(), /\/49/);
+      await backToPlayer();
+      await paste("Cooper Flagg");
+      await waitFor(() => Boolean(buttonWithText("Cooper Flagg")));
+      await clickButton(buttonWithText("Cooper Flagg")!);
+      await waitFor(() => textIncludes("What year is it?"));
+      assert.doesNotMatch(preview(), /\/49/);
+      await backToPlayer();
+      await paste("2023 Panini Donruss Josh Allen Kaboom #12");
+      await waitFor(() => rowText().includes("2023 · Panini Donruss · #12 · Kaboom"));
+      await clickButton(buttonWithText("Josh Allen")!);
+      await waitFor(() => textIncludes("Which parallel or insert?"));
+      assert.match(preview(), /Kaboom/);
+      await backToPlayer();
+      await paste("2024 Panini Prizm Caleb Williams Silver #301");
+      await waitFor(() => rowText().includes("2024 · Panini Prizm · #301 · Silver"));
+      await clickButton(buttonWithText("Caleb Williams")!);
+      await waitFor(() => textIncludes("Which parallel or insert?"));
+      assert.match(preview(), /Silver/);
+      assert.doesNotMatch(preview(), /Kaboom/);
+    } finally {
+      view.unmount();
+    }
+  });
 });
 
 function playerInput(): HTMLInputElement {

@@ -167,6 +167,7 @@ export function AddCardFlow(props: AddCardFlowProps) {
   const gradesRef = useRef<HTMLDivElement>(null);
   const firstPaint = useRef(true);
   const graderOffered = useRef(false);
+  const titleRun = useRef("");
   const [missingGrade, setMissingGrade] = useState(false);
 
   const knownRow = products.data
@@ -344,9 +345,17 @@ export function AddCardFlow(props: AddCardFlowProps) {
     go(flowStateAt("player", answers), "back");
   }
 
+  /** Another player after a pasted title is another card: the print run that title filled in goes. */
+  function withoutTitleRun(patch: FlowPatch): FlowPatch {
+    const run = titleRun.current;
+    if (!run || flow.returnToReview || form.serialRun !== run || patch.form?.playerName === form.playerName) return patch;
+    titleRun.current = "";
+    return { ...patch, form: { ...patch.form, serialRun: "", serialNo: "" } };
+  }
+
   function pickPlayer(pick: PlayerPick) {
     rememberPlayer(pick.name);
-    advance(answerPlayer(pick.name, pick.sport));
+    advance(withoutTitleRun(answerPlayer(pick.name, pick.sport)));
   }
 
   function pickCatalog(card: CatalogCard) {
@@ -365,13 +374,14 @@ export function AddCardFlow(props: AddCardFlowProps) {
   function pickFromDoor(pick: DoorPick) {
     rememberPlayer(pick.name);
     clearDoorQuery();
+    if (pick.fields) titleRun.current = pick.fields.serialRun ?? "";
     if (pick.fields && Object.keys(pick.fields).length > 0) {
       const title = answerTitle(pick, pick.fields, answers);
       props.apply(title.patch);
       go(titleStep(flow, pick.fields), "forward");
       return;
     }
-    const player = answerPlayer(pick.name, pick.sport);
+    const player = withoutTitleRun(answerPlayer(pick.name, pick.sport));
     if (!pick.insert) {
       advance(player);
       return;
