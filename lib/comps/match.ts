@@ -719,12 +719,17 @@ function everyWordIsThisCard(title: string, card: MatchCard): boolean {
 /** A color that is also his name ("Jalen Green", a Green) has to be said apart from every copy of the name. */
 function titleSaysColorBesideName(title: string, card: MatchCard): boolean {
   if (parallelIsBase(card.parallel)) return true;
-  const name = plainWords(nameWithoutSuffix(card.playerName)).split(" ");
+  // "A.J.", "A. J." and "AJ" are one word.
+  const joined = (text: string) => plainWords(text).replace(/\b([a-z]) (?=[a-z]\b)/g, "$1");
+  const name = joined(nameWithoutSuffix(card.playerName)).split(" ");
   const shared = plainWords(card.parallel ?? "").split(" ").filter((word) => word && name.includes(word));
   if (shared.length === 0) return true;
   const last = name[name.length - 1];
-  const text = ` ${plainWords(title)} `;
-  const rest = text.replace(new RegExp(` (?:${escapeRegExp(name.slice(0, -1).join(" "))}|${escapeRegExp((name[0] ?? "").slice(0, 1))}) ${escapeRegExp(last)}(?= )`, "g"), " ");
+  const text = ` ${joined(title)} `;
+  const first = escapeRegExp(name.slice(0, -1).join(" "));
+  const rest = text
+    .replace(new RegExp(` (?:${first}|${escapeRegExp((name[0] ?? "").slice(0, 1))}|go|mr) ${escapeRegExp(last)}(?= )`, "g"), " ")
+    .replace(new RegExp(` ${escapeRegExp(last)} ${first}(?= )`, "g"), " ");
   // Only the last name in the title ("Optic Green #17"): one of them is the name.
   const left = rest === text ? 1 : 0;
   return shared.every((word) => rest.split(" ").filter((said) => said === word).length > left);
@@ -778,20 +783,23 @@ function titleCardHashNumbers(title: string, relic = false): string[] {
 }
 
 /** "First Round Pick", "1st Overall Pick", "Top Prospect": the pick is already said, so a number after it is the card's. */
-const NAMED_PICK_RE = /\b(?:first|second|third|top|\d+(?:st|nd|rd|th))\s+(?:(?:round|overall|draft|nfl|nba|wnba|mlb|nhl)\s+){0,3}(?:pick|selection|overall|prospect)\b/gi;
+const NAMED_PICK_RE = /\b(?:first|second|third|top|lottery|\d+(?:st|nd|rd|th))[\s-]+(?:(?:round|rd|rnd|overall|draft|nfl|nba|wnba|mlb|nhl)[\s-]+){0,3}(?:pick|selection|overall|prospect)\b/gi;
 const OTHER_NUMBER = "(?:#|\\b(?:no|number)\\.?)?\\s*(?<![\\w/.-])";
 const LEAGUE_WORDS = "(?:(?:nfl|nba|wnba|mlb|nhl|ncaa|draft|overall|ranked|rated|fantasy|top|(?:19|20)\\d\\d)\\s+){0,2}";
-/** "#1 Overall Pick", "No 1 pick", "#1 Prospect", "#10 Jersey", "#1 QB". Two digits at most: nobody is pick or jersey 301. */
-const PICK_AFTER_RE = new RegExp(`${OTHER_NUMBER}\\d{1,2}\\s+${LEAGUE_WORDS}(?:pick|overall|selection|prospect|ranked|rank|recruit|jersey)\\b`, "gi");
-const POSITION_AFTER_RE = new RegExp(`${OTHER_NUMBER}[1-5]\\s+(?:rookie\\s+)?${LEAGUE_WORDS}(?:qb|rb|wr|te|quarterback|running\\s+back|receiver|kicker|pitcher|hitter|shortstop|catcher|goalie|guard|center|forward|player)\\b`, "gi");
+/** "#1 Overall Pick", "No 1 pick", "#1 in the Draft". "#1 Draft Picks" is the set. Two digits at most: nobody is pick or jersey 301. */
+const PICK_AFTER_RE = new RegExp(`${OTHER_NUMBER}\\d{1,2}\\s+${LEAGUE_WORDS}(?:pick|overall|selection|ranked|rank|recruit)\\b|${OTHER_NUMBER}\\d{1,2}\\s+(?:in\\s+the\\s+draft\\b|draft\\b(?!\\s+picks)|(?:career\\s+)?(?:tds?|touchdowns?|hrs?|home\\s+runs?|wins|rings|points|pts)\\b)`, "gi");
+const JERSEY_AFTER_RE = new RegExp(`${OTHER_NUMBER}\\d{1,2}\\s+jersey\\b`, "gi");
+const PROSPECT_AFTER_RE = new RegExp(`${OTHER_NUMBER}(?:10|[1-9])\\s+${LEAGUE_WORDS}prospect\\b`, "gi");
+/** "#1 QB", "The #1 Kicker": a rank. "#4 Guard" is more often the card and what he plays. */
+const POSITION_AFTER_RE = new RegExp(`${OTHER_NUMBER}1\\s+(?:rookie\\s+)?${LEAGUE_WORDS}(?:qb|rb|wr|te|quarterback|running\\s+back|receiver|kicker|pitcher|hitter|shortstop|catcher|goalie|guard|center|forward|player)\\b`, "gi");
 /** "Pick 10", "Drafted #1", "Jersey No. 10", "Top 10". */
-const PICK_BEFORE_RE = /\b(?:pick|drafted|went|selected|ranked|top)\s*(?:at\s+)?(?:(?:number|no)\b\.?\s*)?#?\s*\d{1,2}(?![\w-])/gi;
+const PICK_BEFORE_RE = /\b(?:pick|drafted|went|selected|ranked|top|wearing|wears|wore|match(?:es|ed)?)\s*(?:at\s+)?(?:(?:number|no)\b\.?\s*)?#?\s*\d{1,2}(?![\w-])/gi;
 const JERSEY_BEFORE_RE = /\bjersey\s*(?:(?:number|no)\b\.?\s*)?#?\s*\d{1,2}(?![\w-])/gi;
 
 /** Where he was drafted, how he ranks and what he wears are never the card's number. A patch card's "Jersey #10" is. */
 function withoutPicksAndJerseys(title: string, relic: boolean): string {
-  const rest = title.replace(NAMED_PICK_RE, " ").replace(PICK_AFTER_RE, " ").replace(POSITION_AFTER_RE, " ").replace(PICK_BEFORE_RE, " ");
-  return relic ? rest : rest.replace(JERSEY_BEFORE_RE, " ");
+  const rest = title.replace(NAMED_PICK_RE, " ").replace(PICK_AFTER_RE, " ").replace(PROSPECT_AFTER_RE, " ").replace(POSITION_AFTER_RE, " ").replace(PICK_BEFORE_RE, " ");
+  return relic ? rest : rest.replace(JERSEY_AFTER_RE, " ").replace(JERSEY_BEFORE_RE, " ");
 }
 
 /**
@@ -832,9 +840,9 @@ export function titleHasCardNumber(
 /** "Carlson 10 PSA 9": straight behind his name, the set or the parallel, and not said to be a grade. */
 function bareNumberIsPlaced(title: string, num: string, card: MatchCard): boolean {
   const last = (text: string) => plainWords(text).split(" ").pop() ?? "";
-  const before = [last(nameWithoutSuffix(card.playerName)), last(card.setBrand), last(card.parallel ?? ""), "no", "card"].filter((word) => word.length > 1).map(escapeRegExp);
-  const grade = `auto|sig|signature|signed|subs?\\b|gem|mint|pristine|perfect|pick|overall|jersey|of\\b|/|(?:${GRADER_NAMES})\\b(?![a-z\\s.+/-]{0,24}\\d)`;
-  return new RegExp(`\\b(?:${before.join("|")})\\.?(?:\\s+(?:jr|sr|ii|iii|iv)\\b\\.?)?\\s+${num}(?![\\w-]|\\.\\d)(?!\\s*(?:${grade}))`, "i").test(title);
+  const before = [last(nameWithoutSuffix(card.playerName)), last(card.setBrand), last(card.parallel ?? ""), "card"].filter((word) => word.length > 1).map(escapeRegExp);
+  const grade = `auto|sig|signature|signed|subs?\\b|gem|mint|pristine|perfect|graded?|pick|overall|jersey|of\\b|/|(?:${GRADER_NAMES})\\b(?![a-z\\s.+/-]{0,24}\\d)`;
+  return new RegExp(`(?:\\b(?:${before.join("|")})\\.?(?:\\s+(?:jr|sr|ii|iii|iv)\\b\\.?)?\\s+|(?<!\\b(?:autos?|autographs?|grade)\\s)\\bno\\.?\\s*)${num}(?![\\w-]|\\.\\d)(?![\\s,|-]*(?:${grade}))`, "i").test(title);
 }
 
 const GRADE_SOURCE = "(?:10|[1-9])(?:\\.5)?(?![\\w.])";
