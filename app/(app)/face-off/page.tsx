@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { FaceOffView, parseFaceOffTab } from "@/components/face-off/face-off-view";
+import { FaceOffView } from "@/components/face-off/face-off-view";
+import { parseFaceOffTab } from "@/lib/face-off/game";
 import { readFaceOffDay } from "@/lib/face-off/server";
 import { getAuthUserId } from "@/lib/supabase/server";
 

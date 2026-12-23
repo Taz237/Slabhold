@@ -4,23 +4,12 @@ import dynamic from "next/dynamic";
 import { useCallback, useState } from "react";
 import { Play } from "@/components/face-off/play";
 import { FOCUS, SECONDARY } from "@/components/face-off/stage";
-import { FACE_OFF_PATH, type FaceOffDay } from "@/lib/face-off/game";
+import { FACE_OFF_PATH, FACE_OFF_TABS, type FaceOffDay, type FaceOffTab } from "@/lib/face-off/game";
 import { haptic } from "@/lib/ios/haptics";
 
 const Waiting = () => <div aria-busy="true" className="skeleton-shimmer h-72 rounded-2xl" />;
 const Boards = dynamic(() => import("@/components/face-off/boards").then((mod) => mod.Boards), { ssr: false, loading: Waiting });
 const Wall = dynamic(() => import("@/components/face-off/wall").then((mod) => mod.Wall), { ssr: false, loading: Waiting });
-
-const TABS = [
-  { id: "play", label: "Play" },
-  { id: "leaderboard", label: "Leaderboard" },
-  { id: "cards", label: "All cards" },
-] as const;
-export type FaceOffTab = (typeof TABS)[number]["id"];
-
-export function parseFaceOffTab(value: unknown): FaceOffTab {
-  return TABS.find((tab) => tab.id === value)?.id ?? "play";
-}
 
 export function FaceOffView({ initial, initialTab }: { initial: FaceOffDay | null; initialTab: FaceOffTab }) {
   const [tab, setTab] = useState(initialTab);
@@ -39,7 +28,7 @@ export function FaceOffView({ initial, initialTab }: { initial: FaceOffDay | nul
     <div data-face-off="">
       <h1 className="sr-only">Face-off</h1>
       <div role="tablist" aria-label="Face-off" className="-mt-3 mb-4 flex justify-center gap-6 border-b border-zinc-200 dark:border-white/10">
-        {TABS.map((item) => (
+        {FACE_OFF_TABS.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -51,7 +40,7 @@ export function FaceOffView({ initial, initialTab }: { initial: FaceOffDay | nul
             onKeyDown={(event) => {
               const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
               if (!step) return;
-              const to = TABS[(TABS.indexOf(item) + step + TABS.length) % TABS.length].id;
+              const to = FACE_OFF_TABS[(FACE_OFF_TABS.indexOf(item) + step + FACE_OFF_TABS.length) % FACE_OFF_TABS.length].id;
               go(to);
               document.getElementById(`face-tab-${to}`)?.focus();
             }}
