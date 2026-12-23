@@ -112,7 +112,7 @@ describe("Not now lands on Home with something to browse", () => {
     assert.doesNotMatch(view.host.innerHTML, /14B8A6|teal/i);
     const leaderboard = [...view.host.querySelectorAll("a")].find((a) => a.getAttribute("href") === "/leaderboard");
     assert.equal(leaderboard?.textContent, "See what collectors are adding");
-    assert.ok(view.host.querySelector('a[href="/catalog"]'), "See all opens the Catalog");
+    assert.ok(view.host.querySelector('a[href="/face-off?tab=cards"]'), "See all opens everyone's cards");
     assert.doesNotMatch(view.host.textContent ?? "", /Scan/, "browsing only, no scan prompt");
   });
 

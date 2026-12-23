@@ -54,7 +54,7 @@ export function FaceOffView({ initial, initialTab }: { initial: FaceOffDay | nul
         ))}
       </div>
       {/* The game keeps its place while you look at the other tabs. */}
-      <div hidden={tab !== "play"}>
+      <div hidden={tab !== "play"} className="mx-auto max-w-2xl">
         {initial ? (
           <Play initial={initial} onBoards={() => go("leaderboard")} />
         ) : (

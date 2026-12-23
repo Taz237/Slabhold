@@ -46,7 +46,7 @@ export function WinnerStays({ note, onBack }: { note: string | null; onBack?: ()
   const upcoming = run?.rest[0]?.imageUrl;
   useEffect(() => {
     if (!upcoming) return;
-    const image = new Image();
+    const image = document.createElement("img");
     image.src = upcoming;
   }, [upcoming]);
 
@@ -155,7 +155,7 @@ export function WinnerStays({ note, onBack }: { note: string | null; onBack?: ()
         <>
           <Stage a={run.a} b={run.b} picked={picked ?? run.champion} prompt="Pick" onPick={pick} busy={picked !== null} dim={picked !== null} enter="both" figures={false} />
           <p aria-live="polite" className="mx-auto mt-3 min-h-6 max-w-2xl text-15 leading-6 font-medium">
-            {run.champion ? `${run[run.champion].player} has won ${run.held}${run.held > 1 ? " in a row" : ""}` : "Which one would you rather own?"}
+            {run.champion ? run.held > 1 ? `${run[run.champion].player}, ${run.held} in a row` : `${run[run.champion].player} stays` : "Which one would you rather own?"}
           </p>
           <Tape a={run.a} b={run.b} />
         </>

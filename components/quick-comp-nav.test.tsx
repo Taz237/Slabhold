@@ -31,7 +31,7 @@ const sam = {
   createdAt: "2026-01-01T00:00:00Z",
 } as Profile;
 
-const TODAY_BAR = ["Home", "Catalog", "Scan", "Collection", "Messages"];
+const TODAY_BAR = ["Home", "Face-off", "Scan", "Collection", "Messages"];
 const TODAY_DRAWER = ["Profile", "Collection", "Messages", "Add card", "Leaderboard", "Invite a collector"];
 
 type Mods = {
@@ -153,13 +153,13 @@ for (const flag of ["1", undefined]) {
       else delete process.env.NEXT_PUBLIC_QUICK_COMP;
     });
 
-    it("the bar is Home, Catalog, Scan, Collection, Messages, with no /comp or /leaderboard tab", () => {
+    it("the bar is Home, Face-off, Scan, Collection, Messages, with no /comp or /leaderboard tab", () => {
       for (const path of ["/", "/comp", "/leaderboard"]) {
         const links = bar(path);
         assert.deepEqual(links.map(tabLabel), TODAY_BAR, path);
         assert.equal(links.some((link) => ["/comp", "/leaderboard"].includes(link.getAttribute("href") ?? "")), false, path);
       }
-      assert.equal(bar("/")[1]?.getAttribute("href"), "/catalog");
+      assert.equal(bar("/")[1]?.getAttribute("href"), "/face-off");
       // The Catalog feed is full screen, like TikTok: no tab bar over it.
       const catalog = renderToStaticMarkup(providers("/catalog", createElement(mods.AppShell, null, createElement("p", null, "page"))));
       assert.doesNotMatch(catalog, /app-nav/);

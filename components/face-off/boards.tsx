@@ -12,7 +12,7 @@ import { userHref } from "@/lib/social/user-href";
 import { useSlidingPill } from "@/lib/ui/sliding-pill";
 
 const BOARDS: { id: BoardId; label: string; about: string }[] = [
-  { id: "players", label: "Players", about: "Picks that matched the crowd" },
+  { id: "players", label: "Players", about: "Picks with the crowd" },
   { id: "cards", label: "Cards", about: "Votes each card has won" },
   { id: "collectors", label: "Collectors", about: "Votes their cards have won" },
 ];
@@ -52,7 +52,7 @@ function placesOf(board: BoardId, data: BoardData, me: string | null, hidden: Re
         key: card.id,
         href: card.href,
         name: card.player,
-        detail: `@${card.owner.username}, picked ${votes} of ${total}`,
+        detail: `${votes} of ${total}, @${card.owner.username}`,
         score: votes,
         unit: plural(votes, "vote"),
         you: card.owner.id === me,
@@ -69,7 +69,7 @@ function placesOf(board: BoardId, data: BoardData, me: string | null, hidden: Re
   if (board === "players") {
     return data.players
       .filter((row) => !hidden.has(row.person.id))
-      .map((row) => ({ ...person(row.person), detail: `@${row.person.username}, ${row.called} of ${row.counted}`, score: row.called, unit: plural(row.called, "call") }));
+      .map((row) => ({ ...person(row.person), detail: `@${row.person.username}, ${row.called} of ${row.counted}`, score: row.called, unit: "right" }));
   }
   return data.collectors
     .filter((row) => !hidden.has(row.person.id))
@@ -117,7 +117,7 @@ export function Boards({ onPlay }: { onPlay: () => void }) {
               if (board !== item.id) haptic("select");
               setBoard(item.id);
             }}
-            className={`relative isolate min-h-10 rounded-full text-sm font-semibold ${FOCUS} ${board === item.id ? "" : "text-zinc-600 dark:text-zinc-400"}`}
+            className={`relative isolate min-h-11 rounded-full text-sm font-semibold ${FOCUS} ${board === item.id ? "" : "text-zinc-600 dark:text-zinc-400"}`}
           >
             {board === item.id ? <span aria-hidden data-pill="" className="absolute inset-0 -z-10 rounded-full bg-white shadow-sm dark:bg-zinc-700" /> : null}
             {item.label}
@@ -177,7 +177,7 @@ export function Boards({ onPlay }: { onPlay: () => void }) {
               <li key={place.key} style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }} className="face-row">
                 <Link
                   href={place.href}
-                  className={`flex min-h-16 items-center gap-3 rounded-xl px-2 py-1 ${place.you ? "bg-violet-600/10" : "hover:bg-zinc-100 dark:hover:bg-white/[0.05]"} ${FOCUS}`}
+                  className={`flex min-h-16 items-center gap-3 rounded-xl px-2 ${place.you ? "bg-violet-600/10" : "hover:bg-zinc-100 dark:hover:bg-white/[0.05]"} ${FOCUS}`}
                 >
                   <span className="w-6 shrink-0 text-right font-mono text-13 text-zinc-500 tabular-nums dark:text-zinc-400">{ranks[index + 3]}</span>
                   {place.art(false)}

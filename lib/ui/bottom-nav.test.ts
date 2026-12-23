@@ -16,7 +16,7 @@ function read(path: string) {
 }
 
 describe("bottom nav", () => {
-  it("keeps five labels that fit at 390px: Catalog where Quick Comp was, Scan in the center", () => {
+  it("keeps five labels that fit at 390px: Face-off where Quick Comp was, Scan in the center", () => {
     const labels = BOTTOM_NAV.map((tab) => tab.label);
     assert.equal(labels.length, BOTTOM_NAV_MAX_ITEMS);
     assert.equal(BOTTOM_NAV_VIEWPORT_PX, 390);
@@ -24,7 +24,7 @@ describe("bottom nav", () => {
     assert.equal(labelWidthFits("Leaderboard", 5), true);
     assert.equal(labelWidthFits("Leaderboard", 6), false);
     assert.equal(labelWidthFits("Leaderboard", 7), false);
-    assert.deepEqual(labels, ["Home", "Catalog", "Scan", "Collection", "Messages"]);
+    assert.deepEqual(labels, ["Home", "Face-off", "Scan", "Collection", "Messages"]);
     assert.deepEqual(
       MOVED_TO_MENU.map((tab) => tab.label),
       ["Profile"],

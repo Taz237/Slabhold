@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { absoluteUrl, copyText } from "@/components/share-button";
-import { CardPhoto, FOCUS, PRIMARY, SECONDARY, Stage, Tape } from "@/components/face-off/stage";
+import { CardPhoto, FOCUS, PRIMARY, SEAM_MIN, SECONDARY, Stage, Tape } from "@/components/face-off/stage";
 import { WinnerStays } from "@/components/face-off/run";
 import { signupPath } from "@/lib/auth/safe-next";
 import {
@@ -172,7 +172,7 @@ export function Play({ initial, onBoards }: { initial: FaceOffDay; onBoards: () 
           : total === 0
             ? "Nobody has picked yet. Sign up and go first"
             : resultLine(plusMine(current.votes, shown), shown)
-        : "Which one would you rather own?";
+        : "";
 
   return (
     <div>
@@ -193,21 +193,22 @@ export function Play({ initial, onBoards }: { initial: FaceOffDay; onBoards: () 
         b={current.b}
         picked={shown ?? current.owned}
         votes={current.votes}
+        question="Which one would you rather own?"
         prompt="Pick"
         onPick={(side) => (shown || current.owned ? goOn() : pick(side))}
       />
       <div className="mx-auto max-w-2xl">
-        <p aria-live="polite" aria-atomic="true" data-face-line="" className="mt-3 flex min-h-6 items-baseline justify-between gap-3 text-15 leading-6 font-medium">
+        <p aria-live="polite" aria-atomic="true" data-face-line="" className={`flex items-baseline justify-between gap-3 text-15 leading-6 font-medium ${line ? "mt-3" : ""}`}>
           <span>{line}</span>
           {settled && total > 0 ? <span className="shrink-0 text-13 font-normal text-zinc-500 tabular-nums dark:text-zinc-400">{total === 1 ? "1 pick" : `${total} picks`}</span> : null}
         </p>
         {settled || current.owned ? (
-          <button ref={next} type="button" onClick={goOn} className={`${PRIMARY} mt-3 w-full`}>
+          <button ref={next} type="button" onClick={goOn} className={`${PRIMARY} face-row mt-3 w-full`}>
             {last ? "See how you did" : "Next pair"}
           </button>
         ) : null}
       </div>
-      {settled || current.owned ? null : <Tape a={current.a} b={current.b} />}
+      <Tape a={current.a} b={current.b} />
     </div>
   );
 }
@@ -303,7 +304,7 @@ function Recap({ day, matchups, onRun, onBoards }: { day: FaceOffDay; matchups: 
 function RecapRow({ item, index }: { item: Matchup; index: number }) {
   const mine = item.mine ?? item.owned;
   const votes = item.votes ?? { a: 0, b: 0 };
-  const share = Math.min(0.78, Math.max(0.22, shareOfA(votes)));
+  const share = Math.min(1 - SEAM_MIN, Math.max(SEAM_MIN, shareOfA(votes)));
   return (
     <li style={{ animationDelay: `${index * 50}ms` }} className="face-row relative isolate flex h-[4.5rem] items-center justify-between gap-3 overflow-hidden rounded-xl bg-zinc-200 px-2 dark:bg-zinc-800">
       <span aria-hidden className={`absolute inset-0 -z-10 ${mine === "b" ? "bg-violet-600" : ""}`} />

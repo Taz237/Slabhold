@@ -322,7 +322,7 @@ describe("old prompts", () => {
 /** Fake on-screen anchors for the five coach marks. */
 function anchors(skip: string[] = []) {
   const holder = win.document.createElement("div");
-  ["menu", "add-card", "catalog", "collection", "messages"].forEach((target, index) => {
+  ["menu", "add-card", "face-off", "collection", "messages"].forEach((target, index) => {
     if (skip.includes(target)) return;
     const node = win.document.createElement("button");
     node.dataset.tour = target;
@@ -344,7 +344,7 @@ describe("quick tour", () => {
     const { YoureIn, YOURE_IN_MS } = await import("@/components/onboarding/youre-in");
     const { CoachTour } = await import("@/components/onboarding/coach-tour");
     const store = await import("@/lib/onboarding/store");
-    const remove = anchors(["catalog"]);
+    const remove = anchors(["face-off"]);
     try {
       store.completeSetup();
       await mount(
@@ -411,7 +411,7 @@ describe("quick tour", () => {
     const tour = read("components/onboarding/coach-tour.tsx");
     assert.match(menu, /data-tour="menu"/);
     assert.match(shell, /data-tour=\{tab\.tour\}/);
-    for (const target of ['"/catalog": "catalog"', '"/scan": "add-card"', '"/collection": "collection"', '"/messages": "messages"']) {
+    for (const target of ['"/face-off": "face-off"', '"/scan": "add-card"', '"/collection": "collection"', '"/messages": "messages"']) {
       assert.ok(shell.includes(target), target);
     }
     assert.match(tour, /env\(safe-area-inset-top\)/);

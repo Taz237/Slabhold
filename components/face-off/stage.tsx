@@ -10,7 +10,7 @@ export const PRIMARY = `tap inline-flex min-h-12 items-center justify-center rou
 export const SECONDARY = `tap inline-flex min-h-12 items-center justify-center rounded-full px-6 text-15 font-semibold ring-1 ring-zinc-300 ring-inset dark:ring-white/20 ${FOCUS}`;
 
 /** The seam never goes so far that a side's number has no room. */
-const SEAM_MIN = 0.22;
+export const SEAM_MIN = 0.32;
 
 export function cardName(card: FaceCard): string {
   const plain = /^(?:base)?$/i.test(card.parallel.trim());
@@ -54,6 +54,7 @@ export function Stage({
   b,
   picked,
   votes = null,
+  question,
   prompt,
   onPick,
   enter = "both",
@@ -65,6 +66,8 @@ export function Stage({
   b: FaceCard;
   picked: Side | null;
   votes?: Votes | null;
+  /** The question, on the floor under the cards until the votes land there. */
+  question?: string;
   /** Read out before each card's name: "Pick". */
   prompt: string;
   onPick: (side: Side) => void;
@@ -132,11 +135,12 @@ export function Stage({
       </span>
 
       {figures ? (
-        <div className="mx-auto flex h-20 max-w-2xl items-center justify-between px-5" aria-hidden>
+        <div className="relative mx-auto flex h-20 max-w-2xl items-center justify-between px-5" aria-hidden>
+          <span className={`absolute inset-x-4 text-center text-[1.0625rem] font-semibold tracking-tight transition-opacity duration-150 ${picked ? "opacity-0" : ""}`}>{question}</span>
           {sides.map(({ side }) => (
             <span
               key={side}
-              className={`font-mono text-[2rem] leading-none font-medium tabular-nums transition-colors duration-300 ${picked === side ? "text-white" : ""}`}
+              className={`font-mono text-[1.75rem] leading-none font-medium tabular-nums transition-colors duration-300 ${picked === side ? "text-white" : ""}`}
             >
               {votes ? <Figure votes={votes} side={side} /> : null}
             </span>
