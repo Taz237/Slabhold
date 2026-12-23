@@ -3,6 +3,18 @@ import type { FeedCard } from "@/lib/catalog-feed/feed";
 /** Face-off's rules, with no database and no screen: pairs, streaks and what a result says. */
 
 export const FACE_OFF_PATH = "/face-off";
+/** The page's tabs, "?tab=". Here and not beside the screen, because the server reads it too. */
+export const FACE_OFF_TABS = [
+  { id: "play", label: "Play" },
+  { id: "leaderboard", label: "Leaderboard" },
+  { id: "cards", label: "All cards" },
+] as const;
+export type FaceOffTab = (typeof FACE_OFF_TABS)[number]["id"];
+
+export function parseFaceOffTab(value: unknown): FaceOffTab {
+  return FACE_OFF_TABS.find((tab) => tab.id === value)?.id ?? "play";
+}
+
 export const FACE_OFF_PAIRS = 5;
 /** A card that played sits out this many days, while there are enough others. */
 export const FACE_OFF_REST_DAYS = 14;
