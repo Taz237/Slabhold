@@ -1,8 +1,9 @@
+import "@/lib/test/server-only-stub";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { loadProductData } from "@/lib/cards/product-data";
 import { trawlRow } from "@/lib/test/fake-comps-backend";
-import { withProductList } from "./known-run";
+import { readPriceCard } from "./read-card";
 import { asLookupCard } from "./lookup-card";
 import { PRICE_CASES } from "./price-bakeoff-fixtures";
 import { sharedCompValue } from "./shared-value";
@@ -29,8 +30,8 @@ async function run(product: boolean) {
   let priced = 0;
   for (const item of PRICE_CASES) {
     const card: SoldCompCard = { id: item.name, ...item.card };
-    const match = product ? withProductList(asLookupCard(card), data) : asLookupCard(card);
-    const all = [...item.yes.map((row) => [...row, true] as const), ...item.no.map((row) => [...row, false] as const)];
+    const match = product ? (await readPriceCard(card, data)).match : asLookupCard(card);
+    const all = [...item.yes.map((row) => [...row, true] as const), ...[...item.no, ...(product ? (item.noByList ?? []) : [])].map((row) => [...row, false] as const)];
     const kept = new Set(sharedCompValue(match, all.map(([title, price], index) => trawlRow(`${index}`, title, price, (index % 28) + 1, grading(title)))).sales.map((sale) => Number(sale.itemId)));
     all.forEach(([title, , yes], index) => {
       if (yes && kept.has(index)) right += 1;

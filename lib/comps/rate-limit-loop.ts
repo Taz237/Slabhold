@@ -39,6 +39,8 @@ export function lostWriteBackoffMs(retry: number, random: () => number = Math.ra
 
 /** The scanner's photo check, per collector per day (lib/scan/ai-spend.ts AI_USER_DAY_BUCKET): a paid call sits behind it. */
 const SCAN_AI_DAY_BUCKET = "scan_ai_day";
+/** Sold searches with no card number, all of Slabhold together per day (consumeNumberlessSearch): each is a paid call. */
+export const NUMBERLESS_DAY_BUCKET = "trawl_no_number_day";
 
 /**
  * After every lost-write retry is used up. Want checks, Trawl, the Quick
@@ -47,7 +49,7 @@ const SCAN_AI_DAY_BUCKET = "scan_ai_day";
  * A burst under the limit is expected to pass.
  */
 export function allowsAfterLostWrite(bucket: string): boolean {
-  return bucket !== "want_match" && bucket !== "trawl" && bucket !== "quick_comp_day" && bucket !== SCAN_AI_DAY_BUCKET;
+  return bucket !== "want_match" && bucket !== "trawl" && bucket !== "quick_comp_day" && bucket !== SCAN_AI_DAY_BUCKET && bucket !== NUMBERLESS_DAY_BUCKET;
 }
 
 /**
@@ -56,7 +58,7 @@ export function allowsAfterLostWrite(bucket: string): boolean {
  * both sit in front of a paid call. Every other bucket fails open, as before.
  */
 export function failsClosedOnError(bucket: string): boolean {
-  return bucket === "quick_comp_day" || bucket === SCAN_AI_DAY_BUCKET;
+  return bucket === "quick_comp_day" || bucket === SCAN_AI_DAY_BUCKET || bucket === NUMBERLESS_DAY_BUCKET;
 }
 
 function defaultSleep(ms: number): Promise<void> {

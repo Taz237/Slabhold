@@ -11,6 +11,8 @@ export type PriceCase = {
   card: Omit<SoldCompCard, "id">;
   yes: [title: string, price: number][];
   no: [title: string, price: number][];
+  /** Look-alikes only our checklist can tell apart: another insert at the same card number. Checked in the run the app makes. */
+  noByList?: [title: string, price: number][];
   real?: true;
 };
 
@@ -415,5 +417,43 @@ export const PRICE_CASES: PriceCase[] = [
     card: { playerName: "Kevin McGonigle", year: 2025, yearLabel: "2025", setBrand: "Panini Impeccable Baseball", cardNumber: "CCS-KM", parallel: "Canvas Creations", serialRun: 35, isAuto: true, sport: "Baseball", ...raw },
     yes: [["2025 Panini Impeccable Kevin McGonigle Canvas Creations Auto /35 #CCS-KM", 150], ["2025 Impeccable Canvas Creations Kevin McGonigle Autograph 12/35 CCS-KM Tigers", 155]],
     no: [["2025 Panini Impeccable Kevin McGonigle Canvas Creations Auto /10 #CCS-KM", 300], ["2025 Panini Impeccable Kevin McGonigle Auto /35 #CCS-KM", 90]],
+  },
+  // Titles with no card number: they count only when the insert, the parallel and the run all say it is this card.
+  {
+    name: "Edgecombe YouthQuake Orange /25, sellers leave the number off",
+    card: { playerName: "VJ Edgecombe", year: 2025, yearLabel: "2025-26", setBrand: "Topps Chrome", cardNumber: "YQ-3", parallel: "Orange Refractor", serialRun: 25, sport: "Basketball", ...raw },
+    yes: [["2025-26 Topps Chrome VJ Edgecombe YouthQuake Orange Refractor /25", 150], ["VJ Edgecombe 2025-26 Topps Chrome Youthquake Orange 07/25 RC 76ers", 145], ["2025-26 Topps Chrome VJ Edgecombe YouthQuake Orange Refractor /25 #YQ-3", 155]],
+    no: [["2025-26 Topps Chrome VJ Edgecombe Orange Refractor /25", 400], ["2025-26 Topps Chrome VJ Edgecombe Helix Orange Refractor /25", 500], ["2025-26 Topps Chrome Update VJ Edgecombe Clutch City Orange /25", 170], ["2025-26 Topps Chrome VJ Edgecombe YouthQuake Gold Refractor /50", 90], ["2025-26 Topps Chrome VJ Edgecombe YouthQuake", 4], ["2025-26 Topps Chrome Cooper Flagg YouthQuake Orange Refractor /25", 900], ["2025-26 Topps Chrome VJ Edgecombe YouthQuake Orange Refractor /25 PSA 10", 600]],
+  },
+  {
+    name: "Edgecombe Clutch City, saved under Topps Chrome",
+    card: { playerName: "2025-26 Topps Chrome Clutch City #YQ-3 VJ Edgecombe Orange Geometric /25", year: 2025, yearLabel: "2025-26", setBrand: "Topps Chrome", cardNumber: "YQ-3", parallel: "Geometric Orange Refractor", serialRun: 25, sport: "Basketball", ...raw },
+    yes: [["2025-26 Topps Chrome Update VJ Edgecombe Clutch City Orange Geometric /25", 180], ["2025-26 Topps Chrome Clutch City VJ Edgecombe Orange Geometric Refractor /25 76ers", 175]],
+    noByList: [["2025-26 Topps Chrome VJ Edgecombe YouthQuake Orange Geometric /25 #YQ-3", 260]],
+    no: [["2025-26 Topps Chrome VJ Edgecombe Orange Geometric /25", 420], ["2025-26 Topps Chrome Update VJ Edgecombe Helix Orange Geometric /25", 300]],
+  },
+  {
+    name: "Witt Color Blast, sellers leave the number off",
+    card: { playerName: "Bobby Witt Jr.", year: 2026, yearLabel: "2026", setBrand: "Panini Prizm", cardNumber: "7", parallel: "Color Blast", sport: "Baseball", ...raw },
+    yes: [["2026 Panini Prizm Bobby Witt Jr. Color Blast Royals SSP Case Hit", 500], ["2026 Panini Prizm Bobby Witt Jr. Color Blast #7", 520]],
+    no: [["2026 Panini Prizm Bobby Witt Jr. Silver Royals", 8], ["2026 Panini Prizm Bobby Witt Jr. Color Blast PSA 10", 1500], ["2025 Panini Prizm Bobby Witt Jr. Color Blast", 450]],
+  },
+  {
+    name: "Caleb Williams, last name typed wrong with the card behind it",
+    card: { playerName: "Caleb willimas blue glitter rated rookie", year: 2024, yearLabel: "2024", setBrand: "Panini Optic", cardNumber: "201", parallel: "Blue Glitter", sport: "Football", ...raw },
+    yes: [["2024 Donruss Optic Caleb Williams Blue Glitter Rated Rookie #201 Bears", 30], ["2024 Panini Donruss Optic Caleb Williams Blue Glitter Prizm RC #201", 32]],
+    no: [["2024 Donruss Optic Caleb Williams Blue Hyper Rated Rookie #201", 25], ["2024 Donruss Caleb Williams Rated Rookie #201", 3], ["2024 Donruss Optic Caleb Williams Blue Glitter #201 PSA 10", 140], ["2024 Donruss Optic Jayden Daniels Blue Glitter #202", 40]],
+  },
+  {
+    name: "Edgecombe Bob Ross, a whole title as the name, saved under 2026",
+    card: { playerName: "2025-26 Topps x Bob Ross The Joy of Basketball \u2013 VJ Edgecombe RC (#66)", year: 2026, yearLabel: "2026", setBrand: "Topps x Bob Ross The Joy of Basketball", cardNumber: "66", parallel: "", sport: "Basketball", ...raw },
+    yes: [["2025-26 Topps x Bob Ross The Joy of Basketball VJ Edgecombe RC #66", 6], ["2025-26 Topps Bob Ross VJ Edgecombe Rookie #66 76ers", 5]],
+    no: [["2025-26 Topps VJ Edgecombe RC #66", 2], ["2025-26 Topps x Bob Ross VJ Edgecombe Budding Talent #BT-5", 9], ["2025-26 Topps x Bob Ross VJ Edgecombe Beauty is Everywhere SP #SP-66", 40]],
+  },
+  {
+    name: "Carlson #10 Gold /10: the run is not the card number",
+    card: { playerName: "Daniel Carlson", year: 2022, yearLabel: "2022", setBrand: "Panini Prestige", cardNumber: "10", parallel: "Gold", serialRun: 10, sport: "Football", ...raw },
+    yes: [["2022 Panini Prestige Daniel Carlson #10 Gold /10", 20]],
+    no: [["2022 Panini Prestige Daniel Carlson Gold 3/10", 14]],
   },
 ];

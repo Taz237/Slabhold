@@ -72,6 +72,8 @@ export type SoldCompCard = {
   gradeQualifier?: string | null;
   estimatedSellPrice?: number;
   sport?: string;
+  /** The insert a scan placed the card in (lib/cards/insert-name.ts). */
+  insertName?: string | null;
   /** Sold cards skip paid lookups. Unset when the caller does not know. */
   sellPrice?: number | null;
   sellDate?: string | null;

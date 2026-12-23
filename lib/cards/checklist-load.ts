@@ -27,6 +27,11 @@ function loadFile(file: string): Promise<ChecklistProduct | null> {
   return pending;
 }
 
+/** These files, by name. One that fails to load is left out. */
+export async function loadChecklistFiles(files: readonly string[]): Promise<ChecklistProduct[]> {
+  return (await Promise.all(files.map(loadFile))).filter((product): product is ChecklistProduct => Boolean(product));
+}
+
 /** Most files one scan loads: a set name a few sports share in one year. */
 const MAX_FILES = 6;
 /** A plain Topps back names no product: every Topps product in the card's sport for two years. */

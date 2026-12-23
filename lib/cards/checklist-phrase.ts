@@ -19,6 +19,8 @@ const PHRASE_ALIASES: Record<string, string> = {
   "cosmic chrome": "topps cosmic chrome",
   "prizm draft picks collegiate": "prizm draft picks",
   opc: "o pee chee",
+  "topps bob ross": "topps x bob ross",
+  "topps x bob ross the joy of basketball": "topps x bob ross",
   // The card prints "Immaculate Collection"; the store and Add card say "Panini Immaculate". The college set keeps its own name.
   "immaculate collection": "immaculate",
 };
