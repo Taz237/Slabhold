@@ -31,7 +31,7 @@ describe("bottom nav", () => {
     );
     const shell = read("components/app-shell.tsx");
     const nav = read("lib/ui/bottom-nav.ts");
-    assert.match(shell, /LayoutGrid/);
+    assert.match(shell, /FaceOffIcon/);
     assert.match(shell, /BOTTOM_NAV/);
     assert.match(shell, /TAB_ICONS/);
     for (const tab of BOTTOM_NAV) {
