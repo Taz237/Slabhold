@@ -49,7 +49,7 @@ const LABEL_WORDS = words(
 // Bowman only where a set goes: Alex Bowman is a person.
 const MAKER = /\b(?:topps|panini|donruss|prizm|optic|mosaic|chrome|finest|upper deck|fleer|skybox|o-pee-chee)\b|(?:^|\d\s)bowman\b/i;
 const SET_WORDS = words(
-  "topps bowman donruss prizm chrome finest select optic mosaic leaf pacific fleer score upper deck skybox hoops contenders phoenix heritage update sapphire stadium club origins certified spectra immaculate obsidian revolution court kings noir absolute flawless chronicles inception draft picks collegiate university elite wnba opee chee instant now series tim hortons premium stock clearly fifa uefa ufc f1 formula world cup champions premier league euro copa mls",
+  "topps bowman donruss prizm chrome finest select optic mosaic leaf pacific fleer score upper deck skybox hoops contenders phoenix heritage update sapphire stadium club origins certified spectra immaculate obsidian revolution court kings noir absolute flawless chronicles inception draft picks collegiate university elite wnba opee chee instant now series tim hortons premium stock clearly fifa uefa ufc f1 formula world cup champions premier league euro copa mls national treasures authentic prestige playoff playbook zenith limited illusions",
 );
 /** Inserts named in two words that sit right after the set. */
 const AFTER_SET_INSERTS = ["zero gravity", "clutch city", "rookie signatures"];
@@ -82,7 +82,7 @@ function tokensOf(title: string): Token[] {
       const run = Number(of.replace(/,/g, ""));
       // A home run and steals season, "50/50" or "40/70", reads the same as a serial. 1/1 is always one.
       const season = no !== undefined && run > 1 && (Number(no) === run || (no === "40" && run === 70));
-      return season ? put("break")(match) : put("run")(match, String(run));
+      return season ? put("grade")(match) : put("run")(match, `${no ?? ""}/${run}`);
     })
     // "#'d" and "#d" mean numbered.
     .replace(/#\s?'?d\b/gi, " ")
@@ -149,7 +149,11 @@ export function readCardTitle(query: string, directory: readonly IndexedDirector
   // A name and nothing else is a name.
   if (all.length === 1 && spans[0].start === 0 && spans[0].end === tokens.length) return null;
   // A print run is never part of a name. A year or a number can be ("2016 Chicago Cubs").
-  const certain = tokens.some((token) => token.mark === "run") || (printed > 0 && MAKER.test(title)) || (spans.length > 0 && nameLooksWrong(title));
+  const certain =
+    tokens.some((token) => token.mark === "run") || (printed > 0 && MAKER.test(title)) ||
+    // "2025-26 Hoops ... #12", "2023 1st Bowman ... #BP-12": a year, a number and a set.
+    (["year", "number"].every((mark) => tokens.some((token) => token.mark === mark)) && tokens.some((token) => SET_WORDS.has(token.key))) ||
+    (spans.length > 0 && nameLooksWrong(title));
 
   let hits: AddPlayerHit[] = [];
   let sure = false;
@@ -271,7 +275,7 @@ function fieldsOf(tokens: readonly Token[], name: readonly Range[], sport: strin
   const number = numbers.length === 1 && card && !players && isValidCardNumber(numbers[0]) && !/^\d{6,}$/.test(numbers[0]) && (/\d/.test(numbers[0]) || numbers[0].length > 2) ? numbers[0] : null;
   if (number) fields.cardNumber = number;
 
-  const runs = [...new Set(tokens.filter((token, index) => token.mark === "run" && ![tokens[index - 1], tokens[index + 1]].some((near) => NOT_A_RUN.test(near?.key ?? ""))).map((token) => Number(token.raw)))];
+  const runs = [...new Set(tokens.filter((token, index) => token.mark === "run" && ![tokens[index - 1], tokens[index + 1]].some((near) => !token.raw.startsWith("/") && NOT_A_RUN.test(near?.key ?? ""))).map((token) => Number(token.raw.split("/")[1])))];
   if (runs.length === 1 && runs[0] >= 1) fields.serialRun = String(runs[0]);
 
   const set = setIn(tokens, name);

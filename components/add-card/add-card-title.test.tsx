@@ -95,6 +95,12 @@ describe("Add card: a pasted card title", () => {
     await settle();
   }
   const rowText = () => win.document.body.textContent ?? "";
+  /** The row under the search box, not a Recent chip with the same name. */
+  const titleRow = (name: string) => {
+    const row = win.document.querySelector<HTMLButtonElement>(`button[aria-label^="${name}, "]`);
+    assert.ok(row, name);
+    return row;
+  };
   const JAZZ = "2025-26 Panini Donruss Zero Gravity Jazz #4 VJ Edgecombe (/49)";
 
   it("a pasted title saves the player and its details, and asks only for the parallel", async () => {
@@ -185,6 +191,33 @@ describe("Add card: a pasted card title", () => {
       await waitFor(() => Boolean(buttonWithText("Cooper Flagg")));
       await clickButton(buttonWithText("Cooper Flagg")!);
       await waitFor(() => textIncludes("What year is it?"));
+      assert.doesNotMatch(preview(), /\/49/);
+      // A second title with nothing to fill in clears it too.
+      await backToPlayer();
+      await paste(JAZZ);
+      await waitFor(() => rowText().includes("#4 · /49"));
+      await clickButton(titleRow("VJ Edgecombe"));
+      await waitFor(() => textIncludes("Which parallel or insert?"));
+      await backToPlayer();
+      await paste("Shohei Ohtani #17");
+      await waitFor(() => Boolean(buttonWithText("Shohei Ohtani")));
+      await clickButton(buttonWithText("Shohei Ohtani")!);
+      await waitFor(() => textIncludes("What year is it?"));
+      assert.doesNotMatch(preview(), /\/49/);
+      // So does a card from the Cards list.
+      await backToPlayer();
+      await paste(JAZZ);
+      await waitFor(() => rowText().includes("#4 · /49"));
+      await clickButton(titleRow("VJ Edgecombe"));
+      await waitFor(() => textIncludes("Which parallel or insert?"));
+      assert.match(preview(), /\/49/);
+      await backToPlayer();
+      await paste("Victor Wembanyama");
+      const cardRow = () => win.document.querySelector<HTMLButtonElement>('button[aria-label^="Victor Wembanyama, 20"]');
+      await waitFor(() => Boolean(cardRow()));
+      await clickButton(cardRow()!);
+      await waitFor(() => textIncludes("Which parallel or insert?"));
+      assert.match(preview(), /Victor Wembanyama/);
       assert.doesNotMatch(preview(), /\/49/);
       await backToPlayer();
       await paste("2023 Panini Donruss Josh Allen Kaboom #12");

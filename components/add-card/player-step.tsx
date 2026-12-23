@@ -112,7 +112,7 @@ export function PlayerStep({
                   <li key={`${hit.name}|${hit.sport}`}>
                     <button
                       type="button"
-                      onClick={() => onPick({ name: hit.name, sport: hit.sport || null })}
+                      onClick={() => onPick({ name: hit.name, sport: title?.sport ?? (hit.sport || null) })}
                       className={`flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-violet-500/5 ${focusRing} focus-visible:ring-inset`}
                     >
                       <span className="min-w-0 truncate text-base font-semibold tracking-tight">

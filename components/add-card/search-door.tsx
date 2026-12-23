@@ -201,7 +201,7 @@ export function SearchDoor({
                         <button
                           type="button"
                           aria-label={titleDetail ? `${hit.name}, ${titleDetail}` : combo ? `${hit.name}, ${combo}` : undefined}
-                          onClick={() => pick(hit.name, hit.sport || null, title ? titleInsert : (combo ?? chosenInsert), title?.fields)}
+                          onClick={() => pick(hit.name, title?.sport ?? (hit.sport || null), title ? titleInsert : (combo ?? chosenInsert), title?.fields)}
                           className={rowClass}
                         >
                           <span className="flex min-w-0 items-center gap-2">

@@ -72,6 +72,11 @@ describe("a whole card title in the Add search box", () => {
   it("offers a player we don't list by the words left over, and asks when those aren't clear", () => {
     assert.equal(door("2025-26 Topps Chrome Johnny Nobodyson #12").use, "Johnny Nobodyson");
     assert.equal(door("2025-26 Topps Chrome Johnny Nobodyson-Smith Jr. #12 /25").use, "Johnny Nobodyson-Smith Jr.");
+    // No maker in the title, a player we don't list.
+    for (const [title, name] of [["2025-26 Hoops Johnny Nobodyson #12", "Johnny Nobodyson"], ["2023 1st Bowman Johnny Nobodyson #BP-12", "Johnny Nobodyson"], ["2022 Select FIFA Lionel Messi #12", "Lionel Messi"], ["1990 Score Johnny Nobodyson #12", "Johnny Nobodyson"], ["2023 National Treasures Johnny Nobodyson #12", "Johnny Nobodyson"], ["2025-26 Select Johnny Nobodyson Silver #12", ""]]) {
+      const got = door(title);
+      assert.deepEqual([got.use, got.enter], [name, null], title);
+    }
     for (const title of ["2025-26 Topps Chrome Youthquake #YQ-3 /25", "2025-26 Topps Chrome Rockstar #12 Johnny Nobodyson /25", "2025 Topps Chrome Jean Luc Black #12 /25", "Jamesy Cookson resurgence Gold Auto /15", "2025-26 Topps Chrome #12 /25"]) {
       const got = door(title);
       assert.equal(got.use, "", title);
@@ -143,6 +148,8 @@ describe("a whole card title in the Add search box", () => {
     assert.equal(has("2025-26 Topps Chrome VJ Edgecombe #12 /25 /50", "serialRun"), false);
     for (const title of ["2024 Topps Now Shohei Ohtani 50/50 Club #OS-50", "2023 Topps Ronald Acuna Jr. 40/70", "2024 Panini Prizm Josh Allen #12 Condition 10/10", "2024 Panini Prizm Josh Allen #12 sold 11/24", "2024 Panini Prizm Josh Allen #12 Lot 2/3", "2024 Panini Prizm Josh Allen POP 1/5 #12"]) assert.equal(has(title, "serialRun"), false, title);
     assert.equal(door("2024 Panini Prizm Josh Allen #12 /1,000").fields.serialRun, "1000");
+    assert.equal(door("2024 Select Josh Allen Club /25 #12").fields.serialRun, "25");
+    assert.equal(door("Shohei Ohtani 50/50").enter?.name, "Shohei Ohtani");
     assert.deepEqual([door("2024 Topps Chrome Paul Skenes Pirates RC #339 /199").fields.cardNumber, door("2024 Topps Chrome Paul Skenes 1/1").fields.serialRun], ["339", "1"]);
     // A draft pick or a jersey is the player's number.
     for (const title of ["2025 Panini Prizm Cam Ward #1 Overall Pick", "2024 Panini Prizm Josh Allen Buffalo #17 jersey"]) assert.equal(has(title, "cardNumber"), false, title);

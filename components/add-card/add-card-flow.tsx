@@ -360,6 +360,12 @@ export function AddCardFlow(props: AddCardFlowProps) {
 
   function pickCatalog(card: CatalogCard) {
     props.pickCatalog(card);
+    // The catalog has no print run, so one a pasted title left behind belongs to another card.
+    // On Year it is the same card: the run stays.
+    if (flow.step === "player" && titleRun.current) {
+      if (form.serialRun === titleRun.current) props.apply({ form: { serialRun: "", serialNo: "" } });
+      titleRun.current = "";
+    }
     const jumped = catalogJump(flow, answers, card);
     // An insert picked on the door stays when the catalog row is the base card.
     const insert = seedInsert(form.parallel);
@@ -374,8 +380,8 @@ export function AddCardFlow(props: AddCardFlowProps) {
   function pickFromDoor(pick: DoorPick) {
     rememberPlayer(pick.name);
     clearDoorQuery();
-    if (pick.fields) titleRun.current = pick.fields.serialRun ?? "";
     if (pick.fields && Object.keys(pick.fields).length > 0) {
+      titleRun.current = pick.fields.serialRun ?? "";
       const title = answerTitle(pick, pick.fields, answers);
       props.apply(title.patch);
       go(titleStep(flow, pick.fields), "forward");
