@@ -1,7 +1,6 @@
 import { money } from "@/lib/format";
 import type { CompListing } from "@/lib/types";
 import {
-  cardValueHasAmount,
   NOT_ENOUGH_SALES_LABEL,
 } from "@/lib/value/format";
 import type { CardValueResult } from "@/lib/value/types";
