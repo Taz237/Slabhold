@@ -216,7 +216,7 @@ export function SearchDoor({
                               </span>
                             ) : null}
                           </span>
-                          {combo ? null : (
+                          {combo || (titleDetail && parsed.players.length === 1) ? null : (
                             <span className="min-w-0 shrink truncate text-right text-xs text-zinc-500">
                               {[hit.sport, hit.team].filter(Boolean).join(" · ")}
                             </span>
