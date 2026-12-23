@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FOCUS, SECONDARY } from "@/components/face-off/stage";
+import { useSocial } from "@/components/social-provider";
 import { FEED_API, feedCardLabel, feedSearch, type FeedCard, type FeedFilters, type FeedPage } from "@/lib/catalog-feed/feed";
 import { CATALOG_PATH, CATALOG_SPORTS } from "@/lib/public-catalog/query";
 
 /** Everyone's public cards on one wall, newest first. A tap opens the swipe view at that card. */
 export function Wall() {
+  const { blockedIds } = useSocial();
   const [sport, setSport] = useState<FeedFilters["sport"]>(null);
   const [cards, setCards] = useState<FeedCard[]>([]);
   const [next, setNext] = useState<number | null>(0);
@@ -81,7 +83,7 @@ export function Wall() {
         ))}
       </div>
       <ul aria-label="Public cards" aria-busy={status === "loading" || undefined} className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6">
-        {cards.map((card) => (
+        {cards.filter((card) => !(blockedIds ?? []).includes(card.owner.id)).map((card) => (
           <li key={card.id}>
             <Link href={`${CATALOG_PATH}?card=${encodeURIComponent(card.id)}`} prefetch={false} aria-label={feedCardLabel(card)} className={`tap block overflow-hidden rounded-md bg-zinc-200 dark:bg-zinc-800 ${FOCUS}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- collectors' photos are already hosted and sized */}

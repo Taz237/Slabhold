@@ -11,7 +11,9 @@ export const RUN_CHALLENGERS = 10;
 /** Under this many votes a result says "3 of 4", never a percent. */
 export const PERCENT_FROM = 5;
 /** Days the streak looks back. */
-export const STREAK_DAYS = 60;
+export const STREAK_DAYS = 400;
+/** A pair takes picks this long past midnight, for someone mid-game. The boards wait for it. */
+export const GRACE_MS = 30 * 60_000;
 
 export type Side = "a" | "b";
 export type Votes = { a: number; b: number };
@@ -42,7 +44,8 @@ export type FaceOffDay = {
   endsAt: string;
   /** False until the votes table exists: only Winner stays plays. */
   ready: boolean;
-  signedIn: boolean;
+  /** Who is looking, or null. Their own id only. */
+  viewerId: string | null;
   matchups: Matchup[];
   /** Days played, newest first. */
   days: string[];
@@ -50,7 +53,8 @@ export type FaceOffDay = {
 
 export type VoteResult =
   | { ok: true; side: Side | null; votes: Votes; saved: boolean }
-  | { ok: false; error: string };
+  /** retry: ask again. skip: this pair can't take the pick, go on. reload: the day is over. */
+  | { ok: false; error: string; then: "retry" | "skip" | "reload" };
 
 export type BoardId = "players" | "cards" | "collectors";
 export type BoardSpan = "week" | "all";
@@ -58,6 +62,8 @@ export type BoardPerson = { id: string; username: string; displayName: string; a
 export type PlayerRow = { person: BoardPerson; called: number; counted: number };
 export type CardRow = { card: FaceCard; votes: number; total: number };
 export type CollectorRow = { person: BoardPerson; votes: number; wins: number; card: FaceCard | null };
+/** optedIn: the viewer's own "Show me on leaderboards". Null when signed out. */
+export type BoardsReply = Boards & { optedIn: boolean | null };
 export type Boards = { players: PlayerRow[]; cards: CardRow[]; collectors: CollectorRow[] };
 
 export function parseBoardSpan(value: unknown): BoardSpan {
@@ -175,7 +181,7 @@ export function withCrowd(votes: Votes, side: Side): boolean | null {
   return votes[side] === votes[other] ? null : votes[side] > votes[other];
 }
 
-/** One line under the cards. The votes include the viewer's own. */
+/** One line under the cards. The votes include the viewer's own pick. */
 export function resultLine(votes: Votes, side: Side): string {
   const total = votes.a + votes.b;
   const mine = votes[side];
@@ -184,11 +190,13 @@ export function resultLine(votes: Votes, side: Side): string {
     if (mine === 1) return total === 2 ? "Split so far, one each" : "You're on your own so far";
     return mine === total ? `All ${total} picked this one` : `${mine} of ${total} picked this one`;
   }
-  const share = percents(votes)[side];
-  if (share === 50) return "Dead even";
-  if (share >= 80) return "Nearly everyone is with you";
-  if (share > 50) return "Most collectors are with you";
-  if (share > 25) return "Close, but the crowd went the other way";
+  const share = mine / total;
+  if (share === 0.5) return "Dead even";
+  if (Math.abs(share - 0.5) < 0.02) return share > 0.5 ? "You're ahead by a hair" : "You're behind by a hair";
+  if (share >= 0.8 && total >= 10) return "Nearly everyone is with you";
+  if (share > 0.5) return "Most picks are with you";
+  if (share >= 0.4) return "Close, but the crowd went the other way";
+  if (share >= 0.2) return "The crowd went the other way";
   return "Bold pick. Few went with that one";
 }
 
@@ -206,9 +214,11 @@ export function recapLine(matchups: readonly Matchup[]): string {
   const picked = matchups.filter((item) => item.mine).length;
   if (picked === 0) return "That's today's five";
   if (calls.length === 0) return "You're first in today";
-  const agreed = calls.filter(Boolean).length;
-  if (agreed === calls.length && calls.length > 1) return "You called every one so far";
-  return `You're with the crowd on ${agreed} of ${calls.length}`;
+  const settled = calls.filter((call) => call !== null);
+  if (settled.length === 0) return "All tied up so far";
+  const agreed = settled.filter(Boolean).length;
+  if (agreed === settled.length && agreed > 1) return "You called every one so far";
+  return `You're with the crowd on ${agreed} of ${settled.length}`;
 }
 
 /** The three lines between the cards. A line neither card has is left out. */

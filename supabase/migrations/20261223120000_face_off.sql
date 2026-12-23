@@ -10,7 +10,8 @@
 --    first visit of the day.
 -- 2) public.face_off_votes: one row per person per pair, and which side they picked.
 --    The first pick stands: it can't be changed.
--- 3) Seven functions, all for the server only (face_off_sides feeds the two boards of cards):
+-- 3) Eight functions, all for the server only (face_off_sides feeds the two boards of cards):
+--      make_face_off_day        saves the day's pairs in one go, once, however many visits ask
 --      cast_face_off_vote       saves a pick, after checking the rules below
 --      face_off_counts          votes per side for some pairs
 --      face_off_days            the days one person played, for their streak
@@ -23,13 +24,15 @@
 --     mid-game.
 --   - Nobody votes on a pair with their own card in it.
 --   - Both cards must still be public and not sold.
---   - The boards count finished days only, so nobody sees a result before they pick.
+--   - The boards count finished days only.
 --
--- Privacy: no browser role can read or write either table or call any function. Who picked
--- what is never sent to anyone but that person.
+-- Privacy: no browser role can read or write either table or call any function. A
+-- pick is only ever sent back to the person who made it. The boards show totals, and someone
+-- who called every pair right can be worked out from those.
 --
 -- Nothing else changes: no existing table, policy, grant, function, trigger or row is touched.
--- Deleting a card or an account deletes its pairs and picks.
+-- Deleting a card or an account deletes its pairs and picks. A day is never topped up, so nobody
+-- gets a sixth pair.
 --
 -- DEPLOY ORDER: either order is safe. Until this runs, the app shows Winner stays, which
 -- needs no database, and says the daily five is on the way.
@@ -71,6 +74,34 @@ revoke all on public.face_off_matchups from public, anon, authenticated;
 revoke all on public.face_off_votes from public, anon, authenticated;
 grant select, insert on public.face_off_matchups to service_role;
 grant select, insert on public.face_off_votes to service_role;
+
+-- p_cards: a1, b1, a2, b2 and so on. Returns nothing when the day is already made.
+create or replace function public.make_face_off_day(p_day date, p_cards uuid[])
+returns int
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_made int;
+begin
+  if coalesce(cardinality(p_cards), 0) not in (2, 4, 6, 8, 10) then
+    raise exception 'one to five pairs' using errcode = '22023';
+  end if;
+  if (select count(distinct c) from unnest(p_cards) c) <> cardinality(p_cards) then
+    raise exception 'a card can play once a day' using errcode = '22023';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtext('face_off_day'), p_day - date '2026-01-01');
+  if exists (select 1 from public.face_off_matchups m where m.day = p_day) then
+    return 0;
+  end if;
+  insert into public.face_off_matchups (day, slot, card_a, card_b)
+  select p_day, n, p_cards[n * 2 - 1], p_cards[n * 2]
+  from generate_series(1, cardinality(p_cards) / 2) n;
+  get diagnostics v_made = row_count;
+  return v_made;
+end;
+$$;
 
 create or replace function public.face_off_counts(p_matchups uuid[])
 returns table (matchup_id uuid, votes_a bigint, votes_b bigint)
@@ -243,6 +274,7 @@ as $$
   limit least(greatest(coalesce(p_limit, 0), 0), 200);
 $$;
 
+revoke all on function public.make_face_off_day(date, uuid[]) from public, anon, authenticated;
 revoke all on function public.face_off_counts(uuid[]) from public, anon, authenticated;
 revoke all on function public.cast_face_off_vote(uuid, uuid, text, timestamptz) from public, anon, authenticated;
 revoke all on function public.face_off_days(uuid, date) from public, anon, authenticated;
@@ -250,6 +282,7 @@ revoke all on function public.face_off_sides(date, date) from public, anon, auth
 revoke all on function public.face_off_card_board(date, date, int) from public, anon, authenticated;
 revoke all on function public.face_off_collector_board(date, date, int) from public, anon, authenticated;
 revoke all on function public.face_off_player_board(date, date, int) from public, anon, authenticated;
+grant execute on function public.make_face_off_day(date, uuid[]) to service_role;
 grant execute on function public.face_off_counts(uuid[]) to service_role;
 grant execute on function public.cast_face_off_vote(uuid, uuid, text, timestamptz) to service_role;
 grant execute on function public.face_off_days(uuid, date) to service_role;

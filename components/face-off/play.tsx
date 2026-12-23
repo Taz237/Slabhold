@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { absoluteUrl, copyText } from "@/components/share-button";
 import { CardPhoto, FOCUS, PRIMARY, SEAM_MIN, SECONDARY, Stage, Tape } from "@/components/face-off/stage";
-import { WinnerStays } from "@/components/face-off/run";
+import { useArrowPick, WinnerStays } from "@/components/face-off/run";
 import { signupPath } from "@/lib/auth/safe-next";
 import {
   FACE_OFF_PATH,
@@ -27,152 +27,221 @@ import { isNativeApp } from "@/lib/ios/platform";
 import { nativeShare } from "@/lib/ios/share";
 import { postSharePayload, shareOrCopy } from "@/lib/share/sheet";
 
-/** A tap this soon after the reveal is the end of the same tap, not a Next. */
-const NEXT_GUARD_MS = 450;
+/** A tap this soon after a pair or a result appears is the end of the last tap, not a new one. */
+const TAP_GUARD_MS = 450;
+const SEND_TIMEOUT_MS = 10_000;
 const PICKS_KEY = "slabhold.face-off";
+const RETRY: VoteResult = { ok: false, error: "Couldn't save that pick. Try again.", then: "retry" };
 
-type Local = { day: string; picks: Record<string, Side> };
+/** Today on this device: a visitor's picks, and pairs with their own card they have seen. */
+type Local = { day: string; picks: Record<string, Side>; watched: string[] };
 
-/** A visitor's picks for today, on this device only. They are sent once they log in. */
 function readLocal(day: string): Local {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(PICKS_KEY) ?? "null") as Local | null;
-    if (saved?.day === day && saved.picks) return saved;
+    const saved = JSON.parse(window.localStorage.getItem(PICKS_KEY) ?? "null") as Partial<Local> | null;
+    if (saved?.day === day) return { day, picks: saved.picks ?? {}, watched: saved.watched ?? [] };
   } catch {
     // Blocked or broken storage: the game still plays.
   }
-  return { day, picks: {} };
+  return { day, picks: {}, watched: [] };
 }
-function writeLocal(local: Local | null) {
+function changeLocal(day: string, change: (local: Local) => void) {
   try {
-    if (local) window.localStorage.setItem(PICKS_KEY, JSON.stringify(local));
-    else window.localStorage.removeItem(PICKS_KEY);
+    const local = readLocal(day);
+    change(local);
+    window.localStorage.setItem(PICKS_KEY, JSON.stringify(local));
   } catch {
     // See readLocal.
   }
 }
 
 async function sendPick(matchupId: string, side: Side): Promise<VoteResult> {
-  const response = await fetch("/api/face-off/vote", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ matchupId, side }),
-  });
-  return (await response.json()) as VoteResult;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
+  try {
+    const response = await fetch("/api/face-off/vote", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ matchupId, side }),
+      signal: controller.signal,
+    });
+    return (await response.json()) as VoteResult;
+  } catch {
+    return RETRY;
+  } finally {
+    window.clearTimeout(timer);
+  }
 }
 
+/** The votes with a visitor's own pick in them, so every number on screen agrees. */
 const plusMine = (votes: Votes, side: Side): Votes => ({ ...votes, [side]: votes[side] + 1 });
-const done = (item: Matchup, watched: ReadonlySet<string>) => Boolean(item.mine) || (Boolean(item.owned) && watched.has(item.id));
+const done = (item: Matchup, watched: ReadonlySet<string>) => Boolean(item.mine && item.votes) || (Boolean(item.owned) && watched.has(item.id));
 
-export function Play({ initial, onBoards }: { initial: FaceOffDay; onBoards: () => void }) {
-  const [matchups, setMatchups] = useState(initial.matchups);
+/**
+ * What this visit already picked. Back from a card brings the page's first copy back, from before
+ * the picks, so they are laid over it.
+ */
+let kept: { day: string; viewerId: string | null; picks: Map<string, Pick<Matchup, "mine" | "votes">> } | null = null;
+function withKept(day: FaceOffDay): Matchup[] {
+  if (kept?.day !== day.day || kept.viewerId !== day.viewerId) return day.matchups;
+  const { picks } = kept;
+  return day.matchups.map((item) => (item.mine ? item : { ...item, ...picks.get(item.id) }));
+}
+function keep(day: FaceOffDay, id: string, pick: Pick<Matchup, "mine" | "votes">) {
+  if (kept?.day !== day.day || kept.viewerId !== day.viewerId) kept = { day: day.day, viewerId: day.viewerId, picks: new Map() };
+  kept.picks.set(id, pick);
+}
+
+/** Today's game. Past midnight it asks for the new day and starts over. */
+export function Play({ initial, active, onBoards }: { initial: FaceOffDay; active: boolean; onBoards: () => void }) {
+  const [day, setDay] = useState(initial);
+  const reload = useCallback(async () => {
+    try {
+      const response = await fetch("/api/face-off", { cache: "no-store" });
+      if (response.ok) setDay((await response.json()) as FaceOffDay);
+    } catch {
+      // Offline: the old five stay until the next try.
+    }
+  }, []);
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === "visible" && Date.now() >= new Date(day.endsAt).getTime()) void reload();
+    };
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, [day.endsAt, reload]);
+  return <Today key={`${day.day}:${day.viewerId ?? ""}`} day={day} active={active} onReload={reload} onBoards={onBoards} />;
+}
+
+function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: boolean; onReload: () => Promise<void>; onBoards: () => void }) {
+  const signedIn = day.viewerId !== null;
+  const [matchups, setMatchups] = useState(() => withKept(day));
   const [watched, setWatched] = useState<ReadonlySet<string>>(new Set());
-  const [at, setAt] = useState(() => initial.matchups.findIndex((item) => !item.mine));
+  const [currentId, setCurrentId] = useState<string | null>(() => withKept(day).find((item) => !item.mine)?.id ?? null);
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
-  const revealed = useRef(0);
+  /** When the pair, or its result, came up. */
+  const appeared = useRef(0);
   const next = useRef<HTMLButtonElement>(null);
-
-  // A visitor's own picks come back; after logging in they are sent, once.
+  const list = useRef(matchups);
   useEffect(() => {
-    const local = readLocal(initial.day);
-    const mine = initial.matchups.filter((item) => local.picks[item.id] && !item.mine && !item.owned);
-    if (mine.length === 0) return;
+    list.current = matchups;
+  }, [matchups]);
+
+  const put = useCallback((id: string, change: Partial<Matchup>) => setMatchups((all) => all.map((item) => (item.id === id ? { ...item, ...change } : item))), []);
+  const settle = useCallback(
+    (id: string, side: Side, votes: Votes) => {
+      const pick = { mine: side, votes: signedIn ? votes : plusMine(votes, side) };
+      keep(day, id, pick);
+      put(id, pick);
+    },
+    [day, put, signedIn],
+  );
+  const goTo = useCallback((all: readonly Matchup[], seen: ReadonlySet<string>) => {
+    appeared.current = Date.now();
+    setCurrentId(all.find((item) => !done(item, seen))?.id ?? null);
+  }, []);
+
+  // Pairs with their own card they already watched, and a visitor's picks. After logging in
+  // those are sent; only the ones that were taken leave this device.
+  useEffect(() => {
+    const local = readLocal(day.day);
+    const waiting = list.current.filter((item) => local.picks[item.id] && !item.mine && !item.owned);
+    if (local.watched.length === 0 && waiting.length === 0) return;
     let live = true;
-    void Promise.all(
-      mine.map(async (item) => {
-        const side = local.picks[item.id];
-        const result = await sendPick(item.id, side).catch(() => null);
-        return result?.ok ? { ...item, mine: result.side ?? side, votes: result.votes } : item;
-      }),
-    ).then((results) => {
+    void Promise.all(waiting.map(async (item) => ({ id: item.id, side: local.picks[item.id], result: await sendPick(item.id, local.picks[item.id]) }))).then((sent) => {
+      const taken = new Map(sent.flatMap(({ id, side, result }) => (result.ok && (!signedIn || result.saved) ? [[id, { side: result.side ?? side, votes: result.votes }] as const] : [])));
+      if (signedIn) changeLocal(day.day, (saved) => taken.forEach((_, id) => delete saved.picks[id]));
       if (!live) return;
-      if (initial.signedIn) writeLocal(null);
-      const byId = new Map(results.map((item) => [item.id, item]));
-      const merged = initial.matchups.map((item) => byId.get(item.id) ?? item);
-      setMatchups(merged);
-      setAt(merged.findIndex((item) => !item.mine));
+      const seen = new Set(local.watched);
+      setWatched(seen);
+      // Anything picked on screen meanwhile stands.
+      const open = [...taken].filter(([id]) => !list.current.find((item) => item.id === id)?.mine);
+      for (const [id, { side, votes }] of open) settle(id, side, votes);
+      const merged = list.current.map((item) => {
+        const pick = open.find(([id]) => id === item.id)?.[1];
+        return pick ? { ...item, mine: pick.side, votes: pick.votes } : item;
+      });
+      setCurrentId((id) => {
+        const now = merged.find((item) => item.id === id);
+        const justPicked = list.current.find((item) => item.id === id)?.mine;
+        return now && (justPicked || !done(now, seen)) ? id : (merged.find((item) => !done(item, seen))?.id ?? null);
+      });
     });
     return () => {
       live = false;
     };
-  }, [initial]);
+  }, [day.day, settle, signedIn]);
 
+  const at = matchups.findIndex((item) => item.id === currentId);
   const current = at >= 0 ? matchups[at] : undefined;
 
   const pick = useCallback(
     (side: Side) => {
-      if (!current || current.mine || current.owned) return;
+      if (!current || current.mine || current.owned || Date.now() - appeared.current < TAP_GUARD_MS) return;
       const { id } = current;
       setError(null);
       haptic("snap");
-      revealed.current = Date.now();
-      const put = (change: Partial<Matchup>) => setMatchups((list) => list.map((item) => (item.id === id ? { ...item, ...change } : item)));
-      put({ mine: side });
-      if (!initial.signedIn) {
-        const local = readLocal(initial.day);
-        writeLocal({ ...local, picks: { ...local.picks, [id]: side } });
-      }
-      void sendPick(id, side)
-        .catch((): VoteResult => ({ ok: false, error: "Couldn't save that pick. Try again." }))
-        .then((result) => {
-          if (!result.ok) {
-            put({ mine: null, votes: null });
-            setError(result.error);
-            return;
-          }
+      put(id, { mine: side });
+      void sendPick(id, side).then((answer) => {
+        // Signed in but not saved: the session blinked. It must not look saved.
+        const result = answer.ok && signedIn && !answer.saved ? RETRY : answer;
+        appeared.current = Date.now();
+        if (result.ok) {
+          if (!signedIn) changeLocal(day.day, (local) => (local.picks[id] = side));
           // Picked on another device first: that pick stands.
-          put({ mine: result.side ?? side, votes: result.votes });
-          revealed.current = Date.now();
+          settle(id, result.side ?? side, result.votes);
           haptic("lock");
           next.current?.focus({ preventScroll: true });
-        });
+          return;
+        }
+        setError(result.error);
+        put(id, { mine: null, votes: null });
+        if (result.then === "reload") void onReload();
+        if (result.then === "skip") {
+          // This pair can't be played any more. The rest go on.
+          const rest = list.current.filter((item) => item.id !== id);
+          setMatchups(rest);
+          goTo(rest, watched);
+        }
+      });
     },
-    [current, initial.day, initial.signedIn],
+    [current, day.day, goTo, onReload, put, settle, signedIn, watched],
   );
 
   const goOn = useCallback(() => {
-    if (!current || (!current.votes && !current.owned)) return;
-    if (Date.now() - revealed.current < NEXT_GUARD_MS) return;
-    const seen = new Set(watched).add(current.id);
-    setWatched(seen);
-    setAt(matchups.findIndex((item) => !done(item, seen)));
-    window.scrollTo?.({ top: 0 });
-  }, [current, matchups, watched]);
-
-  // Left and right pick, Enter is the Next button's own.
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector("[role=dialog]")) return;
-      if (event.key === "ArrowLeft") pick("a");
-      else if (event.key === "ArrowRight") pick("b");
+    if (!current || (!current.votes && !current.owned) || Date.now() - appeared.current < TAP_GUARD_MS) return;
+    const seen = new Set(watched);
+    if (current.owned) {
+      seen.add(current.id);
+      changeLocal(day.day, (local) => (local.watched = [...new Set([...local.watched, current.id])]));
     }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pick]);
+    setError(null);
+    setWatched(seen);
+    goTo(matchups, seen);
+    window.scrollTo?.({ top: 0 });
+  }, [current, day.day, goTo, matchups, watched]);
 
-  if (running || !initial.ready || matchups.length === 0) {
-    return <WinnerStays note={initial.ready ? null : "The daily five is on the way"} onBack={running ? () => setRunning(false) : undefined} />;
+  useArrowPick(active && !running, pick);
+
+  if (running || !day.ready || matchups.length === 0) {
+    return <WinnerStays active={active} note={day.ready ? null : "The daily five is on the way"} onBack={running ? () => setRunning(false) : undefined} />;
   }
   if (!current) {
-    return <Recap day={initial} matchups={matchups} onRun={() => setRunning(true)} onBoards={onBoards} />;
+    return <Recap day={day} matchups={matchups} onRun={() => setRunning(true)} onReload={onReload} onBoards={onBoards} />;
   }
 
   const shown = current.mine ?? null;
   const settled = Boolean(current.votes);
   const last = matchups.every((item) => item.id === current.id || done(item, watched));
   const total = current.votes ? current.votes.a + current.votes.b : 0;
-  const line = error
-    ? error
-    : current.owned && current.votes
+  const line =
+    error ??
+    (current.owned && current.votes
       ? ownerLine(current.votes, current.owned)
       : shown && current.votes
-        ? initial.signedIn
-          ? resultLine(current.votes, shown)
-          : total === 0
-            ? "Nobody has picked yet. Sign up and go first"
-            : resultLine(plusMine(current.votes, shown), shown)
-        : "";
+        ? resultLine(current.votes, shown)
+        : "");
 
   return (
     <div>
@@ -200,7 +269,7 @@ export function Play({ initial, onBoards }: { initial: FaceOffDay; onBoards: () 
       <div className="mx-auto max-w-2xl">
         <p aria-live="polite" aria-atomic="true" data-face-line="" className={`flex items-baseline justify-between gap-3 text-15 leading-6 font-medium ${line ? "mt-3" : ""}`}>
           <span>{line}</span>
-          {settled && total > 0 ? <span className="shrink-0 text-13 font-normal text-zinc-500 tabular-nums dark:text-zinc-400">{total === 1 ? "1 pick" : `${total} picks`}</span> : null}
+          {settled && total > 0 ? <span className="shrink-0 text-13 font-normal text-zinc-500 tabular-nums dark:text-zinc-400">{`${total === 1 ? "1 pick" : `${total} picks`}${signedIn || current.owned ? "" : " with yours"}`}</span> : null}
         </p>
         {settled || current.owned ? (
           <button ref={next} type="button" onClick={goOn} className={`${PRIMARY} face-row mt-3 w-full`}>
@@ -219,12 +288,12 @@ const subscribeMinute = (onChange: () => void) => {
 };
 
 /** "6h 12m" until the next five, and a fresh page once they land. */
-function Countdown({ endsAt }: { endsAt: string }) {
+function Countdown({ endsAt, onReload }: { endsAt: string; onReload: () => Promise<void> }) {
   const left = useSyncExternalStore(subscribeMinute, () => timeLeft(endsAt, Date.now()), () => "");
   if (!left) return null;
   if (left === "0m") {
     return (
-      <button type="button" onClick={() => window.location.assign(FACE_OFF_PATH)} className={`min-h-11 font-semibold text-violet-700 dark:text-[#A78BFA] ${FOCUS}`}>
+      <button type="button" onClick={() => void onReload()} className={`min-h-11 font-semibold text-violet-700 dark:text-[#A78BFA] ${FOCUS}`}>
         The next five are here
       </button>
     );
@@ -232,10 +301,11 @@ function Countdown({ endsAt }: { endsAt: string }) {
   return <>Next five in {left}</>;
 }
 
-function Recap({ day, matchups, onRun, onBoards }: { day: FaceOffDay; matchups: Matchup[]; onRun: () => void; onBoards: () => void }) {
+function Recap({ day, matchups, onRun, onReload, onBoards }: { day: FaceOffDay; matchups: Matchup[]; onRun: () => void; onReload: () => Promise<void>; onBoards: () => void }) {
+  const signedIn = day.viewerId !== null;
   const [copied, setCopied] = useState(false);
   const played = matchups.some((item) => item.mine);
-  const days = played && day.signedIn ? [day.day, ...day.days] : day.days;
+  const days = played && signedIn ? [day.day, ...day.days] : day.days;
   const streak = streakOf(days, day.day);
   const line = recapLine(matchups);
 
@@ -254,7 +324,7 @@ function Recap({ day, matchups, onRun, onBoards }: { day: FaceOffDay; matchups: 
     <div className="mx-auto max-w-2xl">
       <h2 className="text-[1.375rem] leading-7 font-semibold tracking-tight text-balance">{line}</h2>
       <p className="mt-1 text-13 leading-5 text-zinc-600 tabular-nums dark:text-zinc-400">
-        <Countdown endsAt={day.endsAt} />
+        <Countdown endsAt={day.endsAt} onReload={onReload} />
       </p>
 
       <ul className="mt-4 space-y-2">
@@ -263,7 +333,7 @@ function Recap({ day, matchups, onRun, onBoards }: { day: FaceOffDay; matchups: 
         ))}
       </ul>
 
-      {day.signedIn ? (
+      {signedIn ? (
         <div className="mt-6 flex items-center justify-between gap-4 border-t border-zinc-200 pt-4 dark:border-white/10">
           <p className="text-15 font-semibold">{streak === 0 ? "Play tomorrow to start a streak" : streak === 1 ? "Day one" : `${streak} days in a row`}</p>
           <ol aria-label="Your last seven days" className="flex gap-1.5">
@@ -286,7 +356,7 @@ function Recap({ day, matchups, onRun, onBoards }: { day: FaceOffDay; matchups: 
       )}
 
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <button type="button" onClick={onRun} className={`${day.signedIn ? PRIMARY : SECONDARY} col-span-2`}>
+        <button type="button" onClick={onRun} className={`${signedIn ? PRIMARY : SECONDARY} col-span-2`}>
           Play Winner stays
         </button>
         <button type="button" onClick={onBoards} className={SECONDARY}>

@@ -13,12 +13,12 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { matchupId?: unknown; side?: unknown } | null;
   const side = body?.side;
   if (typeof body?.matchupId !== "string" || !isUuid(body.matchupId) || (side !== "a" && side !== "b")) {
-    return reply({ ok: false, error: "That pick didn't go through. Try again." }, 400);
+    return reply({ ok: false, error: "That pick didn't go through. Try again.", then: "retry" }, 400);
   }
   try {
     return reply(await castFaceOffVote(await getAuthUserId().catch(() => null), body.matchupId, side));
   } catch (error) {
     console.warn("[face-off] vote", error instanceof Error ? error.message : "failed");
-    return reply({ ok: false, error: "Couldn't save that pick. Try again." }, 503);
+    return reply({ ok: false, error: "Couldn't save that pick. Try again.", then: "retry" }, 503);
   }
 }

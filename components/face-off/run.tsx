@@ -18,8 +18,23 @@ function startRun(cards: FaceCard[]): Run | null {
   return { a, b, rest, total: cards.length - 1, held: 0, champion: null, round: 1 };
 }
 
+/** Left and right arrows pick, only while this game is the one on screen. */
+export function useArrowPick(active: boolean, pick: (side: Side) => void) {
+  useEffect(() => {
+    if (!active) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      if (document.querySelector("[role=dialog]") || (event.target as Element | null)?.closest?.("input, textarea, select, [role=tablist], [contenteditable=true]")) return;
+      if (event.key === "ArrowLeft") pick("a");
+      else if (event.key === "ArrowRight") pick("b");
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, pick]);
+}
+
 /** Pick, and the winner stays for the next card. The last one standing is your champion. */
-export function WinnerStays({ note, onBack }: { note: string | null; onBack?: () => void }) {
+export function WinnerStays({ active, note, onBack }: { active: boolean; note: string | null; onBack?: () => void }) {
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [run, setRun] = useState<Run | null>(null);
   const [picked, setPicked] = useState<Side | null>(null);
@@ -79,15 +94,7 @@ export function WinnerStays({ note, onBack }: { note: string | null; onBack?: ()
     [picked, run],
   );
 
-  useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey || document.querySelector("[role=dialog]")) return;
-      if (event.key === "ArrowLeft") pick("a");
-      else if (event.key === "ArrowRight") pick("b");
-    }
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [pick]);
+  useArrowPick(active, pick);
 
   const back = onBack ? (
     <button type="button" onClick={onBack} aria-label="Back to today's five" className={`-ml-3 grid h-11 w-11 shrink-0 place-items-center rounded-full ${FOCUS}`}>

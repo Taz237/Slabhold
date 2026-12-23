@@ -44,7 +44,17 @@ export function FaceOffView({ initial, initialTab }: { initial: FaceOffDay | nul
             key={item.id}
             type="button"
             role="tab"
+            id={`face-tab-${item.id}`}
             aria-selected={tab === item.id}
+            aria-controls={`face-panel-${item.id}`}
+            tabIndex={tab === item.id ? 0 : -1}
+            onKeyDown={(event) => {
+              const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+              if (!step) return;
+              const to = TABS[(TABS.indexOf(item) + step + TABS.length) % TABS.length].id;
+              go(to);
+              document.getElementById(`face-tab-${to}`)?.focus();
+            }}
             onClick={() => tab !== item.id && go(item.id)}
             className={`relative min-h-11 rounded text-15 font-semibold ${FOCUS} ${tab === item.id ? "" : "text-zinc-500 dark:text-zinc-400"}`}
           >
@@ -54,9 +64,9 @@ export function FaceOffView({ initial, initialTab }: { initial: FaceOffDay | nul
         ))}
       </div>
       {/* The game keeps its place while you look at the other tabs. */}
-      <div hidden={tab !== "play"} className="mx-auto max-w-2xl">
+      <div role="tabpanel" id="face-panel-play" aria-labelledby="face-tab-play" hidden={tab !== "play"} className="mx-auto max-w-2xl">
         {initial ? (
-          <Play initial={initial} onBoards={() => go("leaderboard")} />
+          <Play initial={initial} active={tab === "play"} onBoards={() => go("leaderboard")} />
         ) : (
           <div className="py-16 text-center">
             <p className="text-15 font-semibold">Couldn&apos;t load Face-off</p>
@@ -67,8 +77,16 @@ export function FaceOffView({ initial, initialTab }: { initial: FaceOffDay | nul
           </div>
         )}
       </div>
-      {tab === "leaderboard" ? <Boards onPlay={() => go("play")} /> : null}
-      {tab === "cards" ? <Wall /> : null}
+      {tab === "leaderboard" ? (
+        <div role="tabpanel" id="face-panel-leaderboard" aria-labelledby="face-tab-leaderboard">
+          <Boards onPlay={() => go("play")} />
+        </div>
+      ) : null}
+      {tab === "cards" ? (
+        <div role="tabpanel" id="face-panel-cards" aria-labelledby="face-tab-cards">
+          <Wall />
+        </div>
+      ) : null}
     </div>
   );
 }

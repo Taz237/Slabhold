@@ -6,11 +6,14 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ranksOf } from "@/components/face-off/boards";
 import { FaceOffView } from "@/components/face-off/face-off-view";
+import { SocialContext } from "@/components/social-provider";
 import type { FaceCard, FaceOffDay, Matchup, Side } from "@/lib/face-off/game";
 
 const card = (n: number, extra: Partial<FaceCard> = {}): FaceCard => ({ id: `c${n}`, href: `/u/p/cards/c${n}`, player: `Player ${n}`, yearLabel: "2024", setName: "Prizm", cardNumber: "1", parallel: "Base", serialRun: null, isRookie: false, isAuto: false, isRelic: false, grade: "", accent: "#888888", imageUrl: "x.jpg", owner: { id: `o${n}`, username: `p${n}` }, ...extra });
 const pair = (n: number, extra: Partial<Matchup> = {}): Matchup => ({ id: `m${n}`, slot: n, a: card(n * 2 - 1), b: card(n * 2), mine: null, owned: null, votes: null, ...extra });
-const day = (extra: Partial<FaceOffDay> = {}): FaceOffDay => ({ day: "2026-12-23", endsAt: "2099-01-01T05:00:00Z", ready: true, signedIn: true, matchups: [pair(1), pair(2)], days: ["2026-12-22"], ...extra });
+let people = 0;
+/** A new person each time: the page remembers this visit's picks per person. */
+const day = (extra: Partial<FaceOffDay> = {}): FaceOffDay => ({ day: "2026-12-23", endsAt: "2099-01-01T05:00:00Z", ready: true, viewerId: `viewer-${(people += 1)}`, matchups: [pair(1), pair(2)], days: ["2026-12-22"], ...extra });
 
 let root: Root | null = null;
 let host: HTMLElement;
@@ -21,6 +24,7 @@ const wait = (ms = 0) => act(async () => { await new Promise((done) => setTimeou
 async function show(initial: FaceOffDay, reply: (pick: Sent) => unknown = ({ side }) => ({ ok: true, side, votes: { a: 6, b: 4 }, saved: true })) {
   sent = [];
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
+    if (String(url).includes("/boards")) return Response.json({ players: [], cards: [], collectors: [], optedIn: false });
     if (String(url).includes("/run")) return Response.json({ cards: Array.from({ length: 4 }, (_, n) => card(50 + n)) });
     const pick = JSON.parse(String(init?.body)) as Sent;
     sent.push(pick);
@@ -29,7 +33,7 @@ async function show(initial: FaceOffDay, reply: (pick: Sent) => unknown = ({ sid
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => root!.render(createElement(FaceOffView, { initial, initialTab: "play" })));
+  await act(async () => root!.render(createElement(SocialContext.Provider, { value: { user: null, blockedIds: [] } as never }, createElement(FaceOffView, { initial, initialTab: "play" }))));
   await wait();
 }
 const button = (name: string) => {
@@ -53,10 +57,11 @@ describe("Face-off on screen", () => {
     await tap("Pick Player 1");
     assert.deepEqual(sent, [{ matchupId: "m1", side: "a" }]);
     assert.match(host.textContent!, /60%.*40%/);
-    assert.match(line(), /Most collectors are with you/);
+    assert.match(line(), /Most picks are with you/);
     assert.equal(host.querySelector("[data-seam]")?.getAttribute("data-seam"), "0.60");
     await wait(500);
     await tap("Next pair");
+    await wait(500);
     await tap("Pick Player 4");
     await wait(500);
     await tap("See how you did");
@@ -69,13 +74,13 @@ describe("Face-off on screen", () => {
     await tap("Pick Player 1");
     await act(async () => host.querySelectorAll<HTMLButtonElement>("[data-face-stage] button")[2].click());
     assert.equal(sent.length, 1);
-    assert.match(line(), /Most collectors/);
+    assert.match(line(), /Most picks/);
   });
 
   it("a refused pick is taken back and says why", async () => {
-    await show(day(), () => ({ ok: false, error: "One of those cards isn't public anymore." }));
+    await show(day(), () => ({ ok: false, error: "Couldn't save that pick. Try again.", then: "retry" }));
     await tap("Pick Player 1");
-    assert.match(line(), /isn't public anymore/);
+    assert.match(line(), /Couldn't save that pick/);
     assert.ok(button("Pick Player 1"));
   });
 
@@ -93,9 +98,9 @@ describe("Face-off on screen", () => {
   });
 
   it("a visitor's picks stay on the phone and are sent once they log in", async () => {
-    await show(day({ signedIn: false, days: [] }), () => ({ ok: true, side: null, votes: { a: 0, b: 0 }, saved: false }));
+    await show(day({ viewerId: null, days: [] }), () => ({ ok: true, side: null, votes: { a: 0, b: 0 }, saved: false }));
     await tap("Pick Player 1");
-    assert.match(line(), /Nobody has picked yet. Sign up and go first/);
+    assert.match(line(), /First pick in.*1 pick with yours/);
     assert.deepEqual(JSON.parse(window.localStorage.getItem("slabhold.face-off")!).picks, { m1: "a" });
     const kept = window.localStorage.getItem("slabhold.face-off")!;
     await act(async () => root!.unmount());
@@ -104,8 +109,79 @@ describe("Face-off on screen", () => {
     await show(day());
     await wait();
     assert.deepEqual(sent, [{ matchupId: "m1", side: "a" }]);
-    assert.equal(window.localStorage.getItem("slabhold.face-off"), null);
+    assert.deepEqual(JSON.parse(window.localStorage.getItem("slabhold.face-off")!).picks, {});
     assert.ok(button("Pick Player 3"), "carries on at the second pair");
+  });
+
+  it("picks that couldn't be sent after logging in stay for next time", async () => {
+    window.localStorage.setItem("slabhold.face-off", JSON.stringify({ day: "2026-12-23", picks: { m1: "a", m2: "b" }, watched: [] }));
+    await show(day(), ({ matchupId, side }) => (matchupId === "m1" ? { ok: true, side, votes: { a: 1, b: 0 }, saved: true } : { ok: false, error: "x", then: "retry" }));
+    await wait();
+    assert.deepEqual(JSON.parse(window.localStorage.getItem("slabhold.face-off")!).picks, { m2: "b" });
+  });
+
+  it("a pick that wasn't saved never looks saved", async () => {
+    await show(day(), () => ({ ok: true, side: null, votes: { a: 3, b: 1 }, saved: false }));
+    await tap("Pick Player 1");
+    assert.match(line(), /Couldn't save that pick/);
+    assert.doesNotMatch(host.textContent!, /picks/);
+  });
+
+  it("a visitor's line, count and numbers all agree", async () => {
+    await show(day({ viewerId: null }), () => ({ ok: true, side: null, votes: { a: 1, b: 1 }, saved: false }));
+    await tap("Pick Player 1");
+    assert.match(line(), /2 of 3 picked this one.*3 picks with yours/);
+    assert.deepEqual([...host.querySelectorAll(".face-figure")].map((item) => item.textContent), ["2", "1"]);
+  });
+
+  it("a pair that can't be played any more steps aside", async () => {
+    await show(day(), () => ({ ok: false, error: "One of those cards isn't public anymore.", then: "skip" }));
+    await tap("Pick Player 1");
+    assert.match(line(), /isn't public anymore/);
+    assert.ok(button("Pick Player 3"));
+  });
+
+  it("a double tap never picks on the next pair", async () => {
+    await show(day());
+    await tap("Pick Player 1");
+    await wait(500);
+    const first = () => host.querySelector<HTMLButtonElement>("[data-face-stage] button")!;
+    await act(async () => first().click());
+    await act(async () => first().click());
+    assert.equal(sent.length, 1);
+    assert.ok(button("Pick Player 3"));
+  });
+
+  it("arrow keys pick on Play only, and never from a held key", async () => {
+    await show(day());
+    const press = (init: KeyboardEventInit) => act(async () => void window.dispatchEvent(new KeyboardEvent("keydown", init)));
+    await tap("Leaderboard");
+    await press({ key: "ArrowRight" });
+    await tap("Play");
+    await press({ key: "ArrowRight", repeat: true });
+    assert.equal(sent.length, 0);
+    await press({ key: "ArrowRight" });
+    assert.deepEqual(sent, [{ matchupId: "m1", side: "b" }]);
+  });
+
+  it("Back from a card keeps what you picked", async () => {
+    const same = day();
+    await show(same);
+    await tap("Pick Player 1");
+    await act(async () => root!.unmount());
+    host.remove();
+    await show(same);
+    assert.ok(button("Pick Player 3"));
+    assert.equal(sent.length, 0);
+  });
+
+  it("a day that ended brings in the new five", async () => {
+    await show(day(), () => ({ ok: false, error: "That day is over. Here are today's five.", then: "reload" }));
+    const plain = globalThis.fetch;
+    globalThis.fetch = (async (url: string, init?: RequestInit) => (init?.method ? plain(url, init) : Response.json(day({ day: "2026-12-24", matchups: [pair(8)] })))) as typeof fetch;
+    await tap("Pick Player 1");
+    await wait();
+    assert.ok(button("Pick Player 15"));
   });
 
   it("before the votes table exists Winner stays is the game, down to one champion", async () => {

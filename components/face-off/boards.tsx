@@ -1,19 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CardPhoto, FOCUS, PRIMARY, SECONDARY } from "@/components/face-off/stage";
 import { SmallAvatarImg } from "@/components/small-avatar-img";
 import { useSocial } from "@/components/social-provider";
-import type { BoardId, BoardPerson, Boards as BoardData, BoardSpan } from "@/lib/face-off/game";
+import type { BoardId, BoardPerson, BoardsReply as BoardData, BoardSpan } from "@/lib/face-off/game";
 import { initials } from "@/lib/format";
 import { haptic } from "@/lib/ios/haptics";
+import { setLeaderboardOptIn } from "@/lib/leaderboard/revalidate";
 import { userHref } from "@/lib/social/user-href";
 import { useSlidingPill } from "@/lib/ui/sliding-pill";
 
 const BOARDS: { id: BoardId; label: string; about: string }[] = [
-  { id: "players", label: "Players", about: "Picks with the crowd" },
   { id: "cards", label: "Cards", about: "Votes each card has won" },
+  { id: "players", label: "Players", about: "Picks with the crowd" },
   { id: "collectors", label: "Collectors", about: "Votes their cards have won" },
 ];
 const SPANS: { id: BoardSpan; label: string }[] = [
@@ -44,11 +45,9 @@ function Face({ person, big }: { person: BoardPerson; big: boolean }) {
   );
 }
 
-function placesOf(board: BoardId, data: BoardData, me: string | null, hidden: ReadonlySet<string>): Place[] {
+function placesOf(board: BoardId, data: BoardData, me: string | null): Place[] {
   if (board === "cards") {
-    return data.cards
-      .filter(({ card }) => !hidden.has(card.owner.id))
-      .map(({ card, votes, total }) => ({
+    return data.cards.map(({ card, votes, total }) => ({
         key: card.id,
         href: card.href,
         name: card.player,
@@ -67,18 +66,14 @@ function placesOf(board: BoardId, data: BoardData, me: string | null, hidden: Re
     art: (big: boolean) => <Face person={one} big={big} />,
   });
   if (board === "players") {
-    return data.players
-      .filter((row) => !hidden.has(row.person.id))
-      .map((row) => ({ ...person(row.person), detail: `@${row.person.username}, ${row.called} of ${row.counted}`, score: row.called, unit: "right" }));
+    return data.players.map((row) => ({ ...person(row.person), detail: `@${row.person.username}, ${row.called} of ${row.counted}`, score: row.called, unit: "right" }));
   }
-  return data.collectors
-    .filter((row) => !hidden.has(row.person.id))
-    .map((row) => ({ ...person(row.person), detail: `@${row.person.username}, won ${row.wins} ${plural(row.wins, "match-up")}`, score: row.votes, unit: plural(row.votes, "vote") }));
+  return data.collectors.map((row) => ({ ...person(row.person), detail: `@${row.person.username}, won ${row.wins} ${plural(row.wins, "match-up")}`, score: row.votes, unit: plural(row.votes, "vote") }));
 }
 
 export function Boards({ onPlay }: { onPlay: () => void }) {
-  const { user, blockedIds } = useSocial();
-  const [board, setBoard] = useState<BoardId>("players");
+  const { user } = useSocial();
+  const [board, setBoard] = useState<BoardId>("cards");
   const [span, setSpan] = useState<BoardSpan>("week");
   const [data, setData] = useState<Partial<Record<BoardSpan, BoardData>>>({});
   const [failed, setFailed] = useState(false);
@@ -98,8 +93,7 @@ export function Boards({ onPlay }: { onPlay: () => void }) {
     return () => controller.abort();
   }, [have, span, tries]);
 
-  const hidden = useMemo(() => new Set(blockedIds ?? []), [blockedIds]);
-  const places = have ? placesOf(board, have, user?.id ?? null, hidden) : [];
+  const places = have ? placesOf(board, have, user?.id ?? null) : [];
   const ranks = ranksOf(places.map((place) => place.score));
   const about = BOARDS.find((item) => item.id === board)!.about;
 
@@ -165,7 +159,7 @@ export function Boards({ onPlay }: { onPlay: () => void }) {
             <div className="px-4 pt-5 text-center">
               <p className="text-15 font-semibold">These spots are open</p>
               <p className="mx-auto mt-1 max-w-72 text-13 leading-5 text-zinc-600 dark:text-zinc-400">
-                {board === "players" ? "A match-up counts once three people have picked and the day is over." : "Results land at midnight, New York time, once a day is over."}
+                {board === "players" ? "A match-up counts once three people have picked and the day is over." : "Results land soon after midnight, New York time, once a day is over."}
               </p>
               <button type="button" onClick={onPlay} className={`${PRIMARY} mt-4`}>
                 Play today&apos;s five
@@ -190,12 +184,40 @@ export function Boards({ onPlay }: { onPlay: () => void }) {
               </li>
             ))}
           </ol>
-          {have && user && places.length > 0 && !places.some((place) => place.you) ? (
+          {have && board !== "cards" && have.optedIn === false ? <Join /> : null}
+          {have && user && places.length > 0 && !(board !== "cards" && have.optedIn === false) && !places.some((place) => place.you) ? (
             <p className="mt-4 text-center text-13 text-zinc-600 dark:text-zinc-400">
               {board === "players" ? "You're not on this one yet. Play today's five." : "None of your cards are on this one yet."}
             </p>
           ) : null}
         </>
+      )}
+    </div>
+  );
+}
+
+/** Players and Collectors name people, so each person turns that on themselves. */
+function Join() {
+  const [state, setState] = useState<"idle" | "busy" | "in" | "error">("idle");
+  async function join() {
+    setState("busy");
+    const result = await setLeaderboardOptIn(true).catch(() => ({ optedIn: false }));
+    setState(result.optedIn ? "in" : "error");
+  }
+  return (
+    <div className="mt-4 rounded-2xl bg-zinc-100 px-4 py-4 dark:bg-zinc-900">
+      <p className="text-15 font-semibold">{state === "in" ? "You're on the boards" : "You're not shown here"}</p>
+      <p aria-live="polite" className="mt-1 text-13 leading-5 text-zinc-600 dark:text-zinc-400">
+        {state === "in"
+          ? "Your spot shows up in a few minutes. Turn it off any time in Settings, Privacy."
+          : state === "error"
+            ? "Couldn't save that. Try again."
+            : "Turn on Show me on leaderboards to take your spot. It also puts your public cards on the Value board and your name on the Invites board."}
+      </p>
+      {state === "in" ? null : (
+        <button type="button" disabled={state === "busy"} onClick={() => void join()} className={`${PRIMARY} mt-3`}>
+          Show me
+        </button>
       )}
     </div>
   );

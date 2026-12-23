@@ -9,6 +9,7 @@ drop function if exists public.face_off_sides(date, date);
 drop function if exists public.face_off_days(uuid, date);
 drop function if exists public.cast_face_off_vote(uuid, uuid, text, timestamptz);
 drop function if exists public.face_off_counts(uuid[]);
+drop function if exists public.make_face_off_day(date, uuid[]);
 drop table if exists public.face_off_votes;
 drop table if exists public.face_off_matchups;
 

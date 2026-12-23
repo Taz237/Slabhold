@@ -50,6 +50,7 @@ end $t$;`,
         "select * from public.face_off_matchups",
         `insert into public.face_off_votes values ('${id(21)}', '${id(1)}', 'a')`,
         vote(1, 21, "a"),
+        `select public.make_face_off_day('2026-12-23', array['${id(11)}', '${id(12)}']::uuid[])`,
         `select * from public.face_off_days('${id(1)}', '2026-01-01')`,
         "select * from public.face_off_sides('2026-01-01', '2026-12-31')",
         "select * from public.face_off_player_board('2026-01-01', '2026-12-31', 5)",
@@ -87,6 +88,18 @@ end $t$;`,
     expect(vote(4, 21, "a", "2026-12-24 00:29-05"), "(saved,a,2,1)", "mid-game");
     // 11 PM in New York is already tomorrow in UTC.
     expect(vote(3, 21, "a", "2026-12-24 04:00Z"), "(saved,a,3,1)", "evening");
+  });
+
+  it("many first visits at once make one set of pairs, and a day is never topped up", async () => {
+    const make = (cards: number[]) => `select public.make_face_off_day('2026-12-30', array[${cards.map((n) => `'${id(n)}'`).join()}]::uuid[]) as made`;
+    const sets = [[11, 12, 13, 14], [13, 12, 11, 15], [16, 11, 12, 14], [15, 16, 13, 11]];
+    const results = await pg.runAtOnce(sets.map((cards) => `set role service_role; ${make(cards)};`));
+    assert.deepEqual(results.map((result) => result.stdout.trim().split("\n").at(-1)).sort(), ["0", "0", "0", "2"]);
+    expect("select count(*), count(distinct card_a) from public.face_off_matchups where day = '2026-12-30'", "(2,2)", "one set");
+    pg.run(`delete from public.face_off_matchups where day = '2026-12-30' and slot = 1;`, "a card went away");
+    expect(make([11, 12, 13, 14]), "(0)", "not topped up");
+    assert.throws(() => pg.run(`set role service_role; ${make([11, 12, 11, 13]).replace("12-30", "12-31")};`, "twice"), /once a day/);
+    assert.throws(() => pg.run(`set role service_role; ${make([11]).replace("12-30", "12-31")};`, "odd"), /one to five/);
   });
 
   it("a private or sold card closes its pair, and the pick someone made still reads back", () => {

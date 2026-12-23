@@ -62,6 +62,10 @@ describe("face-off: honest results", () => {
     assert.equal(resultLine({ a: 3, b: 1 }, "a"), "3 of 4 picked this one");
     assert.equal(resultLine({ a: 5, b: 5 }, "a"), "Dead even");
     assert.equal(resultLine({ a: 9, b: 1 }, "b"), "Bold pick. Few went with that one");
+    assert.equal(resultLine({ a: 26, b: 74 }, "a"), "The crowd went the other way");
+    assert.equal(resultLine({ a: 45, b: 55 }, "a"), "Close, but the crowd went the other way");
+    assert.equal(resultLine({ a: 101, b: 100 }, "a"), "You're ahead by a hair");
+    assert.equal(resultLine({ a: 4, b: 1 }, "a"), "Most picks are with you");
     assert.equal(ownerLine({ a: 0, b: 0 }, "a"), "Your card is up. No picks yet");
     assert.equal(ownerLine({ a: 1, b: 3 }, "a"), "Your card is up. It's behind, 1 of 4");
   });
@@ -71,6 +75,8 @@ describe("face-off: honest results", () => {
     assert.equal(recapLine([pair("a", 1, 0)]), "You're first in today");
     assert.equal(recapLine([pair("a", 3, 1), pair("b", 3, 1), pair("a", 1, 0)]), "You're with the crowd on 1 of 2");
     assert.equal(recapLine([pair("a", 3, 1), pair("a", 2, 1)]), "You called every one so far");
+    assert.equal(recapLine([pair("a", 2, 2), pair("b", 3, 3)]), "All tied up so far");
+    assert.equal(recapLine([pair("a", 2, 2), pair("b", 3, 1)]), "You're with the crowd on 0 of 1");
     assert.equal(recapLine([pair(null, 3, 1)]), "That's today's five");
   });
 });
