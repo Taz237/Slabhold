@@ -13,7 +13,7 @@ describe("a card as sellers write it", () => {
   it("cleans a typed set name and leaves whole ones alone", () => {
     for (const [saved, plain] of [
       ["Paniniprizm", "Panini prizm"], ["Panini - Noir Basketball", "Panini Noir"], ["Panini Impeccable Baseball", "Panini Impeccable"], ["U.D. Draft Edition", "Upper Deck Draft Edition"], ["UD Reserve", "UD Reserve"],
-      ["Topps x Bob Ross The Joy of Baseball", "Topps Bob Ross The Joy of Baseball"], ["Topps Basketball", "Topps Basketball"], ["Bowman Football", "Bowman Football"], ["Panini Donruss Football", "Panini Donruss Football"],
+      ["Topps x Bob Ross The Joy of Baseball", "Topps Bob Ross"], ["Panini Optic", "Donruss Optic"], ["Optic", "Donruss Optic"], ["Contenders Optic", "Contenders Optic"], ["Topps Basketball", "Topps Basketball"], ["Bowman Football", "Bowman Football"], ["Panini Donruss Football", "Panini Donruss Football"],
       ["Panini", "Panini"], ["E-X", "E-X"], ["SPx", "SPx"], ["", ""],
     ] as const) assert.equal(plainSetName(saved), plain, saved);
   });

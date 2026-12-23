@@ -1,6 +1,6 @@
 import { loadProductData } from "@/lib/cards/product-data";
-import { withProductList } from "./known-run";
-import { asLookupCard } from "./lookup-card";
+import { consumeNumberlessSearch } from "./rate-limit";
+import { readPriceCard } from "./read-card";
 import "server-only";
 
 import { runAfterResponse } from "@/lib/server/after-response";
@@ -238,8 +238,7 @@ export async function getSoldComps(
   // The search is the card as saved. The filter adds the parallel's known print run (the
   // checklist's /50 for a Gold Refractor saved with no run), so a numbered parallel keeps its own
   // /run sales and no others. The search text and its cache are unchanged.
-  const searchCard = asLookupCard(toMatchCard(card));
-  const matchCard = withProductList(searchCard, await loadProductData().catch(() => null));
+  const { search: searchCard, match: matchCard, complete } = await readPriceCard({ ...toMatchCard(card), insertName: card.insertName }, await loadProductData().catch(() => null));
   const query = buildSoldSearchQuery(searchCard);
   if (!query || !card.id) {
     return { ok: false, unavailable: true };
@@ -286,6 +285,9 @@ export async function getSoldComps(
     };
   }
 
+  // A saved sale can need the checklist to count. Without it a refresh would save "no sales" over it.
+  if (!complete) return { ok: false, unavailable: true };
+
   if (options?.beforeRequest) {
     const allowed = await options.beforeRequest();
     if (!allowed) return { ok: false, rateLimited: true };
@@ -304,6 +306,7 @@ export async function getSoldComps(
       fetchSold: fetchTrawlSold,
       kept: (found) => matchComps(matchCard, found).length,
       allowSecond: options?.beforeTrawl,
+      allowNumberless: consumeNumberlessSearch,
     });
 
     if (!result.ok) {

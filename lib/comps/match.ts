@@ -1,7 +1,9 @@
 import { canonicalParallelName, parallelAliasNames } from "@/lib/cards/parallels";
 import { parseGrade, RAW_GRADE, SLAB_TITLE_GRADER_PATTERN } from "@/lib/card-options";
+import type { CardFacts } from "./checklist-facts";
 import { usdListing } from "./currency";
 import { asSellersWrite, titleForCard, titleIsPrizmsTwin, titleIsLookAlike, titleMayBePrizmSet, titleMissesUpperDeckSet, titleNamesOtherLevel } from "./seller-names";
+import { plainWords, saysPhrase } from "./insert-words";
 import { filterPriceOutliers } from "./stats";
 import type { CleanedSale, TrawlSoldResult } from "./types";
 
@@ -68,6 +70,8 @@ export type MatchCard = {
    * list, an empty borderRivalRuns says nothing, so a title may not skip "Border".
    */
   borderListChecked?: boolean;
+  /** What the checklist says this card is (lib/comps/read-card.ts). Missing: not on a list, or not certain. */
+  facts?: CardFacts;
   gradeQualifier?: string | null;
   isRookie?: boolean;
   /** Used so a WNBA Prizm card can keep WNBA titles. */
@@ -78,7 +82,7 @@ export type MatchCard = {
 const TITLE_JUNK =
   /\b(?:lot|lots|proxy|reprint|custom|candidate|worthy|you\s+pick|RP|bundle|complete\s+set|team\s+set|set\s+of)\b|\bx[2-9]\b|\b\d+\s*x\b|\b\d+\s*cards?\b/i;
 
-const AUTO_RE = /\b(?:auto|autograph|autographed|signed)\b/i;
+const AUTO_RE = /\b(?:autos?|autographs?|autographed|signed)\b/i;
 const RELIC_RE = /\b(?:patch|relic)\b/i;
 /** "/99", "#/99", "23/99", "23 / 99". The left number is kept to spot seasons and grades. */
 const SERIAL_RE = /(?:(\d+(?:\.\d+)?)\s*)?\/\s*(\d+)\b/g;
@@ -622,6 +626,10 @@ export type SoldSearchPlan = {
   looser: string | null;
   /** The looser search runs when the first found fewer exact sales than this. */
   looserBelow?: number;
+  /** The looser search is one with no card number that only the checklist allows. It has a daily cap of its own. */
+  capped?: true;
+  /** What runs in its place when that cap is used up: the looser search the card had before. */
+  uncapped?: { looser: string; looserBelow: number };
 };
 
 /**
@@ -634,7 +642,8 @@ export type SoldSearchPlan = {
 export function buildSoldSearchPlan(saved: MatchCard): SoldSearchPlan {
   const card = asSellersWrite(saved);
   const year = startYearOf(card);
-  const set = searchSetName(card.setBrand);
+  // "Panini Optic" is matched as Donruss Optic, but plenty of sellers write only "Optic".
+  const set = searchSetName(/^(?:panini )?optic$/i.test(saved.setBrand.trim()) ? "Optic" : card.setBrand);
   const num = normalizeCardNumber(card.cardNumber);
   const numbered = !card.noNumber && Boolean(num);
   // With no card number the whole name has to carry the search.
@@ -653,11 +662,104 @@ export function buildSoldSearchPlan(saved: MatchCard): SoldSearchPlan {
   const join = (...parts: string[]) => parts.filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
 
   const primary = join(year, set, player, numbered ? num : "", parallelPart, gradePart);
+  let looser: { looser: string; looserBelow: number } | null = null;
   // A name with no color word ("Sandglitter") is searched as written. One looser search drops it.
-  if (numbered && named && colors.length === 0 && !savedColor) return { primary, looser: join(year, set, player, num, gradePart), looserBelow: 1 };
+  if (numbered && named && colors.length === 0 && !savedColor) looser = { looser: join(year, set, player, num, gradePart), looserBelow: 1 };
   // Some sellers print only the serial ("#50/50"), never the card number: search without it.
-  if (numbered && named && card.numberOptional) return { primary, looser: join(year, set, player, parallelPart, gradePart), looserBelow: 3 };
+  else if (numbered && named && card.numberOptional) looser = { looser: join(year, set, player, parallelPart, gradePart), looserBelow: 3 };
+  // Sellers often leave the number off a card with a name of its own ("Edgecombe YouthQuake Orange /25").
+  const open = numbered ? numberlessWords(card) : null;
+  if (open != null) return { primary, looser: join(year, set, player, open, parallelPart, gradePart), looserBelow: 3, capped: true, ...(looser ? { uncapped: looser } : {}) };
+  if (looser) return { primary, ...looser };
   return { primary, looser: null };
+}
+
+/**
+ * What takes the card number's place in a search, or null when nothing can. An insert's name, or
+ * nothing at all for a player with one card in the product. That one needs a named parallel and a
+ * print run too: without them the search is every card of the player's, and most of it would be waste.
+ */
+function numberlessWords(card: MatchCard): string | null {
+  if (!card.facts?.numberless || !card.setBrand.trim() || card.playerName.trim().split(/\s+/).length < 2) return null;
+  const numberedParallel = !parallelIsBase(card.parallel) && typeof card.serialRun === "number" && card.serialRun > 0;
+  if (card.facts.insert) {
+    // The parallel can be the insert itself ("Color Blast"): it is in the search already.
+    return saysPhrase(card.parallel ?? "", card.facts.insert) ? "" : card.facts.insert;
+  }
+  return numberedParallel ? "" : null;
+}
+
+/** Words that never say which card it is. */
+const TITLE_NOISE = new Set("rc rookie rookies card cards nba nfl mlb nhl wnba ncaa basketball football baseball hockey soccer sp ssp case hit insert refractor refractors prizm prizms foil parallel numbered serial raw ungraded nm near mint pack fresh rare hot invest look wow panini the d".split(" "));
+const SIGNED_NOISE = ["auto", "autos", "autograph", "autographs", "autographed", "signed", "signature", "signatures"];
+const RELIC_NOISE = ["relic", "relics", "patch", "patches", "jersey", "memorabilia"];
+
+/**
+ * Nothing in the title is left over once the card's own details and seller filler are taken out. A
+ * word we can't place ("Signatures", "Ink", "Dual", "& Cooper Flagg", "Sonic", "YQ9") could be what
+ * makes it another card, and there is no card number to say it isn't. Open beats wrong.
+ */
+function everyWordIsThisCard(title: string, card: MatchCard): boolean {
+  const start = Number(startYearOf(card));
+  const own = new Set(
+    [
+      card.facts?.insert, card.facts?.team, card.setBrand, card.playerName, card.parallel,
+      String(start), String(start + 1), String(start).slice(2), String(start + 1).slice(2),
+      ...(isRawCard(card) ? [] : [card.grade, "gem mint mt", "graded"]),
+      ...(card.isAuto ? SIGNED_NOISE : []),
+      ...(card.isRelic ? RELIC_NOISE : []),
+    ].flatMap((text) => plainWords(text ?? "").split(" ")),
+  );
+  const rest = title.replace(SERIAL_WORDS_RE, " ").replace(/#?\s*(?:\d+\s*)?\/\s*\d+\b/g, " ");
+  // "+" and "&" join a second player or card.
+  if (/[&+]/.test(rest) && !/&/.test(`${card.setBrand} ${card.parallel ?? ""}`)) return false;
+  return plainWords(rest).split(" ").every((word) => !word || own.has(word) || TITLE_NOISE.has(word));
+}
+
+/** A color that is also his name ("Jalen Green", a Green) has to be said apart from every copy of the name. */
+function titleSaysColorBesideName(title: string, card: MatchCard): boolean {
+  if (parallelIsBase(card.parallel)) return true;
+  // "A.J.", "A. J." and "AJ" are one word.
+  const joined = (text: string) => plainWords(text).replace(/\b([a-z]) (?=[a-z]\b)/g, "$1");
+  const name = joined(nameWithoutSuffix(card.playerName)).split(" ");
+  const shared = plainWords(card.parallel ?? "").split(" ").filter((word) => word && name.includes(word));
+  if (shared.length === 0) return true;
+  const last = name[name.length - 1];
+  const text = ` ${joined(title)} `;
+  const first = escapeRegExp(name.slice(0, -1).join(" "));
+  const rest = text
+    .replace(new RegExp(` (?:${first}|${escapeRegExp((name[0] ?? "").slice(0, 1))}|go|mr) ${escapeRegExp(last)}(?= )`, "g"), " ")
+    .replace(new RegExp(` ${escapeRegExp(last)} ${first}(?= )`, "g"), " ");
+  // Only the last name in the title ("Optic Green #17"): one of them is the name.
+  const left = rest === text ? 1 : 0;
+  return shared.every((word) => rest.split(" ").filter((said) => said === word).length > left);
+}
+
+/**
+ * The parallel's words, said about the card. A word the set or the insert has too has to be there
+ * once more for each.
+ */
+function titleSaysOwnColor(title: string, card: MatchCard): boolean {
+  if (parallelIsBase(card.parallel)) return true;
+  const words = plainWords(stripTeamNames(title)).split(" ");
+  const parallel = card.parallel ?? "";
+  const insert = card.facts?.insert ?? "";
+  const others = [card.setBrand, saysPhrase(parallel, insert) ? "" : insert].map((text) => plainWords(text).split(" "));
+  return plainWords(parallel).split(" ").every((word) => {
+    const taken = others.filter((list) => list.includes(word)).length;
+    return taken === 0 || words.filter((said) => said === word).length > taken;
+  });
+}
+
+/** With no card number, the title has to name the card some other way, and nothing else of the player's. */
+function titleNamesCardWithoutNumber(title: string, card: MatchCard, printsOwnRun: boolean): boolean {
+  const facts = card.facts;
+  if (!facts || numberlessWords(card) == null) return false;
+  if (facts.insert && !saysPhrase(title, facts.insert)) return false;
+  if (facts.others.some((name) => saysPhrase(title, name))) return false;
+  if (!everyWordIsThisCard(title, card) || !titleSaysOwnColor(title, card)) return false;
+  // A numbered card's title has to print its run, and an unnumbered one's none.
+  return typeof card.serialRun === "number" && card.serialRun > 0 ? printsOwnRun : titleSerialRuns(title).length === 0;
 }
 
 /** Trawl search string (space-joined, no commas, no "#"). */
@@ -676,8 +778,28 @@ export function titleHashCardNumbers(title: string): string[] {
 }
 
 /** "#" numbers that are not a serial ("#50/50"): the ones that can name a card. "#136 /10" is card 136. */
-function titleCardHashNumbers(title: string): string[] {
-  return titleHashCardNumbers(title.replace(/#\s*\d+\/\d+/g, " "));
+function titleCardHashNumbers(title: string, relic = false): string[] {
+  return titleHashCardNumbers(withoutPicksAndJerseys(title.replace(/#\s*\d+\/\d+/g, " "), relic));
+}
+
+/** "First Round Pick", "1st Overall Pick", "Top Prospect": the pick is already said, so a number after it is the card's. */
+const NAMED_PICK_RE = /\b(?:first|second|third|top|lottery|\d+(?:st|nd|rd|th))[\s-]+(?:(?:round|rd|rnd|overall|draft|nfl|nba|wnba|mlb|nhl)[\s-]+){0,3}(?:pick|selection|overall|prospect)\b/gi;
+const OTHER_NUMBER = "(?:#|\\b(?:no|number)\\.?)?\\s*(?<![\\w/.-])";
+const LEAGUE_WORDS = "(?:(?:nfl|nba|wnba|mlb|nhl|ncaa|draft|overall|ranked|rated|fantasy|top|(?:19|20)\\d\\d)\\s+){0,2}";
+/** "#1 Overall Pick", "No 1 pick", "#1 in the Draft". "#1 Draft Picks" is the set. Two digits at most: nobody is pick or jersey 301. */
+const PICK_AFTER_RE = new RegExp(`${OTHER_NUMBER}\\d{1,2}\\s+${LEAGUE_WORDS}(?:pick|overall|selection|ranked|rank|recruit)\\b|${OTHER_NUMBER}\\d{1,2}\\s+(?:in\\s+the\\s+draft\\b|draft\\b(?!\\s+picks)|(?:career\\s+)?(?:tds?|touchdowns?|hrs?|home\\s+runs?|wins|rings|points|pts)\\b)`, "gi");
+const JERSEY_AFTER_RE = new RegExp(`${OTHER_NUMBER}\\d{1,2}\\s+jersey\\b`, "gi");
+const PROSPECT_AFTER_RE = new RegExp(`${OTHER_NUMBER}(?:10|[1-9])\\s+${LEAGUE_WORDS}prospect\\b`, "gi");
+/** "#1 QB", "The #1 Kicker": a rank. "#4 Guard" is more often the card and what he plays. */
+const POSITION_AFTER_RE = new RegExp(`${OTHER_NUMBER}1\\s+(?:rookie\\s+)?${LEAGUE_WORDS}(?:qb|rb|wr|te|quarterback|running\\s+back|receiver|kicker|pitcher|hitter|shortstop|catcher|goalie|guard|center|forward|player)\\b`, "gi");
+/** "Pick 10", "Drafted #1", "Jersey No. 10", "Top 10". */
+const PICK_BEFORE_RE = /\b(?:pick|drafted|went|selected|ranked|top|wearing|wears|wore|match(?:es|ed)?)\s*(?:at\s+)?(?:(?:number|no)\b\.?\s*)?#?\s*\d{1,2}(?![\w-])/gi;
+const JERSEY_BEFORE_RE = /\bjersey\s*(?:(?:number|no)\b\.?\s*)?#?\s*\d{1,2}(?![\w-])/gi;
+
+/** Where he was drafted, how he ranks and what he wears are never the card's number. A patch card's "Jersey #10" is. */
+function withoutPicksAndJerseys(title: string, relic: boolean): string {
+  const rest = title.replace(NAMED_PICK_RE, " ").replace(PICK_AFTER_RE, " ").replace(PROSPECT_AFTER_RE, " ").replace(POSITION_AFTER_RE, " ").replace(PICK_BEFORE_RE, " ");
+  return relic ? rest : rest.replace(JERSEY_AFTER_RE, " ").replace(JERSEY_BEFORE_RE, " ");
 }
 
 /**
@@ -698,17 +820,51 @@ function titleHasLooseCardNumber(title: string): boolean {
 export function titleHasCardNumber(
   title: string,
   cardNumber?: string,
+  card?: MatchCard,
 ): boolean {
   const num = normalizeCardNumber(cardNumber);
   if (!num) return false;
 
-  const hashTokens = titleCardHashNumbers(title);
+  const hashTokens = titleCardHashNumbers(title, card?.isRelic === true);
   if (hashTokens.length > 0) {
     return hashTokens.some((token) => withoutLetterDash(token) === withoutLetterDash(num));
   }
 
+  // In a slab's title a bare 1 to 10 is nearly always a grade, an auto grade or a subgrade.
+  if (card && /^(?:10|[1-9])$/.test(num) && GRADED_CUE_RE.test(title)) return bareNumberIsPlaced(title, num, card);
+
   // A bare number is never the tail of a longer code: "NL-22" does not name #22.
-  return new RegExp(`(?<![\\w#-])${cardNumberPattern(num)}\\b`, "i").test(title);
+  return new RegExp(`(?<![\\w#-])${cardNumberPattern(num)}\\b`, "i").test(withoutRunsAndGrades(title, card?.isRelic === true));
+}
+
+/** "Carlson 10 PSA 9": straight behind his name, the set or the parallel, and not said to be a grade. */
+function bareNumberIsPlaced(title: string, num: string, card: MatchCard): boolean {
+  const last = (text: string) => plainWords(text).split(" ").pop() ?? "";
+  const before = [last(nameWithoutSuffix(card.playerName)), last(card.setBrand), last(card.parallel ?? ""), "card"].filter((word) => word.length > 1).map(escapeRegExp);
+  const grade = `auto|sig|signature|signed|subs?\\b|gem|mint|pristine|perfect|graded?|pick|overall|jersey|of\\b|/|(?:${GRADER_NAMES})\\b(?![a-z\\s.+/-]{0,24}\\d)`;
+  return new RegExp(`(?:\\b(?:${before.join("|")})\\.?(?:\\s+(?:jr|sr|ii|iii|iv)\\b\\.?)?\\s+|(?<!\\b(?:autos?|autographs?|grade)\\s)\\bno\\.?\\s*)${num}(?![\\w-]|\\.\\d)(?![\\s,|-]*(?:${grade}))`, "i").test(title);
+}
+
+const GRADE_SOURCE = "(?:10|[1-9])(?:\\.5)?(?![\\w.])";
+/** "PSA MINT 9", with the auto grade or the subgrades behind it: "PSA 9 Auto 10", "PSA 9 10 Auto", "BGS 9.5 (10, 9.5, 9.5, 9)". */
+const GRADE_IN_TITLE = new RegExp(
+  `\\b(?:${GRADER_NAMES})\\b[a-z\\s.+/-]{0,24}?${GRADE_SOURCE}(?:[\\s(\\[,/-]*${GRADE_SOURCE}\\s*auto(?:graph)?\\b|[\\s(\\[,/-]*auto(?:graph)?\\s*(?:grade\\s*)?${GRADE_SOURCE}|(?:[\\s(\\[,/-]+${GRADE_SOURCE}){2,})?`,
+  "gi",
+);
+/** The qualifier straight behind the grade, whatever comes next: "PSA 8 OF 1953 Bowman". */
+const OF_AFTER_GRADE_RE = new RegExp(`\\b(?:${GRADER_NAMES}|graded)\\b[a-z\\s.+/:#-]{0,24}?(?:10|[1-9])(?:\\.[05])?[^a-z0-9]*of\\b`, "i");
+
+/**
+ * The title with its print run and grade taken out: "/10", "3/10", "1 of 10", "PSA MINT 9" and "Pop 5"
+ * are not card #10, #1, #9 or #5. In "140 /50" the 140 can still be the card's.
+ */
+function withoutRunsAndGrades(title: string, relic = false): string {
+  return withoutPicksAndJerseys(title.replace(SERIAL_WORDS_RE, " "), relic)
+    .replace(/\b\d+\s*of\s*\d+\b/gi, " ")
+    .replace(/(?<![\w-])\d+\/\s?\d+\b|(?<![\w-])\d+\s\/\s\d+\b|\/\s?\d+\b/g, " ")
+    .replace(GRADE_IN_TITLE, " ")
+    .replace(/\bgem\s*(?:mt|mint)\s*10\b/gi, " ")
+    .replace(/\b(?:pop|series|week|game|round|class|lot|qty)\.?\s*(?:of\s*)?\d{1,3}\b/gi, " ");
 }
 
 /**
@@ -912,7 +1068,7 @@ const SUB_BRAND_HINTS: Record<string, readonly string[]> = {
   university: ["u"],
 };
 /** The sub-brands with numbers of their own. "Topps Basketball", "Upper Deck Young Guns" and "Donruss Rated Rookie" are the parent's set. */
-const SUB_BRAND_WORDS = /\b(?:chrome|heritage|stadium|finest|optic|elite|draft|sterling|best|platinum|university|cosmic|ginter|gypsy|archives|gallery|inception|museum|tribute|now|update|resurgence|ignite|sapphire|authentic|spx|mvp|exquisite)\b/;
+const SUB_BRAND_WORDS = /\b(?:chrome|heritage|stadium|finest|optic|elite|draft|sterling|best|platinum|university|cosmic|ginter|gypsy|archives|gallery|inception|museum|tribute|now|update|resurgence|ignite|sapphire|authentic|spx|mvp|exquisite|ross)\b/;
 
 /**
  * "2025 Topps ... #201" on a Topps Chrome: the title names the parent's own set, so it isn't missing
@@ -1431,8 +1587,23 @@ function titleHasQualifier(title: string, qualifier: string): boolean {
   return new RegExp(`\\b${escapeRegExp(q)}\\b`, "i").test(title);
 }
 
-function titleHasAnyQualifier(title: string): boolean {
-  return QUALIFIERS.some((q) => titleHasQualifier(title, q));
+/** "of" and "St." are also plain words. These say nothing about the grade: "Hall of Fame", "Class of 2025", "1 of 1", "St. Louis". */
+const WORD_QUALIFIERS: readonly string[] = ["OF", "ST"];
+const PLAIN_OF_AND_ST =
+  /\bst\.?\s+(?:louis|johns?|john['’]s|joseph['’]?s?|bonaventure|mary['’]?s|peter['’]?s|paul|thomas|croix)\b|\b\d+\s*of\s*(?!(?:19|20)\d\d\b)\d+\b|\b(?:hall|class|player|rookie|coach|defensive\s+player|best|king|kings|joy|face|lot|set|son|house|team|men|man|city|out|stars?|rookies|legends?|art|court|game|game['’]s|throne|age|month|week|goat)\s+of\b(?=\s+(?:the\s+|all\s+)?[a-z0-9])/gi;
+
+function titleHasAnyQualifier(title: string, card: Pick<MatchCard, "setBrand" | "facts" | "conditionType" | "grade">): boolean {
+  return QUALIFIERS.some((q) => (WORD_QUALIFIERS.includes(q) ? titleHasWordQualifier(title, q, card) : titleHasQualifier(title, q)));
+}
+
+/** Beside a grade OF and ST are a qualifier (off center, stained) unless the title is plainly using the word. */
+function titleHasWordQualifier(title: string, q: string, card: Pick<MatchCard, "setBrand" | "facts" | "conditionType" | "grade">): boolean {
+  if (card.conditionType === "raw" && !GRADED_CUE_RE.test(title)) return false;
+  if (q === "OF" && OF_AFTER_GRADE_RE.test(title)) return true;
+  let rest = title;
+  // The set's or the insert's own name can have one ("Stars of MLB").
+  for (const name of [card.setBrand, card.facts?.insert ?? ""]) if (new RegExp(`\\b${q}\\b`, "i").test(name)) rest = rest.replace(new RegExp(phrasePattern(plainWords(name)), "gi"), " ");
+  return titleHasQualifier(rest.replace(PLAIN_OF_AND_ST, " "), q);
 }
 
 export function gradesMatchCard(
@@ -1563,7 +1734,10 @@ export function titleNamesOtherParallel(title: string, card: Pick<MatchCard, "ot
 export function titleMatchesCard(listed: string, saved: MatchCard): boolean {
   if (titleLooksExcluded(listed)) return false;
   const card = asSellersWrite(saved);
-  const title = titleForCard(listed, card);
+  let title = titleForCard(listed, card);
+  if (card.facts?.notInsert && saysPhrase(title, card.facts.notInsert)) return false;
+  // Saved as Topps Chrome, but its insert is only in Topps Chrome Update: "Update" is this card's own set.
+  if (card.facts?.updateIsSame && card.facts.insert && saysPhrase(title, card.facts.insert)) title = title.replace(/\bupdate(?:\s+series)?\b/gi, " ");
   // A level name comes off our own list. With no list to say what else the set prints, stay open.
   if (card.level && !card.otherParallels?.length) return false;
   if (titleMissesUpperDeckSet(title, card.setBrand)) return false;
@@ -1602,13 +1776,16 @@ export function titleMatchesCard(listed: string, saved: MatchCard): boolean {
     if (!titleHasFullPlayer(title, card.playerName)) return false;
   } else if (!card.noNumber) {
     if (!num) return false;
-    if (!titleHasCardNumber(title, num)) {
+    if (!titleHasCardNumber(title, num, card)) {
       // No card number: the whole name, the parallel and its print run have to carry it, and no
       // other card number may be in the title.
-      if (!card.numberOptional || !printsOwnRun) return false;
-      if (titleCardHashNumbers(title).length > 0 || titleHasLooseCardNumber(title)) return false;
+      if (!(card.numberOptional && printsOwnRun) && !titleNamesCardWithoutNumber(title, card, printsOwnRun)) return false;
+      if (titleCardHashNumbers(title, card.isRelic === true).length > 0 || titleHasLooseCardNumber(title)) return false;
       if (!titleHasFullPlayer(title, nameWithoutSuffix(card.playerName))) return false;
       numberless = true;
+    } else if (titleCardHashNumbers(title, card.isRelic === true).length === 0 && card.facts?.others.some((name) => saysPhrase(title, name))) {
+      // The number is only a loose one in the title, and it names another of the player's inserts: "T-Minus 3, 2, 1" is not card #3.
+      return false;
     }
   }
 
@@ -1627,6 +1804,7 @@ export function titleMatchesCard(listed: string, saved: MatchCard): boolean {
   ) {
     return false;
   }
+  if (!runNamesParallel && !titleSaysColorBesideName(title, card)) return false;
   // A title naming another parallel on the card's own product list is that parallel's sale.
   if (!runNamesParallel && titleNamesOtherParallel(finishFree, card)) return false;
   const runOpen = card.anyRun === true && !card.serialRun && !parallelIsBase(card.parallel);
@@ -1649,7 +1827,7 @@ export function titleMatchesCard(listed: string, saved: MatchCard): boolean {
   const qualifier = (card.gradeQualifier ?? "").trim().toUpperCase();
   if (qualifier) {
     if (!titleHasQualifier(title, qualifier)) return false;
-  } else if (titleHasAnyQualifier(title)) {
+  } else if (titleHasAnyQualifier(title, card)) {
     return false;
   }
 
@@ -1669,7 +1847,7 @@ function yearOrSetMaySkip(title: string, card: MatchCard, hasYear: boolean, hasS
   if (!hasYear && !hasSet) return false;
   if (card.noNumber || isWideInsertCard(card)) return false;
   const num = normalizeCardNumber(card.cardNumber);
-  if (!num || !titleHasCardNumber(title, num)) return false;
+  if (!num || !titleHasCardNumber(title, num, card)) return false;
   if (!hasYear) return !titleNamesOtherYear(title, card);
   if (titleNamesParentSet(title, card)) return false;
   // No set named: every set word in the title is another set's. The product's finish word

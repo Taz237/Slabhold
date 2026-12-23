@@ -28,7 +28,8 @@ function mergeById(first: TrawlSoldResult[], second: TrawlSoldResult[]): TrawlSo
  *   - the first page came back full, so more sales sit behind it: the same search, 2 pages;
  *   - the plan has a looser search and the first found fewer exact sales than it asks for (none
  *     for a respelled name, fewer than 3 for a title with no card number): that search, 1 page.
- * Never a third call. A failed or refused second call keeps the first results.
+ * A search with no card number that only the checklist allows (plan.capped) also needs room under
+ * the daily cap on those. Never a third call. A failed or refused second call keeps the first results.
  */
 export async function runSoldSearch(input: {
   plan: SoldSearchPlan;
@@ -37,6 +38,8 @@ export async function runSoldSearch(input: {
   kept: (results: TrawlSoldResult[]) => number;
   /** The rate limit for a second call. False skips it. */
   allowSecond?: () => Promise<boolean>;
+  /** The daily cap on searches with no card number (plan.capped). Missing or false skips it. */
+  allowNumberless?: () => Promise<boolean>;
   days?: number;
 }): Promise<SoldSearchResult> {
   const days = input.days ?? 90;
@@ -47,13 +50,19 @@ export async function runSoldSearch(input: {
 
   const exact = input.kept(results);
   if (exact >= ENOUGH_EXACT_SALES) return done;
-  const second =
+  let second =
     results.length >= TRAWL_PAGE_SIZE
       ? { query: input.plan.primary, maxPages: 2 }
       : exact < (input.plan.looserBelow ?? 1) && input.plan.looser && input.plan.looser !== input.plan.primary
         ? { query: input.plan.looser, maxPages: 1 }
         : null;
   if (!second) return done;
+  // The shared cap first: once it's used up, nobody spends their own hourly lookups on a search that won't run.
+  if (input.plan.capped && second.query === input.plan.looser && !(await input.allowNumberless?.().catch(() => false))) {
+    const before = input.plan.uncapped;
+    if (!before || exact >= before.looserBelow || before.looser === input.plan.primary) return done;
+    second = { query: before.looser, maxPages: 1 };
+  }
   if (input.allowSecond && !(await input.allowSecond())) return done;
 
   const more = await input.fetchSold(second.query, { days, maxPages: second.maxPages }).catch(() => ({ ok: false as const }));

@@ -34,6 +34,10 @@ export function plainSetName(setBrand: string): string {
     .replace(/^u\.\s?d\.?(?=\s)/i, "Upper Deck")
     .replace(/\s+[-–—x]\s+/gi, " ")
     .replace(/\s+/g, " ");
+  // One product, two names on our Set list. Sellers write "Donruss Optic".
+  if (/^(?:panini )?(?:donruss )?optic$/i.test(text)) return "Donruss Optic";
+  // Its full name is on the box, not in the titles.
+  if (/^topps bob ross\b/i.test(text)) return "Topps Bob Ross";
   // "Panini Impeccable Baseball" is Impeccable. "Topps Basketball" and "Panini Football" are the set's whole name.
   const short = text.replace(/(?<!\bof)\s+(?:basketball|football|baseball|hockey|soccer)$/i, "");
   return /^(?:panini|topps|bowman|donruss|panini donruss|upper deck|fleer|score|leaf|hoops|panini hoops|skybox)$/i.test(short) ? text : short;

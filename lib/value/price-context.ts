@@ -1,8 +1,7 @@
 import "server-only";
 
 import { loadProductData } from "@/lib/cards/product-data";
-import { withProductList } from "@/lib/comps/known-run";
-import { asLookupCard } from "@/lib/comps/lookup-card";
+import { readPriceCard } from "@/lib/comps/read-card";
 import { unstable_cache } from "next/cache";
 import { formatGrade, parseGrade } from "@/lib/card-options";
 import {
@@ -25,6 +24,7 @@ import {
   mergeExactSales,
   readNewestBatches,
   type FallbackSale,
+  type CachedCompRow,
 } from "@/lib/value/price-batch";
 import {
   isSameCardIdentity,
@@ -225,9 +225,10 @@ export async function readPriceContext(
 
   // Each card is matched with its parallel's known print run (see lib/comps/known-run.ts).
   const products = await loadProductData().catch(() => null);
-  const exactGroups: FallbackSale[][] = [
-    fallbackSales(withProductList(asLookupCard(card), products), batches.get(ownKey) ?? [], subjectFlags),
-  ];
+  // No saved sales, nothing to match: that card's checklist isn't read.
+  const salesFor = async (of: SoldCompCard, rows: readonly CachedCompRow[], flaggedIds: ReadonlySet<string>) =>
+    rows.length === 0 ? [] : fallbackSales({ ...of, ...(await readPriceCard(of, products)).match }, rows, flaggedIds);
+  const exactGroups: FallbackSale[][] = [await salesFor(card, batches.get(ownKey) ?? [], subjectFlags)];
 
   const userIds = [
     ...new Set(related.map((row) => (row.user_id ? String(row.user_id) : "")).filter(Boolean)),
@@ -250,8 +251,8 @@ export async function readPriceContext(
     if (!copyOwner) continue;
     const copy = soldCardFromPublic(row);
     // Another card's batch. This card's own batch is matched above and is not aged.
-    const sales = fallbackSales(
-      withProductList(asLookupCard(copy), products),
+    const sales = await salesFor(
+      copy,
       limitBorrowedBatch(batches.get(publicCardQueryKey(row)) ?? [], now),
       flagged(row.id, copyOwner),
     );

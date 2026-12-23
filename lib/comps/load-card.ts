@@ -25,6 +25,7 @@ export function soldCompCardFromRow(card: SportsCard): SoldCompCard {
     gradeQualifier: card.gradeQualifier || null,
     estimatedSellPrice: card.estimatedSellPrice || undefined,
     sport: card.sport || undefined,
+    insertName: card.insertName || null,
     sellPrice: card.sellPrice,
     sellDate: card.sellDate,
     soldAt: card.soldAt ?? null,

@@ -4,7 +4,7 @@ import { makeTeamCheck } from "@/lib/social/team-check-server";
 import { LIKE_LIMIT_MESSAGE } from "@/lib/social/like-write";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { anonymousSubject } from "./anon-subject";
-import { consumeBucketWithStore, failsClosedOnError, type BucketStore } from "./rate-limit-loop";
+import { consumeBucketWithStore, failsClosedOnError, NUMBERLESS_DAY_BUCKET, type BucketStore } from "./rate-limit-loop";
 import { WANT_MATCH_WINDOW_MS } from "./rate-window";
 
 export { WANT_MATCH_WINDOW_MS };
@@ -16,6 +16,13 @@ const TRAWL_BUCKET = "trawl";
 const ANON_CARD_VALUES_BUCKET = "card_values";
 /** Signed-in card value reads. Separate from the comps "requests" bucket. */
 const CARD_VALUES_BUCKET = "card_values";
+
+/**
+ * The most sold searches with no card number in a day, everyone and the nightly refresh together
+ * (lib/comps/sold-search.ts). One search is 2 Trawl credits, 0 when it finds nothing: 40 a day at most.
+ */
+export const NUMBERLESS_DAY_LIMIT = 20;
+const NUMBERLESS_SUBJECT = "global:trawl_no_number";
 
 /** Max comps API hits per user per 10-minute window. */
 export const REQUESTS_LIMIT = 20;
@@ -209,6 +216,11 @@ export async function consumeRequestLimit(
 ): Promise<boolean> {
   const limit = (await deps.isTeam(userId)) ? TEAM_REQUESTS_LIMIT : REQUESTS_LIMIT;
   return deps.consume(userId, REQUESTS_BUCKET, REQUESTS_WINDOW_MS, limit);
+}
+
+/** Room for one more search with no card number today. A count that can't be read or written says no. */
+export async function consumeNumberlessSearch(consume: typeof consumeBucket = consumeBucket): Promise<boolean> {
+  return consume("anon_rate_limits", "subject", NUMBERLESS_SUBJECT, NUMBERLESS_DAY_BUCKET, 24 * 60 * 60 * 1000, NUMBERLESS_DAY_LIMIT);
 }
 
 /** Signed-in GET /api/card-values. Does not consume the comps "requests" bucket. */
