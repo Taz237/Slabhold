@@ -811,7 +811,7 @@ const PLACES =
 const PLACE_GOES_ON = "(?!\\s*(?:series|finals|box|pack|case|debut|leaders?|uniform|jersey|shield|suit|picks|farm|cards?|set|used|worn|hat|cap|helmet|pose|action|colors|gear|night|combine|honors|all[\\s-]?star|baseball|basketball|cup|champions?|legends|illustrated|college|rookie\\s+set|a{1,3}\\b))";
 /** "#1 in the nation", "No.1 in NFL", "#1 QB in his class", "#1 nationally", "#1 at QB". */
 const RANK_RE = new RegExp(
-  `${SAID_NUMBER}[\\s,-]*(?:overall\\s+)?(?:(?:hs|high\\s+school|college|point|shooting|edge|${POSITIONS})\\s+){0,3}(?:(?:in|of|at)[\\s-]+(?:(?:the|his|this|our|all|of|entire|whole|year['’]s)[\\s-]+)*(?:(?:['’]?\\d\\d|(?:19|20)\\d\\d)\\s+)?(?:(?:recruiting|rookie)\\s+)?${PLACES}${PLACE_GOES_ON}|nationally\\b|nationwide\\b|worldwide\\b|at\\s+${POSITIONS}\\b)`,
+  `${SAID_NUMBER}[\\s,-]*(?:overall\\s+)?(?:(?:hs|high\\s+school|college|point|shooting|edge|${POSITIONS})\\s+){0,3}(?:(?:in|(?<!player\\s+)of|at(?=\\s+(?:his|the)\\s+position))[\\s-]+(?:(?:the|his|this|our|all|of|entire|whole|year['’]s)[\\s-]+)*(?:(?:['’]?\\d\\d|(?:19|20)\\d\\d)\\s+)?(?:(?:recruiting|rookie)\\s+)?${PLACES}${PLACE_GOES_ON}|nationally\\b|nationwide\\b|worldwide\\b|at\\s+${POSITIONS}\\b)`,
   "gi",
 );
 /** "Uniform #10", "Jersey (10)", "Jersey number is 10". */
@@ -1622,12 +1622,19 @@ const NOT_DENIED = "(?<!\\b(?:no|not|never|without|zero|isn['’]t)\\s+)";
 const SPELLED_QUALIFIER_RES: readonly RegExp[] = [
   // Stuck to the grade or spaced out behind it: "PSA8OC", "PSA NM-MT 8OC", "PSA 8 O C", "PSA 8 marks".
   new RegExp(`${AFTER_GRADE}(?:o[\\s/.-]*[cf]|m[\\s/.-]*[ck]|p[\\s/.-]*d|s[\\s/.-]*t(?!\\.?\\s*[a-z]))(?![a-z0-9])`, "i"),
-  new RegExp(`${AFTER_GRADE}(?:with\\s+)?(?:marks?|marked(?!\\s+down)|writing)\\b`, "i"),
+  new RegExp(`${AFTER_GRADE}(?:with\\s+)?(?:marks|marked(?!\\s+down)|writing)\\b`, "i"),
   // "O.F." away from the grade is an outfielder, so only a slash is read there.
   new RegExp(`(?<![\\w/.])${NOT_DENIED}(?:o/[cf]|m/[ck]|p/d|s/t|o[.-]c|m[.-][ck])(?![\\w/])`, "i"),
   new RegExp(`${NOT_DENIED}\\b(?:off[\\s/-]*(?:cent(?:er|re)(?:ed|ing|d)?|ctr|cntr)|unfocused|out(?:\\s+of)?[\\s-]+focus(?!\\s+background)|miss?[\\s-]*cut|(?:pen|ink|pencil)\\s+marks?|stain(?:s|ed|ing)?(?![\\s-]+(?:glass|free))|print(?:ing)?[\\s-]+defects?)\\b`, "i"),
   new RegExp(`(?:10|[1-9])(?:off[\\s/-]*c|miss?[\\s-]*cut|stain|print(?:ing)?\\s+def)`, "i"),
 ];
+
+/** The player's name comes out first: "PSA 10 Mark McGwire" has no marks, and "O.C. Brown" is not off center. */
+function titleSpellsQualifier(title: string, playerName: string): boolean {
+  const name = nameWithoutSuffix(playerName);
+  const rest = name ? title.replace(new RegExp(`(?<![a-z0-9])${phrasePattern(name)}(?![a-z0-9])`, "gi"), " | ") : title;
+  return SPELLED_QUALIFIER_RES.some((spelled) => spelled.test(rest));
+}
 
 function titleHasQualifier(title: string, qualifier: string): boolean {
   const q = qualifier.trim().toUpperCase();
@@ -1879,7 +1886,7 @@ export function titleMatchesCard(listed: string, saved: MatchCard): boolean {
     if (!titleHasQualifier(title, qualifier)) return false;
   } else if (titleHasAnyQualifier(title, card)) {
     return false;
-  } else if (!isRawCard(card) && SPELLED_QUALIFIER_RES.some((spelled) => spelled.test(title))) {
+  } else if (!isRawCard(card) && titleSpellsQualifier(title, card.playerName)) {
     return false;
   }
 

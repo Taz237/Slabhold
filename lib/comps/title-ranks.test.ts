@@ -28,7 +28,7 @@ describe("a ranking is not the card's number", () => {
   it("the real number still counts", () => {
     for (const end of ["#1 in hand", "#1 in toploader", "#1 in one touch case", "#1 #1 in the nation", "#1 Raiders"]) assert.equal(counts(end, carlson("1")), true, end);
     assert.equal(counts("#10 #1 in the nation", carlson("10")), true);
-    for (const end of ["#23 in Hobby Box", "#23 in hobby", "#23 in World Series", "#23 in NBA Finals", "#23 in MLB Debut", "#23 in League Leaders", "#23 in NFL Uniform", "#23 in NFL Shield", "#23 in Draft Suit", "#23 in Draft Picks", "#23 in Class A", "#23 in State Farm", "#23 in Draft Hat", "#23 in Draft Night Suit", "#23 in NFL Combine", "#23 in World Baseball Classic", "#23 in World Cup", "#23 in College Football Uniform", "#23 in college gear", "#23 in football pose", "#23 of NFL Legends"]) assert.equal(counts(end, carlson("23")), true, end);
+    for (const end of ["#23 in Hobby Box", "#23 in hobby", "#23 in World Series", "#23 in NBA Finals", "#23 in MLB Debut", "#23 in League Leaders", "#23 in NFL Uniform", "#23 in NFL Shield", "#23 in Draft Suit", "#23 in Draft Picks", "#23 in Class A", "#23 in State Farm", "#23 in Draft Hat", "#23 in Draft Night Suit", "#23 in NFL Combine", "#23 in World Baseball Classic", "#23 in World Cup", "#23 in College Football Uniform", "#23 in college gear", "#23 in football pose", "#23 of NFL Legends", "#23 at NFL Draft", "#23 at the Draft", "#23 Player of the Game"]) assert.equal(counts(end, carlson("23")), true, end);
     assert.equal(counts("#145 in the league leaders set", carlson("145")), true);
   });
 });
@@ -54,7 +54,7 @@ describe("a slab's qualifier, in any spelling", () => {
   const musial: MatchCard = { playerName: "Stan Musial", year: 1953, yearLabel: "1953", setBrand: "Bowman", cardNumber: "32", parallel: "Base", sport: "Baseball", conditionType: "graded", grade: "PSA 8" };
   const title = (end: string) => `1953 Bowman Stan Musial #32 ${end}`;
   it("is never the clean grade", () => {
-    for (const end of ["PSA 8 O/F", "PSA 8 O.F.", "PSA 8 (O/F)", "PSA8OF", "PSA 8OF", "PSA 8 O/C", "PSA 8 O.C.", "PSA8OC", "PSA 8 M/K", "PSA 8 M/C", "PSA 8 P/D", "PSA 8 S/T", "PSA 8 off center", "PSA 8 Off-Center", "PSA 8 off centered", "PSA 8 out of focus", "PSA 8 miscut", "PSA 8 print defect", "PSA8 O/F", "PSA8 O.F.", "PSA8 off center", "PSA8 miscut", "PSA NM-MT 8OC", "PSA-8OC", "PSA (8OC)", "PSA (8OF)", "PSA 8O/C", "PSA 8off center", "PSA 8 O-C", "PSA 8 O C", "PSA 8 off ctr", "PSA 8 mis cut", "PSA 8 marks", "PSA 8 stained", "PSA 8 print defects", "O/C PSA 8", "PSA 8miscut", "PSA 8stained", "PSA 8print defect", "PSA 8off ctr", "PSA 8 NM-MT O.F.", "PSA 8, O.F.", "PSA 8 NM-MT marks", "PSA 8 mark"]) assert.equal(titleMatchesCard(title(end), musial), false, end);
+    for (const end of ["PSA 8 O/F", "PSA 8 O.F.", "PSA 8 (O/F)", "PSA8OF", "PSA 8OF", "PSA 8 O/C", "PSA 8 O.C.", "PSA8OC", "PSA 8 M/K", "PSA 8 M/C", "PSA 8 P/D", "PSA 8 S/T", "PSA 8 off center", "PSA 8 Off-Center", "PSA 8 off centered", "PSA 8 out of focus", "PSA 8 miscut", "PSA 8 print defect", "PSA8 O/F", "PSA8 O.F.", "PSA8 off center", "PSA8 miscut", "PSA NM-MT 8OC", "PSA-8OC", "PSA (8OC)", "PSA (8OF)", "PSA 8O/C", "PSA 8off center", "PSA 8 O-C", "PSA 8 O C", "PSA 8 off ctr", "PSA 8 mis cut", "PSA 8 marks", "PSA 8 stained", "PSA 8 print defects", "O/C PSA 8", "PSA 8miscut", "PSA 8stained", "PSA 8print defect", "PSA 8off ctr", "PSA 8 NM-MT O.F.", "PSA 8, O.F.", "PSA 8 NM-MT marks"]) assert.equal(titleMatchesCard(title(end), musial), false, end);
   });
   it("a card saved with a qualifier still needs its own two letters", () => {
     const oc: MatchCard = { ...musial, gradeQualifier: "OC" };
@@ -63,6 +63,12 @@ describe("a slab's qualifier, in any spelling", () => {
   });
   it("a clean slab still counts", () => {
     for (const end of ["PSA 8", "PSA8", "PSA NM-MT 8", "St. Louis Cardinals PSA 8", "Hall of Fame PSA 8", "PSA 8 HOF", "PSA 8 well centered", "PSA 8 no qualifiers", "PSA 8 not off center", "PSA 8 no O/C", "PSA 8 not miscut", "PSA 8 no print defect", "O.F. PSA 8", "PSA 8 stain free", "PSA 8 without print defects", "PSA 8 marked down", "PSA 8 St. Louis Cardinals", "PSA 8 Stan the Man"]) assert.equal(titleMatchesCard(title(end), musial), true, end);
+  });
+  it("a player's name is not a qualifier", () => {
+    const of = (playerName: string, more: Partial<MatchCard> = {}): MatchCard => ({ ...musial, playerName, year: 1987, yearLabel: "1987", setBrand: "Topps", cardNumber: "366", grade: "PSA 10", ...more });
+    for (const name of ["Mark McGwire", "Marks Stone", "O.C. Brown", "P.D. Smith"]) for (const end of ["PSA 10", "PSA 10 GEM MINT"]) assert.equal(titleMatchesCard(`${end} ${name} 1987 Topps #366`, of(name)), true, `${end} ${name}`);
+    assert.equal(titleMatchesCard("(PSA 8) Mark McGwire 1987 Topps #366", of("Mark McGwire", { grade: "PSA 8" })), true);
+    assert.equal(titleMatchesCard("PSA 8 Mark McGwire 1987 Topps #366 off center", of("Mark McGwire", { grade: "PSA 8" })), false);
   });
   it("a raw card's title may say it is off center", () => {
     assert.equal(titleMatchesCard(title("off center"), { ...musial, conditionType: "raw", grade: "Raw" }), true);
