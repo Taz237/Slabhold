@@ -6,12 +6,12 @@ export const BOTTOM_NAV_MAX_ITEMS = 5;
 
 /**
  * Tabs on the bar, left to right. Scan stays in the center: one button for adding a card and for
- * seeing what it's worth (Quick Comp's search lives on the Scan screen). Catalog has the slot
- * Quick Comp had. Leaderboard is in the side menu.
+ * seeing what it's worth (Quick Comp's search lives on the Scan screen). Face-off has the slot
+ * Catalog had; everyone's cards are a tab inside it. Leaderboard is in the side menu.
  */
 export const BOTTOM_NAV = [
   { href: "/", label: "Home" },
-  { href: "/catalog", label: "Catalog" },
+  { href: "/face-off", label: "Face-off" },
   { href: "/scan", label: "Scan" },
   { href: "/collection", label: "Collection" },
   { href: "/messages", label: "Messages" },

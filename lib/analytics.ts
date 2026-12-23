@@ -120,6 +120,7 @@ export const PAGE_PATTERNS = [
   "/collection",
   "/comp",
   "/compose",
+  "/face-off",
   "/forgot-password",
   "/home",
   "/i/[username]",

@@ -330,7 +330,7 @@ describe("Invites board copy", () => {
     assert.ok(INVITES_TAB.howTo.includes(INVITES_OPT_IN_RULE));
     assert.match(INVITES_OPT_IN_RULE, /Show me on leaderboards/);
     assert.equal(LEADERBOARD_OPT_IN_LABEL, "Show me on leaderboards");
-    assert.match(LEADERBOARD_OPT_IN_HELP, /your name on the Invites board/);
+    assert.match(LEADERBOARD_OPT_IN_HELP, /your name on the Invites and Face-off boards/);
     assert.match(LEADERBOARD_OPT_IN_HELP, /Off until you turn it on/);
   });
 

@@ -103,14 +103,14 @@ describe("quick tour", () => {
   it("has five coach marks on the real UI: the menu and each tab on the bar", () => {
     assert.deepEqual(
       TOUR_STEPS.map((step) => step.target),
-      ["menu", "add-card", "catalog", "collection", "messages"],
+      ["menu", "add-card", "face-off", "collection", "messages"],
     );
     assert.equal(TOUR_STEPS[0].body, "Your profile, achievements, leaderboard and settings.");
     // Every stop names things that exist today: the old "Moving today" page is gone from the menu.
     for (const step of TOUR_STEPS) assert.doesNotMatch(`${step.title} ${step.body}`, /moving today|mail day|quick comp/i);
     assert.equal(TOUR_STEPS[1].title, "Scan");
     assert.equal(TOUR_STEPS[1].body, "Scan a card to see what it sold for, then add it in one tap.");
-    assert.equal(TOUR_STEPS[2].title, "Catalog");
+    assert.equal(TOUR_STEPS[2].title, "Face-off");
     assert.equal(TOUR_STEPS[3].body, "Your cards and their value.");
     assert.equal(TOUR_STEPS[4].body, "DM other collectors.");
   });

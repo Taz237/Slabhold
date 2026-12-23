@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, ViewTransition, useEffect, useState, useSyncExternalStore } from "react";
-import { Bell, Camera, Compass, LayoutGrid, Mail, Search, WalletCards, type LucideIcon } from "lucide-react";
+import { Bell, Camera, Compass, Mail, Search, WalletCards, type LucideIcon } from "lucide-react";
+import { FaceOffIcon } from "@/components/face-off/icon";
 import { Logo } from "@/components/logo";
 import { useSocial } from "@/components/social-provider";
 import { AccountDeletedToast } from "@/components/account-deleted-toast";
@@ -127,7 +128,7 @@ if (sessionHinted()) {
 
 const TAB_ICONS = {
   "/": Compass,
-  "/catalog": LayoutGrid,
+  "/face-off": FaceOffIcon,
   "/scan": Camera,
   "/collection": WalletCards,
   "/messages": Mail,
@@ -135,7 +136,7 @@ const TAB_ICONS = {
 
 /** Coach-mark anchors for the quick tour. Home has none. */
 const TAB_TOUR: Partial<Record<BottomNavTab["href"], TourTarget>> = {
-  "/catalog": "catalog",
+  "/face-off": "face-off",
   "/scan": "add-card",
   "/collection": "collection",
   "/messages": "messages",
@@ -257,9 +258,9 @@ function Shell({
   /** Typing: the tab bar and the Post button step aside so the field sits on the keys. */
   const keyboardOpen = useKeyboardOpen();
   const tabs = TABS;
-  /** Collection needs a wider desktop column; feed/timeline stay max-w-lg. */
+  /** Collection and Face-off need a wider desktop column; feed/timeline stay max-w-lg. */
   const wideMain =
-    pathname.startsWith("/collection") || pathname.startsWith("/portfolio");
+    pathname.startsWith("/collection") || pathname.startsWith("/portfolio") || pathname === "/face-off";
   const mainMax = wideMain ? "max-w-5xl" : "max-w-lg";
   /** The Catalog feed fills the screen: nothing of the app's own sits over it. */
   const fullScreen = isFullScreenPath(pathname);

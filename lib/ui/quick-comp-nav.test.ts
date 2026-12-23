@@ -6,14 +6,14 @@ import { BOTTOM_NAV, SCAN_TAB_HREF, bottomNavLabelsFit } from "./bottom-nav";
 import { SIDE_MENU_ITEMS } from "./side-menu";
 import { sideMenuItems } from "./side-menu-items";
 
-/** One Scan flow: Quick Comp lives on the Scan screen, Catalog takes its slot on the bar. */
+/** One Scan flow: Quick Comp lives on the Scan screen, Face-off takes its slot on the bar. */
 describe("the nav with one Scan flow", () => {
-  it("the bar is Home, Catalog, Scan, Collection, Messages: no Quick Comp, no Add card tab", () => {
+  it("the bar is Home, Face-off, Scan, Collection, Messages: no Quick Comp, no Add card tab", () => {
     assert.deepEqual(
       BOTTOM_NAV.map((tab) => [tab.href, tab.label]),
       [
         ["/", "Home"],
-        ["/catalog", "Catalog"],
+        ["/face-off", "Face-off"],
         ["/scan", "Scan"],
         ["/collection", "Collection"],
         ["/messages", "Messages"],

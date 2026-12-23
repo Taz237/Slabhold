@@ -48,8 +48,8 @@ describe("the sold-price search is gone from the product", () => {
     }
   });
 
-  it("the bar is Home, Catalog, Scan, Collection, Messages, and /comp is no tab root", () => {
-    assert.deepEqual(BOTTOM_NAV.map((tab) => tab.label), ["Home", "Catalog", "Scan", "Collection", "Messages"]);
+  it("the bar is Home, Face-off, Scan, Collection, Messages, and /comp is no tab root", () => {
+    assert.deepEqual(BOTTOM_NAV.map((tab) => tab.label), ["Home", "Face-off", "Scan", "Collection", "Messages"]);
     assert.equal(isRootScreen("/comp"), false);
   });
 });
