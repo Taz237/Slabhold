@@ -11,14 +11,14 @@ describe("quick tour, Scan and Catalog stops", () => {
   it("anchors Scan on the center tab and Catalog on its tab, with no Quick Comp or Leaderboard stop", () => {
     const block = shell.match(/const TAB_TOUR[^=]*= \{([\s\S]*?)\};/)?.[1] ?? "";
     assert.match(block, /"\/scan": "add-card"/);
-    assert.match(block, /"\/catalog": "catalog"/);
+    assert.match(block, /"\/face-off": "face-off"/);
     assert.doesNotMatch(block, /"\/comp"|"\/leaderboard"/);
-    assert.deepEqual(TOUR_STEPS.map((step) => step.target), ["menu", "add-card", "catalog", "collection", "messages"]);
+    assert.deepEqual(TOUR_STEPS.map((step) => step.target), ["menu", "add-card", "face-off", "collection", "messages"]);
   });
 
   it("skips a stop whose tab isn't on screen", () => {
-    const shown = TOUR_STEPS.map((step) => step.target !== "catalog");
-    const catalog = TOUR_STEPS.findIndex((step) => step.target === "catalog");
+    const shown = TOUR_STEPS.map((step) => step.target !== "face-off");
+    const catalog = TOUR_STEPS.findIndex((step) => step.target === "face-off");
     assert.equal(TOUR_STEPS[tourStepFrom(catalog, shown, 1) ?? -1]?.target, "collection");
     assert.equal(TOUR_STEPS[tourStepFrom(catalog, shown, -1) ?? -1]?.target, "add-card");
   });

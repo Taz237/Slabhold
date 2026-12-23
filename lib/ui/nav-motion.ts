@@ -9,6 +9,7 @@ import { userHref } from "@/lib/social/user-href";
 /** Screens on the bottom bar or the top bar. Moving between them cross-fades. */
 export const ROOT_SCREENS = [
   "/",
+  "/face-off",
   "/leaderboard",
   "/cards/new",
   "/collection",

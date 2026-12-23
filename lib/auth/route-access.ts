@@ -55,6 +55,7 @@ const PUBLIC_EXACT = new Set([
   "/search",
   "/moving-today",
   "/catalog",
+  "/face-off",
   "/leaderboard",
   "/leaderboard/value",
 ]);

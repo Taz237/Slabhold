@@ -96,6 +96,9 @@ const RAIL_ROOM = "pr-[4.5rem]";
 /** A card-shaped box (5:7) as big as its container allows. The container sets container-type: size. */
 const CARD_BOX = "aspect-[5/7] w-[min(100cqw,calc(100cqh*5/7))]";
 
+/** The wall of cards in Face-off. */
+const BACK = "/face-off?tab=cards";
+
 const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-violet-500";
 
 /** A notification pointed at a card that is private now, or deleted. */
@@ -693,10 +696,10 @@ function FeedTop({ filters, onSwitch }: { filters: FeedFilters; onSwitch: (next:
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10 bg-[linear-gradient(to_bottom,var(--background)_0%,color-mix(in_oklab,var(--background)_82%,transparent)_62%,transparent_100%)] pt-[env(safe-area-inset-top)]">
       <div className="pointer-events-auto mx-auto grid h-12 max-w-lg grid-cols-[2.75rem_1fr_2.75rem] items-center px-2">
         <Link
-          href="/"
+          href={BACK}
           data-nav-back=""
-          onClick={(event) => backLinkClick(event, "/")}
-          aria-label="Back to Home"
+          onClick={(event) => backLinkClick(event, BACK)}
+          aria-label="Back to all cards"
           className={`grid h-11 w-11 place-items-center rounded-full hover:bg-zinc-900/[0.05] dark:hover:bg-white/10 ${FOCUS}`}
         >
           <ArrowLeft aria-hidden className="h-5 w-5" />
@@ -792,7 +795,8 @@ const FeedSlide = memo(function FeedSlide({
   const tapTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(tapTimer.current), []);
 
-  // One tap opens the card, two like it. The first tap waits to see which.
+  // Two taps like the card. One finger tap does nothing, so a stray touch never leaves the feed:
+  // See details opens it. A mouse click or Enter still does.
   const onHeroClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
@@ -808,6 +812,7 @@ const FeedSlide = memo(function FeedSlide({
       return;
     }
     lastTap.current = now;
+    if ((event.nativeEvent as PointerEvent).pointerType === "touch") return;
     tapTimer.current = window.setTimeout(() => {
       lastTap.current = 0;
       onOpen(card);

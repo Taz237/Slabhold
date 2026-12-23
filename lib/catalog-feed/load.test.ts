@@ -25,7 +25,7 @@ function card(n: number, extra: Row = {}): Row {
     grader: "",
     condition_type: "raw",
     is_rookie: false,
-    image_url: null,
+    image_url: "data:image/png;base64,iVBORw0KGgo=",
     accent: "#7c5cff",
     sport: n % 2 ? "Basketball" : "Football",
     category: null,
@@ -101,6 +101,14 @@ function fakeAdmin(data: Record<string, Row[]>) {
 const forYou: FeedFilters = { tab: "for-you", sport: null };
 
 describe("readFeedPage", () => {
+  it("leaves out cards with no photo, and shows a pasted title as its player", async () => {
+    const data = tables();
+    data.public_cards = [card(1, { image_url: null }), card(4, { player: "2025-26 Topps Finest Arrivals #A-3 VJ Edgecombe /25" }), card(7)];
+    const { admin } = fakeAdmin(data);
+    const page = await readFeedPage(forYou, 0, null, admin, []);
+    assert.deepEqual(page.cards.map((item) => item.player).sort(), ["Player 7", "VJ Edgecombe"]);
+  });
+
   it("reads only public_cards with public columns, never the cards table or price paid", async () => {
     const { admin, calls } = fakeAdmin(tables());
     await readFeedPage(forYou, 0, null, admin, [[uuid(3), 9]]);

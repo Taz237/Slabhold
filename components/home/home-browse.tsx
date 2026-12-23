@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ChevronRight, Trophy } from "lucide-react";
 import { FEED_API, type FeedCard, type FeedPage } from "@/lib/catalog-feed/feed";
-import { CATALOG_PATH } from "@/lib/public-catalog/query";
+import { FACE_OFF_PATH } from "@/lib/face-off/game";
 import { Logo } from "@/components/logo";
 
 export const HOME_BROWSE_COPY = {
-  heading: "New in the Catalog",
+  heading: "New cards",
   seeAll: "See all",
   leaderboard: "See what collectors are adding",
 } as const;
@@ -47,7 +47,7 @@ export function HomeBrowse() {
           <div className="flex items-center justify-between px-4">
             <h2 className="text-15 font-semibold tracking-tight">{HOME_BROWSE_COPY.heading}</h2>
             <Link
-              href={CATALOG_PATH}
+              href={`${FACE_OFF_PATH}?tab=cards`}
               className="-mr-2 inline-flex min-h-11 items-center rounded-full px-2 text-sm font-medium text-violet-700 hover:bg-violet-600/10 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none dark:text-[#A78BFA]"
             >
               {HOME_BROWSE_COPY.seeAll}

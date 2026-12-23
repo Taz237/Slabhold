@@ -4,6 +4,8 @@ import { unstable_cache } from "next/cache";
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
 import { cleanImageUrl } from "@/lib/social/link-preview";
 import { hiddenMovingOwner } from "@/lib/moving-today/present";
+import { readCardTitle } from "@/lib/cards/card-title";
+import { INDEXED_DIRECTORY } from "@/lib/players/directory";
 import { isTcgRow } from "@/lib/public-catalog/query";
 import { FEED_PAGE_SIZE, feedCardFromRow, type FeedCard, type FeedFilters, type FeedPage } from "./feed";
 
@@ -65,7 +67,7 @@ async function readIn(admin: Admin, table: string, columns: string, column: stri
 }
 
 /** Owners by id. Test and review accounts never show. */
-async function readOwners(admin: Admin, ids: string[]): Promise<Map<string, FeedCard["owner"]>> {
+export async function readOwners(admin: Admin, ids: string[]): Promise<Map<string, FeedCard["owner"]>> {
   const owners = new Map<string, FeedCard["owner"]>();
   let rows: Row[];
   try {
@@ -175,11 +177,22 @@ export async function getCardHeartRanking(): Promise<[string, number][]> {
   })();
 }
 
-async function toFeedCards(admin: Admin, rows: Row[], source: (row: Row) => FeedCard["source"]): Promise<FeedCard[]> {
+/** A card saved with its whole listing title as the player shows the player. Nothing is saved back. */
+function shownPlayer(name: string): string {
+  const title = readCardTitle(name, INDEXED_DIRECTORY);
+  return title?.sure ? title.hits[0].name : name;
+}
+
+async function toFeedCards(
+  admin: Admin,
+  rows: Row[],
+  source: (row: Row) => FeedCard["source"],
+  { counts = true }: { counts?: boolean } = {},
+): Promise<FeedCard[]> {
   const kept = rows.filter((row) => !isTcgRow(row));
   const [owners, engagement] = await Promise.all([
     readOwners(admin, kept.map((row) => text(row.user_id)).filter(Boolean)),
-    readCardEngagement(admin, kept.map((row) => text(row.id)).filter(Boolean)),
+    counts ? readCardEngagement(admin, kept.map((row) => text(row.id)).filter(Boolean)) : new Map<string, CardEngagement>(),
   ]);
   const cards: FeedCard[] = [];
   for (const row of kept) {
@@ -188,7 +201,7 @@ async function toFeedCards(admin: Admin, rows: Row[], source: (row: Row) => Feed
       source: source(row),
     });
     if (!made) continue;
-    cards.push({ ...made, imageUrl: made.imageUrl ? cleanImageUrl(made.imageUrl) : null });
+    cards.push({ ...made, player: shownPlayer(made.player), imageUrl: made.imageUrl ? cleanImageUrl(made.imageUrl) : null });
   }
   return cards;
 }
@@ -205,6 +218,26 @@ export async function readFeedCard(cardId: string, admin: Admin | null = createS
   return card ?? null;
 }
 
+/** Public cards by id, in no order. Private, sold and hidden owners' cards are left out. */
+export async function readFeedCardsById(admin: Admin, ids: string[]): Promise<FeedCard[]> {
+  const rows = await readIn(admin, "public_cards", FEED_COLUMNS, "id", ids);
+  return toFeedCards(admin, rows, () => "fresh", { counts: false });
+}
+
+/** The newest public cards with a photo. */
+export async function readPhotoCards(admin: Admin, limit: number): Promise<FeedCard[]> {
+  const rows = rowsOf(
+    (await admin
+      .from("public_cards")
+      .select(FEED_COLUMNS)
+      .not("image_url", "is", null)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(limit)) as Result,
+  );
+  return (await toFeedCards(admin, rows, () => "fresh", { counts: false })).filter((card) => card.imageUrl);
+}
+
 /** Who the viewer follows, newest first. */
 export async function readFollowing(admin: Admin, viewerId: string): Promise<string[]> {
   const rows = rowsOf(
@@ -217,6 +250,9 @@ export async function readFollowing(admin: Admin, viewerId: string): Promise<str
   );
   return rows.map((row) => text(row.following_id)).filter(Boolean);
 }
+
+/** The swipe feed is photos. A card without one still has its own page and shows in search. */
+const withPhoto = (cards: FeedCard[]) => cards.filter((card) => card.imageUrl);
 
 /**
  * One page of the feed.
@@ -246,7 +282,7 @@ export async function readFeedPage(
         .range(offset, end - 1)) as Result,
     );
     return {
-      cards: await toFeedCards(admin, rows, () => "following"),
+      cards: withPhoto(await toFeedCards(admin, rows, () => "following")),
       nextOffset: rows.length === FEED_PAGE_SIZE ? end : null,
     };
   }
@@ -276,7 +312,7 @@ export async function readFeedPage(
   });
   const morePopular = pairs.length > (page + 1) * FEED_POPULAR_PER_PAGE;
   return {
-    cards: await toFeedCards(admin, rows, (row) => (popularSet.has(text(row.id)) ? "popular" : "fresh")),
+    cards: withPhoto(await toFeedCards(admin, rows, (row) => (popularSet.has(text(row.id)) ? "popular" : "fresh"))),
     nextOffset: freshRows.length === FEED_PAGE_SIZE || morePopular ? end : null,
   };
 }

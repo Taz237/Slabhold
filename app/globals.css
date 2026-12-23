@@ -700,6 +700,55 @@ img[data-fade]:not([data-loaded]) {
 }
 
 /* Catalog feed: a double tap drops a big heart that pops, then floats up and fades. Centering is the element's own translate. */
+/* Face-off: cards are dealt onto the floor from their own side. */
+@keyframes face-in {
+  from {
+    opacity: 0;
+    transform: translate3d(var(--face-from), 12px, 0) rotate(var(--face-turn));
+  }
+}
+@keyframes face-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+}
+.face-in-a {
+  --face-from: -72px;
+  --face-turn: -7deg;
+}
+.face-in-b {
+  --face-from: 72px;
+  --face-turn: 7deg;
+  animation-delay: 70ms;
+}
+.face-in-a,
+.face-in-b {
+  animation: face-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.face-figure,
+.face-row,
+.face-stand,
+.face-crown {
+  animation: face-rise 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.face-figure {
+  animation-delay: 160ms;
+}
+.face-crown {
+  animation-duration: 520ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .face-in-a,
+  .face-in-b,
+  .face-figure,
+  .face-row,
+  .face-stand,
+  .face-crown {
+    animation: none;
+  }
+}
+
 @keyframes feed-heart {
   0% {
     opacity: 0;
