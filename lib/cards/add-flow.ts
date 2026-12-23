@@ -2,6 +2,7 @@ import type { CatalogCard } from "@/lib/card-catalog";
 import { SETS, isValidCardNumber, isValidYear, yearOptionsForSport } from "@/lib/card-options";
 import { catalogPickFields } from "@/lib/catalog/catalog-pick";
 import { RAW_GRADING_COMPANY, isRawGradingCompany } from "@/lib/cards/grading-company";
+import type { TitleFields } from "@/lib/cards/card-title";
 import type { CardDraftForm } from "@/lib/cards/new-card-draft";
 import {
   parallelAfterSetChange,
@@ -238,6 +239,40 @@ export function answerPlayer(name: string, sport: string | null | undefined): Fl
   const form: Partial<CardDraftForm> = { playerName: name.trim().replace(/\s+/g, " ") };
   if (sport?.trim()) form.sport = sport.trim();
   return { form };
+}
+
+/**
+ * The player off a pasted card title, plus the details it stated. The flow then asks only what the
+ * title didn't say. Parallel is always asked: a title names it loosely, and it decides the price.
+ */
+export function answerTitle(
+  player: { name: string; sport: string | null; insert: string | null },
+  fields: TitleFields,
+  answers: FlowAnswers,
+): { patch: FlowPatch; answers: FlowAnswers } {
+  let now = answers;
+  const patch: FlowPatch = {};
+  const add = (next: FlowPatch) => {
+    now = answersWithPatch(now, next, null);
+    Object.assign(patch, next, { form: { ...patch.form, ...next.form } });
+  };
+  add(answerPlayer(player.name, player.sport));
+  if (fields.yearLabel) add(answerYear(fields.yearLabel));
+  if (fields.setBrand) add(answerSet(fields.setBrand, now, false));
+  if (fields.cardNumber) add(answerCardNumber(fields.cardNumber, false));
+  if (player.insert) add(answerParallel(now.setBrand, player.insert, null, now));
+  else if (fields.parallel) add(answerParallel(now.setBrand, fields.parallel, null, now));
+  // A new title is a new card: a run the last one filled in doesn't stay behind.
+  add({ form: { serialRun: fields.serialRun ?? "", serialNo: "" } });
+  return { patch, answers: now };
+}
+
+/** Where a pasted title lands: the first question it didn't answer, with the answered ones behind Back. */
+export function titleStep(state: FlowState, fields: TitleFields): FlowState {
+  const answered: [AddFlowStep, boolean][] = [["year", Boolean(fields.yearLabel)], ["set", Boolean(fields.setBrand)], ["number", Boolean(fields.cardNumber)]];
+  const open = answered.findIndex(([, done]) => !done);
+  const passed = answered.slice(0, open < 0 ? answered.length : open).map(([step]) => step);
+  return { step: open < 0 ? "parallel" : answered[open][0], history: [...state.history, state.step, ...passed], returnToReview: false };
 }
 
 export function answerYear(yearLabel: string): FlowPatch {

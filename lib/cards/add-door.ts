@@ -2,6 +2,7 @@ import type { CatalogCard } from "@/lib/card-catalog";
 import { SETS } from "@/lib/card-options";
 import { searchAddPlayers, type AddPlayerHit } from "@/lib/cards/add-flow-players";
 import { POPULAR_INSERTS, insertKey, splitInsertFromQuery } from "@/lib/cards/data/popular-inserts";
+import { readCardTitle, type CardTitle, type TitleFields } from "@/lib/cards/card-title";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 
 /**
@@ -28,6 +29,8 @@ export type DoorParse = {
   players: AddPlayerHit[];
   /** The best roster hit plus the insert, as one pick. */
   combo: { player: AddPlayerHit; insert: string } | null;
+  /** Set when the query is a whole card title. Its player is a pick, the title itself never is. */
+  title: CardTitle | null;
 };
 
 /** "Tyrese Maxey Downtown" → Tyrese Maxey + Downtown. A plain name is just a player search. */
@@ -35,6 +38,17 @@ export function parseDoorQuery(
   query: string,
   directory: readonly IndexedDirectoryPlayer[],
 ): DoorParse {
+  const title = readCardTitle(query, directory);
+  if (title) {
+    const player = title.sure ? title.hits[0] : undefined;
+    return {
+      insert: title.insert,
+      playerQuery: title.typed,
+      players: title.hits,
+      combo: title.insert && player ? { player, insert: title.insert } : null,
+      title,
+    };
+  }
   const split = splitInsertFromQuery(query);
   const playerQuery = split.insert ? split.rest : query.trim();
   const players = playerQuery
@@ -46,6 +60,7 @@ export function parseDoorQuery(
     playerQuery,
     players,
     combo: split.insert && first ? { player: first, insert: split.insert } : null,
+    title: null,
   };
 }
 
@@ -81,8 +96,9 @@ export function doorWantsCatalog(query: string): boolean {
   return query.trim().length >= DOOR_CATALOG_MIN_CHARS;
 }
 
-/** A typed name that is not on a roster still works: "Use 'X'". */
-export function doorTypedName(query: string, parsed: Pick<DoorParse, "insert" | "playerQuery">): string {
+/** A typed name that is not on a roster still works: "Use 'X'". For a card title, only the name inside it. */
+export function doorTypedName(query: string, parsed: Pick<DoorParse, "insert" | "playerQuery"> & { title?: CardTitle | null }): string {
+  if (parsed.title) return parsed.title.typed;
   return (parsed.insert ? parsed.playerQuery : query).trim().replace(/\s+/g, " ");
 }
 
@@ -90,7 +106,12 @@ export function doorTypedName(query: string, parsed: Pick<DoorParse, "insert" | 
 export function doorEnterPick(
   query: string,
   parsed: DoorParse,
-): { name: string; sport: string | null; insert: string | null } | null {
+): { name: string; sport: string | null; insert: string | null; fields?: TitleFields } | null {
+  if (parsed.title) {
+    // Only a certain player goes in on Enter. The rest wait for a tap.
+    const player = parsed.title.sure ? parsed.title.hits[0] : undefined;
+    return player ? { name: player.name, sport: player.sport || null, insert: parsed.title.insert, fields: parsed.title.fields } : null;
+  }
   if (parsed.combo) {
     return {
       name: parsed.combo.player.name,

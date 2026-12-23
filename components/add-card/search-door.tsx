@@ -15,6 +15,7 @@ import {
   doorWantsCatalog,
   parseDoorQuery,
 } from "@/lib/cards/add-door";
+import { TITLE_HINT, type TitleFields } from "@/lib/cards/card-title";
 import { PLAYER_SEARCH_DEBOUNCE_MS } from "@/lib/cards/add-flow-players";
 import { loadCatalogSearchSession } from "@/lib/catalog/catalog-search-session";
 import { searchCatalogRemote } from "@/lib/catalog/search-remote";
@@ -22,7 +23,11 @@ import { usePlayerDirectory } from "@/lib/players/use-directory";
 import { ScanEntry } from "@/components/scan/scan-entry";
 import { HUB_COPY } from "@/lib/scan/entry";
 
-export type DoorPick = PlayerPick & { insert: string | null };
+export type DoorPick = PlayerPick & {
+  insert: string | null;
+  /** What a pasted card title said besides the player. */
+  fields?: TitleFields;
+};
 
 const rowClass = `flex min-h-14 w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-violet-500/5 ${focusRing} focus-visible:ring-inset`;
 
@@ -103,6 +108,9 @@ export function SearchDoor({
   const waiting =
     typed !== "" && (directory.status === "loading" || settled !== query) && parsed.players.length === 0;
   const chosenInsert = insert ?? parsed.insert;
+  const title = parsed.title;
+  // What picking a player off a pasted title also fills in, so nothing goes in unseen.
+  const titleDetail = title ? titleDetailOf(title.fields) : "";
 
   function update(next: string) {
     setQuery(next);
@@ -116,14 +124,14 @@ export function SearchDoor({
     return directory.players.find((player) => player.name.toLowerCase() === key)?.sport ?? null;
   }
 
-  function pick(name: string, sport: string | null, withInsert: string | null) {
-    onPickPlayer({ name, sport: sport ?? sportFor(name), insert: withInsert ?? insert });
+  function pick(name: string, sport: string | null, withInsert: string | null, fields?: TitleFields) {
+    onPickPlayer({ name, sport: sport ?? sportFor(name), insert: withInsert ?? insert, ...(fields ? { fields } : {}) });
   }
 
   function enter() {
     const now = parseDoorQuery(query, directory.players);
     const choice = doorEnterPick(query, now);
-    if (choice) pick(choice.name, choice.sport, choice.insert);
+    if (choice) pick(choice.name, choice.sport, choice.insert, choice.fields);
   }
 
   return (
@@ -187,11 +195,14 @@ export function SearchDoor({
                         <button
                           type="button"
                           aria-label={combo ? `${hit.name}, ${combo}` : undefined}
-                          onClick={() => pick(hit.name, hit.sport || null, combo ?? chosenInsert)}
+                          onClick={() => pick(hit.name, hit.sport || null, combo ?? chosenInsert, title?.fields)}
                           className={rowClass}
                         >
                           <span className="flex min-w-0 items-center gap-2">
-                            <span className="min-w-0 truncate text-base font-semibold tracking-tight">{hit.name}</span>
+                            <span className="min-w-0">
+                              <span className="block truncate text-base font-semibold tracking-tight">{hit.name}</span>
+                              {titleDetail ? <span className="block truncate text-xs text-zinc-500">{titleDetail}</span> : null}
+                            </span>
                             {combo ? (
                               <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-medium text-violet-700 dark:text-[#A78BFA]">
                                 <SwatchDot name={combo} size="sm" />
@@ -212,12 +223,15 @@ export function SearchDoor({
                 <li>
                   <button
                     type="button"
-                    onClick={() => pick(typedName, null, chosenInsert)}
+                    onClick={() => pick(typedName, null, chosenInsert, title?.fields)}
                     className={`flex min-h-14 w-full items-center px-4 text-left text-sm font-semibold text-violet-700 hover:bg-violet-500/5 dark:text-[#A78BFA] ${focusRing} focus-visible:ring-inset`}
                   >
                     Use &ldquo;{typedName}&rdquo;
                   </button>
                 </li>
+              ) : null}
+              {!waiting && title && !title.typed && title.hits.length === 0 ? (
+                <li className="flex min-h-14 items-center px-4 text-sm text-zinc-600 dark:text-zinc-300">{TITLE_HINT}</li>
               ) : null}
             </Section>
 
@@ -362,6 +376,12 @@ function Picked({ label, onClear, children }: { label: string; onClear: () => vo
       </button>
     </span>
   );
+}
+
+function titleDetailOf(fields: TitleFields): string {
+  return [fields.yearLabel, fields.setBrand, fields.cardNumber ? `#${fields.cardNumber}` : "", fields.parallel, fields.serialRun ? `/${fields.serialRun}` : ""]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 function catalogRowDetail(card: CatalogCard): string {

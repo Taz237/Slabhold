@@ -59,6 +59,8 @@ import {
   reviewParts,
   setChoices,
   stepComplete,
+  answerTitle,
+  titleStep,
   writeFlowPosition,
   clearFlowPosition,
   type AddFlowStep,
@@ -363,6 +365,12 @@ export function AddCardFlow(props: AddCardFlowProps) {
   function pickFromDoor(pick: DoorPick) {
     rememberPlayer(pick.name);
     clearDoorQuery();
+    if (pick.fields && Object.keys(pick.fields).length > 0) {
+      const title = answerTitle(pick, pick.fields, answers);
+      props.apply(title.patch);
+      go(titleStep(flow, pick.fields), "forward");
+      return;
+    }
     const player = answerPlayer(pick.name, pick.sport);
     if (!pick.insert) {
       advance(player);

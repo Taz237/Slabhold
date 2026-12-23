@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import { Chip, SectionLabel, focusRing } from "@/components/add-card/flow-ui";
 import { PLAYER_SEARCH_DEBOUNCE_MS, searchAddPlayers } from "@/lib/cards/add-flow-players";
+import { TITLE_HINT, readCardTitle } from "@/lib/cards/card-title";
 import { usePlayerDirectory } from "@/lib/players/use-directory";
 
 export type PlayerPick = { name: string; sport: string | null };
@@ -33,12 +34,15 @@ export function PlayerStep({
   }, [query]);
 
   // One pass over the roster per settled query, not per render.
+  const title = useMemo(() => readCardTitle(settled, directory.players), [settled, directory.players]);
   const hits = useMemo(
-    () => searchAddPlayers(settled, directory.players),
-    [settled, directory.players],
+    () => title?.hits ?? searchAddPlayers(settled, directory.players),
+    [title, settled, directory.players],
   );
 
   const typed = query.trim();
+  // A pasted card title is never the name: only the player in it is offered.
+  const typedName = title ? title.typed : typed;
   const exact = hits.some((hit) => !hit.custom && hit.name.toLowerCase() === typed.toLowerCase());
   const waiting = typed !== "" && (directory.status === "loading" || settled !== query) && hits.length === 0;
   const rosterHits = hits.filter((hit) => !hit.custom);
@@ -52,6 +56,11 @@ export function PlayerStep({
 
   function pickTyped() {
     if (!typed) return;
+    const now = readCardTitle(query, directory.players);
+    if (now) {
+      if (now.sure) onPick({ name: now.hits[0].name, sport: now.hits[0].sport || null });
+      return;
+    }
     const first = rosterHits[0];
     if (first && first.name.toLowerCase().startsWith(typed.toLowerCase())) {
       onPick({ name: first.name, sport: first.sport || null });
@@ -112,14 +121,17 @@ export function PlayerStep({
                     </button>
                   </li>
                 ))}
-            {!waiting && !exact ? (
+            {!waiting && title && !title.typed && title.hits.length === 0 ? (
+              <li className="flex min-h-14 items-center px-4 text-sm text-zinc-600 dark:text-zinc-300">{TITLE_HINT}</li>
+            ) : null}
+            {!waiting && typedName && !exact ? (
               <li>
                 <button
                   type="button"
-                  onClick={() => onPick({ name: typed, sport: sportFor(typed) })}
+                  onClick={() => onPick({ name: typedName, sport: sportFor(typedName) })}
                   className={`flex min-h-14 w-full items-center px-4 text-left text-sm font-semibold text-violet-700 hover:bg-violet-500/5 dark:text-[#A78BFA] ${focusRing} focus-visible:ring-inset`}
                 >
-                  Use &ldquo;{typed}&rdquo;
+                  Use &ldquo;{typedName}&rdquo;
                 </button>
               </li>
             ) : null}
