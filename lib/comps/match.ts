@@ -787,19 +787,42 @@ const NAMED_PICK_RE = /\b(?:first|second|third|top|lottery|\d+(?:st|nd|rd|th))[\
 const OTHER_NUMBER = "(?:#|\\b(?:no|number)\\.?)?\\s*(?<![\\w/.-])";
 const LEAGUE_WORDS = "(?:(?:nfl|nba|wnba|mlb|nhl|ncaa|draft|overall|ranked|rated|fantasy|top|(?:19|20)\\d\\d)\\s+){0,2}";
 /** "#1 Overall Pick", "No 1 pick", "#1 in the Draft". "#1 Draft Picks" is the set. Two digits at most: nobody is pick or jersey 301. */
-const PICK_AFTER_RE = new RegExp(`${OTHER_NUMBER}\\d{1,2}\\s+${LEAGUE_WORDS}(?:pick|overall|selection|ranked|rank|recruit)\\b|${OTHER_NUMBER}\\d{1,2}\\s+(?:in\\s+the\\s+draft\\b|draft\\b(?!\\s+picks)|in\\s+(?:the\\s+|his\\s+)?(?:(?:19|20)\\d\\d\\s+)?(?:nation|league|country|world|state|conference|class|hobby|nfl|nba|wnba|mlb|nhl|ncaa|draft)\\b|(?:career\\s+)?(?:tds?|touchdowns?|hrs?|home\\s+runs?|wins|rings|points|pts)\\b)`, "gi");
-const JERSEY_AFTER_RE = new RegExp(`${OTHER_NUMBER}\\d{1,2}\\s+(?:jersey|uniform)\\b`, "gi");
+const PICK_AFTER_RE = new RegExp(`${OTHER_NUMBER}\\d{1,2}\\s+${LEAGUE_WORDS}(?:pick|overall|selection|ranked|rank|recruit)\\b|${OTHER_NUMBER}\\d{1,2}\\s+(?:in\\s+the\\s+draft\\b|draft\\b(?!\\s+picks)|(?:career\\s+)?(?:tds?|touchdowns?|hrs?|home\\s+runs?|wins|rings|points|pts)\\b)`, "gi");
+const JERSEY_AFTER_RE = new RegExp(`${OTHER_NUMBER}\\d{1,2}\\s+jersey\\b`, "gi");
 const PROSPECT_AFTER_RE = new RegExp(`${OTHER_NUMBER}(?:10|[1-9])\\s+${LEAGUE_WORDS}prospect\\b`, "gi");
 /** "#1 QB", "The #1 Kicker": a rank. "#4 Guard" is more often the card and what he plays. */
 const POSITION_AFTER_RE = new RegExp(`${OTHER_NUMBER}1\\s+(?:rookie\\s+)?${LEAGUE_WORDS}(?:qb|rb|wr|te|quarterback|running\\s+back|receiver|kicker|pitcher|hitter|shortstop|catcher|goalie|guard|center|forward|player)\\b`, "gi");
 /** "Pick 10", "Drafted #1", "Jersey No. 10", "Top 10". */
 const PICK_BEFORE_RE = /\b(?:pick|drafted|went|selected|ranked|top|wearing|wears|wore|match(?:es|ed)?)\s*(?:at\s+)?(?:(?:number|no)\b\.?\s*)?#?\s*\d{1,2}(?![\w-])/gi;
-const JERSEY_BEFORE_RE = /\b(?:jersey|uniform)[\s:(-]*(?:(?:number|no)\b[.:]?\s*)?#?\s*\d{1,2}(?![\w-])/gi;
+const JERSEY_BEFORE_RE = /\bjersey\s*(?:(?:number|no)\b\.?\s*)?#?\s*\d{1,2}(?![\w-])/gi;
 
-/** Where he was drafted, how he ranks and what he wears ("Uniform #10") are never the card's number. A patch card's "Jersey #10" is. */
+/** Where he was drafted, how he ranks and what he wears are never the card's number. A patch card's "Jersey #10" is. */
 function withoutPicksAndJerseys(title: string, relic: boolean): string {
   const rest = title.replace(NAMED_PICK_RE, " ").replace(PICK_AFTER_RE, " ").replace(PROSPECT_AFTER_RE, " ").replace(POSITION_AFTER_RE, " ").replace(PICK_BEFORE_RE, " ");
   return relic ? rest : rest.replace(JERSEY_AFTER_RE, " ").replace(JERSEY_BEFORE_RE, " ");
+}
+
+const SAID_NUMBER = "(?:#\\s*|\\b(?:no|number|num)\\b\\.?\\s*|(?<![\\w/.-]))\\d{1,2}(?![\\w.])";
+const WEARS = "(?:jerseys?|jersey['’]s|uniforms?|uni)\\b";
+const POSITIONS = "(?:qb|rb|wr|te|cb|lb|de|dt|k|pg|sg|sf|pf|ss|quarterback|running\\s+back|receiver|kicker|pitcher|hitter|shortstop|catcher|goalie|guard|center|forward|player|prospect|recruit|pick)";
+const PLACES =
+  "(?:nation|league|country|world|state|conference|class|draft|nfl|nba|wnba|mlb|nhl|ncaa|america|usa?|u\\.s\\.|high\\s+school|college|football|basketball|baseball|hockey|sports?|game|sec|afc|nfc|big\\s+(?:ten|10|12)|(?:american|national)\\s+league|position|scoring|fantasy|rankings?)\\b";
+/** What a longer name goes on with: "in World Series", "in NBA Finals", "in Draft Suit", "in game used". */
+const PLACE_GOES_ON = "(?!\\s*(?:series|finals|box|pack|case|debut|leaders?|uniform|jersey|shield|suit|picks|farm|cards?|set|used|worn|a\\b))";
+/** "#1 in the nation", "No.1 in NFL", "#1 QB in his class", "#1 nationally", "#1 at QB". */
+const RANK_RE = new RegExp(
+  `${SAID_NUMBER}[\\s,-]*(?:overall\\s+)?(?:${POSITIONS}\\s+)?(?:(?:in|of)[\\s-]+(?:(?:the|his|this|our|all|of|entire|whole)[\\s-]+)*(?:(?:['’]?\\d\\d|(?:19|20)\\d\\d)\\s+)?(?:(?:recruiting|rookie)\\s+)?${PLACES}${PLACE_GOES_ON}|nationally\\b|nationwide\\b|worldwide\\b|at\\s+${POSITIONS}\\b)`,
+  "gi",
+);
+/** "Uniform #10", "Jersey (10)", "Jersey number is 10". */
+const WORN_BEFORE_RE = new RegExp(`\\b${WEARS}[\\s:,=/()\\[\\]–—-]*(?:worn\\s+|is\\s+)?(?:(?:number|num|nbr|no|nº|n°|#)[\\s.:(–—-]*)?(?:is\\s+)?#?\\s*\\d{1,2}(?![\\w-])`, "gi");
+/** "#10 Uniform", "#10 on his jersey". In "#23 Uniform #88" the 88 is the one he wears. */
+const WORN_AFTER_RE = new RegExp(`${SAID_NUMBER}[\\s(,/–—-]*(?:on\\s+|is\\s+)?(?:his\\s+)?(?:home\\s+|away\\s+)?${WEARS}(?!\\s*(?:(?:number|num|no)\\b\\.?\\s*)?#?\\s*\\d)`, "gi");
+
+/** The title without a rank or a uniform number. Only ever used to turn a title away: see titleHasCardNumber. */
+function withoutRanksAndUniforms(title: string, relic: boolean): string {
+  const rest = title.replace(RANK_RE, " ");
+  return relic ? rest : rest.replace(WORN_AFTER_RE, " ").replace(WORN_BEFORE_RE, " ");
 }
 
 /**
@@ -817,7 +840,19 @@ function titleHasLooseCardNumber(title: string): boolean {
   return /(?<![\w-])(?=[a-z0-9]*[a-z])[a-z0-9]+-\d+[a-z]?(?![\w-])/i.test(rest);
 }
 
-export function titleHasCardNumber(
+/**
+ * With the card, a number that is only his rank or uniform ("#1 in the nation", "Uniform #10") isn't
+ * the card's. The title has to match both with and without those words, so taking them out can
+ * never let another number in.
+ */
+export function titleHasCardNumber(title: string, cardNumber?: string, card?: MatchCard): boolean {
+  if (!titlePrintsNumber(title, cardNumber, card)) return false;
+  if (!card) return true;
+  const rest = withoutRanksAndUniforms(title, card.isRelic === true);
+  return rest === title || titlePrintsNumber(rest, cardNumber, card);
+}
+
+function titlePrintsNumber(
   title: string,
   cardNumber?: string,
   card?: MatchCard,
@@ -1581,23 +1616,18 @@ export function resolveListingGrade(result: TrawlSoldResult): {
   return { grader: null, grade: null };
 }
 
-/** A slab's qualifier in words. OF is out of focus; OC is off center. */
-const QUALIFIER_WORDS: readonly (readonly [RegExp, string])[] = [
-  [/\boff[\s-]*cent(?:er|re)(?:ed|d)?\b/gi, " OC "],
-  [/\bout[\s-]+of[\s-]+focus\b/gi, " OF "],
-  [/\bmis-?cut\b/gi, " MC "],
-  [/\bprint\s+defect\b/gi, " PD "],
+const AFTER_GRADE = `\\b(?:${GRADER_NAMES}|graded)[a-z\\s.+/:(#-]{0,24}?(?:10|[1-9])(?:\\.[05])?[\\s/()\\[\\]-]*`;
+const NOT_DENIED = "(?<!\\b(?:no|not|never)\\s+)";
+/** A slab's qualifier in any other spelling: "O/F", "O.F.", "PSA8OF", "off center", "miscut". OC is off center, OF is out of focus. */
+const SPELLED_QUALIFIER_RES: readonly RegExp[] = [
+  // Stuck to the grade or spaced out behind it: "PSA8OC", "PSA NM-MT 8OC", "PSA 8 O C", "PSA 8 marks".
+  new RegExp(`${AFTER_GRADE}(?:o[\\s/.-]*[cf]|m[\\s/.-]*[ck]|p[\\s/.-]*d|s[\\s/.-]*t(?!\\.?\\s*[a-z]))(?![a-z0-9])`, "i"),
+  new RegExp(`${AFTER_GRADE}(?:with\\s+)?(?:marks|marked|writing)\\b`, "i"),
+  // "O.F." away from the grade is an outfielder, so only a slash is read there.
+  new RegExp(`(?<![\\w/.])${NOT_DENIED}(?:o/[cf]|m/[ck]|p/d|s/t|o[.-]c|m[.-][ck])(?![\\w/])`, "i"),
+  new RegExp(`${NOT_DENIED}\\b(?:off[\\s/-]*(?:cent(?:er|re)(?:ed|ing|d)?|ctr|cntr)|unfocused|out(?:\\s+of)?[\\s-]+focus(?!\\s+background)|miss?[\\s-]*cut|(?:pen|ink|pencil)\\s+marks?|stain(?:s|ed|ing)?(?!\\s+glass)|print(?:ing)?[\\s-]+defects?)\\b`, "i"),
+  new RegExp(`(?:10|[1-9])off[\\s/-]*cent(?:er|re)`, "i"),
 ];
-const QUALIFIER_STUCK_RE = new RegExp(`\\b((?:${GRADER_NAMES})\\s*(?:10|[1-9]))(${QUALIFIERS.join("|")})\\b`, "gi");
-
-/** "O/F", "O.F.", "PSA8OF" and "off center" as the two letters. Only beside a grade: a raw card can be off center too. */
-function withQualifiersSpelled(title: string): string {
-  if (!GRADED_CUE_RE.test(title) && title.search(QUALIFIER_STUCK_RE) < 0) return title;
-  let out = title.replace(QUALIFIER_STUCK_RE, "$1 $2");
-  for (const q of QUALIFIERS) out = out.replace(new RegExp(`(?<![\\w/.])${q[0]}\\s?[/.]\\s?${q[1]}(?![\\w/])\\.?`, "gi"), ` ${q} `);
-  for (const [words, q] of QUALIFIER_WORDS) out = out.replace(words, q);
-  return out;
-}
 
 function titleHasQualifier(title: string, qualifier: string): boolean {
   const q = qualifier.trim().toUpperCase();
@@ -1610,8 +1640,7 @@ const WORD_QUALIFIERS: readonly string[] = ["OF", "ST"];
 const PLAIN_OF_AND_ST =
   /\bst\.?\s+(?:louis|johns?|john['’]s|joseph['’]?s?|bonaventure|mary['’]?s|peter['’]?s|paul|thomas|croix)\b|\b\d+\s*of\s*(?!(?:19|20)\d\d\b)\d+\b|\b(?:hall|class|player|rookie|coach|defensive\s+player|best|king|kings|joy|face|lot|set|son|house|team|men|man|city|out|stars?|rookies|legends?|art|court|game|game['’]s|throne|age|month|week|goat)\s+of\b(?=\s+(?:the\s+|all\s+)?[a-z0-9])/gi;
 
-function titleHasAnyQualifier(listed: string, card: Pick<MatchCard, "setBrand" | "facts" | "conditionType" | "grade">): boolean {
-  const title = withQualifiersSpelled(listed);
+function titleHasAnyQualifier(title: string, card: Pick<MatchCard, "setBrand" | "facts" | "conditionType" | "grade">): boolean {
   return QUALIFIERS.some((q) => (WORD_QUALIFIERS.includes(q) ? titleHasWordQualifier(title, q, card) : titleHasQualifier(title, q)));
 }
 
@@ -1845,8 +1874,10 @@ export function titleMatchesCard(listed: string, saved: MatchCard): boolean {
 
   const qualifier = (card.gradeQualifier ?? "").trim().toUpperCase();
   if (qualifier) {
-    if (!titleHasQualifier(withQualifiersSpelled(title), qualifier)) return false;
+    if (!titleHasQualifier(title, qualifier)) return false;
   } else if (titleHasAnyQualifier(title, card)) {
+    return false;
+  } else if (!isRawCard(card) && SPELLED_QUALIFIER_RES.some((spelled) => spelled.test(title))) {
     return false;
   }
 
