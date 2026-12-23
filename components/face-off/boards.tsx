@@ -162,7 +162,7 @@ export function Boards({ onPlay }: { onPlay: () => void }) {
             <div className="px-4 pt-5 text-center">
               <p className="text-15 font-semibold">These spots are open</p>
               <p className="mx-auto mt-1 max-w-72 text-13 leading-5 text-zinc-600 dark:text-zinc-400">
-                {board === "players" ? "A match-up counts once three people have picked and the day is over." : "Results land soon after midnight, New York time, once a day is over."}
+                A match-up counts once three people have picked and the day is over. Results land soon after midnight, New York time.
               </p>
               <button type="button" onClick={onPlay} className={`${PRIMARY} mt-4`}>
                 Play today&apos;s five

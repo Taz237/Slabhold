@@ -154,6 +154,19 @@ describe("face-off server", () => {
     }
   });
 
+  it("Winner stays leaves out your own cards while there are enough others", async () => {
+    const { admin, pool } = fake();
+    // Five owners with four cards each, one a test account: 12 cards that aren't p0's.
+    for (const seed of ["a", "b", "c"]) {
+      const dealt = await readRunCards(seed, uuid(900), admin, pool);
+      assert.equal(dealt.length, 11);
+      assert.ok(dealt.every((item) => item.owner.id !== uuid(900)));
+    }
+    const small = fake({ cards: Array.from({ length: 11 }, (_, n) => card(100 + n, 900 + (n % 3))) });
+    const dealt = await readRunCards("a", uuid(900), small.admin, small.pool);
+    assert.equal(dealt.length, 11, "too few others: a full run beats a short one");
+  });
+
   it("the day is made from cards read then, and a card deleted meanwhile doesn't break it", async () => {
     const { admin, data } = fake();
     const real = (admin as { rpc: (name: string, args: Row) => unknown }).rpc;

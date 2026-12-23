@@ -24,7 +24,7 @@
 --     mid-game.
 --   - Nobody votes on a pair with their own card in it.
 --   - Both cards must still be public and not sold.
---   - The boards count finished days only.
+--   - The boards count finished days only, and a pair counts once three people have picked.
 --   - The two boards that name people read only those who turned on "Show me on leaderboards"
 --     (profiles.leaderboard_opt_in). Everyone's picks still count toward the totals.
 --
@@ -188,7 +188,7 @@ as $$
 $$;
 
 -- Both sides of every pair from p_from to p_to, with the votes for and against.
--- A pair nobody voted on is left out.
+-- A pair needs three votes to count, the same as for players, so one early pick never tops a board.
 create or replace function public.face_off_sides(p_from date, p_to date)
 returns table (matchup_id uuid, card_id uuid, user_id uuid, votes bigint, against bigint)
 language sql
@@ -204,6 +204,7 @@ as $$
     join public.face_off_votes v on v.matchup_id = m.id
     where m.day between p_from and p_to
     group by m.id
+    having count(*) >= 3
   ), sides as (
     select id, card_a as card, votes_a as votes, votes_b as against from pairs
     union all

@@ -125,6 +125,11 @@ end $t$;`,
     for (const [user, pair, side] of [[2, 23, "a"], [4, 23, "a"], [5, 23, "a"], [6, 23, "b"], [1, 24, "a"], [3, 24, "b"], [4, 24, "b"]] as const) {
       pg.run(`set role service_role; ${vote(user, pair, side, day)};`, "vote");
     }
+    // Dec 21: 14 beats 16 by 2 to 0. Two picks are too few to put either card or owner on a board.
+    pg.run(`set role service_role; insert into public.face_off_matchups (id, day, slot, card_a, card_b) values ('${id(25)}', '2026-12-21', 1, '${id(14)}', '${id(16)}');`, "quiet pair");
+    for (const user of [1, 2]) pg.run(`set role service_role; ${vote(user, 25, "a", "2026-12-21 12:00-05")};`, "vote");
+    expect("select count(*) from public.face_off_card_board('2026-12-21', '2026-12-21', 10)", "(0)", "two votes, no card");
+    expect("select count(*) from public.face_off_collector_board('2026-12-21', '2026-12-21', 10)", "(0)", "two votes, no owner");
     const range = "'2026-12-16', '2026-12-22'";
     expect(`select right(card_id::text, 2) c, votes, total, wins, pairs from public.face_off_card_board(${range}, 10)`, "(11,3,4,1,1) (12,2,3,1,1) (15,1,3,0,1) (13,1,4,0,1)", "cards");
     expect(`select right(user_id::text, 1) u, votes, wins, right(top_card::text, 2) t from public.face_off_collector_board(${range}, 2)`, "(1,3,1,11) (2,2,1,12)", "owners");

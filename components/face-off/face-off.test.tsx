@@ -193,6 +193,7 @@ describe("Face-off on screen", () => {
   it("someone who isn't on the boards is told, and what turning it on does", async () => {
     await show(day());
     await tap("Leaderboard");
+    assert.match(host.textContent!, /These spots are open.*counts once three people have picked/);
     await tap("Players");
     assert.match(host.textContent!, /You're not shown here.*It can also put your public cards on the Value board/);
     assert.ok(button("Show me"));

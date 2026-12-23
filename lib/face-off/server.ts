@@ -190,7 +190,12 @@ async function readFaces(admin: Admin, ids: string[]): Promise<Map<string, FaceC
 export async function readRunCards(seed: string, viewerId: string | null, admin: Admin | null = createSupabaseAdmin(), readCards: Pool = sharedPool): Promise<FaceCard[]> {
   if (!admin) return [];
   const [pool, hidden] = await Promise.all([readCards(), hiddenFrom(admin, viewerId)]);
-  const deal = (cards: FaceCard[]) => runOrder(cards.filter((card) => !hidden.has(card.owner.id)), seed);
+  const deal = (cards: FaceCard[]) => {
+    const open = cards.filter((card) => !hidden.has(card.owner.id));
+    // Your own cards sit out, unless there are too few others for a full run.
+    const others = open.filter((card) => card.owner.id !== viewerId);
+    return runOrder(others.length >= RUN_CARDS ? others : open, seed);
+  };
   const dealt = deal(pool);
   const now = await readFaces(admin, dealt.map((card) => card.id));
   const good = dealt.flatMap((card) => now.get(card.id) ?? []);
