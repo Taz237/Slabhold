@@ -158,7 +158,7 @@ describe("names the search couldn't read", () => {
     assert.equal(titleMatchesCard("1953 Bowman Stan Musial #32 St. Louis Cardinals Hall of Fame", card), true);
     const slab: MatchCard = { ...card, conditionType: "graded", grade: "PSA 8" };
     assert.equal(titleMatchesCard("1953 Bowman Stan Musial #32 St. Louis Cardinals PSA 8", slab), true);
-    for (const title of ["1953 Bowman Stan Musial #32 PSA 8 (ST)", "1953 Bowman Stan Musial #32 PSA 8 ST", "1953 Bowman Stan Musial #32 PSA NM-MT 8 OF", "1953 BOWMAN STAN MUSIAL #32 PSA 8 (OF)", "1953 Bowman Stan Musial #32 PSA 8 OC", "1953 Bowman Stan Musial #32 PSA OF 8", "PSA 8 OF 1953 Bowman Stan Musial #32", "PSA 8 OF 1953 BOWMAN #32 STAN MUSIAL", "PSA 8 OF 32 Stan Musial 1953 Bowman 32", "1953 Bowman Stan Musial #32 PSA 8 - OF", "1953 Bowman Stan Musial #32 PSA 8 [OF]", "1953 Bowman Stan Musial #32 PSA8 OF", "1953 Bowman Stan Musial #32 PSA 8 ST.", "1953 Bowman Stan Musial #32 St. Louis Cardinals PSA 8 ST"]) assert.equal(titleMatchesCard(title, slab), false, title);
+    for (const title of ["1953 Bowman Stan Musial #32 PSA 8 (ST)", "1953 Bowman Stan Musial #32 PSA 8 ST", "1953 Bowman Stan Musial #32 PSA NM-MT 8 OF", "1953 BOWMAN STAN MUSIAL #32 PSA 8 (OF)", "1953 Bowman Stan Musial #32 PSA 8 OC", "1953 Bowman Stan Musial #32 PSA OF 8", "PSA 8 OF 1953 Bowman Stan Musial #32", "PSA: 8 OF 1953 Bowman Stan Musial #32", "PSA #8 OF 1953 Bowman Stan Musial #32", "PSA 8.0 OF 1953 Bowman Stan Musial #32", "Graded 8 OF 1953 Bowman Stan Musial #32 PSA", "PSA 8 OF 1953 BOWMAN #32 STAN MUSIAL", "PSA 8 OF 32 Stan Musial 1953 Bowman 32", "1953 Bowman Stan Musial #32 PSA 8 - OF", "1953 Bowman Stan Musial #32 PSA 8 [OF]", "1953 Bowman Stan Musial #32 PSA8 OF", "1953 Bowman Stan Musial #32 PSA 8 ST.", "1953 Bowman Stan Musial #32 St. Louis Cardinals PSA 8 ST"]) assert.equal(titleMatchesCard(title, slab), false, title);
   });
 });
 
@@ -229,6 +229,10 @@ describe("the color has to be the card's, not the player's name", () => {
     assert.equal(green.facts?.numberless, true);
     assert.equal(titleMatchesCard("2021-22 Donruss Optic Jalen Green my house /25", green), false);
     assert.equal(titleMatchesCard("2021-22 Donruss Optic Jalen Green my house Green /25", green), true);
+    assert.equal(titleMatchesCard("2021-22 Donruss Optic Jalen Green My House Jalen Green /25", green), false);
+    assert.equal(titleMatchesCard("2021-22 Donruss Optic Jalen Green My House #17 /25", { ...green, runUnique: false }), false);
+    assert.equal(titleMatchesCard("2021-22 Donruss Optic Green My House #17 /25", { ...green, runUnique: false }), false);
+    assert.equal(titleMatchesCard("2021-22 Donruss Optic Jalen Green My House Green #17 /25", green), true);
     const white = await read({ playerName: "Coby White", year: 2021, yearLabel: "2021-22", setBrand: "Panini Donruss", cardNumber: "165", parallel: "White", serialRun: 25, sport: "Basketball", ...raw });
     assert.equal(titleMatchesCard("2021-22 Panini Donruss Coby White /25", white), false);
   });
@@ -259,6 +263,25 @@ describe("a print run or a grade is not a card number", () => {
     for (const end of ["#1 Overall Pick", "Number 1 Pick", "No 1 pick"]) assert.equal(titleMatchesCard(`2022 Panini Prestige Daniel Carlson ${end}`, at("1", {})), false, end);
     for (const end of ["#10 Pick", "Pick 10", "Jersey 10", "Top 10"]) assert.equal(titleMatchesCard(`2022 Panini Prestige Daniel Carlson ${end}`, at("10", {})), false, end);
     assert.equal(titleMatchesCard("2022 Panini Prestige Daniel Carlson #10 #1 Pick", at("10", {})), true);
+  });
+  it("nor does any other way sellers write them, and the real number beside a draft pick still counts", () => {
+    const at = (cardNumber: string, more: Partial<MatchCard>): MatchCard => ({ ...card, parallel: "Base", serialRun: null, cardNumber, ...more });
+    const says = (end: string, of: MatchCard) => titleMatchesCard(`2022 Panini Prestige Daniel Carlson ${end}`, of);
+    const signed = (cardNumber: string, grade: string) => at(cardNumber, { isAuto: true, conditionType: "graded", grade });
+    for (const end of ["PSA 9 Autos 10", "PSA 9 with 10 Auto", "Auto 10 PSA 9", "PSA 9 Auto Graded 10", "PSA 9 Auto: 10", "PSA Mint 9 Auto Gem 10", "PSA 9 AUTO GRADED A 10", "PSA 9 Signature 10 Auto", "10 Auto PSA 9"]) assert.equal(says(end, signed("10", "PSA 9")), false, end);
+    for (const end of ["BGS 9.5/10 Auto", "BGS 9.5 / 10 Auto", "BGS GEM MINT 9.5/10 Auto"]) assert.equal(says(end, signed("9", "BGS 9.5")), false, end);
+    assert.equal(says("BGS Gem Mint 9.5 with 10 Auto", signed("10", "BGS 9.5")), false);
+    assert.equal(says("#9 BGS 9.5/10 Auto", signed("9", "BGS 9.5")), true);
+    const bgs = at("10", { conditionType: "graded", grade: "BGS 9.5" });
+    for (const end of ["BGS 9.5 Subs 10 9.5 9.5 9", "BGS 9.5 w/ subs 10 9.5 9.5 9", "BGS 9.5 10 Centering", "BGS 9.5 10 surface", "BGS 9.5 one 10 sub", "BGS 9.5 with 10 sub"]) assert.equal(says(end, bgs), false, end);
+    assert.equal(says("10 BGS 9.5", bgs), true);
+    for (const end of ["#1 NFL Draft Pick", "Drafted #1", "Went #1", "#1 Selection", "#1 Prospect", "#1 Ranked", "#1 QB", "The #1 Kicker"]) assert.equal(says(end, at("1", {})), false, end);
+    for (const end of ["Jersey #10", "Jersey Number 10", "Jersey No. 10", "#10 Jersey", "#10 Jersey Number", "No. 10 Jersey", "10 Jersey", "Top #10", "Pick #10"]) assert.equal(says(end, at("10", {})), false, end);
+    for (const end of ["First Round Pick #10", "1st Overall Pick #10", "#1 Overall Pick #10", "Top Prospect #10", "#10 1st Round Pick", "#10 Raiders", "10 Raiders"]) assert.equal(says(end, at("10", {})), true, end);
+    const williams: MatchCard = { ...at("301", {}), playerName: "Caleb Williams", year: 2024, yearLabel: "2024", setBrand: "Panini Prizm" };
+    for (const title of ["2024 Panini Prizm Caleb Williams First Round Pick #301", "2024 Panini Prizm Caleb Williams 1st Overall Pick #301", "2024 Panini Prizm Caleb Williams #1 Overall Pick #301", "2024 Panini Prizm Caleb Williams RC First Pick 301", "2024 Panini Prizm Caleb Williams Top Draft Pick #301 Bears", "2024 Panini Prizm Caleb Williams #301 Overall #1 Pick", "2024 Panini Prizm #301 Draft Pick Caleb Williams"]) assert.equal(titleMatchesCard(title, williams), true, title);
+    const mantle: MatchCard = { ...at("5", { conditionType: "graded", grade: "PSA 7" }), playerName: "Mickey Mantle", year: 1969, yearLabel: "1969", setBrand: "Topps", sport: "Baseball" };
+    assert.equal(titleMatchesCard("PSA Topps Mickey Mantle 5 1969 PSA 7", mantle), true);
   });
   it("the card's own number beside a run still counts", () => {
     for (const title of ["2022 Panini Prestige Daniel Carlson #10 Gold /10", "2022 Panini Prestige Daniel Carlson 10 Gold 3/10", "2022 Panini Prestige Daniel Carlson Gold 10 /10"]) assert.equal(titleMatchesCard(title, card), true, title);
