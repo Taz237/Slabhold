@@ -1,4 +1,4 @@
-import { setMatchPhrase } from "@/lib/comps/match";
+import { setMatchPhrase } from "@/lib/comps/card-text";
 
 /** The old single list. Unknown and custom sets use this. */
 export const GENERIC_PARALLELS = [

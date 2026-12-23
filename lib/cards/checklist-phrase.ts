@@ -1,4 +1,4 @@
-import { setMatchPhrase } from "@/lib/comps/match";
+import { setMatchPhrase } from "@/lib/comps/card-text";
 
 /**
  * One spelling per product, for the checklist store and the scanner. Kept out of product-data.ts

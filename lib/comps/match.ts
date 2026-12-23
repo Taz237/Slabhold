@@ -1,11 +1,14 @@
 import { canonicalParallelName, parallelAliasNames } from "@/lib/cards/parallels";
 import { parseGrade, RAW_GRADE, SLAB_TITLE_GRADER_PATTERN } from "@/lib/card-options";
 import type { CardFacts } from "./checklist-facts";
+import { normalizeCardNumber, normalizeSetToken, SET_MANUFACTURER_WORDS, setMatchPhrase, yearLabelOf } from "./card-text";
 import { usdListing } from "./currency";
 import { asSellersWrite, titleForCard, titleIsPrizmsTwin, titleIsLookAlike, titleMayBePrizmSet, titleMissesUpperDeckSet, titleNamesOtherLevel } from "./seller-names";
 import { plainWords, saysPhrase } from "./insert-words";
 import { filterPriceOutliers } from "./stats";
 import type { CleanedSale, TrawlSoldResult } from "./types";
+
+export { normalizeCardNumber, SET_MANUFACTURER_WORDS, setMatchPhrase, yearLabelOf } from "./card-text";
 
 /** Card fields used for comps query + matching. */
 export type MatchCard = {
@@ -536,17 +539,6 @@ export function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function normalizeCardNumber(value: string | undefined | null): string {
-  return (value ?? "").replace(/^#/, "").trim().toUpperCase();
-}
-
-export function yearLabelOf(card: MatchCard): string {
-  const label = (card.yearLabel ?? "").trim();
-  if (label) return label;
-  if (card.year > 0) return String(card.year);
-  return "";
-}
-
 export function startYearOf(card: MatchCard): string {
   const label = yearLabelOf(card);
   const match = label.match(/^(\d{4})/);
@@ -973,27 +965,6 @@ export function titleHasYear(title: string, card: MatchCard): boolean {
   if (season.includes("-") && title.includes(season)) return true;
   const re = new RegExp(`\\b${escapeRegExp(start)}\\b`);
   return re.test(title);
-}
-
-/**
- * Manufacturer words dropped from a set name so "Select" and "Panini Select"
- * share one identity. card_identity_key() in SQL must list the same words.
- */
-export const SET_MANUFACTURER_WORDS = ["panini"] as const;
-
-function normalizeSetToken(value: string): string {
-  let token = value.toLowerCase();
-  for (const word of SET_MANUFACTURER_WORDS) {
-    token = token.replace(new RegExp(`\\b${word}\\b`, "g"), "");
-  }
-  return token.replace(/\s+/g, " ").trim();
-}
-
-export function setMatchPhrase(setBrand?: string): string {
-  const raw = (setBrand ?? "").trim();
-  if (!raw) return "";
-  const withoutPanini = normalizeSetToken(raw);
-  return withoutPanini || raw.toLowerCase();
 }
 
 /** Whole words of a set name. Hyphens stay inside a token so "E-X" is not "E" + "X". */

@@ -8,6 +8,7 @@ import type { CardValueResult } from "@/lib/value/types";
 import { cleanedToCompListings, historyFromSales } from "./map";
 import { filterComps, isLowConfidence, matchComps, type MatchCard } from "./match";
 import { middleFifty, roundToCent } from "./stats";
+import { amountFromStoredCompValue } from "./stored-value";
 import type { CleanedSale, SoldCompsPayload, TrawlSoldResult } from "./types";
 
 export { NOT_ENOUGH_SALES_LABEL };
@@ -223,16 +224,7 @@ export function pricePayloadWithoutFlags(
   };
 }
 
-/**
- * Dollar amount from a card_values row written by sharedCompValue.
- * No number unless that run kept at least one matching sale.
- */
-export function amountFromStoredCompValue(
-  value: CardValueResult | null | undefined,
-): number | null {
-  if (!cardValueHasAmount(value)) return null;
-  return value.median;
-}
+export { amountFromStoredCompValue };
 
 export type ResolvedCardValue = {
   /** comps: the sales list is the source. stored: last helper result, no list. */

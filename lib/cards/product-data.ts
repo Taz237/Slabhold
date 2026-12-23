@@ -1,6 +1,6 @@
 import { SETS } from "@/lib/card-options";
 import { parallelMatchKey, sameParallelLoosely } from "@/lib/cards/parallels";
-import { setMatchPhrase } from "@/lib/comps/match";
+import { setMatchPhrase } from "@/lib/comps/card-text";
 
 /**
  * Checklist parallels by product, from the official CSVs.
