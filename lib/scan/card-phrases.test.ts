@@ -40,12 +40,13 @@ describe("words a card prints that are never the player", () => {
   });
 
   it("two lines that could each be a name, neither starting like one: open", () => {
-    assert.equal(front(["VELVET QUAZAR", "ZORBLAT KIMMEN"]).printedName, "");
+    const read = front(["VELVET QUAZAR", "ZORBLAT KIMMEN"]);
+    assert.deepEqual([read.printedName, read.nameUnclear], ["", true]);
   });
 
   it("an insert's name with no player read says so, so the card still shows with the player open", () => {
     const read = front(["TOPPS CHROME", "NIGHT MOVES"]);
-    assert.deepEqual([read.printedName, read.phraseRead], ["", true]);
-    assert.equal(front(["TOPPS CHROME", "COLE TESTERWICK"]).phraseRead, undefined);
+    assert.deepEqual([read.printedName, read.nameUnclear], ["", true]);
+    assert.equal(front(["TOPPS CHROME", "COLE TESTERWICK"]).nameUnclear, undefined);
   });
 });

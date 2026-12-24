@@ -47,8 +47,8 @@ export type RawCardRead = {
    * the nameplate of a front. A name-like line with nothing beside it could be any two words.
    */
   printedNameAnchored: boolean;
-  /** A line shaped like a name is an insert's name or a weight class ("NIGHT MOVES"): the card shows with the player open. */
-  phraseRead?: true;
+  /** Lines shaped like a name, and none we can call the player: an insert's name, a weight class, or two that could each be him. The card shows with the player open. */
+  nameUnclear?: true;
   /** A team line on the card, from the directory's teams. Gives the sport when the player is new to us. */
   team: { name: string; sport: string } | null;
   /** A college the card prints as its team (UCLA, Alabama): a Bowman U or draft-picks card. "" when none. */
@@ -1700,7 +1700,7 @@ export function readRawCardText(
   const printedName = readPrintedName(nameLinesRead, directory);
   read.printedName = printedName.name;
   read.printedNameAnchored = printedName.anchored;
-  if (!read.printedName && nameLinesRead.some((line) => phraseLine(line, directory))) read.phraseRead = true;
+  if (!read.printedName && nameLinesRead.some((line) => phraseLine(line, directory) || readsAsNameLine(line, directory))) read.nameUnclear = true;
   // A wider-list name only confirms the name this side printed: the same line the card would have
   // been read by without it. Any other line that happens to be a listed name is not the player.
   const printedKey = compactNorm(normInterest(read.printedName));

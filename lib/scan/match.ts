@@ -3636,8 +3636,9 @@ export function rankScanMatches(
   // football and baseball, the © year. The player and the card # stay open. A one-word logo is
   // not enough, and a © year never picks a basketball or hockey season on its own.
   // A big-league stat table on the back ("MAJ. LEA. TOTALS") backs a set printed in full the same way.
-  // A line shaped like a name that is an insert's name ("NIGHT MOVES") or a weight class: a card whose player didn't read.
-  if (!bestPlayerName(evidence) && read.kind === "raw" && (read.front.phraseRead || read.back?.phraseRead)) evidence.playerOpen = true;
+  // Lines shaped like a name and none we can call the player ("NIGHT MOVES", a weight class, two that could be him):
+  // what else the card printed still shows, with the player open.
+  if (!bestPlayerName(evidence) && read.kind === "raw" && (read.front.nameUnclear || read.back?.nameUnclear)) evidence.playerOpen = true;
   const calendarYear =
     (evidence.sport === "Football" || evidence.sport === "Baseball") && /^\d{4}$/.test(evidence.copyrightYear) && !evidence.yearOpen;
   if (!bestPlayerName(evidence) && !evidence.playerOpen && (cardKeyOf(evidence) || (evidence.setInFull && (Boolean(evidence.yearLabel) || calendarYear || (read.kind === "raw" && !BARE_MAKER_SET.has(evidence.setNames[0] ?? "") && printsStatHeader(read.back?.lines ?? [])))))) {
