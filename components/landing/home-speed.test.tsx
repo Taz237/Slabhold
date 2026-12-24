@@ -231,7 +231,7 @@ describe("signed-out Home: one hero photo in the head", () => {
 describe("signed-out Home: clips never block the page", () => {
   it("puts no video in the head or the server HTML: a clip is only its lazy still until it is on screen", async () => {
     const { LandingPage } = await import("@/components/landing-page");
-    const clips = ["home-for-you", "scan-reveal", "card-sales", "catalog-feed", "profile-cards", "collection-value"];
+    const clips = ["home-for-you", "scan-reveal", "card-sales", "face-off", "profile-cards", "collection-value"];
     const fixture = mediaRoot([...ALL_SCREEN_FILES, ...clips.map((name) => `${name}.mp4`)], { hero: true });
     try {
       const html = await documentHtml(createElement(LandingPage, { posts: FIXTURE_POSTS, media: fixture.media() }));

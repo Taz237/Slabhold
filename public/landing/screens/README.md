@@ -15,7 +15,7 @@ missing file shows nothing (no stand-in, no broken box).
 | `scan-reveal.png` | The current typed / 3D scan reveal of that card |
 | `card-sales.png` | The sold-price screen after the reveal, numbers correct |
 | `scan-sales.png` | Older name for `card-sales.png`. Used only when that one is missing |
-| `catalog-feed.png` | Catalog swipe feed, a card clear in frame |
+| `face-off.png` | Face-off, two cards up and the purple on the one that is winning |
 | `collection-grid.png` | Collection first screen, cards-first grid in the app |
 | `collection-value.png` | Collection value chart (and movers if they fit) |
 | `leaderboard.png` | Weekly arena, This week |
@@ -28,7 +28,7 @@ beside the `.png`. The `.png` is then the clip's poster: it is what shows
 before the clip plays, and all that shows with Reduce Motion on. An `.mp4`
 with no `.png` shows nothing.
 
-`home-for-you.mp4`, `scan-reveal.mp4`, `card-sales.mp4`, `catalog-feed.mp4`,
+`home-for-you.mp4`, `scan-reveal.mp4`, `card-sales.mp4`, `face-off.mp4`,
 `profile-cards.mp4`, `collection-value.mp4`
 
 `leaderboard` and `invite` are stills only.

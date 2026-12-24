@@ -3,8 +3,8 @@ import { LandingLogin } from "@/components/landing/landing-links";
 import { NoHeadPreload } from "@/components/landing/no-head-preload";
 import {
   BoardSection,
-  CatalogSection,
   CollectionSection,
+  FaceOffSection,
   Hero,
   JoinSection,
   LandingFooter,
@@ -68,10 +68,10 @@ export function LandingPage({
       <main id="lp-main" className="lp-main">
         <Hero card={media.heroCard} slab={media.heroSlab} />
         <TimelineSection posts={posts} media={media} />
+        <FaceOffSection media={media} />
         <ProfileCardsSection media={media} />
         <ScanSection media={media} />
         <CollectionSection media={media} />
-        <CatalogSection media={media} />
         <BoardSection media={media} />
         <JoinSection />
       </main>

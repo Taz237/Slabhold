@@ -32,15 +32,15 @@ describe("landing page", () => {
     board.remove();
     assert.deepEqual([...html.matchAll(/class="lp-count">(\d\d\/\d\d)</g)].map((match) => match[1]), ["01/06", "02/06", "03/06", "04/06", "05/06", "06/06"]);
     const sections = [...html.matchAll(/data-section="([a-z-]+)"/g)].map((match) => match[1]);
-    assert.deepEqual(sections, ["hero", "timeline", "profile-cards", "scan", "collection", "catalog", "board", "join"]);
+    assert.deepEqual(sections, ["hero", "timeline", "face-off", "profile-cards", "scan", "collection", "board", "join"]);
     const headings = [...html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/g)].map((match) => htmlText(match[1]).trim());
     assert.deepEqual(headings, [
       "Talk cards here.",
       "A timeline that's only cards.",
+      "Which one would you rather own?",
       "Your cards, front and center",
       "Scan a card. See what it sold for.",
       "Your cards, and what they're worth.",
-      "Swipe the catalog.",
       "The weekly board.",
       "Join Slabhold",
     ]);
@@ -53,6 +53,13 @@ describe("landing page", () => {
     assert.equal((html.match(/href="\/signup\?next=%2Fleaderboard"/g) ?? []).length, 2, "Open Slabhold in the hero and the close");
     assert.equal((htmlText(html).match(/Open Slabhold/g) ?? []).length, 2);
     assert.match(htmlText(html), /Log in/);
+  });
+
+  it("lets a visitor play Face-off without signing up", async () => {
+    const html = await landing();
+    assert.match(html, /<a[^>]*class="lp-open lp-play"[^>]*href="\/face-off"|<a[^>]*href="\/face-off"[^>]*class="lp-open lp-play"/);
+    const { requiresAccount } = await import("@/lib/auth/route-access");
+    assert.equal(requiresAccount("/face-off"), false);
   });
 
   it("keeps the footer links and the tagline", async () => {
@@ -261,7 +268,7 @@ describe("landing screen slots", () => {
   it("draws no screen and no box while the files are missing", async () => {
     const html = await landing({ posts: FIXTURE_POSTS });
     assert.doesNotMatch(html, /data-landing-screen|lp-screens|landing\/screens|landing%2Fscreens|<video/);
-    for (const id of ["profile-cards", "scan", "collection", "catalog"]) {
+    for (const id of ["face-off", "profile-cards", "scan", "collection"]) {
       assert.match(html, new RegExp(`data-section="${id}" data-media="none"`), id);
     }
     const images = [...html.matchAll(/<img[^>]+src="([^"]*)"/g)].map((match) => match[1]);
@@ -318,15 +325,15 @@ describe("landing screen slots", () => {
     assert.doesNotMatch(read("components/landing/sections.tsx"), /out of five/);
   });
 
-  it("gives the profile cards screen the big spot, right after the timeline", async () => {
-    const fixture = mediaRoot(["profile-cards.png", "profile-cards.mp4"]);
+  it("gives Face-off the big spot, right after the timeline", async () => {
+    const fixture = mediaRoot(["face-off.png", "face-off.mp4"]);
     try {
       const html = await landing({ media: fixture.media() });
-      const section = html.slice(html.indexOf('data-section="profile-cards"'), html.indexOf('data-section="scan"'));
+      const section = html.slice(html.indexOf('data-section="face-off"'), html.indexOf('data-section="profile-cards"'));
       assert.match(section, /data-media="real"/);
       assert.match(section, /class="lp-screens" data-screens="1" data-big=""/);
       assert.match(section, /data-landing-screen="clip"/);
-      assert.match(htmlText(section), /Your cards, front and center\s+Your profile opens on your cards, in a row you can scroll\./);
+      assert.match(htmlText(section), /Which one would you rather own\?\s+Face-off puts two collectors' cards side by side\.[^]*Play today's five/);
     } finally {
       fixture.remove();
     }
