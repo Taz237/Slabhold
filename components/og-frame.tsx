@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 import { homeOgNode } from "@/components/og-home";
-import { LANDSCAPE, shareNode, type Canvas } from "@/components/og-share";
+import { faceOffPreviewNode, faceOffStoryNode, type FaceOffPhotos } from "@/components/og-face-off";
+import { LANDSCAPE, shareNode, STORY, type Canvas } from "@/components/og-share";
+import { cardOfTheDay, type DayResults } from "@/lib/face-off/results";
 import { cleanImageUrl, type LinkPreview } from "@/lib/social/link-preview";
 import { leaderboardCacheControl } from "@/lib/leaderboard/cache";
 import type { LeaderboardShareModel, RankShareModel } from "@/lib/leaderboard/share";
@@ -453,6 +455,26 @@ export async function renderHomeOg(): Promise<ImageResponse> {
   } catch (error) {
     console.error("[og] share image render failed", { kind: "home", stage: "render" }, error);
     return consumeOg(paint(homeShareImage(), OG_FAILURE_CACHE_CONTROL));
+  }
+}
+
+/** A finished day of Face-off. Photos that don't load, or can't be drawn, leave the card's name. */
+export async function renderFaceOffOg(results: DayResults | null, shape: "preview" | "story", cacheControl: string): Promise<ImageResponse> {
+  const top = results && cardOfTheDay(results.matchups);
+  const pairs = shape === "story" ? (results?.matchups.slice(0, 5) ?? []) : top ? [top.pair] : [];
+  const cards = pairs.flatMap((pair) => [pair.a, pair.b]);
+  const checked = await Promise.all(cards.map(async (card) => [card.id, await reachableImage(card.imageUrl)] as const));
+  const photos = new Map(checked.flatMap(([id, src]) => (src ? [[id, src] as const] : [])));
+  const size = shape === "story" ? STORY : ogSize;
+  const draw = async (drawn: FaceOffPhotos) => {
+    const node = shape === "story" && results ? faceOffStoryNode(results, drawn) : faceOffPreviewNode(results, drawn);
+    return consumeOg(new ImageResponse(<>{node}</>, { width: size.width, height: size.height, fonts: ogFonts, headers: { "Cache-Control": cacheControl } }));
+  };
+  try {
+    return await draw(photos);
+  } catch (error) {
+    console.error("[og] face-off image failed", { shape }, error);
+    return draw(new Map());
   }
 }
 

@@ -19,6 +19,7 @@ import {
 } from "@/lib/push/client";
 import {
   DEFAULT_PREFS,
+  FACE_OFF_TOGGLE,
   FOLLOWED_POST_TOGGLE,
   PUSH_TOGGLES,
   VALUE_TOGGLES,
@@ -282,13 +283,13 @@ export function NotificationSettings({ deviceSection }: { deviceSection?: ReactN
         const { loadSupabaseBrowser } = await import("@/lib/supabase/browser-lazy");
         const client = await loadSupabaseBrowser();
         if (!client) throw new Error("offline");
-        const row = prefsToRow(userId, next);
+        const row = { ...prefsToRow(userId, next), ...(FACE_OFF_TOGGLE.kind in patch ? { push_face_off: next.faceOff } : {}) };
         let { error } = await client.from("notification_prefs").upsert(row, { onConflict: "user_id" });
         if (error && isMissingPrefsColumn(error)) {
           // A column from a migration that has not run yet (followed posts, or
           // the two "Your cards" ones): every other setting still saves, and
           // a switch whose own column is missing says it couldn't.
-          if (FOLLOWED_POST_TOGGLE.kind in patch) throw new Error(error.message);
+          if (FOLLOWED_POST_TOGGLE.kind in patch || FACE_OFF_TOGGLE.kind in patch) throw new Error(error.message);
           const withoutFollowed = prefsRowWithoutFollowedPost(row);
           // An untouched switch keeps what the database has, so it can be left out.
           const retry = VALUE_TOGGLES.some((toggle) => toggle.kind in patch)
@@ -471,11 +472,18 @@ export function NotificationSettings({ deviceSection }: { deviceSection?: ReactN
                 description={FOLLOWED_POST_TOGGLE.description}
                 onChange={(next) => void save({ [FOLLOWED_POST_TOGGLE.kind]: next })}
               />
+              <Switch
+                checked={prefs[FACE_OFF_TOGGLE.kind]}
+                disabled={!pushUsable}
+                label={FACE_OFF_TOGGLE.label}
+                description={FACE_OFF_TOGGLE.description}
+                onChange={(next) => void save({ [FACE_OFF_TOGGLE.kind]: next })}
+              />
             </>
           ) : prefsFailed ? (
             <PrefsLoadFailed retry={retryLoad} />
           ) : (
-            <SkeletonRows rows={PUSH_TOGGLES.length + 1} />
+            <SkeletonRows rows={PUSH_TOGGLES.length + 2} />
           )}
         </div>
       </section>

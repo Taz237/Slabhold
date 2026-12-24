@@ -2,7 +2,8 @@ import "@/lib/test/server-only-stub";
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { FaceCard } from "./game";
-import { castFaceOffVote, dayEnds, getBoards, readFaceOffDay, readRunCards, readStandings } from "./server";
+import { castFaceOffVote, dayEnds, getBoards, readDayParts, readFaceOffDay, readFaceOffResults, readRunCards, readStandings } from "./server";
+import { finishedFaceOffDay } from "./results";
 
 type Row = Record<string, unknown>;
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -37,6 +38,7 @@ function fake(options: { missing?: boolean; cards?: Row[]; votes?: Row[] } = {})
         in: (key: string, values: unknown[]) => ((list = list.filter((row) => values.includes(row[key]))), query),
         not: (key: string) => ((list = list.filter((row) => row[key] != null)), query),
         order: () => query,
+        range: (from: number, to: number) => ((list = list.slice(from, to + 1)), query),
         limit: (n: number) => ((list = list.slice(0, n)), query),
         then: (done: (value: unknown) => unknown) => Promise.resolve(reply()).then(done),
       };
@@ -208,5 +210,82 @@ describe("face-off server", () => {
     assert.equal(dayEnds(new Date("2026-12-24T04:59:00Z")), "2026-12-24T05:00:00.000Z");
     assert.equal(dayEnds(new Date("2026-03-07T20:00:00Z")), "2026-03-08T05:00:00.000Z");
     assert.equal(dayEnds(new Date("2026-03-08T20:00:00Z")), "2026-03-09T04:00:00.000Z");
+  });
+});
+
+describe("face-off results", () => {
+  const DAY = "2026-12-23";
+  const NEXT = new Date("2026-12-24T17:00:00Z");
+  const votesOn = (matchup: string, a: number, b: number): Row[] => [
+    ...Array.from({ length: a }, (_, n) => ({ matchup_id: matchup, user_id: uuid(2000 + n), side: "a" })),
+    ...Array.from({ length: b }, (_, n) => ({ matchup_id: matchup, user_id: uuid(3000 + n), side: "b" })),
+  ];
+
+  it("a day is over 30 minutes past midnight in New York, the same as on the boards", () => {
+    assert.equal(finishedFaceOffDay(new Date("2026-12-24T05:10:00Z")), "2026-12-22");
+    assert.equal(finishedFaceOffDay(new Date("2026-12-24T05:31:00Z")), DAY);
+  });
+
+  it("an open day gives nothing away, and a finished one shows every pair's votes to anyone", async () => {
+    const { admin, data, pool } = fake();
+    const { matchups } = await readFaceOffDay(null, NOW, admin, pool);
+    data.face_off_votes.push(...votesOn(matchups[0].id, 4, 1));
+    assert.equal(await readFaceOffResults(null, DAY, NOW, admin), null);
+    assert.equal(await readFaceOffResults(null, "2027-01-05", NEXT, admin), null);
+    const results = await readFaceOffResults(null, DAY, NEXT, admin);
+    assert.equal(results?.latest, true);
+    assert.equal(results?.matchups.length, 5);
+    assert.deepEqual(results?.matchups[0].votes, { a: 4, b: 1 });
+    assert.ok(results?.matchups.every((pair) => pair.mine === null && pair.owned === null));
+    assert.deepEqual((await readFaceOffResults(null, "2026-12-20", NEXT, admin))?.matchups, []);
+  });
+
+  it("knows the viewer's picks and cards, and leaves out private cards and anyone blocked", async () => {
+    const { admin, data, pool } = fake();
+    const { matchups } = await readFaceOffDay(null, NOW, admin, pool);
+    data.face_off_votes.push({ matchup_id: matchups[1].id, user_id: uuid(7), side: "b" });
+    assert.equal((await readFaceOffResults(uuid(7), DAY, NEXT, admin))?.matchups[1].mine, "b");
+    const owner = matchups[0].a.owner.id;
+    assert.equal((await readFaceOffResults(owner, DAY, NEXT, admin))?.matchups[0].owned, "a");
+    data.blocks.push({ blocker_id: owner, blocked_id: uuid(7) });
+    const seen = await readFaceOffResults(uuid(7), DAY, NEXT, admin);
+    assert.ok(seen!.matchups.every((pair) => pair.a.owner.id !== owner && pair.b.owner.id !== owner));
+    data.public_cards = data.public_cards.filter((row) => row.id !== matchups[4].b.id);
+    assert.ok(!(await readFaceOffResults(null, DAY, NEXT, admin))!.matchups.some((pair) => pair.id === matchups[4].id));
+  });
+
+  it("splits a day by person: their cards and their picks, and nobody else's", async () => {
+    const { admin, data, pool } = fake();
+    const { matchups } = await readFaceOffDay(null, NOW, admin, pool);
+    // More picks than one read returns.
+    data.face_off_votes.push(...votesOn(matchups[0].id, 700, 400), { matchup_id: matchups[1].id, user_id: uuid(2000), side: "b" });
+    const parts = await readDayParts(DAY, admin);
+    assert.deepEqual(parts.get(uuid(2000))?.map((pair) => [pair.id, pair.mine, pair.owned]), [[matchups[0].id, "a", null], [matchups[1].id, "b", null]]);
+    assert.equal(parts.get(uuid(3399))?.length, 1, "the last one on the second read");
+    assert.deepEqual(parts.get(uuid(3399))?.[0].votes, { a: 700, b: 400 });
+    const owner = matchups[0].b.owner.id;
+    assert.ok(parts.get(owner)?.some((pair) => pair.id === matchups[0].id && pair.owned === "b" && pair.mine === null));
+    assert.equal((await readDayParts("2026-12-20", admin)).size, 0);
+    // Blocked either way: that pair is out of the push, as it is on the page.
+    data.blocks.push({ blocker_id: owner, blocked_id: uuid(2000) });
+    assert.deepEqual((await readDayParts(DAY, admin)).get(uuid(2000))?.some((pair) => pair.id === matchups[0].id) ?? false, false);
+  });
+
+  it("the next day's page points at them, and plays on without them", async () => {
+    const { admin, data, pool } = fake();
+    const { matchups } = await readFaceOffDay(null, NOW, admin, pool);
+    data.face_off_votes.push(...votesOn(matchups[2].id, 1, 6));
+    const next = await readFaceOffDay(uuid(7), NEXT, admin, pool);
+    assert.deepEqual([next.teaser?.day, next.teaser?.detail], [DAY, `${matchups[2].b.player} took the day`]);
+    assert.equal(next.matchups.length, 5);
+    // A read about yesterday that never answers doesn't hold up today.
+    const from = (admin as unknown as { rpc: (name: string, args: Row) => Promise<unknown> }).rpc;
+    let asked = 0;
+    (admin as unknown as { rpc: unknown }).rpc = (name: string, args: Row) => (name === "face_off_counts" && (asked += 1) === 1 ? new Promise(() => {}) : from(name, args));
+    const stuck = await readFaceOffDay(uuid(7), NEXT, admin, pool);
+    assert.deepEqual([stuck.teaser, stuck.matchups.length], [null, 5]);
+    const quiet = fake();
+    assert.equal((await readFaceOffDay(null, NOW, quiet.admin, quiet.pool)).teaser, null);
+    assert.equal(await readFaceOffResults(null, DAY, NEXT, fake({ missing: true }).admin), null);
   });
 });

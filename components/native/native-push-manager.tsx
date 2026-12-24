@@ -66,7 +66,7 @@ export function clearNativeBadge(native: Pick<BadgeNative, "nativeExtrasAvailabl
   return native.setNativeBadge(0).catch(() => undefined);
 }
 
-const ASK_ACTIONS = new Set<SocialAction>(["follow", "post", "like"]);
+const ASK_ACTIONS = new Set<SocialAction>(["follow", "post", "like", "face_off"]);
 const RESAVED_KEY = "slabhold.apns.resaved";
 /** Coming back to the app saves the token again at most this often. */
 const RESAVE_EVERY_MS = 60 * 60 * 1000;

@@ -55,7 +55,7 @@ const InstallGuide = lazyPart(
   },
 );
 
-const ASK_ACTIONS = new Set<SocialAction>(["follow", "post", "like"]);
+const ASK_ACTIONS = new Set<SocialAction>(["follow", "post", "like", "face_off"]);
 const RESUBSCRIBED_KEY = "slabhold.push.resubscribed";
 
 function readStorage(storage: "local" | "session", key: string): string | null {

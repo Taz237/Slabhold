@@ -1,4 +1,5 @@
 import type { FeedCard } from "@/lib/catalog-feed/feed";
+import type { ResultsTeaser } from "./results";
 
 /** Face-off's rules, with no database and no screen: pairs, streaks and what a result says. */
 
@@ -61,6 +62,8 @@ export type FaceOffDay = {
   matchups: Matchup[];
   /** Days played, newest first. */
   days: string[];
+  /** The last finished day, when it has something to show. */
+  teaser?: ResultsTeaser | null;
 };
 
 export type VoteResult =

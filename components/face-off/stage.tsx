@@ -1,9 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Maximize2 } from "lucide-react";
 import { useImageLightbox } from "@/components/image-lightbox";
-import { shareOfA, sideFigure, tapeRows, type FaceCard, type Side, type Votes } from "@/lib/face-off/game";
+import { shareOfA, sideFigure, tapeRows, type FaceCard, type Matchup, type Side, type Votes } from "@/lib/face-off/game";
 
 export const FOCUS = "outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]";
 export const PRIMARY = `tap inline-flex min-h-12 items-center justify-center rounded-full bg-violet-600 px-6 text-15 font-semibold text-white ${FOCUS}`;
@@ -206,5 +207,34 @@ function None() {
       <span aria-hidden>–</span>
       <span className="sr-only">None</span>
     </span>
+  );
+}
+
+/**
+ * One pair in a row: both cards, and the same slanted seam between them where the votes fell.
+ * `lit` is the purple side: the viewer's pick, or on a finished day the winner.
+ */
+export function PairRow({ item, index, lit, votes, as: Tag = "li" }: { item: Pick<Matchup, "id" | "a" | "b" | "mine">; index: number; lit: Side | null; votes: Votes; as?: "li" | "div" }) {
+  const share = Math.min(1 - SEAM_MIN, Math.max(SEAM_MIN, shareOfA(votes)));
+  return (
+    <Tag style={{ animationDelay: `${index * 50}ms` }} className="face-row relative isolate flex h-[4.5rem] items-center justify-between gap-3 overflow-hidden rounded-xl bg-zinc-200 px-2 dark:bg-zinc-800">
+      <span aria-hidden className={`absolute inset-0 -z-10 ${lit === "b" ? "bg-violet-600" : ""}`} />
+      <span
+        aria-hidden
+        style={{ transform: `translateX(${((share - 0.5) * 50).toFixed(2)}%) skewX(-7deg)` }}
+        className={`absolute inset-y-0 right-1/2 -z-10 w-[200%] ${lit === "a" ? "bg-violet-600" : "bg-zinc-100 dark:bg-zinc-900"}`}
+      />
+      {(["a", "b"] as const).map((side) => (
+        <Link
+          key={side}
+          href={item[side].href}
+          aria-label={`${item[side].player}, ${votes[side]} ${votes[side] === 1 ? "pick" : "picks"}${item.mine === side ? ", your pick" : ""}`}
+          className={`flex items-center gap-3 rounded-lg ${side === "b" ? "flex-row-reverse" : ""} ${lit === side ? "text-white" : ""} ${FOCUS}`}
+        >
+          <CardPhoto card={item[side]} className="h-14 w-10 rounded-md" />
+          <span className="font-mono text-lg font-medium tabular-nums">{sideFigure(votes, side)}</span>
+        </Link>
+      ))}
+    </Tag>
   );
 }

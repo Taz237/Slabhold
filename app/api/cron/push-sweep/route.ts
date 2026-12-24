@@ -1,4 +1,5 @@
 import { createSupabaseAdmin } from "@/lib/supabase/admin";
+import { faceOffPushStore } from "@/lib/push/face-off-push-store";
 import { firstScanStore } from "@/lib/push/first-scan-store";
 import { pushDispatcher } from "@/lib/push/server";
 import { supabasePushStore } from "@/lib/push/supabase-store";
@@ -17,8 +18,9 @@ function cronAuthorized(request: Request): boolean {
 
 /**
  * Safety net for pushes no flush picked up: overdue rows, trailing summaries,
- * the 7-day prune, the first-scan reminder, and the weekly recap and card
- * moved pushes (lib/push/value-pushes.ts). Runs three times a day from
+ * the 7-day prune, the first-scan reminder, the weekly recap and card
+ * moved pushes (lib/push/value-pushes.ts), and yesterday's Face-off results
+ * (lib/push/face-off-push.ts). Runs three times a day from
  * vercel.json, 11:00, 15:00 and 18:00 UTC, and on Sundays also at 14:00 and
  * 21:00 UTC for the weekly recap (Vercel sends the Bearer CRON_SECRET
  * itself); flushes sweep as they go. Running it again is safe: every step
@@ -35,6 +37,7 @@ export async function GET(request: Request) {
     prune: !dispatcher && admin ? () => supabasePushStore(admin).prune() : null,
     firstScan: dispatcher && admin ? firstScanStore(admin) : null,
     valuePushes: dispatcher && admin ? valuePushStore(admin) : null,
+    faceOff: dispatcher && admin ? faceOffPushStore(admin) : null,
   });
   return Response.json(result);
 }

@@ -260,7 +260,7 @@ function Shell({
   const tabs = TABS;
   /** Collection and Face-off need a wider desktop column; feed/timeline stay max-w-lg. */
   const wideMain =
-    pathname.startsWith("/collection") || pathname.startsWith("/portfolio") || pathname === "/face-off";
+    pathname.startsWith("/collection") || pathname.startsWith("/portfolio") || pathname.startsWith("/face-off");
   const mainMax = wideMain ? "max-w-5xl" : "max-w-lg";
   /** The Catalog feed fills the screen: nothing of the app's own sits over it. */
   const fullScreen = isFullScreenPath(pathname);

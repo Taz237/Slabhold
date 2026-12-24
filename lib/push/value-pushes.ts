@@ -47,13 +47,14 @@ const BATCH = 8;
 const BUDGET_MS = 30_000;
 const LOG_KEEP_DAYS = 60;
 
-export type ValuePushKind = "weekly_recap" | "card_moved";
+/** "face_off" is claimed by lib/push/face-off-push.ts, in the same log. */
+export type ValuePushKind = "weekly_recap" | "card_moved" | "face_off";
 export type MoveDirection = "up" | "down";
 
 export type ValuePushClaim = {
   userId: string;
   kind: ValuePushKind;
-  /** New York date. The recap's Sunday, or the day of a card moved push. */
+  /** New York date. The recap's Sunday, the day of a card moved push, or the finished Face-off day. */
   sentOn: string;
   cardId: string | null;
   direction: MoveDirection | null;

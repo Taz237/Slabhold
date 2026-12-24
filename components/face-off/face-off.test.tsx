@@ -6,8 +6,10 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { ranksOf } from "@/components/face-off/boards";
 import { FaceOffView } from "@/components/face-off/face-off-view";
+import { FaceOffResults } from "@/components/face-off/results-view";
 import { SocialContext } from "@/components/social-provider";
 import type { FaceCard, FaceOffDay, Matchup, Side } from "@/lib/face-off/game";
+import type { DayResults, ResultPair } from "@/lib/face-off/results";
 
 const card = (n: number, extra: Partial<FaceCard> = {}): FaceCard => ({ id: `c${n}`, href: `/u/p/cards/c${n}`, player: `Player ${n}`, yearLabel: "2024", setName: "Prizm", cardNumber: "1", parallel: "Base", serialRun: null, isRookie: false, isAuto: false, isRelic: false, grade: "", accent: "#888888", imageUrl: "x.jpg", owner: { id: `o${n}`, username: `p${n}` }, ...extra });
 const pair = (n: number, extra: Partial<Matchup> = {}): Matchup => ({ id: `m${n}`, slot: n, a: card(n * 2 - 1), b: card(n * 2), mine: null, owned: null, votes: null, ...extra });
@@ -224,5 +226,75 @@ describe("Face-off on screen", () => {
       const text = readFileSync(`components/face-off/${file}.tsx`, "utf8");
       assert.doesNotMatch(text, /\b(?:best|free|number one|A\.?I|teal|eBay|flip)\b/i, file);
     }
+  });
+});
+
+describe("Face-off results on screen", () => {
+  const three = { a: 8, b: 3 };
+  const results = (matchups: ResultPair[], extra: Partial<DayResults> = {}): DayResults => ({ day: "2026-12-23", latest: true, viewerId: "v", matchups, ...extra });
+  async function showResults(value: DayResults) {
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root!.render(createElement(FaceOffResults, { results: value })));
+  }
+
+  it("points at yesterday on the way in, steps aside after the first pair, and is back on the recap", async () => {
+    const teaser = { day: "2026-12-22", title: "You called 4 of 5", detail: "Yesterday's results are in", art: [card(9), card(10)] };
+    await show(day({ teaser }));
+    const link = () => host.querySelector<HTMLAnchorElement>("[data-face-teaser]");
+    assert.equal(link()?.getAttribute("href"), "/face-off/results/2026-12-22");
+    assert.match(link()!.textContent!, /You called 4 of 5.*Yesterday's results are in/);
+    await tap("Pick Player 1");
+    assert.ok(link(), "a tap never moves the cards");
+    await wait(500);
+    await tap("Next pair");
+    assert.equal(link(), null);
+    await wait(500);
+    await tap("Pick Player 3");
+    await wait(500);
+    await tap("See how you did");
+    assert.ok(link());
+    await act(async () => root!.unmount());
+    host.remove();
+    await show(day());
+    assert.equal(link(), null, "nothing to point at, no row");
+  });
+
+  it("leads with how you did, then the card of the day, then every pair", async () => {
+    await showResults(results([{ ...pair(1), votes: three, mine: "a" }, { ...pair(2), votes: { a: 1, b: 4 }, mine: "a" }, { ...pair(3), votes: { a: 1, b: 0 } }]));
+    assert.equal(host.querySelector("h1")?.textContent, "You called 1 of 2");
+    const top = host.querySelector('[aria-label^="Card of the day"]');
+    assert.match(top?.getAttribute("aria-label") ?? "", /Player 1.*8 of 11 picks/);
+    assert.equal(top?.getAttribute("href"), "/u/p/cards/c1");
+    assert.match(host.textContent!, /Player 1 wonYou called it/);
+    assert.match(host.textContent!, /Player 4 wonYou went the other way/);
+    assert.match(host.textContent!, /Too few picks to call/);
+    assert.ok([...host.querySelectorAll("a")].some((link) => link.textContent === "Play today's five" && link.getAttribute("href") === "/face-off"));
+    assert.ok(button("Share"));
+  });
+
+  it("your own winner is the headline", async () => {
+    await showResults(results([{ ...pair(1), votes: three, owned: "a" }]));
+    assert.equal(host.querySelector("h1")?.textContent, "Your Player 1 won");
+    assert.match(host.textContent!, /Card of the day, and it's yours/);
+    assert.ok(host.querySelector('[aria-label^="Card of the day, and it'))
+  });
+
+  it("a day with nothing to call offers no picture, and an empty day still leads back to the game", async () => {
+    await showResults(results([{ ...pair(1), votes: { a: 1, b: 0 } }]));
+    assert.doesNotMatch(host.textContent!, /Share|Card of the day/);
+    await act(async () => root!.unmount());
+    host.remove();
+    await showResults(results([]));
+    assert.match(host.textContent!, /Nobody's cards were up that day/);
+    assert.match(host.textContent!, /Play today's five/);
+  });
+
+  it("the picture that can't be made says so and can be tried again", async () => {
+    globalThis.fetch = (async () => new Response("no", { status: 503 })) as typeof fetch;
+    await showResults(results([{ ...pair(1), votes: three }]));
+    await tap("Share");
+    assert.ok(button("Try again"));
   });
 });
