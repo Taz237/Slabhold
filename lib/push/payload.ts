@@ -9,8 +9,9 @@ import { dmSummaryLine, pushGroupKey, summaryLine } from "./group";
  * "reminder": the one-time first-scan nudge (lib/push/first-scan.ts).
  * "recap" and "moved": the weekly recap and the card moved push (lib/push/value-pushes.ts).
  * "post": someone you follow posted (lib/push/followed-posts.ts).
+ * "face_off": how your card or your picks did yesterday (lib/push/face-off-push.ts).
  */
-export type PushPayloadKind = PushKind | "test" | "reminder" | "recap" | "moved" | "post";
+export type PushPayloadKind = PushKind | "test" | "reminder" | "recap" | "moved" | "post" | "face_off";
 
 /** What the service worker reads. Version 1. Small: the push services cap it near 4 KB. */
 export type PushPayload = {

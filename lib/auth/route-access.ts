@@ -106,6 +106,8 @@ function isPublicPath(path: string): boolean {
   if (/^\/u\/[^/]+\/collection$/.test(path)) return true;
   if (/^\/cards\/[^/]+\/posts$/.test(path)) return true;
   if (/^\/p\/[^/]+$/.test(path)) return true;
+  // A finished day of Face-off. The page checks the day.
+  if (/^\/face-off\/results\/[^/]+$/.test(path)) return true;
   return false;
 }
 

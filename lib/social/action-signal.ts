@@ -4,7 +4,7 @@
  * signed in only, so nothing here pulls their code into the first bundle.
  * Actions before a listener is up wait in a short queue.
  */
-export type SocialAction = "follow" | "like" | "reply" | "repost" | "post" | "dm";
+export type SocialAction = "follow" | "like" | "reply" | "repost" | "post" | "dm" | "face_off";
 
 type Listener = (action: SocialAction) => void;
 

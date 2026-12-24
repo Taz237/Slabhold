@@ -87,7 +87,8 @@ function bodyJson(title: string, body: string, payload: PushPayload): string {
     payload.kind === "reminder" ||
     payload.kind === "recap" ||
     payload.kind === "moved" ||
-    payload.kind === "post";
+    payload.kind === "post" ||
+    payload.kind === "face_off";
   const badge = unbadged ? {} : { badge: badgeCount(payload.badge) };
   return JSON.stringify({
     aps: { alert: { title, body }, sound: "default", "thread-id": payload.tag, ...badge },

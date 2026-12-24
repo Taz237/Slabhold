@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { absoluteUrl, copyText } from "@/components/share-button";
-import { CardPhoto, FOCUS, PRIMARY, SEAM_MIN, SECONDARY, Stage, Tape } from "@/components/face-off/stage";
+import { FOCUS, PairRow, PRIMARY, SECONDARY, Stage, Tape } from "@/components/face-off/stage";
+import { TeaserLink } from "@/components/face-off/teaser";
 import { useArrowPick, WinnerStays } from "@/components/face-off/run";
 import { signupPath } from "@/lib/auth/safe-next";
 import {
@@ -11,8 +12,6 @@ import {
   ownerLine,
   recapLine,
   resultLine,
-  shareOfA,
-  sideFigure,
   streakOf,
   timeLeft,
   weekOf,
@@ -26,6 +25,7 @@ import { haptic } from "@/lib/ios/haptics";
 import { isNativeApp } from "@/lib/ios/platform";
 import { nativeShare } from "@/lib/ios/share";
 import { postSharePayload, shareOrCopy } from "@/lib/share/sheet";
+import { emitSocialAction } from "@/lib/social/action-signal";
 
 /** A tap this soon after a pair or a result appears is the end of the last tap, not a new one. */
 const TAP_GUARD_MS = 450;
@@ -227,8 +227,10 @@ function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: b
     setError(null);
     setWatched(seen);
     goTo(matchups, seen);
+    // All five are in: the moment the offer to hear how they end makes sense.
+    if (signedIn && matchups.every((item) => done(item, seen))) emitSocialAction("face_off");
     window.scrollTo?.({ top: 0 });
-  }, [current, day.day, goTo, matchups, watched]);
+  }, [current, day.day, goTo, matchups, signedIn, watched]);
 
   useArrowPick(active && !running, pick);
 
@@ -251,8 +253,12 @@ function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: b
         ? resultLine(current.votes, shown)
         : "");
 
+  // Yesterday's news is for the way in. Once a pick is down, it's all about today.
+  const fresh = !matchups.some((item) => item.mine || done(item, watched));
+
   return (
     <div>
+      {fresh && day.teaser ? <TeaserLink teaser={day.teaser} className="mb-3" /> : null}
       <ol aria-label={`Pair ${at + 1} of ${matchups.length}`} className="mb-3 flex gap-1.5">
         {matchups.map((item, index) => (
           <li
@@ -337,9 +343,10 @@ function Recap({ day, matchups, onRun, onReload, onBoards }: { day: FaceOffDay; 
 
       <ul className="mt-4 space-y-2">
         {matchups.map((item, index) => (
-          <RecapRow key={item.id} item={item} index={index} />
+          <PairRow key={item.id} item={item} index={index} lit={item.mine ?? item.owned} votes={item.votes ?? { a: 0, b: 0 }} />
         ))}
       </ul>
+      {day.teaser ? <TeaserLink teaser={day.teaser} className="mt-4" /> : null}
 
       {signedIn ? (
         <div className="mt-6 flex items-center justify-between gap-4 border-t border-zinc-200 pt-4 dark:border-white/10">
@@ -375,33 +382,5 @@ function Recap({ day, matchups, onRun, onReload, onBoards }: { day: FaceOffDay; 
         </button>
       </div>
     </div>
-  );
-}
-
-/** One pair again: both cards, and the same slanted seam between them. */
-function RecapRow({ item, index }: { item: Matchup; index: number }) {
-  const mine = item.mine ?? item.owned;
-  const votes = item.votes ?? { a: 0, b: 0 };
-  const share = Math.min(1 - SEAM_MIN, Math.max(SEAM_MIN, shareOfA(votes)));
-  return (
-    <li style={{ animationDelay: `${index * 50}ms` }} className="face-row relative isolate flex h-[4.5rem] items-center justify-between gap-3 overflow-hidden rounded-xl bg-zinc-200 px-2 dark:bg-zinc-800">
-      <span aria-hidden className={`absolute inset-0 -z-10 ${mine === "b" ? "bg-violet-600" : ""}`} />
-      <span
-        aria-hidden
-        style={{ transform: `translateX(${((share - 0.5) * 50).toFixed(2)}%) skewX(-7deg)` }}
-        className={`absolute inset-y-0 right-1/2 -z-10 w-[200%] ${mine === "a" ? "bg-violet-600" : "bg-zinc-100 dark:bg-zinc-900"}`}
-      />
-      {(["a", "b"] as const).map((side) => (
-        <Link
-          key={side}
-          href={item[side].href}
-          aria-label={`${item[side].player}, ${votes[side]} ${votes[side] === 1 ? "pick" : "picks"}${item.mine === side ? ", your pick" : ""}`}
-          className={`flex items-center gap-3 rounded-lg ${side === "b" ? "flex-row-reverse" : ""} ${mine === side ? "text-white" : ""} ${FOCUS}`}
-        >
-          <CardPhoto card={item[side]} className="h-14 w-10 rounded-md" />
-          <span className="font-mono text-lg font-medium tabular-nums">{sideFigure(votes, side)}</span>
-        </Link>
-      ))}
-    </li>
   );
 }

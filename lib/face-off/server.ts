@@ -25,6 +25,7 @@ import {
   type VoteResult,
   type Votes,
 } from "./game";
+import { finishedFaceOffDay, resultsTeaser, type DayResults, type ResultPair } from "./results";
 
 /** Reads and saves Face-off with the service role. The rules on a pick live in cast_face_off_vote. */
 
@@ -117,39 +118,123 @@ async function readCounts(admin: Admin, ids: string[]): Promise<Map<string, Vote
   return new Map(list.map((row) => [text(row.matchup_id), { a: num(row.votes_a), b: num(row.votes_b) }]));
 }
 
+async function readMine(admin: Admin, viewerId: string | null, ids: string[]): Promise<Map<string, Side>> {
+  if (!viewerId || ids.length === 0) return new Map();
+  const list = rows((await admin.from("face_off_votes").select("matchup_id, side").eq("user_id", viewerId).in("matchup_id", ids)) as Reply);
+  return new Map(list.map((row) => [text(row.matchup_id), row.side as Side]));
+}
+
+/** The pairs this viewer may see, in order, with the cards as they are now and no votes yet. */
+function shownPairs(pairs: Row[], byId: Map<string, FaceCard>, hidden: ReadonlySet<string>, picks: ReadonlyMap<string, Side>, viewerId: string | null): Omit<Matchup, "votes">[] {
+  return pairs.flatMap((row) => {
+    const a = byId.get(text(row.card_a));
+    const b = byId.get(text(row.card_b));
+    // A card went private, its owner is gone, or one of you blocked the other: that pair sits out.
+    if (!a || !b || hidden.has(a.owner.id) || hidden.has(b.owner.id)) return [];
+    const owned: Side | null = !viewerId ? null : a.owner.id === viewerId ? "a" : b.owner.id === viewerId ? "b" : null;
+    return [{ id: text(row.id), slot: num(row.slot), a, b, mine: picks.get(text(row.id)) ?? null, owned }];
+  });
+}
+
+/**
+ * A finished day for one viewer: every pair with its votes. Null while the day is still open, so
+ * nobody is led by a count, and while the tables aren't there. A day nobody played has no pairs.
+ */
+export async function readFaceOffResults(viewerId: string | null, day: string, now = new Date(), admin: Admin | null = createSupabaseAdmin()): Promise<DayResults | null> {
+  const newest = finishedFaceOffDay(now);
+  if (!admin || day > newest) return null;
+  const empty: DayResults = { day, latest: day === newest, viewerId, matchups: [] };
+  try {
+    const pairs = await readPairs(admin, day);
+    if (pairs.length === 0) return empty;
+    const ids = pairs.map((row) => text(row.id));
+    const [hidden, byId, picks, counts] = await Promise.all([
+      hiddenFrom(admin, viewerId),
+      readFaces(admin, pairs.flatMap((row) => [text(row.card_a), text(row.card_b)])),
+      readMine(admin, viewerId, ids),
+      readCounts(admin, ids),
+    ]);
+    return { ...empty, matchups: shownPairs(pairs, byId, hidden, picks, viewerId).map((item) => ({ ...item, votes: counts.get(item.id) ?? { a: 0, b: 0 } })) };
+  } catch (error) {
+    if (error instanceof NotReady) return null;
+    throw error;
+  }
+}
+
+/** PostgREST gives at most this many rows a read. */
+const VOTE_PAGE = 1000;
+const MAX_VOTE_PAGES = 50;
+
+/**
+ * A finished day split by person, for the push about it: each account's own cards and picks, and
+ * nobody else's. Pairs with a card that isn't public any more are left out.
+ */
+export async function readDayParts(day: string, admin: Admin): Promise<Map<string, ResultPair[]>> {
+  const pairs = await readPairs(admin, day);
+  const parts = new Map<string, ResultPair[]>();
+  if (pairs.length === 0) return parts;
+  const ids = pairs.map((row) => text(row.id));
+  const [byId, counts] = await Promise.all([readFaces(admin, pairs.flatMap((row) => [text(row.card_a), text(row.card_b)])), readCounts(admin, ids)]);
+  const shown = new Map(shownPairs(pairs, byId, new Set(), new Map(), null).map((item) => [item.id, { ...item, votes: counts.get(item.id) ?? { a: 0, b: 0 } }]));
+  const add = (userId: string, pair: ResultPair) => void parts.set(userId, [...(parts.get(userId) ?? []), pair]);
+  for (const pair of shown.values()) {
+    for (const side of ["a", "b"] as const) add(pair[side].owner.id, { ...pair, owned: side });
+  }
+  for (let page = 0; page < MAX_VOTE_PAGES; page += 1) {
+    const votes = rows(
+      (await admin
+        .from("face_off_votes")
+        .select("matchup_id, user_id, side")
+        .in("matchup_id", ids)
+        .order("matchup_id")
+        .order("user_id")
+        .range(page * VOTE_PAGE, (page + 1) * VOTE_PAGE - 1)) as Reply,
+    );
+    for (const vote of votes) {
+      const pair = shown.get(text(vote.matchup_id));
+      if (pair) add(text(vote.user_id), { ...pair, mine: vote.side as Side });
+    }
+    if (votes.length < VOTE_PAGE) break;
+  }
+  return parts;
+}
+
+/** The line about the last finished day. The game never waits on it failing. */
+async function readTeaser(viewerId: string | null, now: Date, admin: Admin) {
+  try {
+    const results = await readFaceOffResults(viewerId, finishedFaceOffDay(now), now, admin);
+    return results && resultsTeaser(results);
+  } catch {
+    return null;
+  }
+}
+
 /** Today for one viewer. A pair's votes come only after their own pick, so nobody is led. */
 export async function readFaceOffDay(viewerId: string | null, now = new Date(), admin: Admin | null = createSupabaseAdmin(), readCards?: Pool): Promise<FaceOffDay> {
   const day = snapshotDateInNewYork(now);
   const empty: FaceOffDay = { day, endsAt: dayEnds(now), ready: false, viewerId, matchups: [], days: [] };
   if (!admin) return empty;
   try {
+    const last = readTeaser(viewerId, now, admin);
     const pairs = await todaysPairs(admin, day, readCards ?? (() => readPool(admin)));
     const ids = pairs.map((row) => text(row.id));
-    const [hidden, byId, mine, played] = await Promise.all([
+    const [hidden, byId, picks, played, teaser] = await Promise.all([
       hiddenFrom(admin, viewerId),
       readFaces(admin, pairs.flatMap((row) => [text(row.card_a), text(row.card_b)])),
-      viewerId && ids.length
-        ? admin.from("face_off_votes").select("matchup_id, side").eq("user_id", viewerId).in("matchup_id", ids).then((reply) => rows(reply as Reply))
-        : [],
+      readMine(admin, viewerId, ids),
       viewerId
         ? admin.rpc("face_off_days", { p_user: viewerId, p_from: shiftDay(day, -STREAK_DAYS) }).then((reply) => rows(reply as Reply))
         : [],
+      last,
     ]);
-    const picks = new Map(mine.map((row) => [text(row.matchup_id), row.side as Side]));
-    const shown = pairs.flatMap((row): Omit<Matchup, "votes">[] => {
-      const a = byId.get(text(row.card_a));
-      const b = byId.get(text(row.card_b));
-      // A card went private, its owner is gone, or one of you blocked the other: that pair sits out.
-      if (!a || !b || hidden.has(a.owner.id) || hidden.has(b.owner.id)) return [];
-      const owned: Side | null = !viewerId ? null : a.owner.id === viewerId ? "a" : b.owner.id === viewerId ? "b" : null;
-      return [{ id: text(row.id), slot: num(row.slot), a, b, mine: picks.get(text(row.id)) ?? null, owned }];
-    });
+    const shown = shownPairs(pairs, byId, hidden, picks, viewerId);
     const counts = await readCounts(admin, shown.filter((item) => item.mine || item.owned).map((item) => item.id));
     return {
       ...empty,
       ready: true,
       matchups: shown.map((item) => ({ ...item, votes: counts.get(item.id) ?? null })),
       days: played.map((row) => text(row.day)),
+      teaser,
     };
   } catch (error) {
     if (error instanceof NotReady) return empty;
@@ -214,7 +299,7 @@ type Standings = { players: Row[]; cards: Row[]; collectors: Row[] };
 
 /** Who placed where: ids and totals only, from finished days. */
 export async function readStandings(admin: Admin, span: BoardSpan, now: Date): Promise<Standings> {
-  const to = shiftDay(snapshotDateInNewYork(new Date(now.getTime() - GRACE_MS)), -1);
+  const to = finishedFaceOffDay(now);
   const args = { p_from: span === "week" ? shiftDay(to, -6) : "2026-01-01", p_to: to, p_limit: BOARD_READ };
   const [players, cards, collectors] = await Promise.all(
     (["face_off_player_board", "face_off_card_board", "face_off_collector_board"] as const).map(async (name) => rows((await admin.rpc(name, args)) as Reply)),

@@ -323,4 +323,24 @@ describe("Settings > Notifications > Your cards", () => {
     assert.equal(upserts.length, 1);
     view.unmount();
   });
+
+  it("Face-off results is on, saves on its own, and moves back before its migration runs", async () => {
+    reset(noRow);
+    const view = await mount();
+    await waitFor(() => view.switches().length > 0);
+    const label = "Face-off results";
+    assert.equal(byLabel(view, label)?.getAttribute("aria-checked"), "true");
+    await click(byLabel(view, "Likes"));
+    await waitFor(() => upserts.length === 1);
+    assert.equal("push_face_off" in upserts[0], false, "the other switches never send it");
+    await click(byLabel(view, label));
+    await waitFor(() => upserts.length === 2);
+    assert.equal(upserts[1].push_face_off, false);
+    assert.equal(byLabel(view, label)?.getAttribute("aria-checked"), "false");
+    nextWrite = (row) => ("push_face_off" in row ? json({ code: "PGRST204", message: "Could not find the 'push_face_off' column of 'notification_prefs' in the schema cache" }, 400) : null);
+    await click(byLabel(view, label));
+    await waitFor(() => /Couldn't save/.test(view.host.textContent ?? ""));
+    assert.equal(byLabel(view, label)?.getAttribute("aria-checked"), "false");
+    view.unmount();
+  });
 });

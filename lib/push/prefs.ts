@@ -11,6 +11,8 @@ export type NotificationPrefs = Record<PushKind, boolean> & {
   moved: boolean;
   /** The push when someone you follow posts (lib/push/followed-posts.ts). */
   followedPost: boolean;
+  /** The push about how your card or your picks did in Face-off (lib/push/face-off-push.ts). */
+  faceOff: boolean;
   showPreviews: boolean;
   quietEnabled: boolean;
   /** "HH:MM", the recipient's local time. */
@@ -32,6 +34,7 @@ export const DEFAULT_PREFS: NotificationPrefs = {
   recap: true,
   moved: true,
   followedPost: true,
+  faceOff: true,
   showPreviews: true,
   quietEnabled: false,
   quietStart: "22:00",
@@ -69,6 +72,13 @@ export const FOLLOWED_POST_TOGGLE = {
   description: "Up to 3 a day, and one per person every 6 hours.",
 } as const;
 
+/** The push the day after you played or had a card in Face-off. Settings → Notifications → Push me about. */
+export const FACE_OFF_TOGGLE = {
+  kind: "faceOff",
+  label: "Face-off results",
+  description: "Once a day at most: when your card wins, or how many you called.",
+} as const;
+
 export type PrefsRow = {
   push_follow?: boolean | null;
   push_like?: boolean | null;
@@ -80,6 +90,7 @@ export type PrefsRow = {
   push_weekly_recap?: boolean | null;
   push_card_moved?: boolean | null;
   push_followed_post?: boolean | null;
+  push_face_off?: boolean | null;
   show_previews?: boolean | null;
   quiet_enabled?: boolean | null;
   quiet_start?: string | null;
@@ -126,6 +137,7 @@ export function prefsFromRow(row: PrefsRow | null | undefined): NotificationPref
     recap: flag(row.push_weekly_recap, DEFAULT_PREFS.recap),
     moved: flag(row.push_card_moved, DEFAULT_PREFS.moved),
     followedPost: flag(row.push_followed_post, DEFAULT_PREFS.followedPost),
+    faceOff: flag(row.push_face_off, DEFAULT_PREFS.faceOff),
     showPreviews: flag(row.show_previews, DEFAULT_PREFS.showPreviews),
     quietEnabled: flag(row.quiet_enabled, DEFAULT_PREFS.quietEnabled),
     quietStart: clockText(row.quiet_start) ?? DEFAULT_PREFS.quietStart,
@@ -134,6 +146,10 @@ export function prefsFromRow(row: PrefsRow | null | undefined): NotificationPref
   };
 }
 
+/**
+ * The whole row but push_face_off, which goes along only when it is the switch that changed: left
+ * out, the database keeps what it has, and every other switch saves before its migration has run.
+ */
 export function prefsToRow(userId: string, prefs: NotificationPrefs) {
   return {
     user_id: userId,
