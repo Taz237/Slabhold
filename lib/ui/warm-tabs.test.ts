@@ -67,6 +67,7 @@ describe("tabs fetched before the tap", () => {
     for (const href of WARM_TABS) assert.ok(tabs.includes(href), href);
     assert.equal(warmsTab("/face-off"), false, "Face-off's page holds the reader's day");
     const shell = read("components/app-shell.tsx");
+    assert.match(shell, /keepTabsWarm\(router\) : undefined\), \[pathname, router, showsTabs\]\)/, "asked again on each new screen");
     assert.equal(shell.match(/prefetch=\{warmsTab\(tab\.href\) \? false : undefined\}/g)?.length, 2, "both kinds of tab link");
   });
 

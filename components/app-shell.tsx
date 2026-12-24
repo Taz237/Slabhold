@@ -506,8 +506,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   // The tabs a tap would wait on are fetched once the start-up reads are done.
+  // Asked again on each new screen: the router leaves out the page you are on.
   const showsTabs = ready && Boolean(user);
-  useEffect(() => (showsTabs ? keepTabsWarm(router) : undefined), [router, showsTabs]);
+  useEffect(() => (showsTabs ? keepTabsWarm(router) : undefined), [pathname, router, showsTabs]);
 
   useEffect(() => {
     if (!user && pathname === "/") clearLogoutHome();
