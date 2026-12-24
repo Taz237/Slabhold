@@ -8,7 +8,8 @@ import { setMatchPhrase } from "@/lib/comps/match";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { compactNorm, normInterest } from "@/lib/social/follow-rank";
 import { decideHolidayNumber, holidayProductName } from "./holiday-number";
-import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, bowmanNotice, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, prizmDraftPicksLine, printsStatHeader, readRawCardText, readsAsWord, type PrintedCode, type RawCardRead, type RawPlayerHit } from "./raw-text";
+import { BIO_LINE, CARD_PHRASE_WORDS, otherSportLine } from "./card-phrases";
+import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, bowmanNotice, cardWord, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, exactPhrase, prizmDraftPicksLine, printsStatHeader, productLineOf, readRawCardText, readsAsWord, type PrintedCode, type RawCardRead, type RawPlayerHit } from "./raw-text";
 
 export { looksLikeCatalogSku };
 import type { SlabLabelRead } from "./slab-label";
@@ -279,6 +280,12 @@ type Evidence = {
    * a sold title names it; with neither, the player stays open. Never an invented player.
    */
   playerUnverified?: boolean;
+  /** The printed name starts with no first name we know, on every side that printed it: likely at most. */
+  playerWeak?: true;
+  /** No name was read, and these insert names were: a card # names only a player on one of those inserts. */
+  phrases?: string[];
+  /** Back lines with a card word in them that read like a bio ("MVP AWARD"): an insert's name only if the card's checklist has it. */
+  backPhrases?: string[];
   /** An unverified name was dropped: the card still shows, with no player. */
   playerOpen?: boolean;
   /**
@@ -499,6 +506,9 @@ function labelSaysSigned(variety: readonly string[]): boolean {
   });
 }
 
+/** The sports the checklist store covers. */
+const STORE_SPORTS = new Set(["baseball", "basketball", "football", "hockey"]);
+
 function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer[]): Evidence {
   if (read.kind === "slab") {
     const label = read.label;
@@ -561,7 +571,11 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   let players: RawPlayerHit[] = [];
   // A near name (one or two letters off) from a sport the card rules out is nobody: a Bills card
   // reading "JAMES COOK" is never the Nationals' James Wood.
-  const otherSport = (hit: RawPlayerHit) => hit.score < 1 && cardSports.length > 0 && !cardSports.includes(hit.sport);
+  // Nor is a whole name inside a bio: Walter Payton on a basketball card is somebody he read about.
+  // Only what says the sport for sure counts there: GIANTS and CARDINALS are two sports' teams.
+  const surelySports = sides.flatMap((side) => [side.team?.sport ?? "", side.sportHint ?? "", titleCase(productLineOf(side.lines)?.sport ?? "")]).filter(Boolean);
+  const against = (hit: RawPlayerHit, sports: readonly string[]) => sports.length > 0 && !sports.includes(hit.sport);
+  const otherSport = (hit: RawPlayerHit) => (hit.score < 1 ? against(hit, cardSports) : !hit.nameplate && against(hit, surelySports));
   for (const hit of sides.flatMap((side) => side.players).filter((item) => !otherSport(item))) {
     const seen = players.find((item) => item.name === hit.name && item.sport === hit.sport);
     if (!seen) players.push({ ...hit });
@@ -654,6 +668,11 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   const printedNames = new Set(sides.flatMap((side) => side.printedSets ?? []));
   // Bowman U Chrome is not printed as those three words: the school rule already decided it.
   const setInFull = Boolean(setNames[0] && (printedNames.has(setNames[0]) || setNames[0] === "Bowman U Chrome"));
+  // "DONRUSS ELITE" on a Donruss Elite card is the product, not an insert in it.
+  const productWords = new Set([...setNames, productLine, ...sides.map((side) => productLineOf(side.lines)?.product ?? ""), "topps panini donruss bowman leaf upper deck score fleer football basketball baseball hockey"].flatMap(words));
+  const phrases = sides.flatMap((side) => (side.phrases ?? []).map((phrase) => ({ phrase, sure: side === read.front || exactPhrase(phrase) || !BIO_LINE.test(phrase) }))).filter(({ phrase }) => !words(phrase).every((word) => productWords.has(word)));
+  // The product line is the card naming its own sport: "SELECT BASEBALL" with NEW YORK GIANTS is not football.
+  const productSport = sides.map((side) => titleCase(productLineOf(side.lines)?.sport ?? "")).find((sport) => STORE_SPORTS.has(sport.toLowerCase())) ?? "";
   return {
     slab: false,
     players,
@@ -661,7 +680,10 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     playerLocked,
     playerBothSides: Boolean(lockedName) && onBoth(compactName(lockedName)),
     ...(playerText && !anchoredName ? { playerUnverified: true } : {}),
-    sport: sides.map((side) => side.team?.sport ?? "").find(Boolean) ?? sides.map((side) => side.sportHint ?? "").find(Boolean) ?? "",
+    ...(playerText && sides.filter((side) => side.printedName).every((side) => side.printedNameWeak) ? { playerWeak: true as const } : {}),
+    ...(!playerText && players.length === 0 && phrases.some(({ sure }) => sure) ? { phrases: phrases.filter(({ sure }) => sure).map(({ phrase }) => phrase) } : {}),
+    ...(!playerText && players.length === 0 && phrases.some(({ sure }) => !sure) ? { backPhrases: phrases.filter(({ sure }) => !sure).map(({ phrase }) => phrase) } : {}),
+    sport: productSport || (sides.map((side) => side.team?.sport ?? "").find(Boolean) ?? sides.map((side) => side.sportHint ?? "").find(Boolean) ?? ""),
     insert: sides.map((side) => side.insert).find(Boolean) ?? "",
     subset: sides.map((side) => side.subset ?? "").find(Boolean) ?? "",
     border: read.border ?? null,
@@ -1810,7 +1832,7 @@ function shakyNames(evidence: Evidence): string[] {
 function withBackNumberByChecklist(evidence: Evidence, checklists: readonly ChecklistProduct[], setBrand: string, years: readonly string[]): Evidence {
   if (years.length === 0 || (evidence.cardNumber && !evidence.numberFromFront)) return evidence;
   const numbers = numbersToCheck(evidence);
-  if (numbers.length === 0) return evidence;
+  if (numbers.length === 0 || insertPhrases(evidence, checklists).length > 0) return evidence;
   const printed = shakyNames(evidence);
   const agreed = (number: string) => {
     const hit = onePlayerAt(checklists, { years, setBrand, cardNumber: number, sport: evidence.sport });
@@ -2024,6 +2046,43 @@ function rosterPlayer(name: string, sport: string, directory: readonly IndexedDi
   return { name: player.name, sport: player.sport, score: 1, line: name, ...(player.team ? { team: player.team } : {}) };
 }
 
+/** The insert's name the card printed is in this section's name or this title ("NIGHT MOVES" in "Night Moves Signatures"). */
+function namesSection(phrase: string, text: string): boolean {
+  return ` ${normInterest(text)} `.includes(` ${normInterest(phrase).trim()} `);
+}
+
+/** The player's last name, every time the card prints it as a name: its first letter a capital, so never the "judge" in "scouts judge his arm". */
+function timesNamed(player: string, cardText: string): number {
+  const last = normInterest(withoutSuffix(player)).split(" ").filter(Boolean).pop() ?? "";
+  return cardText.split(/[^\p{L}'’-]+/u).filter((word) => /^\p{Lu}/u.test(word) && normInterest(word.replace(/['’]s$/i, "")).split(" ").filter(Boolean).pop() === last).length;
+}
+
+/** More listed players than this with one last name (Williams, Johnson), and a bio can mean any of them. */
+const RARE_SURNAME = 5;
+
+/** The last name can only mean him: not a word cards print (Green), not also a first name (Walter), not one many players have. */
+function rareSurname(player: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
+  const last = normInterest(withoutSuffix(player)).split(" ").filter(Boolean).pop() ?? "";
+  if (last.length < 4 || cardWord(last) || CARD_PHRASE_WORDS.has(last)) return false;
+  let same = 0;
+  for (const other of directory) {
+    // A checklist row with the team stuck on the name ("Ja Morant Memphis Grizzlies") has no last name to look for.
+    if (other.team && normInterest(other.team).split(" ").pop() === last) return false;
+    if (!other.name.toLowerCase().includes(last)) continue;
+    const parts = normInterest(withoutSuffix(other.name)).split(" ").filter(Boolean);
+    if (parts[0] === last) return false;
+    if (parts[parts.length - 1] === last) same += 1;
+  }
+  return same <= RARE_SURNAME;
+}
+
+/** The insert's names a card with no name read printed. One that reads like a bio counts only when the card's own checklist has it. */
+function insertPhrases(evidence: Evidence, checklists: readonly ChecklistProduct[]): string[] {
+  const back = evidence.backPhrases ?? [];
+  const sections = back.length > 0 ? productsForCard(evidence, checklists, checklistYears(evidence)).flatMap((product) => product.sections.map((section) => section.name)) : [];
+  return [...(evidence.phrases ?? []), ...back.filter((phrase) => sections.some((section) => namesSection(phrase, section)))];
+}
+
 /**
  * The player as a lookup. With the year, set and card # read off the card:
  *
@@ -2052,11 +2111,15 @@ function withLookedUpPlayer(
 ): Evidence {
   const card = cardKeyOf(evidence) ?? slabCardKey(evidence);
   if (!card || evidence.players.some((hit) => hit.score === 1)) return evidence;
+  const phrases = insertPhrases(evidence, checklists ?? []);
   // A slab: only C, the label's own name agreeing with the checklist's player at that #. Never a
   // name the label didn't print, and never the market's alone.
-  const sold = evidence.slab ? [] : titles;
+  const sold = evidence.slab ? [] : phrases.length > 0 ? titles.filter((item) => phrases.some((phrase) => namesSection(phrase, item.title))) : titles;
   const listed: ChecklistHit[] = checklists?.length
-    ? card.years.flatMap((yearLabel) => playersAt(checklists, { yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber, sport: card.sport || undefined }))
+    ? card.years
+        .flatMap((yearLabel) => playersAt(checklists, { yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber, sport: card.sport || undefined }))
+        // "NIGHT MOVES" and No. 12 is Night Moves #12, never the base set's #12.
+        .filter((hit) => phrases.length === 0 || phrases.some((phrase) => namesSection(phrase, hit.section)))
     : [];
   const lookup: LookupCard = { years: card.years, setBrand: card.setBrand, cardNumber: card.cardNumber, run: card.run };
   const market = sold.length > 0 ? marketPlayer(sold.slice(0, MAX_SOLD_TITLES), lookup, directory) : null;
@@ -2094,6 +2157,18 @@ function withLookedUpPlayer(
   // A name was read and no source agrees with it: never swapped for someone else.
   if (printed.length > 0 || evidence.slab) return evidence;
   if (card.yearPrinted && people.size === 1) return named(listed[0].player, "checklist", listed[0].sport);
+  // A number several cards share, and the bio is about one of them: his last name twice or more
+  // ("reeling in Embiid", "plucking Embiid"), and nobody else who shares the number named at all.
+  // One mention is a rival, a teammate or somebody he watched growing up.
+  if (people.size > 1) {
+    const about = listed.filter((item) => timesNamed(item.player, cardText) > 0);
+    // Nor is he on another team than the one the card prints, and a word of the set is nobody's name.
+    const his = !evidence.teamName || about.some((item) => teamsAgree(evidence.teamName!, item.team));
+    const inSet = words(card.setBrand).includes(words(withoutSuffix(about[0]?.player ?? "")).pop() ?? "");
+    if (new Set(about.map((item) => nameKey(item.player))).size === 1 && his && !inSet && timesNamed(about[0].player, cardText) >= 2 && rareSurname(about[0].player, directory)) {
+      return named(about[0].player, "checklist", about[0].sport);
+    }
+  }
   // A number inserts share: the base card's player, when nothing says the card is anything else.
   if (card.yearPrinted && people.size > 1 && !evidence.isAuto && !evidence.subset && !evidence.insert) {
     const base = baseSetHits(listed, cardText);
@@ -3019,7 +3094,7 @@ function pickParallel(
 function sureness(evidence: Evidence, card: Candidate, parallel: ParallelPick): ScanMatch["sureness"] {
   const hit = playerHit(evidence, card.playerName);
   const inDirectory = evidence.players.some((item) => compactName(item.name) === compactName(card.playerName));
-  const printedOnly = !evidence.slab && !inDirectory && !evidence.playerBothSides;
+  const printedOnly = !evidence.slab && !inDirectory && (!evidence.playerBothSides || Boolean(evidence.playerWeak));
   // A looked-up player is likely until the collector confirms: the card alone didn't say so.
   const player: FieldSureness =
     !hit ? "unsure" : hit.score === 1 && (inDirectory || !evidence.slab) && !printedOnly && !evidence.lookedUp ? "sure" : "likely";
@@ -3596,6 +3671,14 @@ function withoutMisreadCode(match: ScanMatch, evidence: Evidence, checklists: re
   return cardChoices.length > 0 ? { ...open, cardChoices } : open;
 }
 
+/** The card prints another sport's mark, and nothing on it (a product line, a team, a position) says one of the store's sports. */
+function otherSportCard(read: Extract<ScanRead, { kind: "raw" }>): boolean {
+  const sides = [read.front, read.back].filter((side): side is RawCardRead => Boolean(side));
+  if (!sides.some((side) => side.lines.some(otherSportLine))) return false;
+  const own = sides.flatMap((side) => [productLineOf(side.lines)?.sport ?? "", side.team?.sport ?? "", side.sportHint, side.baseballSign ? "baseball" : ""]);
+  return !own.some((sport) => STORE_SPORTS.has(sport.toLowerCase()));
+}
+
 export function rankScanMatches(
   read: ScanRead,
   rows: readonly CatalogCard[],
@@ -3604,6 +3687,11 @@ export function rankScanMatches(
   // The card or the label says it is a reprint: never the original card. No card is shown, the
   // same as a read that conflicts with every card we know ("We couldn't pin this one down").
   if (readSaysReprint(read)) return { matches: [], unpinned: true, settled: false };
+  // A UFC or a soccer card: the store has baseball, basketball, football and hockey lists, and a
+  // Select #12 on one of those is never this card's player.
+  if (read.kind === "raw" && options.checklists?.length && otherSportCard(read)) {
+    options = { ...options, checklists: options.checklists.filter((product) => !STORE_SPORTS.has(product.sport.toLowerCase())) };
+  }
   const read0: Evidence = withVerifiedPlayer(
     withAgreedRun(
       withBackedNearPlayer(
@@ -3636,6 +3724,9 @@ export function rankScanMatches(
   // football and baseball, the © year. The player and the card # stay open. A one-word logo is
   // not enough, and a © year never picks a basketball or hockey season on its own.
   // A big-league stat table on the back ("MAJ. LEA. TOTALS") backs a set printed in full the same way.
+  // Lines shaped like a name and none we can call the player ("NIGHT MOVES", a weight class, two that could be him):
+  // what else the card printed still shows, with the player open.
+  if (!bestPlayerName(evidence) && read.kind === "raw" && (read.front.nameUnclear || read.back?.nameUnclear)) evidence.playerOpen = true;
   const calendarYear =
     (evidence.sport === "Football" || evidence.sport === "Baseball") && /^\d{4}$/.test(evidence.copyrightYear) && !evidence.yearOpen;
   if (!bestPlayerName(evidence) && !evidence.playerOpen && (cardKeyOf(evidence) || (evidence.setInFull && (Boolean(evidence.yearLabel) || calendarYear || (read.kind === "raw" && !BARE_MAKER_SET.has(evidence.setNames[0] ?? "") && printsStatHeader(read.back?.lines ?? [])))))) {

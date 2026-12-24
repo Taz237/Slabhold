@@ -1,7 +1,7 @@
 import { setMatchPhrase } from "@/lib/comps/match";
 import { sameSeason } from "@/lib/cards/product-data";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
-import { findPlayers, readRawCardText, readsAsNameLine } from "./raw-text";
+import { findPlayers, listedName, nameWord, phraseLine, readRawCardText, readsAsNameLine } from "./raw-text";
 import { TITLE_LOT, titleRuns } from "./title-facts";
 
 /**
@@ -202,6 +202,16 @@ function nameWindows(title: string, setBrand: string, directory: readonly Indexe
       // A suffix alone is not a second word: "Philon Jr" names nobody.
       if (size === 2 && SUFFIX.has(window[1].toLowerCase())) continue;
       const text = window.join(" ");
+      // "Caleb Williams Picture Perfect": the insert's first word is not a last name. A run that takes
+      // one word of an insert's name, or adds a word to somebody on our list, names nobody.
+      const [before, after] = [tokens[start - 1], tokens[start + size]];
+      // "Williams Picture" out of "Caleb Williams Picture Perfect" is half of somebody we know.
+      if (size === 2 && !listedName(text, directory) && ((before && listedName(`${before} ${window[0]}`, directory)) || (after && listedName(`${window[1]} ${after}`, directory)))) continue;
+      if (size === 3 && !SUFFIX.has(window[2].toLowerCase()) && !listedName(text, directory)) {
+        if (after && phraseLine(`${window[2]} ${after}`, directory)) continue;
+        if (before && phraseLine(`${before} ${window[0]}`, directory)) continue;
+        if ([window.slice(0, 2), window.slice(1)].some((pair) => listedName(pair.join(" "), directory))) continue;
+      }
       // "Allen Lazard" on a Prizm title: checked with the set word stood in for, never when every word is one.
       const stoodIn = window.map((word) => (asName(word) ? "Xx" : word));
       if (readsAsNameLine(text, directory) || (stoodIn.some((word) => word !== "Xx") && readsAsNameLine(stoodIn.join(" "), directory))) out.push(text);
@@ -281,6 +291,13 @@ export function marketPlayer(
   // same vote. Any other name level with it means the titles don't agree: open.
   const level = ranked.filter((vote) => vote.count === top.count);
   if (level.some((vote) => vote !== top && !top.key.includes(vote.key) && !vote.key.includes(top.key))) return null;
+  // "Kawaan Baker" and "Kawaan Baker Rise" are level, and nobody we list is called Rise: an insert's
+  // first word or a last name we've never seen, and the titles can't say which.
+  if (top.words === 3 && level.some((vote) => vote.words === 2)) {
+    const own = [...top.forms.keys()][0];
+    const extra = own.split(" ").filter((word) => !level.some((vote) => vote.words === 2 && [...vote.forms.keys()][0].split(" ").some((part) => part.toLowerCase() === word.toLowerCase())));
+    if (!listedName(own, directory) && extra.some((word) => !SUFFIX.has(word.toLowerCase()) && !nameWord(word, directory))) return null;
+  }
   const form = [...top.forms.entries()].sort((a, b) => b[1] - a[1])[0][0];
   return { name: tidyName(form), votes: top.count, of: relevant.length };
 }
