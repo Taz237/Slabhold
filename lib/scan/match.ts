@@ -9,7 +9,7 @@ import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { compactNorm, normInterest } from "@/lib/social/follow-rank";
 import { decideHolidayNumber, holidayProductName } from "./holiday-number";
 import { otherSportLine } from "./card-phrases";
-import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, bowmanNotice, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, prizmDraftPicksLine, printsStatHeader, productLineOf, readRawCardText, readsAsWord, type PrintedCode, type RawCardRead, type RawPlayerHit } from "./raw-text";
+import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, bowmanNotice, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, exactPhrase, prizmDraftPicksLine, printsStatHeader, productLineOf, readRawCardText, readsAsWord, type PrintedCode, type RawCardRead, type RawPlayerHit } from "./raw-text";
 
 export { looksLikeCatalogSku };
 import type { SlabLabelRead } from "./slab-label";
@@ -284,6 +284,8 @@ type Evidence = {
   playerWeak?: true;
   /** No name was read, and these insert names were: a card # names only a player on one of those inserts. */
   phrases?: string[];
+  /** The same, printed on the back alone: an insert's name only if the card's checklist has it ("MVP AWARD" is a line of his bio). */
+  backPhrases?: string[];
   /** An unverified name was dropped: the card still shows, with no player. */
   playerOpen?: boolean;
   /**
@@ -504,6 +506,9 @@ function labelSaysSigned(variety: readonly string[]): boolean {
   });
 }
 
+/** The sports the checklist store covers. */
+const STORE_SPORTS = new Set(["baseball", "basketball", "football", "hockey"]);
+
 function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer[]): Evidence {
   if (read.kind === "slab") {
     const label = read.label;
@@ -661,7 +666,9 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   const setInFull = Boolean(setNames[0] && (printedNames.has(setNames[0]) || setNames[0] === "Bowman U Chrome"));
   // "DONRUSS ELITE" on a Donruss Elite card is the product, not an insert in it.
   const productWords = new Set([...setNames, productLine, ...sides.map((side) => productLineOf(side.lines)?.product ?? ""), "topps panini donruss bowman leaf upper deck score fleer football basketball baseball hockey"].flatMap(words));
-  const phrases = sides.flatMap((side) => side.phrases ?? []).filter((phrase) => !words(phrase).every((word) => productWords.has(word)));
+  const phrases = sides.flatMap((side) => (side.phrases ?? []).map((phrase) => ({ phrase, sure: side === read.front || exactPhrase(phrase) }))).filter(({ phrase }) => !words(phrase).every((word) => productWords.has(word)));
+  // The product line is the card naming its own sport: "SELECT BASEBALL" with NEW YORK GIANTS is not football.
+  const productSport = sides.map((side) => titleCase(productLineOf(side.lines)?.sport ?? "")).find((sport) => STORE_SPORTS.has(sport.toLowerCase())) ?? "";
   return {
     slab: false,
     players,
@@ -670,8 +677,9 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     playerBothSides: Boolean(lockedName) && onBoth(compactName(lockedName)),
     ...(playerText && !anchoredName ? { playerUnverified: true } : {}),
     ...(playerText && sides.filter((side) => side.printedName).every((side) => side.printedNameWeak) ? { playerWeak: true as const } : {}),
-    ...(!playerText && players.length === 0 && phrases.length > 0 ? { phrases } : {}),
-    sport: sides.map((side) => side.team?.sport ?? "").find(Boolean) ?? sides.map((side) => side.sportHint ?? "").find(Boolean) ?? "",
+    ...(!playerText && players.length === 0 && phrases.some(({ sure }) => sure) ? { phrases: phrases.filter(({ sure }) => sure).map(({ phrase }) => phrase) } : {}),
+    ...(!playerText && players.length === 0 && phrases.some(({ sure }) => !sure) ? { backPhrases: phrases.filter(({ sure }) => !sure).map(({ phrase }) => phrase) } : {}),
+    sport: productSport || (sides.map((side) => side.team?.sport ?? "").find(Boolean) ?? sides.map((side) => side.sportHint ?? "").find(Boolean) ?? ""),
     insert: sides.map((side) => side.insert).find(Boolean) ?? "",
     subset: sides.map((side) => side.subset ?? "").find(Boolean) ?? "",
     border: read.border ?? null,
@@ -1820,7 +1828,7 @@ function shakyNames(evidence: Evidence): string[] {
 function withBackNumberByChecklist(evidence: Evidence, checklists: readonly ChecklistProduct[], setBrand: string, years: readonly string[]): Evidence {
   if (years.length === 0 || (evidence.cardNumber && !evidence.numberFromFront)) return evidence;
   const numbers = numbersToCheck(evidence);
-  if (numbers.length === 0 || evidence.phrases) return evidence;
+  if (numbers.length === 0 || insertPhrases(evidence, checklists).length > 0) return evidence;
   const printed = shakyNames(evidence);
   const agreed = (number: string) => {
     const hit = onePlayerAt(checklists, { years, setBrand, cardNumber: number, sport: evidence.sport });
@@ -2039,6 +2047,13 @@ function namesSection(phrase: string, text: string): boolean {
   return ` ${normInterest(text)} `.includes(` ${normInterest(phrase).trim()} `);
 }
 
+/** The insert's names a card with no name read printed: on its front, whole ones we know, and any the card's own checklist has. */
+function insertPhrases(evidence: Evidence, checklists: readonly ChecklistProduct[]): string[] {
+  const back = evidence.backPhrases ?? [];
+  const sections = back.length > 0 ? productsForCard(evidence, checklists, checklistYears(evidence)).flatMap((product) => product.sections.map((section) => section.name)) : [];
+  return [...(evidence.phrases ?? []), ...back.filter((phrase) => sections.some((section) => namesSection(phrase, section)))];
+}
+
 /**
  * The player as a lookup. With the year, set and card # read off the card:
  *
@@ -2067,14 +2082,15 @@ function withLookedUpPlayer(
 ): Evidence {
   const card = cardKeyOf(evidence) ?? slabCardKey(evidence);
   if (!card || evidence.players.some((hit) => hit.score === 1)) return evidence;
+  const phrases = insertPhrases(evidence, checklists ?? []);
   // A slab: only C, the label's own name agreeing with the checklist's player at that #. Never a
   // name the label didn't print, and never the market's alone.
-  const sold = evidence.slab ? [] : evidence.phrases ? titles.filter((item) => evidence.phrases!.some((phrase) => namesSection(phrase, item.title))) : titles;
+  const sold = evidence.slab ? [] : phrases.length > 0 ? titles.filter((item) => phrases.some((phrase) => namesSection(phrase, item.title))) : titles;
   const listed: ChecklistHit[] = checklists?.length
     ? card.years
         .flatMap((yearLabel) => playersAt(checklists, { yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber, sport: card.sport || undefined }))
         // "NIGHT MOVES" and No. 12 is Night Moves #12, never the base set's #12.
-        .filter((hit) => !evidence.phrases || evidence.phrases.some((phrase) => namesSection(phrase, hit.section)))
+        .filter((hit) => phrases.length === 0 || phrases.some((phrase) => namesSection(phrase, hit.section)))
     : [];
   const lookup: LookupCard = { years: card.years, setBrand: card.setBrand, cardNumber: card.cardNumber, run: card.run };
   const market = sold.length > 0 ? marketPlayer(sold.slice(0, MAX_SOLD_TITLES), lookup, directory) : null;
@@ -3613,9 +3629,6 @@ function withoutMisreadCode(match: ScanMatch, evidence: Evidence, checklists: re
   const cardChoices = cardChoicesFor(open, checklists);
   return cardChoices.length > 0 ? { ...open, cardChoices } : open;
 }
-
-/** The sports the checklist store covers. */
-const STORE_SPORTS = new Set(["baseball", "basketball", "football", "hockey"]);
 
 /** The card prints another sport's mark, and nothing on it (a product line, a team, a position) says one of the store's sports. */
 function otherSportCard(read: Extract<ScanRead, { kind: "raw" }>): boolean {

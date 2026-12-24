@@ -1048,6 +1048,11 @@ export function nameWord(word: string, directory: readonly IndexedDirectoryPlaye
   return normInterest(word).split(" ").every((part) => directoryIndex(directory).nameWords.has(part));
 }
 
+/** The whole line is an insert's name we know. */
+export function exactPhrase(line: string): boolean {
+  return CARD_PHRASES.has(normInterest(line).split(" ").filter(Boolean).join(" "));
+}
+
 /** An insert's name: a short line of words cards print and people don't have. */
 export function phraseLine(line: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
   const words = normInterest(line).split(" ").filter(Boolean);
@@ -1719,15 +1724,16 @@ export function readRawCardText(
   // A scanned nameplate with its team glued on ("DARRYN PETERSON UTA") is read as the name alone.
   const sideTeam = readTeam(lineWords, directory);
   const glued = options.side ? clean.map((line) => nameBesideTeam(line, directory, sideTeam ? [sideTeam.name] : [])) : [];
-  // "FAVORITE PLAYER:" and the name under it: neither is the player on the card.
-  const nameLinesRead = clean.map((line, index) => (FAVORITE_LABEL.test(line) || FAVORITE_LABEL.test(clean[index - 1] ?? "") ? "" : (glued[index]?.name ?? line)));
+  // "FAVORITE PLAYER:" and the name under it: neither is the player on the card. Nor is the one in
+  // an insert's own name ("JACKIE ROBINSON DAY").
+  const nameLinesRead = clean.map((line, index) => (FAVORITE_LABEL.test(line) || FAVORITE_LABEL.test(clean[index - 1] ?? "") || exactPhrase(line) ? "" : (glued[index]?.name ?? line)));
   read.players = findPlayers(nameLinesRead, directory);
   const printedName = readPrintedName(nameLinesRead, directory);
   read.printedName = printedName.name;
   read.printedNameAnchored = printedName.anchored;
   if (printedName.weak) read.printedNameWeak = true;
   if (!read.printedName) {
-    const phrases = nameLinesRead.filter((line) => phraseLine(line, directory));
+    const phrases = clean.filter((line) => phraseLine(line, directory));
     if (phrases.length > 0) read.phrases = phrases;
     // "THOMPSON-ROBINSON" alone on its line is half a name.
     if (phrases.length > 0 || nameLinesRead.some((line) => weightClassLine(line) || readsAsNameLine(line.replace(/-/g, " "), directory))) read.nameUnclear = true;

@@ -296,6 +296,13 @@ describe("the scanner bake-off", () => {
     });
   });
 
+  it("the name-line set: with the store's own files, a card whose name didn't read is still the right player where its number says so", async () => {
+    const products = await loadProductData();
+    const known = NAME_LINE_BAKEOFF_CASES.filter((scan) => scan.storeTruth);
+    assert.ok(known.length >= 5);
+    for (const scan of known) assert.equal(top(scan, products, await storeChecklists(scan))?.playerName, scan.storeTruth!.player, scan.name);
+  });
+
   it("the slab-label set, with the real lists: a parallel on the set's own list is named, anything else is asked; a slab with no grader read is asked, never raw", async () => {
     const products = await loadProductData();
     assert.ok(SLAB_LABEL_BAKEOFF_CASES.length >= 12);

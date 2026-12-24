@@ -40,7 +40,7 @@ export const CARD_PHRASE_WORDS: ReadonlySet<string> = new Set(
 /** Insert names made only of words that are also somebody's name, or too plain to rule a line out alone: the whole line, never a part of it. */
 export const CARD_PHRASES: ReadonlySet<string> = new Set(
   (
-    "autumn ascensions|bash burn|diamond mine|general manager|golden oldies|jackie robinson day|jumbo jersey|old glory|rise up|american pride|an international affair|arena artifacts|astral projections|banner seasons|bar down|bearing fruit mini|blank slate|" +
+    "autumn ascension|golden records|jumbo jacket|jumbo socks|matt szczur art|autumn ascensions|bash burn|diamond mine|general manager|golden oldies|jackie robinson day|jumbo jersey|old glory|rise up|american pride|an international affair|arena artifacts|astral projections|banner seasons|bar down|bearing fruit mini|blank slate|" +
     "bleacher reachers|block by block|board members|bounce house|bulk order|calder candidates|canadian birds|canadian provinces|canton absolutes|" +
     "capital gains|chain reaction|chalk talk|chromatic cornerstones|clout nine|coast to coast|comic pennants|contact sheet|contemporary marks|" +
     "cover athletes|cranked up|crossed up|crystal ball|curious cases|dark horses|dark matter|defense mechanism|dem bums|diamond gallery|" +
@@ -104,8 +104,9 @@ export function otherSportLine(line: string): boolean {
 /** A heading a back prints over its bio or its table: "CAREER HIGHLIGHTS", "SEASON STATISTICS". Not an insert. */
 export const BACK_HEADING = /^\W*(?:(?:career|season|pro|college|draft|rookie|nba|nfl|mlb|nhl|major|minor|league|personal|recent|\d{4}(?:-\d{2})?)\s+)*(?:highlights?|stat(?:istic)?s|records?|totals?|honou?rs|awards|achievements|milestones|notes|facts|bests?)\W*$/i;
 
-/** "FAVORITE PLAYER:", "FAVORITE ATHLETE": the name on the next line is somebody he looks up to. */
-export const FAVORITE_LABEL = /\bfavou?rite\s+(?:\w+\s+)?(?:player|athlete|team|actor|actress|singer|artist|musician|pitcher|hitter|coach)s?\W*$/i;
+/** "FAVORITE PLAYER:", "BOYHOOD IDOL", "ROLE MODEL": the name on the next line is somebody he looks up to. */
+export const FAVORITE_LABEL =
+  /(?:\bfavou?rite\s+(?:\w+\s+)?(?:player|athlete|actor|actress|singer|artist|musician|pitcher|hitter|coach)s?|\b(?:boyhood|childhood|sports?|baseball|basketball|football|hockey)\s+(?:idol|hero)(?:es|s)?|\brole\s+models?|\b(?:idol|hero)\s+growing\s+up)\W*$/i;
 
 /** A fighter's weight class, alone on its line: "LIGHT HEAVYWEIGHT", "WOMEN'S BANTAMWEIGHT", "HEAVYWEIGHT CHAMPION". */
 const WEIGHT_CLASS =
