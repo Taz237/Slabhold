@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Search, SlidersHorizontal, WalletCards, X } from "lucide-react";
 import { outlineButton } from "@/components/button-styles";
 import { CollectionGrid } from "@/components/collection-grid";
@@ -36,6 +36,7 @@ import { costFilterShown, gridSortsFor, sortGridCards, type GridSort } from "@/l
 import { leaderboardMinimums, type LeaderboardMinimums } from "@/lib/leaderboard/eligibility";
 import { trustedPublicTotals } from "@/lib/leaderboard/public-value";
 import { useCardValues } from "@/lib/value/use-card-values";
+import { saveTodayWhenIdle } from "@/lib/collection/save-today";
 import { cardValuesKey, type CollectionSeed } from "@/lib/collection/viewer-seed";
 import { publicTogglePatch } from "@/lib/offers/open-to-offers";
 import { afterFirstIdle } from "@/lib/ui/idle";
@@ -112,15 +113,20 @@ export function Dashboard({
   seed = null,
   minimums = leaderboardMinimums(),
   accountCreatedAt,
+  inApp = false,
 }: {
   seed?: CollectionSeed | null;
   minimums?: LeaderboardMinimums;
   accountCreatedAt?: string | null;
+  /** Opened from inside the app, on a page fetched before the tap: this open saves today's total. */
+  inApp?: boolean;
 } = {}) {
   const { cards, ready, loadFailed, syncError, reload, updateCard } = useCollection();
   const { user } = useSocial();
   const toolsRef = useRef<HTMLDivElement>(null);
-  const [query, setQuery] = useState("");
+  const [typed, setQuery] = useState("");
+  /** The search the grid shows. The box itself keeps up with the keys; the cards follow. */
+  const query = useDeferredValue(typed);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
   const [filter, setFilter] = useState<PortfolioFilter>("all");
@@ -149,13 +155,14 @@ export function Dashboard({
   const {
     values,
     loading: valuesLoading,
+    held: valuesHeld,
     error: valuesError,
     errorMessage: valuesMessage,
     retry: retryValues,
-  } = useCardValues(cardIds, seeded?.values);
+  } = useCardValues(cardIds, seeded?.values, { keep: true });
   const valuesFailed = valuesError && !valuesLoading;
 
-  const since = useSinceVisit({ userId: user?.id ?? null, cards, values, ready: ready && !loadFailed && !valuesLoading && !valuesError });
+  const since = useSinceVisit({ userId: user?.id ?? null, cards, values, ready: ready && !loadFailed && !valuesLoading && !valuesHeld && !valuesError });
 
   const inLane = useMemo(
     () => cards.filter((card) => matchesCategory(card, summaryLane)),
@@ -195,10 +202,20 @@ export function Dashboard({
     .filter(Boolean)
     .join(" · ");
 
+  // Stable, so opening search or a sheet never redraws the grid.
+  const onVisibility = useCallback(
+    (card: SportsCard, isPublic: boolean) => updateCard(card.id, publicTogglePatch(card, isPublic)),
+    [updateCard],
+  );
+
   // A server-drawn load lays out the first screen of tiles in its HTML, then
   // every tile in the commit right after hydration (see firstScreenTiles).
   const hydrated = useSyncExternalStore(noSubscribe, clientSnapshot, serverSnapshot);
   const gridRows = firstScreenTiles(Boolean(seed) && !hydrated);
+  const gridCards = useMemo(() => (gridRows < visible.length ? visible.slice(0, gridRows) : visible), [visible, gridRows]);
+
+  const opened = inApp && Boolean(user?.id);
+  useEffect(() => (opened ? saveTodayWhenIdle() : undefined), [opened]);
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
@@ -292,7 +309,7 @@ export function Dashboard({
   );
   const filterLabel = filter !== "all" ? FILTERS.find((item) => item.id === filter)?.label : null;
   const showTools = cards.length > 0 && lane !== "wants";
-  const searching = showTools && (searchOpen || Boolean(query));
+  const searching = showTools && (searchOpen || Boolean(typed));
   const laneLabel = LANES.find((item) => item.id === lane)?.label ?? "All";
   const leaderboard = (
     <LeaderboardSettingsButton
@@ -346,6 +363,7 @@ export function Dashboard({
           shareable={Boolean(user?.username) && cards.some((card) => card.isPublic)}
           since={since}
           badge={user && cards.length > 0 ? <NextBadge userId={user.id} cards={cards} /> : null}
+          owner={user?.id ?? null}
           snapshots={seeded?.snapshots}
           cardHistory={seeded?.cardHistory}
           actions={(chart) => (
@@ -383,10 +401,10 @@ export function Dashboard({
             <input
               ref={searchRef}
               type="search"
-              value={query}
+              value={typed}
               onChange={(e) => setQuery(e.target.value)}
               onBlur={() => {
-                if (!query) setSearchOpen(false);
+                if (!typed) setSearchOpen(false);
               }}
               onKeyDown={(e) => {
                 if (e.key !== "Escape") return;
@@ -398,10 +416,10 @@ export function Dashboard({
             />
             <button
               type="button"
-              aria-label={query ? "Clear search" : "Close search"}
+              aria-label={typed ? "Clear search" : "Close search"}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => {
-                if (query) {
+                if (typed) {
                   setQuery("");
                   searchRef.current?.focus();
                 } else setSearchOpen(false);
@@ -573,11 +591,11 @@ export function Dashboard({
         )
       ) : (
         <CollectionGrid
-          cards={visible.slice(0, gridRows)}
+          cards={gridCards}
           values={values}
           valuesLoading={valuesLoading}
           valuesFailed={valuesFailed}
-          onVisibility={(card, isPublic) => updateCard(card.id, publicTogglePatch(card, isPublic))}
+          onVisibility={onVisibility}
           onActions={setActionsFor}
         />
       )}

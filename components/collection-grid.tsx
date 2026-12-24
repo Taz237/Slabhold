@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { openSheetFromLink } from "@/components/add-card-link";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { memo, useEffect, useRef, type CSSProperties } from "react";
 import { Ellipsis, Plus } from "lucide-react";
 import { CardTile, tileFocusRing } from "@/components/card-tile";
 import type { VisibilitySave } from "@/components/card-visibility";
@@ -19,7 +19,7 @@ import { resolvePriceRead, tileNameWithSales, tilePriceName, tilePriceText, tile
 import type { CardValueResult } from "@/lib/value/types";
 import { pressTick } from "@/lib/ui/press-tick";
 
-/** Stagger stops after a couple of rows so long grids don't wait. */
+/** Tiles that fade in: a phone's first screen and a little past it. */
 const STAGGER_MS = 35;
 const STAGGER_CAP = 12;
 
@@ -28,7 +28,33 @@ export const LONG_PRESS_MS = 450;
 /** A finger that moves this far is scrolling, not pressing. */
 const LONG_PRESS_SLOP = 10;
 
-export function CollectionGrid({
+/**
+ * How tall each tile has been drawn, by card. Tiles off screen skip their
+ * layout and paint (globals.css) and hold this height, so Back lands on the
+ * same row. A tile never drawn holds the stylesheet's estimate.
+ */
+const tileHeights = new Map<string, number>();
+let tileObserver: ResizeObserver | null = null;
+
+function watchTiles(list: HTMLElement): () => void {
+  if (typeof ResizeObserver === "undefined") return () => {};
+  tileObserver ??= new ResizeObserver((entries) => {
+    for (const entry of entries) {
+      const id = (entry.target as HTMLElement).dataset.tile;
+      const height = entry.borderBoxSize?.[0]?.blockSize ?? 0;
+      if (id && height > 0) tileHeights.set(id, Math.round(height));
+    }
+  });
+  const observer = tileObserver;
+  const tiles = [...list.querySelectorAll<HTMLElement>(":scope > [data-tile]")];
+  for (const tile of tiles) observer.observe(tile);
+  return () => {
+    for (const tile of tiles) observer.unobserve(tile);
+  };
+}
+
+/** Redraws only when the cards, prices or handlers change, not when search or a sheet opens. */
+export const CollectionGrid = memo(function CollectionGrid({
   cards,
   values,
   valuesLoading,
@@ -57,6 +83,8 @@ export function CollectionGrid({
     press.current = null;
   }
   useEffect(() => cancel, []);
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => (list.current ? watchTiles(list.current) : undefined), [cards]);
 
   function cardAt(target: EventTarget | null): SportsCard | null {
     if (!(target instanceof Element)) return null;
@@ -68,6 +96,7 @@ export function CollectionGrid({
 
   return (
     <ul
+      ref={list}
       className={`${GRID_CLASS} collection-grid`}
       aria-label="Your cards"
       onPointerDown={
@@ -129,10 +158,21 @@ export function CollectionGrid({
       {showGhostTile(cards.length) ? <GhostTile index={cards.length} /> : null}
     </ul>
   );
-}
+});
+
+/** The first rows fade up one after another. Tiles past them are off screen: they are just there. */
+const TILE_IN = "motion-safe:animate-[tile-in_420ms_cubic-bezier(0.2,0.7,0.2,1)_both]";
 
 function staggerStyle(index: number): CSSProperties {
-  return { animationDelay: `${Math.min(index, STAGGER_CAP) * STAGGER_MS}ms` };
+  return { animationDelay: `${index * STAGGER_MS}ms` };
+}
+
+function tileStyle(index: number, id: string): CSSProperties {
+  const height = tileHeights.get(id);
+  return {
+    ...(index < STAGGER_CAP ? staggerStyle(index) : null),
+    ...(height ? { containIntrinsicBlockSize: `auto ${height}px` } : null),
+  };
 }
 
 function tileValue(
@@ -174,7 +214,7 @@ function tileValue(
   return { sold, valuePending, label, spoken, gain, salesLine };
 }
 
-export function CollectionTile({
+export const CollectionTile = memo(function CollectionTile({
   card,
   index,
   values,
@@ -216,8 +256,8 @@ export function CollectionTile({
           ? { isPublic: Boolean(card.isPublic), onChange: (next) => onVisibility(card, next) }
           : null
       }
-      className="motion-safe:animate-[tile-in_420ms_cubic-bezier(0.2,0.7,0.2,1)_both]"
-      style={staggerStyle(index)}
+      className={index < STAGGER_CAP ? TILE_IN : ""}
+      style={tileStyle(index, card.id)}
     >
       {onActions ? (
         // Off screen until it takes keyboard focus: the same actions a long press opens.
@@ -233,12 +273,12 @@ export function CollectionTile({
       ) : null}
     </CardTile>
   );
-}
+});
 
 function GhostTile({ index }: { index: number }) {
   return (
     <li
-      className="motion-safe:animate-[tile-in_420ms_cubic-bezier(0.2,0.7,0.2,1)_both]"
+      className={TILE_IN}
       style={staggerStyle(index)}
     >
       <Link

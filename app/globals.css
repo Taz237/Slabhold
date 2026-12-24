@@ -525,6 +525,33 @@ html[data-photo-viewer] [data-app-chrome] {
     var(--background);
 }
 
+/*
+ * Collection tiles: off screen, a tile skips style, layout and paint, like a
+ * feed row. It holds its last drawn height (set per tile), or this estimate:
+ * two 12px-gapped columns inside 16px margins, 3:5 art, then the text under it.
+ * A tile being pressed, focused or pointed at draws whole, so its glow, ring
+ * and lift are never cut off.
+ */
+.collection-grid > [data-tile] {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto calc((100vw - 2.75rem) / 2 * 5 / 3 + 6.5rem);
+}
+
+[data-big-text] .collection-grid > [data-tile] {
+  contain-intrinsic-block-size: auto calc((100vw - 2rem) * 5 / 3 + 6.5rem);
+}
+
+@media (min-width: 40rem) {
+  .collection-grid > [data-tile] {
+    contain-intrinsic-block-size: auto 26rem;
+  }
+}
+
+.collection-grid > [data-tile]:is(:hover, :active, :focus-within),
+.collection-grid > [data-tile]:has([data-pressed]) {
+  content-visibility: visible;
+}
+
 /* Tile prices in Geist Mono; a press lifts the tile onto a purple light. */
 .collection-grid [data-price] {
   font-family: var(--font-geist-mono), ui-monospace, monospace;

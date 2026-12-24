@@ -124,8 +124,8 @@ export function TileVisibilityButton({
         >
           {/* The button is 44px. The chip stays small. */}
           <span
-            className={`grid h-7 w-7 place-items-center rounded-full backdrop-blur-sm transition group-hover/vis:bg-black/60 ${
-              state === "failed" ? "bg-rose-600/80 text-white" : isPublic ? "bg-violet-600/85 text-white" : "bg-black/45 text-white/90"
+            className={`grid h-7 w-7 place-items-center rounded-full transition group-hover/vis:bg-black/60 ${
+              state === "failed" ? "bg-rose-600/80 text-white" : isPublic ? "bg-violet-600/85 text-white" : "bg-black/55 text-white/90"
             }`}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden />

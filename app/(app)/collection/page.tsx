@@ -26,14 +26,11 @@ function saveTodaysSnapshot(userId: string | null) {
  * A full page load streams the viewer's collection and the chart's history,
  * read per request and never cached. Prices load in the browser right after,
  * so the screen never waits on them. A visit from inside the app already has
- * the collection in the browser and renders as before.
+ * the collection in the browser: that page is the same for everyone and
+ * writes nothing, because it is fetched before the tap (lib/ui/warm-tabs.ts).
  */
 export default async function CollectionPage() {
-  if (await isRouterRequest()) {
-    const account = await getAuthUser();
-    saveTodaysSnapshot(account?.id ?? null);
-    return <Dashboard minimums={leaderboardMinimums()} accountCreatedAt={account?.createdAt ?? null} />;
-  }
+  if (await isRouterRequest()) return <Dashboard minimums={leaderboardMinimums()} inApp />;
   return (
     <Suspense fallback={<Dashboard />}>
       <SeededCollection />

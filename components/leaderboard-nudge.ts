@@ -61,6 +61,13 @@ export function useLeaderboardNudge({
       if (!supabase || cancel) return;
       const result = await readLeaderboardOptIn(supabase as unknown as LeaderboardOptInDb, id);
       if (cancel || result.error) return;
+      // The sign-up date the board goes by. Collection's page is fetched before the
+      // tap and holds nothing about the reader, so it comes from their own session.
+      const signedUp =
+        accountCreatedAt === undefined
+          ? ((await supabase.auth.getSession()).data.session?.user.created_at ?? account.createdAt)
+          : accountCreatedAt;
+      if (cancel) return;
       let dismissed = false;
       try {
         dismissed = window.localStorage.getItem(leaderboardPromptDismissKey(id)) === "1";
@@ -74,7 +81,7 @@ export function useLeaderboardNudge({
         value,
         username: account.username,
         isTest: account.isTest === true,
-        accountCreatedAt: accountCreatedAt === undefined ? account.createdAt : accountCreatedAt,
+        accountCreatedAt: signedUp,
         minCards: minimums.minCards,
         minValue: minimums.minValue,
         minAccountDays: minimums.minAccountDays,

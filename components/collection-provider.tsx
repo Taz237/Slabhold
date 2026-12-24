@@ -13,15 +13,17 @@ import {
 } from "react";
 import { useSocial } from "@/components/social-provider";
 import { trackEvent } from "@/lib/analytics";
+import { sessionHinted } from "@/lib/auth/session-hint";
 import { pingBadgeCheck } from "@/lib/badges/client";
 import { mergeCategories } from "@/lib/card-category";
 import { loadUserCards, removeUserCard, saveUserCard } from "@/lib/social/cards";
 import { adoptStoredPhoto } from "@/lib/collection/stored-photo";
+import { earlyCards } from "@/lib/collection/early-cards";
 import { postOffers } from "@/lib/social/post-offer";
 import { isSaveTimeout } from "@/lib/save/attempt";
 import { localCollection } from "@/lib/local-collection";
 import { newId, nextAccent, saveCollection } from "@/lib/storage";
-import { loadedSupabaseBrowser } from "@/lib/supabase/browser-lazy";
+import { loadSupabaseBrowser, loadedSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import type { CardInput, SportsCard } from "@/lib/types";
 import { snapshotOwnedCollection } from "@/lib/leaderboard/snapshot-before";
 import { cardChangeNeedsSnapshot } from "@/lib/leaderboard/snapshot-trigger";
@@ -57,6 +59,9 @@ type CollectionContextValue = {
 
 /** Shown when the collection fails to load. The raw error goes to the console. */
 export const COLLECTION_LOAD_ERROR = "Couldn't load your collection";
+
+/** One per page load: the first cards read, begun while the feed loads. */
+const early = earlyCards(loadSupabaseBrowser, loadUserCards);
 
 export const CollectionContext = createContext<CollectionContextValue | null>(null);
 
@@ -99,6 +104,10 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   useEffect(() => {
+    if (sessionHinted()) early.start();
+  }, []);
+
+  useEffect(() => {
     if (!socialReady) return;
     let cancelled = false;
 
@@ -131,7 +140,8 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
     setLoaded(false);
     setLoadFailed(false);
     startTransition(() => setReady(false));
-    loadUserCards(client, userId)
+    const read = async () => (await early.take(userId)) ?? loadUserCards(client, userId);
+    read()
       .then((rows) => {
         if (cancelled) return;
         const { cards: merged, dirty } = mergeCategories(rows);
@@ -193,6 +203,7 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
 
   const addCard = useCallback(
     (input: CardInput & { id?: string }) => {
+      early.drop();
       const now = new Date().toISOString();
       const { id: explicitId, ...fields } = input;
       const id = explicitId ?? (remote ? crypto.randomUUID() : newId());
@@ -266,6 +277,7 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
 
   const updateCard = useCallback(
     (id: string, patch: Partial<SportsCard>) => {
+      early.drop();
       const previous = cardsRef.current.find((card) => card.id === id);
       const next = cardsRef.current.map((card) =>
         card.id === id ? { ...card, ...patch, updatedAt: new Date().toISOString() } : card,
@@ -325,6 +337,7 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
 
   const removeCard = useCallback(
     (id: string) => {
+      early.drop();
       const wasPublic = Boolean(cardsRef.current.find((card) => card.id === id)?.isPublic);
       const next = cardsRef.current.filter((card) => card.id !== id);
       cardsRef.current = next;

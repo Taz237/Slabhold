@@ -84,6 +84,28 @@ export function valuesCover(key: string, values: Map<string, CardValueResult>): 
   return key.split(",").every((id) => values.has(id));
 }
 
+/**
+ * The last whole read of a screen that asks to keep it (Collection), so
+ * opening it again draws those prices at once while a new read runs. Only
+ * the same set of cards matches, so it is never another account's.
+ */
+let lastRead: { key: string; values: Map<string, CardValueResult> } | null = null;
+
+/** A card's details changed, so its price may have too: the next open waits for the new read. */
+export function forgetLastCardValues(): void {
+  lastRead = null;
+}
+
+/** The same prices, read again: keep the map on screen, so nothing redraws. */
+export function sameCardValues(a: ReadonlyMap<string, CardValueResult>, b: ReadonlyMap<string, CardValueResult>): boolean {
+  if (a === b) return true;
+  if (a.size !== b.size) return false;
+  for (const [id, value] of b) {
+    if (JSON.stringify(a.get(id)) !== JSON.stringify(value)) return false;
+  }
+  return true;
+}
+
 export type CardValuesSessionResult = {
   loading: boolean;
   error: boolean;
@@ -99,14 +121,22 @@ export function useCardValues(
   cardIds: string[],
   /** Values the server read for this request, for these ids. Drawn at once, not read again. */
   initial?: { key: string; values: Record<string, CardValueResult> } | null,
+  /** `keep`: draw this screen's last read at once when it opens again, then read. */
+  { keep = false }: { keep?: boolean } = {},
 ) {
   const key = useMemo(() => {
     const ids = [...new Set(cardIds.filter(Boolean))].sort();
     return ids.join(",");
   }, [cardIds]);
 
+  /** The last visit's read, on screen until this visit's own read lands. */
+  const [heldKey, setHeldKey] = useState(() => (keep && !initial && key && lastRead?.key === key ? key : ""));
   const [values, setValues] = useState<Map<string, CardValueResult>>(() =>
-    initial && initial.key === key ? new Map(Object.entries(initial.values)) : emptyMap,
+    initial && initial.key === key
+      ? new Map(Object.entries(initial.values))
+      : heldKey && lastRead
+        ? lastRead.values
+        : emptyMap,
   );
   /** Last key whose fetch settled — keeps loading true on first paint / key change. */
   const [settledKey, setSettledKey] = useState(() => (initial && initial.key === key ? key : ""));
@@ -151,7 +181,10 @@ export function useCardValues(
 
     session.done.then((result) => {
       if (cancelled) return;
-      if (!result.error) rememberCardValues(result.values);
+      if (!result.error) {
+        rememberCardValues(result.values);
+        if (keep) lastRead = { key, values: result.values };
+      }
       // Prices land on every tile at once. A transition keeps that redraw
       // from blocking input.
       startTransition(() => {
@@ -159,8 +192,9 @@ export function useCardValues(
         setError(result.error);
         setErrorMessage(result.message);
         setSettledKey(key);
+        setHeldKey("");
         if (result.error) setValues((current) => cardValuesAfterFailure(current));
-        else setValues(result.values);
+        else setValues((current) => (sameCardValues(current, result.values) ? current : result.values));
       });
     }).catch(() => {
       if (cancelled) return;
@@ -169,18 +203,28 @@ export function useCardValues(
       setError(true);
       setErrorMessage(null);
       setSettledKey(key);
+      setHeldKey("");
     });
 
     return () => {
       cancelled = true;
       session.abort();
     };
-  }, [attempt, key]);
+  }, [attempt, keep, key]);
 
   // A refresh of cards that all have a value keeps those on screen: no skeleton over known prices.
-  const loading = Boolean(key) && (settledKey !== key || pending) && !(valuesCover(key, values) && !error);
+  const held = Boolean(heldKey) && heldKey === key;
+  const loading = Boolean(key) && !held && (settledKey !== key || pending) && !(valuesCover(key, values) && !error);
 
-  return { values, loading, error, errorMessage, retry };
+  return {
+    values,
+    loading,
+    /** On screen from the last visit, not checked yet on this one. */
+    held,
+    error,
+    errorMessage,
+    retry,
+  };
 }
 
 export function loadCardValuesSession(options: {
@@ -278,6 +322,7 @@ export function useCardValue(cardId: string | null) {
 /** Fire-and-forget background refresh (does not await Trawl). */
 export function scheduleCardValueRefresh(cardId: string) {
   if (!cardId) return;
+  forgetLastCardValues();
   void fetch("/api/card-values/refresh", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

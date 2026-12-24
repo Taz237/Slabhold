@@ -87,6 +87,8 @@ export type PortfolioHeroProps = {
   since?: SinceVisit | null;
   /** The last chip in the stat strip: the next badge. */
   badge?: ReactNode;
+  /** The signed-in account: opening Collection again draws its last chart at once. */
+  owner?: string | null;
   /** Tests pass saved days in. The app reads them. */
   snapshots?: CollectionSnapshots;
   /** Tests pass per-card days in. The app reads them. */
@@ -154,9 +156,9 @@ export function PortfolioHero(props: PortfolioHeroProps) {
     onShowWithoutValue,
     shareable = false,
   } = props;
-  const read = useCollectionSnapshots(props.snapshots === undefined);
+  const read = useCollectionSnapshots(props.snapshots === undefined, props.owner ?? null);
   const snapshots = props.snapshots ?? read;
-  const read30 = useCardValueHistory(cards.length > 0 && props.cardHistory === undefined);
+  const read30 = useCardValueHistory(cards.length > 0 && props.cardHistory === undefined, props.owner ?? null);
   const history = props.cardHistory ?? read30;
 
   const movers = useMemo<HeroCard[]>(
