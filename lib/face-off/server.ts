@@ -63,11 +63,19 @@ export function dayEnds(now: Date): string {
   return newYorkDayStartIso(noonTomorrow);
 }
 
-const readPairs = async (admin: Admin, day: string) =>
-  rows((await admin.from("face_off_matchups").select("id, slot, card_a, card_b").eq("day", day).order("slot")) as Reply);
+/**
+ * While a page renders, Next answers a repeated read from memory. A read that carries a signal goes
+ * to the database again: needed when something may have changed since the first one.
+ */
+const again = () => new AbortController().signal;
 
-type Pool = () => Promise<FaceCard[]>;
-const readPool = async (admin: Admin) => (await readPhotoCards(admin, POOL)).flatMap((card) => toFaceCard(card) ?? []);
+const readPairs = async (admin: Admin, day: string, signal?: AbortSignal) => {
+  const read = admin.from("face_off_matchups").select("id, slot, card_a, card_b").eq("day", day).order("slot");
+  return rows((await (signal ? read.abortSignal(signal) : read)) as Reply);
+};
+
+type Pool = (signal?: AbortSignal) => Promise<FaceCard[]>;
+const readPool = async (admin: Admin, signal?: AbortSignal) => (await readPhotoCards(admin, POOL, signal)).flatMap((card) => toFaceCard(card) ?? []);
 /**
  * Winner stays shares one read. The first visit after a quiet spell still gets the old copy, so
  * these only say which cards to deal: every card is read again before it's shown.
@@ -101,7 +109,7 @@ async function todaysPairs(admin: Admin, day: string, readCards: Pool): Promise<
   );
   const resting = new Set(recent.flatMap((row) => [text(row.card_a), text(row.card_b)]));
   for (let tries = 0; tries < 2; tries += 1) {
-    const pairs = pickPairs(await readCards(), day, resting, FACE_OFF_PAIRS);
+    const pairs = pickPairs(await readCards(tries > 0 ? again() : undefined), day, resting, FACE_OFF_PAIRS);
     if (pairs.length === 0) return found;
     const made = (await admin.rpc("make_face_off_day", { p_day: day, p_cards: pairs.flatMap(([a, b]) => [a.id, b.id]) })) as Reply;
     // A card deleted since the read fails its foreign key: read again and pick others.
@@ -109,7 +117,7 @@ async function todaysPairs(admin: Admin, day: string, readCards: Pool): Promise<
     rows(made);
     break;
   }
-  return readPairs(admin, day);
+  return readPairs(admin, day, again());
 }
 
 async function readCounts(admin: Admin, ids: string[]): Promise<Map<string, Votes>> {
@@ -231,7 +239,7 @@ export async function readFaceOffDay(viewerId: string | null, now = new Date(), 
   if (!admin) return empty;
   try {
     const last = readTeaser(viewerId, now, admin);
-    const pairs = await todaysPairs(admin, day, readCards ?? (() => readPool(admin)));
+    const pairs = await todaysPairs(admin, day, readCards ?? ((signal) => readPool(admin, signal)));
     const ids = pairs.map((row) => text(row.id));
     const [hidden, byId, picks, played, teaser] = await Promise.all([
       hiddenFrom(admin, viewerId),
