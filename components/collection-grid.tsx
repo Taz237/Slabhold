@@ -42,7 +42,8 @@ function watchTiles(list: HTMLElement): () => void {
     for (const entry of entries) {
       const id = (entry.target as HTMLElement).dataset.tile;
       const height = entry.borderBoxSize?.[0]?.blockSize ?? 0;
-      if (id && height > 0) tileHeights.set(id, Math.round(height));
+      // Not rounded: a third of a pixel a row adds up over a long collection.
+      if (id && height > 0) tileHeights.set(id, height);
     }
   });
   const observer = tileObserver;

@@ -528,23 +528,69 @@ html[data-photo-viewer] [data-app-chrome] {
 /*
  * Collection tiles: off screen, a tile skips style, layout and paint, like a
  * feed row. It holds its last drawn height (set per tile), or this estimate:
- * two 12px-gapped columns inside 16px margins, 3:5 art, then the text under it.
+ * columns 12px apart inside 16px margins, 3:5 art, then 5rem of text under it.
  * A tile being pressed, focused or pointed at draws whole, so its glow, ring
- * and lift are never cut off.
+ * and lift are never cut off. The rest are clipped at their edge, so each one
+ * reaches halfway into the gap beside it, and an outside one to the edge of
+ * the page: room for the card's soft shadow.
  */
 .collection-grid > [data-tile] {
+  --room-left: 0.375rem;
+  --room-right: 0.375rem;
+  margin-right: calc(-1 * var(--room-right));
+  margin-left: calc(-1 * var(--room-left));
+  padding-right: var(--room-right);
+  padding-left: var(--room-left);
   content-visibility: auto;
-  contain-intrinsic-block-size: auto calc((100vw - 2.75rem) / 2 * 5 / 3 + 6.5rem);
+  contain-intrinsic-block-size: auto calc((100vw - 2.75rem) / 2 * 5 / 3 + 5rem);
 }
 
 [data-big-text] .collection-grid > [data-tile] {
-  contain-intrinsic-block-size: auto calc((100vw - 2rem) * 5 / 3 + 6.5rem);
+  contain-intrinsic-block-size: auto calc((100vw - 2rem) * 5 / 3 + 5rem);
 }
 
-@media (min-width: 40rem) {
-  .collection-grid > [data-tile] {
-    contain-intrinsic-block-size: auto 26rem;
+@media (width < 40rem) {
+  .collection-grid > [data-tile]:nth-child(odd) {
+    --room-left: 1rem;
   }
+
+  .collection-grid > [data-tile]:nth-child(even) {
+    --room-right: 1rem;
+  }
+}
+
+@media (40rem <= width < 64rem) {
+  .collection-grid > [data-tile] {
+    contain-intrinsic-block-size: auto calc((100vw - 3.5rem) / 3 * 5 / 3 + 5rem);
+  }
+
+  .collection-grid > [data-tile]:nth-child(3n + 1) {
+    --room-left: 1rem;
+  }
+
+  .collection-grid > [data-tile]:nth-child(3n) {
+    --room-right: 1rem;
+  }
+}
+
+@media (width >= 64rem) {
+  .collection-grid > [data-tile] {
+    contain-intrinsic-block-size: auto 30rem;
+  }
+
+  .collection-grid > [data-tile]:nth-child(4n + 1) {
+    --room-left: 1rem;
+  }
+
+  .collection-grid > [data-tile]:nth-child(4n) {
+    --room-right: 1rem;
+  }
+}
+
+/* The lock and Add photo stay over the art, not over the shadow's room. */
+.collection-grid > [data-tile] > .inset-x-0 {
+  right: var(--room-right);
+  left: var(--room-left);
 }
 
 .collection-grid > [data-tile]:is(:hover, :active, :focus-within),

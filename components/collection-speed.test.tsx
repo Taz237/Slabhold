@@ -118,7 +118,8 @@ describe("Collection does less work", () => {
 
   it("skips tiles off screen, but never cuts off a tile being touched", () => {
     const css = read("app/globals.css");
-    assert.match(css, /\.collection-grid > \[data-tile\] \{\s*content-visibility: auto;\s*contain-intrinsic-block-size: auto /);
+    const tile = css.slice(css.indexOf(".collection-grid > [data-tile] {"));
+    assert.match(tile.slice(0, tile.indexOf("}")), /content-visibility: auto;\s*contain-intrinsic-block-size: auto /);
     assert.match(css, /\.collection-grid > \[data-tile\]:is\(:hover, :active, :focus-within\),\s*\.collection-grid > \[data-tile\]:has\(\[data-pressed\]\) \{\s*content-visibility: visible;/);
   });
 
