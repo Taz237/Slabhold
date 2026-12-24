@@ -8,13 +8,13 @@ export const CARD_PHRASE_WORDS: ReadonlySet<string> = new Set(
   (
     "access acetate achievement achievements action advantage alter ambition ancient anime anniversary apparel apparent apprentice archetypes artistic " +
     "ascensions attractions aurum autographed autos award away ballers bat bearers beginnings big blast blockbusters blocks bloods bomb booklet booklets " +
-    "boomers boosters bound bounty box boxloader break breakers breaking breakout brilliance brokers building burn cabinet calligraphy campus canvas " +
+    "boomers boosters bound bounty boxloader break breakers breaking breakout brilliance brokers building cabinet calligraphy campus canvas " +
     "catalysts celebration celestial center century challenge championship champs changing charge charged chasers chasing checklists chords city class " +
     "classic clearly cleats clutch coaches code coded collection color colors colossal command commemorative complete continuity count countdown coverage " +
     "crafted crests crown crystallized cut cutting debuts deco deep die distinguished dominance dominate dominator dominators double downtown drip duals " +
     "duos dust dynamic eclipse eggs electro elite emblems endeavors endorsements energy engines epic etched event excellence exclusive exclusives " +
     "expectations exposure express exquisite fabric fabrics facet famous fanfest fantasy far farewells fauna favorites feet fielding film finds finite fire " +
-    "fireworks firsts flashback flashbacks flight focus fond formulas foundations frame framed franchise fresh freshman frozen fuego full fusion future " +
+    "fireworks firsts flashback flashbacks flight focus fond formulas foundations frame framed franchise freshman frozen fuego full fusion future " +
     "futures gala galaxy gameday gamers gaming gear gems generation genre get gilded giveaways global globe glossy glove gloves glow goal goalies grand " +
     "graphs gravity great greatness greats greetings gridiron ground guard hallowed heir here heroes hidden highlight highlights hit hole holograms " +
     "hologrfx hometown honors horizontal icons illuminated illustrious image immortal immortals impact impatchable impeccable impressionist impressions " +
@@ -31,25 +31,71 @@ export const CARD_PHRASE_WORDS: ReadonlySet<string> = new Set(
     "signatures significant signing silhouettes silky size skill sluggers snapshots sneak sneaker solar sophomore space special spectacle spectrum splendid " +
     "spotlight squad stage stamp standouts stat statement statistics status step stickers sticks stoppers strata stratospheric strike stripes strokes style " +
     "sub success sunday super superstar superstars supremacy supreme surge swagnificent swatch swatches synergy tags talent talents tales target tastic " +
-    "theory threads through throwback thunder ticket tickets tier time timeless top touch touchdown tracker trading training trajectory treasured treasury " +
+    "theory threads through throwback thunder ticket tickets tier time timeless top touch touchdown tracker training trajectory treasured treasury " +
     "tribute trilaterals trios triple triumvirates two ultimate unbreakable unis valuable variant variants variation variations vertical veteran veterans " +
     "vibes vintage vision voltage volume watch whiz wicked winner winners winning wonders work works woven yard year years youth zero zone zoned"
   ).split(" "),
 );
 
-/** Insert names made only of words that are also somebody's name: the whole line, never a part of it. */
-export const CARD_PHRASES: ReadonlySet<string> = new Set([
-  "will to win", "jam masters", "ring masters", "power plus", "power play", "power alley", "power house", "home field", "home run kings",
-  "young guns", "field day", "diamond gallery", "diamond hands", "diamond kings", "stella nova", "crystal ball", "hot sauce", "in tune", "rip night",
-]);
+/** Insert names made only of words that are also somebody's name, or too plain to rule a line out alone: the whole line, never a part of it. */
+export const CARD_PHRASES: ReadonlySet<string> = new Set(
+  (
+    "american pride|an international affair|arena artifacts|astral projections|banner seasons|bar down|bearing fruit mini|blank slate|" +
+    "bleacher reachers|block by block|board members|bounce house|bulk order|calder candidates|canadian birds|canadian provinces|canton absolutes|" +
+    "capital gains|chain reaction|chalk talk|chromatic cornerstones|clout nine|coast to coast|comic pennants|contact sheet|contemporary marks|" +
+    "cover athletes|cranked up|crossed up|crystal ball|curious cases|dark horses|dark matter|defense mechanism|dem bums|diamond gallery|" +
+    "diamond hands|diamond kings|dick perez|dressed to impress|dual draftees|ducks mini|dugout peeks|elegant etchings|elevation nation|enamel pins|" +
+    "energetic explosions|exemplary stamps|exotic sports mini|family tree|fans at heart|farm to fame|favorite sons|ferocious felines mini|" +
+    "field day|field generals|fifties throwbacks|five tool|flame throwers|focal point|fons et origo|fort knox|fourth dimension|gen next|" +
+    "glass masters|goalie nightmares|hall monitors|hall worthy|hardwood masters|hash marks|hat tricks|havoc marks|heat check|high life|" +
+    "highly anticipated|history makers|hobby masters|hof letters|hof marks|hog heaven|holiday suit|home field|home run kings|honor roll|" +
+    "hoop dreams|hot sauce|iced breakaway|in tune|independence day|inquiring minds mini|international delights mini|jam masters|killer keepers|" +
+    "laid out|last call|lasting legacies|lenticular monochrome|let him cook|let them cook|lettered up|light it up|light speed|little lions mini|" +
+    "lock it up|lombardi trophy|longball masters|main attraction|making their mark|masterstrokes jade|melt mashers|metallic marks|meteoric rise|" +
+    "mini metal|mini musical methods|molecular marks|mood ring|my house|mythological menaces mini|natural wonder|never compromise|new breed|" +
+    "new classics|new grooves|new recruits|next day|next episode|next up|night terrors|nightmare fuel|no limit|on display epack|only in mini|" +
+    "ooh la la|operation detonation|oracles sps|origin story|passing grade|past to present|path to glory|pay attention|pay dirt|peacemakers mini|" +
+    "persistant marks|personalized postcards|phenom jersey|photogenic jersey|physical education|planetary pursuit|plasma power|positional promise|" +
+    "postage required mini|poster factory|power alley|power house|power play|power plus|prismic power|private signings|prospective royalty|" +
+    "radial marks|ramblin man|raw power|razzle dazzle|recommended viewing|ring masters|rip night|rise above|rise to stardom|rising infernos|" +
+    "rock out|rocket arms|roundball royalty|sack attack|salute to service|say cheese|scoreless streak|second to none|self expression|" +
+    "sharp shooters|shock awe|short prints|show tell|sideline towel|sights on september|sleek finishers|smooth operators|snake eyes|social studies|" +
+    "sonic boom|spark plugs|spotless spans|stained glass|standing ovation|stare masters|starting points|static noise|statistically speaking|" +
+    "stella nova|stick to it|still searching mini|storybook endings|sweet shades|sweet victory|swishful thinking|take it outside|" +
+    "tape measure blasts|teachers pet|test drive|there it is|thermal threats|thrill rides|title waves|tracking systems|treasure chest|" +
+    "trophy hunting|ultra violet|unannounced mini|validating marks|virtual reality|virtuosic vibrations|walk this way|warp speed|wax on|" +
+    "we got next|welcome aboard|where nature ends|will to win|with authority|wrecking crew|young guns"
+  ).split("|"),
+);
 
-/** The last word of a team no listed player is on today, and of college teams: "CLEVELAND INDIANS", "MONTREAL EXPOS". */
+/** The last word of a team no listed player is on today, of a college team, and of clubs abroad: "CLEVELAND INDIANS", "TROY TROJANS". */
 export const OTHER_TEAM_WORDS: ReadonlySet<string> = new Set(
   (
-    "indians naps expos supersonics sonics redskins bullets whalers nordiques bobcats thrashers coyotes " +
-    "tide illini frogs gophers hoyas herd hurricane friars miners wildcats colonels conquistadors"
+    "aggies anteaters athens barcelona barons beaneaters bees billikens bisons bobcats bulldogs bullets cajuns camels catamounts chaparrals " +
+    "chippewas clubbers colonels conquistadors cougars coyotes crimson crusaders dons expos exposs friars frogs gophers greyhounds herd hoyas " +
+    "hurricane huskies illini indians istanbul kaunas kiev ljubljana lobos lumberjacks maroons mets metss miners minutemen monarchs moscow " +
+    "mountaineers mules munich musketeers naps nordiques owls paladins patroits pilots piraeus queens ramblers redhawks redskins roma salukis " +
+    "siena sonics spartans spiders superbas supersonics taipei terriers thrashers tide trailblazers trojans villeurbanne warhawks waves whalers " +
+    "wildcats wjt yankee yankeess yanks zips"
   ).split(" "),
 );
+
+/** Teams and cities whose words are also names, whole: "REAL MADRID", "SAN DIEGO". */
+export const OTHER_TEAMS: ReadonlySet<string> = new Set(
+  (
+    "alba berlin|as monaco|real madrid|brooklyn robins|california golden seals|oakland seals|homestead grays|nevada wolf pack|hofstra pride|" +
+    "las vegas|los angeles|new orleans|new york|puerto rico|saint louis|san antonio|san diego|san francisco|san jose|santa clara|seton hall|" +
+    "st johns|st louis|tampa bay"
+  ).split("|"),
+);
+
+/** A sport or a league the checklist store has nothing for, on a short line of its own: "UFC", "SELECT SOCCER". */
+const OTHER_SPORT = /\b(?:UFC|MMA|WWE|AEW|NASCAR|SOCCER|FIFA|UEFA|MLS|FORMULA\s?1|WRESTLING|BOXING|TENNIS|GOLF)\b/;
+
+/** The card is another sport's: a fighter's weight class, or that sport's mark. Never a word in a bio. */
+export function otherSportLine(line: string): boolean {
+  return weightClassLine(line) || (line.trim().split(/\s+/).length <= 7 && line === line.toUpperCase() && OTHER_SPORT.test(line));
+}
 
 /** A fighter's weight class, alone on its line: "LIGHT HEAVYWEIGHT", "WOMEN'S BANTAMWEIGHT", "HEAVYWEIGHT CHAMPION". */
 const WEIGHT_CLASS =

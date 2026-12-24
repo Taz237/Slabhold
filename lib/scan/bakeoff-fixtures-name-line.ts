@@ -1,4 +1,5 @@
 import type { BakeoffCase } from "./bakeoff-fixtures";
+import type { SoldTitle } from "./match";
 
 /**
  * The name-line set: a phrase the card prints above, below or instead of the player's name must
@@ -8,6 +9,7 @@ import type { BakeoffCase } from "./bakeoff-fixtures";
 
 const SELECT_UFC = "2022 PANINI - SELECT UFC";
 const JONES = { player: "Jon Jones", year: "2022", set: "Panini Select", number: "", parallel: "", playerNew: true } as const;
+const sold = (title: string): SoldTitle => ({ title, price: 5, soldAt: "2026-11-01" });
 const NOBODY = { player: "", number: "", parallel: "" } as const;
 
 export const NAME_LINE_CASES: BakeoffCase[] = [
@@ -19,9 +21,16 @@ export const NAME_LINE_CASES: BakeoffCase[] = [
   { name: "Name line: COLOR BLAST between the team and the name", front: ["PRIZM", "SEATTLE SEAHAWKS", "COLOR BLAST", "RUSSELL WILSON"], back: null, truth: { player: "Russell Wilson", set: "Panini Prizm", number: "", parallel: "Color Blast" } },
   { name: "Name line: CUT SIGNATURES between the team and a retired player", front: ["TOPPS UPDATE", "CLEVELAND INDIANS", "CUT SIGNATURES", "CY YOUNG"], back: null, truth: { player: "Cy Young", set: "Topps Update", number: "", parallel: "", auto: true } },
   { name: "Name line: an insert no list has, beside the team, above a new player", front: ["TOPPS CHROME", "CHICAGO CUBS", "VELVET QUAZAR", "COLE TESTERWICK"], back: ["COLE TESTERWICK", "CHICAGO CUBS", "2026 TOPPS CHROME BASEBALL"], truth: { player: "Cole Testerwick", year: "2026", set: "Topps Chrome", number: "", parallel: "", playerNew: true } },
+  { name: "Name line: an insert that starts like a name (ROCK OUT) never beats the line beside the team", front: ["PRIZM", "ROCK OUT", "KAWAAN BAKER", "CHICAGO BEARS"], back: ["KAWAAN BAKER", "CHICAGO BEARS", "ROCK OUT", "2024 PANINI - PRIZM FOOTBALL"], truth: { player: "Kawaan Baker", year: "2024", set: "Panini Prizm", number: "", parallel: "", playerNew: true } },
+  { name: "Name line: sold titles that name the insert too (PICTURE PERFECT)", front: ["PRIZM"], back: ["No. 912", "2024 PANINI - PRIZM FOOTBALL"], titles: ["Bears", "Rookie", "RC", "NFL", "Chicago"].map((end) => sold(`2024 Panini Prizm Caleb Williams Picture Perfect #912 ${end}`)), truth: { player: "Caleb Williams", year: "2024", set: "Panini Prizm", number: "912", parallel: "" } },
 ];
 
 export const NAME_LINE_TRAPS: BakeoffCase[] = [
+  { name: "Name trap: a UFC card's No. 12 is nobody on a baseball checklist", front: ["SELECT", "UFC", "LIGHT HEAVYWEIGHT"], back: [SELECT_UFC, "LIGHT HEAVYWEIGHT", "No. 12"], truth: { ...NOBODY, year: "2022", set: "Panini Select", number: "12" } },
+  { name: "Name trap: NIGHT MOVES No. 12 is never the base set's #12", front: ["TOPPS CHROME", "CHICAGO CUBS", "NIGHT MOVES"], back: ["2024 TOPPS CHROME BASEBALL", "NIGHT MOVES", "No. 12"], truth: { ...NOBODY, year: "2024", set: "Topps Chrome", number: "12" } },
+  { name: "Name trap: an old team that starts like a name (DALLAS CHAPARRALS)", front: ["TOPPS", "DALLAS CHAPARRALS"], back: ["DALLAS CHAPARRALS", "1971-72 TOPPS BASKETBALL"], truth: { ...NOBODY, year: "1971-72", set: "Topps" } },
+  { name: "Name trap: REAL MADRID on both sides is a team", front: ["CROWN ROYALE", "HAND CRAFTED", "REAL MADRID"], back: ["HAND CRAFTED", "REAL MADRID", "2023-24 PANINI - CROWN ROYALE BASKETBALL"], truth: { ...NOBODY, year: "2023-24", set: "Panini Crown Royale" } },
+  { name: "Name trap: two lines that could each be him, front only: the set still shows", front: ["PRIZM", "XZAVIER HENDERSON", "STARGAZER ECHO"], back: null, truth: { ...NOBODY, set: "Panini Prizm" } },
   { name: "Name trap: LIGHT HEAVYWEIGHT read, the name didn't", front: ["SELECT", "UFC", "LIGHT HEAVYWEIGHT"], back: [SELECT_UFC, "LIGHT HEAVYWEIGHT"], truth: { ...NOBODY, year: "2022", set: "Panini Select" } },
   { name: "Name trap: YOUTH EXPLOSION beside the team, the name didn't read", front: ["SELECT", "ATLANTA HAWKS", "YOUTH EXPLOSION"], back: ["YOUTH EXPLOSION", "ATLANTA HAWKS", "2020-21 PANINI - SELECT BASKETBALL"], truth: { ...NOBODY, year: "2020-21", set: "Panini Select" } },
   { name: "Name trap: an insert no list has, beside the team, the name didn't read", front: ["TOPPS CHROME", "CHICAGO CUBS", "VELVET QUAZAR"], back: ["2026 TOPPS CHROME BASEBALL"], truth: { ...NOBODY, year: "2026", set: "Topps Chrome" } },

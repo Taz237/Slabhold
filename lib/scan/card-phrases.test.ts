@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { SCAN_DIRECTORY as DIRECTORY } from "@/lib/players/scan-directory";
 import { normInterest } from "@/lib/social/follow-rank";
-import { CARD_PHRASE_WORDS, CARD_PHRASES, OTHER_TEAM_WORDS, weightClassLine } from "./card-phrases";
+import { CARD_PHRASE_WORDS, CARD_PHRASES, OTHER_TEAM_WORDS, otherSportLine, weightClassLine } from "./card-phrases";
 import { readRawCardText, readsAsNameLine } from "./raw-text";
 
 const front = (lines: string[]) => readRawCardText(lines, DIRECTORY, { side: "front" });
@@ -24,10 +24,18 @@ describe("words a card prints that are never the player", () => {
     assert.ok(!readsAsNameLine("HIGH VOLTAGE", DIRECTORY));
   });
 
-  it("a name that starts like a name wins over a phrase, wherever each sits", () => {
-    for (const lines of [["CHICAGO CUBS", "VELVET QUAZAR", "COLE TESTERWICK"], ["COLE TESTERWICK", "VELVET QUAZAR", "CHICAGO CUBS"], ["VELVET QUAZAR", "COLE TESTERWICK"]]) {
+  it("a line that starts like a name wins, unless the team backs the other one", () => {
+    for (const lines of [["COLE TESTERWICK", "CHICAGO CUBS", "VELVET QUAZAR"], ["VELVET QUAZAR", "COLE TESTERWICK"]]) {
       assert.equal(front(lines).printedName, "Cole Testerwick", lines.join(" / "));
     }
+    assert.equal(front(["CHICAGO CUBS", "VELVET QUAZAR", "COLE TESTERWICK"]).printedName, "");
+    // Somebody on our list needs no backing.
+    assert.equal(front(["CHICAGO CUBS", "VELVET QUAZAR", "CY YOUNG"]).printedName, "Cy Young");
+  });
+
+  it("knows another sport's card by its mark, never by a word in a bio", () => {
+    for (const line of ["UFC", "2022 PANINI - SELECT UFC", "LIGHT HEAVYWEIGHT", "2024-25 PANINI - SELECT SOCCER"]) assert.ok(otherSportLine(line), line);
+    for (const line of ["He played soccer and golf in high school", "SELECT", "GOLDEN TATE"]) assert.ok(!otherSportLine(line), line);
   });
 
   it("the team still backs a name with an insert's name between them", () => {
@@ -37,6 +45,11 @@ describe("words a card prints that are never the player", () => {
 
   it("a code is never a name", () => {
     for (const line of ["No. GJ-CW", "SMA-PG", "NO . PPR-JM"]) assert.ok(!readsAsNameLine(line, DIRECTORY), line);
+  });
+
+  it("a team is never an insert's name, whatever its words", () => {
+    for (const line of ["KANSAS CITY CHIEFS", "OKLAHOMA CITY THUNDER", "TAMPA BAY LIGHTNING", "SAN DIEGO"]) assert.equal(front([line]).phrases, undefined, line);
+    assert.deepEqual(front(["OKLAHOMA CITY THUNDER", "NIGHT MOVES"]).phrases, ["NIGHT MOVES"]);
   });
 
   it("two lines that could each be a name, neither starting like one: open", () => {

@@ -1,4 +1,4 @@
-import { CARD_PHRASES, CARD_PHRASE_WORDS, OTHER_TEAM_WORDS, weightClassLine } from "./card-phrases";
+import { CARD_PHRASES, CARD_PHRASE_WORDS, OTHER_TEAM_WORDS, OTHER_TEAMS, weightClassLine } from "./card-phrases";
 import { SETS, parseYearLabel } from "@/lib/card-options";
 import { checklistPhrase } from "@/lib/cards/checklist-phrase";
 import { POPULAR_INSERTS, insertKey } from "@/lib/cards/data/popular-inserts";
@@ -49,6 +49,10 @@ export type RawCardRead = {
   printedNameAnchored: boolean;
   /** Lines shaped like a name, and none we can call the player: an insert's name, a weight class, or two that could each be him. The card shows with the player open. */
   nameUnclear?: true;
+  /** With no name read: the insert's names the side printed ("NIGHT MOVES"). A card # only names a player who is in one of them. */
+  phrases?: string[];
+  /** The name starts with no first name we know ("XZAVIER HENDERSON"), or another line has as good a claim: likely at most, whatever else agrees. */
+  printedNameWeak?: true;
   /** A team line on the card, from the directory's teams. Gives the sport when the player is new to us. */
   team: { name: string; sport: string } | null;
   /** A college the card prints as its team (UCLA, Alabama): a Bowman U or draft-picks card. "" when none. */
@@ -1029,15 +1033,24 @@ function clubColumn(lines: readonly string[], index: number): boolean {
 /** "CLEVELAND INDIANS", "MONTREAL EXPOS": a team, though nobody listed plays for it today. */
 function otherTeam(words: readonly string[], nameWords: ReadonlySet<string>): boolean {
   const last = words[words.length - 1] ?? "";
-  return words.length >= 2 && OTHER_TEAM_WORDS.has(last) && !nameWords.has(last);
+  return OTHER_TEAMS.has(words.join(" ")) || (words.length >= 2 && OTHER_TEAM_WORDS.has(last) && !nameWords.has(last));
 }
 
-/** An insert's name, or a fighter's weight class: a short line of words cards print and people don't have. */
-function phraseLine(line: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
-  if (weightClassLine(line)) return true;
+/** The name of someone on our list, wider list included, and nothing else. */
+export function listedName(text: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
+  const { byCompact, moreByCompact } = directoryIndex(directory);
+  const compact = compactNorm(normInterest(text));
+  return byCompact.has(compact) || moreByCompact.has(compact);
+}
+
+/** An insert's name: a short line of words cards print and people don't have. */
+export function phraseLine(line: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
   const words = normInterest(line).split(" ").filter(Boolean);
-  if (words.length < 2 || words.length > 4 || /\d/.test(line)) return false;
+  if (words.length < 2 || words.length > 3 || /\d/.test(line)) return false;
   const { nameWords } = directoryIndex(directory);
+  // "KANSAS CITY CHIEFS", "OKLAHOMA CITY THUNDER": a team, whatever its words.
+  const { teams, nicknames } = teamIndex(directory);
+  if (teams.has(words.join(" ")) || nicknames.has(words[words.length - 1]) || otherTeam(words, nameWords) || schoolOnLine(line) || positionLine(line)) return false;
   return CARD_PHRASES.has(words.join(" ")) || words.some((word) => CARD_PHRASE_WORDS.has(word) && !nameWords.has(word));
 }
 
@@ -1147,7 +1160,7 @@ export function nameBesideTeam(
  * set, color, rookie and maker words). Kept even when the directory doesn't
  * know the player, so a new prospect still reads as themselves.
  */
-function readPrintedName(lines: string[], directory: readonly IndexedDirectoryPlayer[]): { name: string; anchored: boolean } {
+function readPrintedName(lines: string[], directory: readonly IndexedDirectoryPlayer[]): { name: string; anchored: boolean; weak: boolean } {
   const isTeam = (line: string) => Boolean(readTeam([normInterest(line).split(" ").filter(Boolean)], directory)) || Boolean(schoolOnLine(line));
   const { firstNames, nameWords } = directoryIndex(directory);
   const all: { line: string; index: number; person: boolean }[] = [];
@@ -1155,7 +1168,7 @@ function readPrintedName(lines: string[], directory: readonly IndexedDirectoryPl
     if (readsAsNameLine(line, directory)) all.push({ line, index, person: firstNames.has(normInterest(line).split(" ").filter(Boolean)[0]) });
   });
   // A line that starts with a first name someone on our list has ("COLE TESTERWICK") is a person before
-  // one that doesn't ("VELVET QUAZAR"), wherever they sit.
+  // one that doesn't ("VELVET QUAZAR").
   const people = all.filter(({ person }) => person);
   const names = people.length > 0 ? people : all;
   // The header prints the name beside the position or the team: that line wins over any other.
@@ -1163,18 +1176,24 @@ function readPrintedName(lines: string[], directory: readonly IndexedDirectoryPl
     Boolean(line) && (positionLine(line!) || weightClassLine(line!) || isTeam(line!) || otherTeam(normInterest(line!).split(" ").filter(Boolean), nameWords));
   // An insert's name can sit between the two: SEATTLE SEAHAWKS / COLOR BLAST / RUSSELL WILSON.
   const near = (index: number, step: 1 | -1) => (phraseLine(lines[index + step] ?? "", directory) && !backs(lines[index + step]) ? lines[index + step * 2] : lines[index + step]);
-  const beside = names.find(({ index }) => backs(near(index, -1)) || backs(near(index, 1)));
+  const backed = ({ index }: { index: number }) => backs(near(index, -1)) || backs(near(index, 1));
+  const beside = names.find(backed);
   const picked = beside ?? names[0];
-  if (!picked) return { name: "", anchored: false };
+  if (!picked) return { name: "", anchored: false, weak: false };
+  // An insert's name can start like a person's ("ROCK OUT"). When the team backs another line and not
+  // this one, which is the player isn't known, unless this one is somebody on our list.
+  const others = people.length > 0 ? all.filter(({ person }) => !person) : [];
+  const listed = listedName(picked.line, directory);
+  if (!beside && !listed && others.some(backed)) return { name: "", anchored: false, weak: false };
   // No first name we know, and more than one line it could be: which is the player isn't known.
-  if (people.length === 0 && new Set(all.map(({ line }) => normInterest(line))).size > 1) return { name: "", anchored: false };
+  if (people.length === 0 && new Set(all.map(({ line }) => normInterest(line))).size > 1) return { name: "", anchored: false, weak: false };
   const name = picked.line
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim()
     .replace(/(^|[\s-])([a-z])/g, (_match, lead: string, letter: string) => `${lead}${letter.toUpperCase()}`);
   // Beside the team, an insert's name looks just like a name. Only a first name we know settles it there.
-  return { name, anchored: Boolean(beside) && picked.person };
+  return { name, anchored: Boolean(beside) && picked.person, weak: !picked.person || (!beside && !listed && others.length > 0) };
 }
 
 function readSide(lines: string[], lineWords: string[][], copyrightYear: string): RawCardRead["side"] {
@@ -1700,7 +1719,12 @@ export function readRawCardText(
   const printedName = readPrintedName(nameLinesRead, directory);
   read.printedName = printedName.name;
   read.printedNameAnchored = printedName.anchored;
-  if (!read.printedName && nameLinesRead.some((line) => phraseLine(line, directory) || readsAsNameLine(line, directory))) read.nameUnclear = true;
+  if (printedName.weak) read.printedNameWeak = true;
+  if (!read.printedName) {
+    const phrases = nameLinesRead.filter((line) => phraseLine(line, directory));
+    if (phrases.length > 0) read.phrases = phrases;
+    if (phrases.length > 0 || nameLinesRead.some((line) => weightClassLine(line) || readsAsNameLine(line, directory))) read.nameUnclear = true;
+  }
   // A wider-list name only confirms the name this side printed: the same line the card would have
   // been read by without it. Any other line that happens to be a listed name is not the player.
   const printedKey = compactNorm(normInterest(read.printedName));

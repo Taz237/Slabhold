@@ -1,7 +1,7 @@
 import { setMatchPhrase } from "@/lib/comps/match";
 import { sameSeason } from "@/lib/cards/product-data";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
-import { findPlayers, readRawCardText, readsAsNameLine } from "./raw-text";
+import { findPlayers, listedName, phraseLine, readRawCardText, readsAsNameLine } from "./raw-text";
 import { TITLE_LOT, titleRuns } from "./title-facts";
 
 /**
@@ -202,6 +202,12 @@ function nameWindows(title: string, setBrand: string, directory: readonly Indexe
       // A suffix alone is not a second word: "Philon Jr" names nobody.
       if (size === 2 && SUFFIX.has(window[1].toLowerCase())) continue;
       const text = window.join(" ");
+      // "Caleb Williams Picture Perfect": the insert's first word is not a last name. A run that takes
+      // one word of an insert's name, or adds a word to somebody on our list, names nobody.
+      const [before, after] = [tokens[start - 1], tokens[start + size]];
+      if (after && phraseLine(`${window[size - 1]} ${after}`, directory)) continue;
+      if (before && phraseLine(`${before} ${window[0]}`, directory)) continue;
+      if (size === 3 && !SUFFIX.has(window[2].toLowerCase()) && !listedName(text, directory) && [window.slice(0, 2), window.slice(1)].some((pair) => listedName(pair.join(" "), directory))) continue;
       // "Allen Lazard" on a Prizm title: checked with the set word stood in for, never when every word is one.
       const stoodIn = window.map((word) => (asName(word) ? "Xx" : word));
       if (readsAsNameLine(text, directory) || (stoodIn.some((word) => word !== "Xx") && readsAsNameLine(stoodIn.join(" "), directory))) out.push(text);
