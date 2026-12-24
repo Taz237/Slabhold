@@ -1,4 +1,4 @@
-import { CARD_PHRASES, CARD_PHRASE_WORDS, OTHER_TEAM_WORDS, OTHER_TEAMS, weightClassLine } from "./card-phrases";
+import { BACK_HEADING, CARD_PHRASES, FAVORITE_LABEL, CARD_PHRASE_WORDS, OTHER_TEAM_WORDS, OTHER_TEAMS, weightClassLine } from "./card-phrases";
 import { SETS, parseYearLabel } from "@/lib/card-options";
 import { checklistPhrase } from "@/lib/cards/checklist-phrase";
 import { POPULAR_INSERTS, insertKey } from "@/lib/cards/data/popular-inserts";
@@ -1043,10 +1043,15 @@ export function listedName(text: string, directory: readonly IndexedDirectoryPla
   return byCompact.has(compact) || moreByCompact.has(compact);
 }
 
+/** Somebody on our list has this word in his name. */
+export function nameWord(word: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
+  return normInterest(word).split(" ").every((part) => directoryIndex(directory).nameWords.has(part));
+}
+
 /** An insert's name: a short line of words cards print and people don't have. */
 export function phraseLine(line: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
   const words = normInterest(line).split(" ").filter(Boolean);
-  if (words.length < 2 || words.length > 3 || /\d/.test(line)) return false;
+  if (words.length < 2 || words.length > 3 || /\d/.test(line) || BACK_HEADING.test(line)) return false;
   const { nameWords } = directoryIndex(directory);
   // "KANSAS CITY CHIEFS", "OKLAHOMA CITY THUNDER": a team, whatever its words.
   const { teams, nicknames } = teamIndex(directory);
@@ -1714,7 +1719,8 @@ export function readRawCardText(
   // A scanned nameplate with its team glued on ("DARRYN PETERSON UTA") is read as the name alone.
   const sideTeam = readTeam(lineWords, directory);
   const glued = options.side ? clean.map((line) => nameBesideTeam(line, directory, sideTeam ? [sideTeam.name] : [])) : [];
-  const nameLinesRead = glued.some(Boolean) ? clean.map((line, index) => glued[index]?.name ?? line) : clean;
+  // "FAVORITE PLAYER:" and the name under it: neither is the player on the card.
+  const nameLinesRead = clean.map((line, index) => (FAVORITE_LABEL.test(line) || FAVORITE_LABEL.test(clean[index - 1] ?? "") ? "" : (glued[index]?.name ?? line)));
   read.players = findPlayers(nameLinesRead, directory);
   const printedName = readPrintedName(nameLinesRead, directory);
   read.printedName = printedName.name;
@@ -1723,7 +1729,8 @@ export function readRawCardText(
   if (!read.printedName) {
     const phrases = nameLinesRead.filter((line) => phraseLine(line, directory));
     if (phrases.length > 0) read.phrases = phrases;
-    if (phrases.length > 0 || nameLinesRead.some((line) => weightClassLine(line) || readsAsNameLine(line, directory))) read.nameUnclear = true;
+    // "THOMPSON-ROBINSON" alone on its line is half a name.
+    if (phrases.length > 0 || nameLinesRead.some((line) => weightClassLine(line) || readsAsNameLine(line.replace(/-/g, " "), directory))) read.nameUnclear = true;
   }
   // A wider-list name only confirms the name this side printed: the same line the card would have
   // been read by without it. Any other line that happens to be a listed name is not the player.

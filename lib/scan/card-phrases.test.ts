@@ -34,8 +34,8 @@ describe("words a card prints that are never the player", () => {
   });
 
   it("knows another sport's card by its mark, never by a word in a bio", () => {
-    for (const line of ["UFC", "2022 PANINI - SELECT UFC", "LIGHT HEAVYWEIGHT", "2024-25 PANINI - SELECT SOCCER"]) assert.ok(otherSportLine(line), line);
-    for (const line of ["He played soccer and golf in high school", "SELECT", "GOLDEN TATE"]) assert.ok(!otherSportLine(line), line);
+    for (const line of ["UFC", "2022 PANINI - SELECT UFC", "LIGHT HEAVYWEIGHT", "2024-25 PANINI - SELECT SOCCER", "SOCCER"]) assert.ok(otherSportLine(line), line);
+    for (const line of ["He played soccer and golf in high school", "SELECT", "GOLDEN TATE", "ENJOYS GOLF AND SOCCER", "PLAYED SOCCER AS A KID", "MLS"]) assert.ok(!otherSportLine(line), line);
   });
 
   it("the team still backs a name with an insert's name between them", () => {

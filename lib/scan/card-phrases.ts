@@ -40,7 +40,7 @@ export const CARD_PHRASE_WORDS: ReadonlySet<string> = new Set(
 /** Insert names made only of words that are also somebody's name, or too plain to rule a line out alone: the whole line, never a part of it. */
 export const CARD_PHRASES: ReadonlySet<string> = new Set(
   (
-    "american pride|an international affair|arena artifacts|astral projections|banner seasons|bar down|bearing fruit mini|blank slate|" +
+    "autumn ascensions|bash burn|diamond mine|general manager|golden oldies|jackie robinson day|jumbo jersey|old glory|rise up|american pride|an international affair|arena artifacts|astral projections|banner seasons|bar down|bearing fruit mini|blank slate|" +
     "bleacher reachers|block by block|board members|bounce house|bulk order|calder candidates|canadian birds|canadian provinces|canton absolutes|" +
     "capital gains|chain reaction|chalk talk|chromatic cornerstones|clout nine|coast to coast|comic pennants|contact sheet|contemporary marks|" +
     "cover athletes|cranked up|crossed up|crystal ball|curious cases|dark horses|dark matter|defense mechanism|dem bums|diamond gallery|" +
@@ -89,13 +89,23 @@ export const OTHER_TEAMS: ReadonlySet<string> = new Set(
   ).split("|"),
 );
 
-/** A sport or a league the checklist store has nothing for, on a short line of its own: "UFC", "SELECT SOCCER". */
-const OTHER_SPORT = /\b(?:UFC|MMA|WWE|AEW|NASCAR|SOCCER|FIFA|UEFA|MLS|FORMULA\s?1|WRESTLING|BOXING|TENNIS|GOLF)\b/;
+/** A sport or a league the checklist store has nothing for. */
+const OTHER_SPORT = /\b(?:UFC|MMA|WWE|AEW|NASCAR|FIFA|UEFA|SOCCER)\b/;
+/** What a logo or a product line has beside it: a maker, a year, or nothing. */
+const BESIDE_A_MARK = /\b(?:PANINI|TOPPS|LEAF|DONRUSS|UPPER\s+DECK|FUTERA|PARKSIDE)\b|\b(?:19|20)\d{2}\b/;
 
-/** The card is another sport's: a fighter's weight class, or that sport's mark. Never a word in a bio. */
+/** Another sport's own mark: a fighter's weight class, "UFC" alone, "2022 PANINI - SELECT UFC". Never a word in a bio, whatever its case. */
 export function otherSportLine(line: string): boolean {
-  return weightClassLine(line) || (line.trim().split(/\s+/).length <= 7 && line === line.toUpperCase() && OTHER_SPORT.test(line));
+  if (weightClassLine(line)) return true;
+  const words = line.trim().split(/\s+/);
+  return OTHER_SPORT.test(line) && (words.length === 1 || (words.length <= 7 && BESIDE_A_MARK.test(line)));
 }
+
+/** A heading a back prints over its bio or its table: "CAREER HIGHLIGHTS", "SEASON STATISTICS". Not an insert. */
+export const BACK_HEADING = /^\W*(?:(?:career|season|pro|college|draft|rookie|nba|nfl|mlb|nhl|major|minor|league|personal|recent|\d{4}(?:-\d{2})?)\s+)*(?:highlights?|stat(?:istic)?s|records?|totals?|honou?rs|awards|achievements|milestones|notes|facts|bests?)\W*$/i;
+
+/** "FAVORITE PLAYER:", "FAVORITE ATHLETE": the name on the next line is somebody he looks up to. */
+export const FAVORITE_LABEL = /\bfavou?rite\s+(?:\w+\s+)?(?:player|athlete|team|actor|actress|singer|artist|musician|pitcher|hitter|coach)s?\W*$/i;
 
 /** A fighter's weight class, alone on its line: "LIGHT HEAVYWEIGHT", "WOMEN'S BANTAMWEIGHT", "HEAVYWEIGHT CHAMPION". */
 const WEIGHT_CLASS =

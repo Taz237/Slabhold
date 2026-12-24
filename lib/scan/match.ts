@@ -9,7 +9,7 @@ import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { compactNorm, normInterest } from "@/lib/social/follow-rank";
 import { decideHolidayNumber, holidayProductName } from "./holiday-number";
 import { otherSportLine } from "./card-phrases";
-import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, bowmanNotice, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, prizmDraftPicksLine, printsStatHeader, readRawCardText, readsAsWord, type PrintedCode, type RawCardRead, type RawPlayerHit } from "./raw-text";
+import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, bowmanNotice, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, prizmDraftPicksLine, printsStatHeader, productLineOf, readRawCardText, readsAsWord, type PrintedCode, type RawCardRead, type RawPlayerHit } from "./raw-text";
 
 export { looksLikeCatalogSku };
 import type { SlabLabelRead } from "./slab-label";
@@ -659,6 +659,9 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   const printedNames = new Set(sides.flatMap((side) => side.printedSets ?? []));
   // Bowman U Chrome is not printed as those three words: the school rule already decided it.
   const setInFull = Boolean(setNames[0] && (printedNames.has(setNames[0]) || setNames[0] === "Bowman U Chrome"));
+  // "DONRUSS ELITE" on a Donruss Elite card is the product, not an insert in it.
+  const productWords = new Set([...setNames, productLine, ...sides.map((side) => productLineOf(side.lines)?.product ?? ""), "topps panini donruss bowman leaf upper deck score fleer football basketball baseball hockey"].flatMap(words));
+  const phrases = sides.flatMap((side) => side.phrases ?? []).filter((phrase) => !words(phrase).every((word) => productWords.has(word)));
   return {
     slab: false,
     players,
@@ -667,7 +670,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
     playerBothSides: Boolean(lockedName) && onBoth(compactName(lockedName)),
     ...(playerText && !anchoredName ? { playerUnverified: true } : {}),
     ...(playerText && sides.filter((side) => side.printedName).every((side) => side.printedNameWeak) ? { playerWeak: true as const } : {}),
-    ...(!playerText && players.length === 0 && sides.some((side) => side.phrases) ? { phrases: sides.flatMap((side) => side.phrases ?? []) } : {}),
+    ...(!playerText && players.length === 0 && phrases.length > 0 ? { phrases } : {}),
     sport: sides.map((side) => side.team?.sport ?? "").find(Boolean) ?? sides.map((side) => side.sportHint ?? "").find(Boolean) ?? "",
     insert: sides.map((side) => side.insert).find(Boolean) ?? "",
     subset: sides.map((side) => side.subset ?? "").find(Boolean) ?? "",
@@ -3614,6 +3617,14 @@ function withoutMisreadCode(match: ScanMatch, evidence: Evidence, checklists: re
 /** The sports the checklist store covers. */
 const STORE_SPORTS = new Set(["baseball", "basketball", "football", "hockey"]);
 
+/** The card prints another sport's mark, and nothing on it (a product line, a team, a position) says one of the store's sports. */
+function otherSportCard(read: Extract<ScanRead, { kind: "raw" }>): boolean {
+  const sides = [read.front, read.back].filter((side): side is RawCardRead => Boolean(side));
+  if (!sides.some((side) => side.lines.some(otherSportLine))) return false;
+  const own = sides.flatMap((side) => [productLineOf(side.lines)?.sport ?? "", side.team?.sport ?? "", side.sportHint, side.baseballSign ? "baseball" : ""]);
+  return !own.some((sport) => STORE_SPORTS.has(sport.toLowerCase()));
+}
+
 export function rankScanMatches(
   read: ScanRead,
   rows: readonly CatalogCard[],
@@ -3624,7 +3635,7 @@ export function rankScanMatches(
   if (readSaysReprint(read)) return { matches: [], unpinned: true, settled: false };
   // A UFC or a soccer card: the store has baseball, basketball, football and hockey lists, and a
   // Select #12 on one of those is never this card's player.
-  if (read.kind === "raw" && options.checklists?.length && [...read.front.lines, ...(read.back?.lines ?? [])].some(otherSportLine)) {
+  if (read.kind === "raw" && options.checklists?.length && otherSportCard(read)) {
     options = { ...options, checklists: options.checklists.filter((product) => !STORE_SPORTS.has(product.sport.toLowerCase())) };
   }
   const read0: Evidence = withVerifiedPlayer(
