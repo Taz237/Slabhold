@@ -104,9 +104,15 @@ export function otherSportLine(line: string): boolean {
 /** A heading a back prints over its bio or its table: "CAREER HIGHLIGHTS", "SEASON STATISTICS". Not an insert. */
 export const BACK_HEADING = /^\W*(?:(?:career|season|pro|college|draft|rookie|nba|nfl|mlb|nhl|major|minor|league|personal|recent|\d{4}(?:-\d{2})?)\s+)*(?:highlights?|stat(?:istic)?s|records?|totals?|honou?rs|awards|achievements|milestones|notes|facts|bests?)\W*$/i;
 
-/** "FAVORITE PLAYER:", "BOYHOOD IDOL", "ROLE MODEL": the name on the next line is somebody he looks up to. */
+/**
+ * "FAVORITE PLAYER:", "BOYHOOD IDOL", "ROLE MODEL": the name on the back's next line is somebody he
+ * looks up to. HOCKEY HEROES and ROLE MODELS are inserts, and the name under those is his.
+ */
 export const FAVORITE_LABEL =
-  /(?:\bfavou?rite\s+(?:\w+\s+)?(?:player|athlete|actor|actress|singer|artist|musician|pitcher|hitter|coach)s?|\b(?:boyhood|childhood|sports?|baseball|basketball|football|hockey)\s+(?:idol|hero)(?:es|s)?|\brole\s+models?|\b(?:idol|hero)\s+growing\s+up)\W*$/i;
+  /(?:\bfavou?rite\s+(?:\w+\s+)?(?:player|athlete|actor|actress|singer|artist|musician|pitcher|hitter|coach)s?(?:\s+(?:growing\s+up|as\s+a\s+(?:kid|child)))?|\b(?:boyhood|childhood)\s+(?:idol|hero)(?:es|s)?|\brole\s+model|\b(?:idol|hero)\s+growing\s+up)\W*$/i;
+
+/** A line of a bio or the small print that has a card word in it: "MVP AWARD", "COMPLETE CAREER RECORD", "MLB PLAYERS, INC.". */
+export const BIO_LINE = /\b(?:awards?|records?|seasons?|careers?|championships?|numbers|players|inc|mvp|sluggers?|statistics|highlights?|totals|league|college)\b/i;
 
 /** A fighter's weight class, alone on its line: "LIGHT HEAVYWEIGHT", "WOMEN'S BANTAMWEIGHT", "HEAVYWEIGHT CHAMPION". */
 const WEIGHT_CLASS =

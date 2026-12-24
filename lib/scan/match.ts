@@ -8,7 +8,7 @@ import { setMatchPhrase } from "@/lib/comps/match";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { compactNorm, normInterest } from "@/lib/social/follow-rank";
 import { decideHolidayNumber, holidayProductName } from "./holiday-number";
-import { CARD_PHRASE_WORDS, otherSportLine } from "./card-phrases";
+import { BIO_LINE, CARD_PHRASE_WORDS, otherSportLine } from "./card-phrases";
 import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, bowmanNotice, cardWord, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, exactPhrase, prizmDraftPicksLine, printsStatHeader, productLineOf, readRawCardText, readsAsWord, type PrintedCode, type RawCardRead, type RawPlayerHit } from "./raw-text";
 
 export { looksLikeCatalogSku };
@@ -284,7 +284,7 @@ type Evidence = {
   playerWeak?: true;
   /** No name was read, and these insert names were: a card # names only a player on one of those inserts. */
   phrases?: string[];
-  /** The same, printed on the back alone: an insert's name only if the card's checklist has it ("MVP AWARD" is a line of his bio). */
+  /** Back lines with a card word in them that read like a bio ("MVP AWARD"): an insert's name only if the card's checklist has it. */
   backPhrases?: string[];
   /** An unverified name was dropped: the card still shows, with no player. */
   playerOpen?: boolean;
@@ -571,7 +571,8 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   let players: RawPlayerHit[] = [];
   // A near name (one or two letters off) from a sport the card rules out is nobody: a Bills card
   // reading "JAMES COOK" is never the Nationals' James Wood.
-  const otherSport = (hit: RawPlayerHit) => hit.score < 1 && cardSports.length > 0 && !cardSports.includes(hit.sport);
+  // Nor is a whole name inside a bio: Walter Payton on a basketball card is somebody he read about.
+  const otherSport = (hit: RawPlayerHit) => (hit.score < 1 || !hit.nameplate) && cardSports.length > 0 && !cardSports.includes(hit.sport);
   for (const hit of sides.flatMap((side) => side.players).filter((item) => !otherSport(item))) {
     const seen = players.find((item) => item.name === hit.name && item.sport === hit.sport);
     if (!seen) players.push({ ...hit });
@@ -666,7 +667,7 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   const setInFull = Boolean(setNames[0] && (printedNames.has(setNames[0]) || setNames[0] === "Bowman U Chrome"));
   // "DONRUSS ELITE" on a Donruss Elite card is the product, not an insert in it.
   const productWords = new Set([...setNames, productLine, ...sides.map((side) => productLineOf(side.lines)?.product ?? ""), "topps panini donruss bowman leaf upper deck score fleer football basketball baseball hockey"].flatMap(words));
-  const phrases = sides.flatMap((side) => (side.phrases ?? []).map((phrase) => ({ phrase, sure: side === read.front || exactPhrase(phrase) }))).filter(({ phrase }) => !words(phrase).every((word) => productWords.has(word)));
+  const phrases = sides.flatMap((side) => (side.phrases ?? []).map((phrase) => ({ phrase, sure: side === read.front || exactPhrase(phrase) || !BIO_LINE.test(phrase) }))).filter(({ phrase }) => !words(phrase).every((word) => productWords.has(word)));
   // The product line is the card naming its own sport: "SELECT BASEBALL" with NEW YORK GIANTS is not football.
   const productSport = sides.map((side) => titleCase(productLineOf(side.lines)?.sport ?? "")).find((sport) => STORE_SPORTS.has(sport.toLowerCase())) ?? "";
   return {
@@ -2067,7 +2068,7 @@ function surnameWritten(player: string, cardText: string, directory: readonly In
   return same <= RARE_SURNAME;
 }
 
-/** The insert's names a card with no name read printed: on its front, whole ones we know, and any the card's own checklist has. */
+/** The insert's names a card with no name read printed. One that reads like a bio counts only when the card's own checklist has it. */
 function insertPhrases(evidence: Evidence, checklists: readonly ChecklistProduct[]): string[] {
   const back = evidence.backPhrases ?? [];
   const sections = back.length > 0 ? productsForCard(evidence, checklists, checklistYears(evidence)).flatMap((product) => product.sections.map((section) => section.name)) : [];

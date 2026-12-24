@@ -1726,7 +1726,7 @@ export function readRawCardText(
   const glued = options.side ? clean.map((line) => nameBesideTeam(line, directory, sideTeam ? [sideTeam.name] : [])) : [];
   // "FAVORITE PLAYER:" and the name under it: neither is the player on the card. Nor is the one in
   // an insert's own name ("JACKIE ROBINSON DAY").
-  const nameLinesRead = clean.map((line, index) => (FAVORITE_LABEL.test(line) || FAVORITE_LABEL.test(clean[index - 1] ?? "") || exactPhrase(line) ? "" : (glued[index]?.name ?? line)));
+  const nameLinesRead = clean.map((line, index) => ((options.side === "back" && (FAVORITE_LABEL.test(line) || FAVORITE_LABEL.test(clean[index - 1] ?? ""))) || exactPhrase(line) ? "" : (glued[index]?.name ?? line)));
   read.players = findPlayers(nameLinesRead, directory);
   const printedName = readPrintedName(nameLinesRead, directory);
   read.printedName = printedName.name;
