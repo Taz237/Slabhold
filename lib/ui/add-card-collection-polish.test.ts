@@ -161,7 +161,9 @@ describe("collection screens", () => {
   it("keeps Public and Private on the card page and a small lock on the collection tile", () => {
     const grid = read("components/collection-grid.tsx");
     assert.match(grid, /onVisibility/);
-    assert.match(read("components/dashboard.tsx"), /onVisibility=\{\(card, isPublic\) => updateCard\(card\.id, publicTogglePatch\(card, isPublic\)\)\}/);
+    const dashboard = read("components/dashboard.tsx");
+    assert.match(dashboard, /onVisibility=\{onVisibility\}/);
+    assert.match(dashboard, /const onVisibility = useCallback\(\s*\(card: SportsCard, isPublic: boolean\) => updateCard\(card\.id, publicTogglePatch\(card, isPublic\)\)/);
     assert.match(read("components/card-detail.tsx"), /<CardVisibilitySwitch/);
   });
 

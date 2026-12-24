@@ -356,6 +356,12 @@ const SNAPSHOT_TIMELINE_LIMIT = 100;
 /** Post ids per replies/reposts read, so the URL stays well under PostgREST's limit. */
 const ENGAGEMENT_CHUNK = 100;
 
+/** The same people, in any order. */
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  const all = new Set(a);
+  return all.size === new Set(b).size && b.every((id) => all.has(id));
+}
+
 /**
  * The signed-in (or visiting) reader's starting state, with every read
  * bounded: the newest posts and reposts, replies and reposts for those posts
@@ -394,17 +400,23 @@ export async function loadSocialSnapshot(supabase: SupabaseClient): Promise<Soci
   // at most every 5 minutes. If any were written the provider reads the inbox again.
   if (viewerId) void settleEndedPollsInBackground(supabase, viewerId);
 
-  const [postsRes, homePostsRes, followsRes, notesInbox, messagesInbox, repostsRes, homeRepostsRes, myBlocksRes, myMutesRes] =
+  // Nobody muted (nearly everyone): the home lists are the same rows as the
+  // site lists, so they are read once, not twice.
+  const oneList = sameIds(blockedHidden, mutedHidden);
+
+  const [postsRes, homePostsOwn, followsRes, notesInbox, messagesInbox, repostsRes, homeRepostsOwn, myBlocksRes, myMutesRes] =
     await Promise.all([
       guard(
         supabase.from("posts").select("*").order("created_at", { ascending: false }).limit(100),
         blockedHidden,
       ),
-      guard(
-        supabase.from("posts").select("*").order("created_at", { ascending: false }).limit(100),
-        mutedHidden,
-        { mute: true },
-      ),
+      oneList
+        ? null
+        : guard(
+            supabase.from("posts").select("*").order("created_at", { ascending: false }).limit(100),
+            mutedHidden,
+            { mute: true },
+          ),
       // The viewer's own edges. Anyone else's counts and lists are read on their screens.
       viewerId
         ? supabase.from("follows").select("*").or(`follower_id.eq.${viewerId},following_id.eq.${viewerId}`)
@@ -416,11 +428,13 @@ export async function loadSocialSnapshot(supabase: SupabaseClient): Promise<Soci
         supabase.from("reposts").select("*").order("created_at", { ascending: false }).limit(SNAPSHOT_TIMELINE_LIMIT),
         blockedHidden,
       ),
-      guard(
-        supabase.from("reposts").select("*").order("created_at", { ascending: false }).limit(SNAPSHOT_TIMELINE_LIMIT),
-        mutedHidden,
-        { mute: true },
-      ),
+      oneList
+        ? null
+        : guard(
+            supabase.from("reposts").select("*").order("created_at", { ascending: false }).limit(SNAPSHOT_TIMELINE_LIMIT),
+            mutedHidden,
+            { mute: true },
+          ),
       viewerId
         ? supabase.from("blocks").select("blocked_id")
         : Promise.resolve({ data: [], error: null }),
@@ -428,6 +442,8 @@ export async function loadSocialSnapshot(supabase: SupabaseClient): Promise<Soci
         ? supabase.from("mutes").select("muted_id")
         : Promise.resolve({ data: [], error: null }),
     ]);
+  const homePostsRes = homePostsOwn ?? postsRes;
+  const homeRepostsRes = homeRepostsOwn ?? repostsRes;
   const failure =
     postsRes.error || homePostsRes.error || followsRes.error;
   if (failure) throw new Error(failure.message);

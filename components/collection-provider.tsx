@@ -13,20 +13,22 @@ import {
 } from "react";
 import { useSocial } from "@/components/social-provider";
 import { trackEvent } from "@/lib/analytics";
+import { sessionHinted } from "@/lib/auth/session-hint";
 import { pingBadgeCheck } from "@/lib/badges/client";
 import { mergeCategories } from "@/lib/card-category";
 import { loadUserCards, removeUserCard, saveUserCard } from "@/lib/social/cards";
 import { adoptStoredPhoto } from "@/lib/collection/stored-photo";
+import { earlyCards } from "@/lib/collection/early-cards";
 import { postOffers } from "@/lib/social/post-offer";
 import { isSaveTimeout } from "@/lib/save/attempt";
 import { localCollection } from "@/lib/local-collection";
 import { newId, nextAccent, saveCollection } from "@/lib/storage";
-import { loadedSupabaseBrowser } from "@/lib/supabase/browser-lazy";
+import { loadSupabaseBrowser, loadedSupabaseBrowser } from "@/lib/supabase/browser-lazy";
 import type { CardInput, SportsCard } from "@/lib/types";
 import { snapshotOwnedCollection } from "@/lib/leaderboard/snapshot-before";
 import { cardChangeNeedsSnapshot } from "@/lib/leaderboard/snapshot-trigger";
 import { shouldRefreshCardValueOnEdit } from "@/lib/value/price-refresh";
-import { scheduleCardValueRefresh } from "@/lib/value/use-card-values";
+import { forgetLastCardValues, scheduleCardValueRefresh } from "@/lib/value/use-card-values";
 import { isPublicForSaleListing } from "@/lib/wants/listing";
 import { pingCardCache } from "@/lib/cards/card-cache-ping";
 import { pingWantMatch } from "@/lib/wants/ping";
@@ -57,6 +59,9 @@ type CollectionContextValue = {
 
 /** Shown when the collection fails to load. The raw error goes to the console. */
 export const COLLECTION_LOAD_ERROR = "Couldn't load your collection";
+
+/** One per page load: the first cards read, begun while the feed loads. */
+const early = earlyCards(loadSupabaseBrowser, loadUserCards);
 
 export const CollectionContext = createContext<CollectionContextValue | null>(null);
 
@@ -99,6 +104,10 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
   }, []);
 
   useEffect(() => {
+    if (sessionHinted()) early.start();
+  }, []);
+
+  useEffect(() => {
     if (!socialReady) return;
     let cancelled = false;
 
@@ -131,7 +140,12 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
     setLoaded(false);
     setLoadFailed(false);
     startTransition(() => setReady(false));
-    loadUserCards(client, userId)
+    // Read ahead while the feed loaded, unless a card was saved since: then read it fresh.
+    const read = async () => {
+      const ahead = await early.take(userId);
+      return ahead && writes.current.size === 0 ? ahead : loadUserCards(client, userId);
+    };
+    read()
       .then((rows) => {
         if (cancelled) return;
         const { cards: merged, dirty } = mergeCategories(rows);
@@ -294,6 +308,7 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
         if (client) {
           const needsRefresh =
             !previous || shouldRefreshCardValueOnEdit(previous, updated);
+          if (needsRefresh) forgetLastCardValues();
           const needsSnapshot =
             !previous || cardChangeNeedsSnapshot(previous, updated);
           saved = enqueue(id, async () => {

@@ -17,6 +17,7 @@ import { StartupError, StartupNotice } from "@/components/startup-error";
 import { useOnboardingBusy } from "@/components/onboarding/use-onboarding";
 import { preloadOnHint, sessionHinted } from "@/lib/auth/session-hint";
 import { afterFirstIdle } from "@/lib/ui/idle";
+import { keepTabsWarm, warmsTab } from "@/lib/ui/warm-tabs";
 import { haptic } from "@/lib/ios/haptics";
 import { isNativeApp } from "@/lib/ios/platform";
 import { useKeyboardOpen } from "@/lib/ui/use-keyboard-inset";
@@ -398,6 +399,7 @@ function Shell({
                   <Link
                     key={tab.href}
                     href={tab.href}
+                    prefetch={warmsTab(tab.href) ? false : undefined}
                     onClick={(event) => onTabClick(event, tab.href)}
                     data-tour={tab.tour}
                     aria-label="Scan"
@@ -417,6 +419,7 @@ function Shell({
                 <Link
                   key={tab.href}
                   href={tab.href}
+                  prefetch={warmsTab(tab.href) ? false : undefined}
                   onClick={(event) => onTabClick(event, tab.href)}
                   data-tour={tab.tour}
                   aria-label={
@@ -500,6 +503,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
   const { unreadCount, unreadMessageCount, ready, user, status, startupFailed, retryStartup } = useSocial();
   const chromeless = isChromelessPath(pathname);
+  const router = useRouter();
+
+  // The tabs a tap would wait on are fetched once the start-up reads are done.
+  // Asked again on each new screen: the router leaves out the page you are on.
+  const showsTabs = ready && Boolean(user);
+  useEffect(() => (showsTabs ? keepTabsWarm(router) : undefined), [pathname, router, showsTabs]);
 
   useEffect(() => {
     if (!user && pathname === "/") clearLogoutHome();
