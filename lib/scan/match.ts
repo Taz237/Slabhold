@@ -8,8 +8,8 @@ import { setMatchPhrase } from "@/lib/comps/match";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { compactNorm, normInterest } from "@/lib/social/follow-rank";
 import { decideHolidayNumber, holidayProductName } from "./holiday-number";
-import { otherSportLine } from "./card-phrases";
-import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, bowmanNotice, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, exactPhrase, prizmDraftPicksLine, printsStatHeader, productLineOf, readRawCardText, readsAsWord, type PrintedCode, type RawCardRead, type RawPlayerHit } from "./raw-text";
+import { CARD_PHRASE_WORDS, otherSportLine } from "./card-phrases";
+import { AUTO_CODE_PREFIX, BOWMAN_U_BEST, bowmanNotice, cardWord, findPlayers, looksLikeCatalogSku, nameBesideTeam, namesAnotherProduct, exactPhrase, prizmDraftPicksLine, printsStatHeader, productLineOf, readRawCardText, readsAsWord, type PrintedCode, type RawCardRead, type RawPlayerHit } from "./raw-text";
 
 export { looksLikeCatalogSku };
 import type { SlabLabelRead } from "./slab-label";
@@ -2047,6 +2047,26 @@ function namesSection(phrase: string, text: string): boolean {
   return ` ${normInterest(text)} `.includes(` ${normInterest(phrase).trim()} `);
 }
 
+/** More listed players than this with one last name (Williams, Johnson), and a bio can mean any of them. */
+const RARE_SURNAME = 5;
+
+/**
+ * The player's last name is a word on the card, and it can only mean him: not a word cards print
+ * (Green), not also a first name (the Walter in "Walter Payton"), not one that many players have.
+ */
+function surnameWritten(player: string, cardText: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
+  const last = normInterest(withoutSuffix(player)).split(" ").filter(Boolean).pop() ?? "";
+  if (last.length < 4 || cardWord(last) || CARD_PHRASE_WORDS.has(last) || !` ${normInterest(cardText)} `.includes(` ${last} `)) return false;
+  let same = 0;
+  for (const other of directory) {
+    if (!other.name.toLowerCase().includes(last)) continue;
+    const parts = normInterest(withoutSuffix(other.name)).split(" ").filter(Boolean);
+    if (parts[0] === last) return false;
+    if (parts[parts.length - 1] === last) same += 1;
+  }
+  return same <= RARE_SURNAME;
+}
+
 /** The insert's names a card with no name read printed: on its front, whole ones we know, and any the card's own checklist has. */
 function insertPhrases(evidence: Evidence, checklists: readonly ChecklistProduct[]): string[] {
   const back = evidence.backPhrases ?? [];
@@ -2128,6 +2148,14 @@ function withLookedUpPlayer(
   // A name was read and no source agrees with it: never swapped for someone else.
   if (printed.length > 0 || evidence.slab) return evidence;
   if (card.yearPrinted && people.size === 1) return named(listed[0].player, "checklist", listed[0].sport);
+  // A number several cards share, and one of those players' last names in the card's own words
+  // ("reeling in Embiid"): that is his card. Two of them there, and nothing says which: open.
+  if (people.size > 1) {
+    const written = listed.filter((item) => surnameWritten(item.player, cardText, directory));
+    const who = new Set(written.map((item) => nameKey(item.player)));
+    if (who.size === 1) return named(written[0].player, "checklist", written[0].sport);
+    if (who.size > 1) return evidence;
+  }
   // A number inserts share: the base card's player, when nothing says the card is anything else.
   if (card.yearPrinted && people.size > 1 && !evidence.isAuto && !evidence.subset && !evidence.insert) {
     const base = baseSetHits(listed, cardText);
