@@ -39,6 +39,12 @@ describe("the collection read that starts with the app", () => {
     assert.equal(await failed.take("me"), null);
   });
 
+  it("gives up on a read that hangs", async () => {
+    const hung = earlyCards(async () => client("me"), () => new Promise(() => {}), 10);
+    hung.start();
+    assert.equal(await hung.take("me"), null);
+  });
+
   it("starts from the provider before the feed is ready, only with a session on this device", () => {
     const provider = readFileSync(join(process.cwd(), "components/collection-provider.tsx"), "utf8");
     assert.match(provider, /if \(sessionHinted\(\)\) early\.start\(\);/);

@@ -356,18 +356,18 @@ const SNAPSHOT_TIMELINE_LIMIT = 100;
 /** Post ids per replies/reposts read, so the URL stays well under PostgREST's limit. */
 const ENGAGEMENT_CHUNK = 100;
 
-/**
- * The signed-in (or visiting) reader's starting state, with every read
- * bounded: the newest posts and reposts, replies and reposts for those posts
- * only, the viewer's own follows, blocks, mutes and inbox pages, and profiles
- * for the people those rows name. Nothing is read as a whole table.
- */
 /** The same people, in any order. */
 function sameIds(a: readonly string[], b: readonly string[]): boolean {
   const all = new Set(a);
   return all.size === new Set(b).size && b.every((id) => all.has(id));
 }
 
+/**
+ * The signed-in (or visiting) reader's starting state, with every read
+ * bounded: the newest posts and reposts, replies and reposts for those posts
+ * only, the viewer's own follows, blocks, mutes and inbox pages, and profiles
+ * for the people those rows name. Nothing is read as a whole table.
+ */
 export async function loadSocialSnapshot(supabase: SupabaseClient): Promise<SocialSnapshot> {
   const { data: sessionData } = await supabase.auth.getSession();
   const session = sessionData.session;

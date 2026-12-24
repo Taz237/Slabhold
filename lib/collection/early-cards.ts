@@ -1,6 +1,9 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SportsCard } from "@/lib/types";
 
+/** A read ahead that hangs is given up on after this, for a fresh one. */
+export const EARLY_CARDS_WAIT_MS = 4000;
+
 type Started = { userId: string; cards: SportsCard[] };
 
 export type EarlyCards = {
@@ -19,6 +22,7 @@ export type EarlyCards = {
 export function earlyCards(
   loadClient: () => Promise<SupabaseClient | null>,
   readCards: (client: SupabaseClient, userId: string) => Promise<SportsCard[]>,
+  waitMs = EARLY_CARDS_WAIT_MS,
 ): EarlyCards {
   let started: Promise<Started | null> | null = null;
   let spent = false;
@@ -37,7 +41,10 @@ export function earlyCards(
     async take(userId) {
       if (!started || spent) return null;
       spent = true;
-      const got = await started;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const gaveUp = new Promise<null>((resolve) => (timer = setTimeout(() => resolve(null), waitMs)));
+      const got = await Promise.race([started, gaveUp]);
+      clearTimeout(timer);
       started = null;
       return got?.userId === userId ? got.cards : null;
     },

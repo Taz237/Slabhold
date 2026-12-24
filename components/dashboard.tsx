@@ -141,9 +141,11 @@ export function Dashboard({
   const cardIds = useMemo(() => cards.map((card) => card.id), [cards]);
   // The server's read for this load: values, the chart's daily rows, and
   // per-card history, so the header and chart draw from the server HTML.
-  const [seeded] = useState(() =>
+  const [firstRead] = useState(() =>
     seed
       ? {
+          viewerId: seed.viewer.id,
+          recapDays: seed.recapDays ?? null,
           values: seed.values
             ? { key: cardValuesKey(seed.cards.map((card) => card.id)), values: seed.values }
             : null,
@@ -152,6 +154,8 @@ export function Dashboard({
         }
       : null,
   );
+  // Someone else signed in while this screen was up: that read was not theirs.
+  const seeded = firstRead && (!user || user.id === firstRead.viewerId) ? firstRead : null;
   const {
     values,
     loading: valuesLoading,
@@ -317,7 +321,7 @@ export function Dashboard({
       valuedCards={publicValued.count}
       value={publicValued.value}
       publicCollection={publicCollection}
-      ready={cards.length > 0 && !valuesLoading && !valuesFailed}
+      ready={cards.length > 0 && !valuesLoading && !valuesHeld && !valuesFailed}
       accountCreatedAt={accountCreatedAt}
     />
   );
@@ -340,11 +344,12 @@ export function Dashboard({
       {/* A card added from the scan lands here: offer to post it, once the first-card scene (if any) is closed. */}
       <PostItOffer when={!pickup} />
       {/* The week's change, first, when the weekly recap push opened the page. */}
-      <WeekStrip place="top" cards={cards} days={seed ? (seed.recapDays ?? null) : undefined} />
+      <WeekStrip place="top" cards={cards} days={seeded ? seeded.recapDays : undefined} />
       {cards.length === 0 ? (
         <CollectionHeader actions={leaderboard} />
       ) : (
         <PortfolioHero
+          key={user?.id ?? ""}
           cardCount={cardCount}
           collectionValue={collectionValue}
           profitTotal={profitTotal}
@@ -374,7 +379,7 @@ export function Dashboard({
           )}
         />
       )}
-      <WeekStrip place="row" cards={cards} days={seed ? (seed.recapDays ?? null) : undefined} />
+      <WeekStrip place="row" cards={cards} days={seeded ? seeded.recapDays : undefined} />
       {syncError ? (
         <p className="text-sm text-rose-600 dark:text-rose-400">
           {syncError}{" "}

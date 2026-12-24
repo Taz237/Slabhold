@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { after } from "next/server";
 import { Dashboard } from "@/components/dashboard";
-import { SeededViewer } from "@/components/viewer-seed";
+import { SeededCollection } from "@/components/seeded-collection";
 import { loadCollectionSeed } from "@/lib/collection/load-viewer-seed";
 import { upsertTodaysCollectionSnapshot } from "@/lib/collection/totals";
 import { leaderboardMinimums } from "@/lib/leaderboard/eligibility";
@@ -33,23 +33,22 @@ export default async function CollectionPage() {
   if (await isRouterRequest()) return <Dashboard minimums={leaderboardMinimums()} inApp />;
   return (
     <Suspense fallback={<Dashboard />}>
-      <SeededCollection />
+      <CollectionLoad />
     </Suspense>
   );
 }
 
-async function SeededCollection() {
+async function CollectionLoad() {
   const viewer = await requestViewer();
   const account = viewer ? { id: viewer.id, createdAt: viewer.createdAt ?? null } : await getAuthUser();
   saveTodaysSnapshot(account?.id ?? null);
   const seed = viewer ? await loadCollectionSeed(viewer) : null;
   return (
-    <SeededViewer seed={seed}>
-      <Dashboard
-        seed={seed}
-        minimums={leaderboardMinimums()}
-        accountCreatedAt={account?.createdAt ?? null}
-      />
-    </SeededViewer>
+    <SeededCollection
+      load={crypto.randomUUID()}
+      seed={seed}
+      minimums={leaderboardMinimums()}
+      accountCreatedAt={account?.createdAt ?? null}
+    />
   );
 }

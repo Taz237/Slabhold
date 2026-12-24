@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { openSheetFromLink } from "@/components/add-card-link";
-import { memo, useEffect, useRef, type CSSProperties } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Ellipsis, Plus } from "lucide-react";
 import { CardTile, tileFocusRing } from "@/components/card-tile";
 import type { VisibilitySave } from "@/components/card-visibility";
@@ -232,6 +232,8 @@ export const CollectionTile = memo(function CollectionTile({
   onVisibility?: (card: SportsCard, isPublic: boolean) => VisibilitySave | void;
   onActions?: (card: SportsCard) => void;
 }) {
+  // Its place when it arrived: a search that moves it up never fades it in again.
+  const [arrived] = useState(index);
   const { sold, valuePending, label, spoken, gain, salesLine } = tileValue(
     card,
     values,
@@ -257,8 +259,8 @@ export const CollectionTile = memo(function CollectionTile({
           ? { isPublic: Boolean(card.isPublic), onChange: (next) => onVisibility(card, next) }
           : null
       }
-      className={index < STAGGER_CAP ? TILE_IN : ""}
-      style={tileStyle(index, card.id)}
+      className={arrived < STAGGER_CAP ? TILE_IN : ""}
+      style={tileStyle(arrived, card.id)}
     >
       {onActions ? (
         // Off screen until it takes keyboard focus: the same actions a long press opens.

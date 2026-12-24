@@ -28,7 +28,7 @@ import type { CardInput, SportsCard } from "@/lib/types";
 import { snapshotOwnedCollection } from "@/lib/leaderboard/snapshot-before";
 import { cardChangeNeedsSnapshot } from "@/lib/leaderboard/snapshot-trigger";
 import { shouldRefreshCardValueOnEdit } from "@/lib/value/price-refresh";
-import { scheduleCardValueRefresh } from "@/lib/value/use-card-values";
+import { forgetLastCardValues, scheduleCardValueRefresh } from "@/lib/value/use-card-values";
 import { isPublicForSaleListing } from "@/lib/wants/listing";
 import { pingCardCache } from "@/lib/cards/card-cache-ping";
 import { pingWantMatch } from "@/lib/wants/ping";
@@ -308,6 +308,7 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
         if (client) {
           const needsRefresh =
             !previous || shouldRefreshCardValueOnEdit(previous, updated);
+          if (needsRefresh) forgetLastCardValues();
           const needsSnapshot =
             !previous || cardChangeNeedsSnapshot(previous, updated);
           saved = enqueue(id, async () => {

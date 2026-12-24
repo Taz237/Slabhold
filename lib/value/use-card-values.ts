@@ -89,7 +89,14 @@ export function valuesCover(key: string, values: Map<string, CardValueResult>): 
  * opening it again draws those prices at once while a new read runs. Only
  * the same set of cards matches, so it is never another account's.
  */
-let lastRead: { key: string; values: Map<string, CardValueResult> } | null = null;
+let lastRead: { key: string; values: Map<string, CardValueResult>; at: number } | null = null;
+
+/** Older than this, a remembered price isn't worth a glance: wait for the new read. */
+export const KEEP_VALUES_MS = 15 * 60_000;
+
+function lastValuesFor(key: string): Map<string, CardValueResult> | null {
+  return key && lastRead?.key === key && Date.now() - lastRead.at < KEEP_VALUES_MS ? lastRead.values : null;
+}
 
 /** A card's details changed, so its price may have too: the next open waits for the new read. */
 export function forgetLastCardValues(): void {
@@ -130,13 +137,12 @@ export function useCardValues(
   }, [cardIds]);
 
   /** The last visit's read, on screen until this visit's own read lands. */
-  const [heldKey, setHeldKey] = useState(() => (keep && !initial && key && lastRead?.key === key ? key : ""));
+  const [fromLast] = useState(() => (keep && !initial ? lastValuesFor(key) : null));
+  const [heldKey, setHeldKey] = useState(() => (fromLast ? key : ""));
   const [values, setValues] = useState<Map<string, CardValueResult>>(() =>
     initial && initial.key === key
       ? new Map(Object.entries(initial.values))
-      : heldKey && lastRead
-        ? lastRead.values
-        : emptyMap,
+      : (fromLast ?? emptyMap),
   );
   /** Last key whose fetch settled — keeps loading true on first paint / key change. */
   const [settledKey, setSettledKey] = useState(() => (initial && initial.key === key ? key : ""));
@@ -183,7 +189,7 @@ export function useCardValues(
       if (cancelled) return;
       if (!result.error) {
         rememberCardValues(result.values);
-        if (keep) lastRead = { key, values: result.values };
+        if (keep) lastRead = { key, values: result.values, at: Date.now() };
       }
       // Prices land on every tile at once. A transition keeps that redraw
       // from blocking input.

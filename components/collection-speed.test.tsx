@@ -134,7 +134,8 @@ describe("Collection does less work", () => {
     (idle as (() => void) | null)?.();
     assert.deepEqual(calls, [["/api/collection/snapshot", "POST"]]);
     const route = read("app/api/collection/snapshot/route.ts");
+    assert.match(route, /crossSiteRejection\(request\)/);
     assert.match(route, /if \(!userId\) return new Response\(null, \{ status: 401 \}\);/);
-    assert.match(route, /runOncePerUser\(userId/);
+    assert.match(route, /runOncePerUser\(`open:\$\{userId\}`/);
   });
 });
