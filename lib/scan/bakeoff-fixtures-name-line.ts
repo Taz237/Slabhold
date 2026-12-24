@@ -1,0 +1,33 @@
+import type { BakeoffCase } from "./bakeoff-fixtures";
+
+/**
+ * The name-line set: a phrase the card prints above, below or instead of the player's name must
+ * never become the player. A weight class, an insert's name, a code after "No.". Typed lines, no
+ * photos, in the layouts real cards use. In the traps the name itself didn't read: the player stays open.
+ */
+
+const SELECT_UFC = "2022 PANINI - SELECT UFC";
+const JONES = { player: "Jon Jones", year: "2022", set: "Panini Select", number: "", parallel: "", playerNew: true } as const;
+const NOBODY = { player: "", number: "", parallel: "" } as const;
+
+export const NAME_LINE_CASES: BakeoffCase[] = [
+  { name: "Name line: LIGHT HEAVYWEIGHT right above JON JONES, both sides", front: ["SELECT", "UFC", "LIGHT HEAVYWEIGHT", "JON JONES"], back: [SELECT_UFC, "LIGHT HEAVYWEIGHT", "JON JONES"], truth: JONES },
+  { name: "Name line: LIGHT HEAVYWEIGHT above JON JONES, front only", front: ["SELECT", "UFC", "LIGHT HEAVYWEIGHT", "JON JONES"], back: null, truth: { ...JONES, year: undefined } },
+  { name: "Name line: the weight class under the name", front: ["SELECT", "UFC", "JON JONES", "LIGHT HEAVYWEIGHT"], back: [SELECT_UFC, "JON JONES", "LIGHT HEAVYWEIGHT CHAMPION"], truth: JONES },
+  { name: "Name line: WOMEN'S BANTAMWEIGHT above the name", front: ["PRIZM", "UFC", "WOMEN'S BANTAMWEIGHT", "AMANDA NUNES"], back: ["2022 PANINI - PRIZM UFC", "WOMEN'S BANTAMWEIGHT", "AMANDA NUNES"], truth: { player: "Amanda Nunes", year: "2022", set: "Panini Prizm", number: "", parallel: "", playerNew: true } },
+  { name: "Name line: NIGHT MOVES between the team and the name", front: ["DONRUSS", "KANSAS CITY CHIEFS", "NIGHT MOVES", "PATRICK MAHOMES II"], back: null, truth: { player: "Patrick Mahomes II", set: "Panini Donruss", number: "", parallel: "" } },
+  { name: "Name line: COLOR BLAST between the team and the name", front: ["PRIZM", "SEATTLE SEAHAWKS", "COLOR BLAST", "RUSSELL WILSON"], back: null, truth: { player: "Russell Wilson", set: "Panini Prizm", number: "", parallel: "Color Blast" } },
+  { name: "Name line: CUT SIGNATURES between the team and a retired player", front: ["TOPPS UPDATE", "CLEVELAND INDIANS", "CUT SIGNATURES", "CY YOUNG"], back: null, truth: { player: "Cy Young", set: "Topps Update", number: "", parallel: "", auto: true } },
+  { name: "Name line: an insert no list has, beside the team, above a new player", front: ["TOPPS CHROME", "CHICAGO CUBS", "VELVET QUAZAR", "COLE TESTERWICK"], back: ["COLE TESTERWICK", "CHICAGO CUBS", "2026 TOPPS CHROME BASEBALL"], truth: { player: "Cole Testerwick", year: "2026", set: "Topps Chrome", number: "", parallel: "", playerNew: true } },
+];
+
+export const NAME_LINE_TRAPS: BakeoffCase[] = [
+  { name: "Name trap: LIGHT HEAVYWEIGHT read, the name didn't", front: ["SELECT", "UFC", "LIGHT HEAVYWEIGHT"], back: [SELECT_UFC, "LIGHT HEAVYWEIGHT"], truth: { ...NOBODY, year: "2022", set: "Panini Select" } },
+  { name: "Name trap: YOUTH EXPLOSION beside the team, the name didn't read", front: ["SELECT", "ATLANTA HAWKS", "YOUTH EXPLOSION"], back: ["YOUTH EXPLOSION", "ATLANTA HAWKS", "2020-21 PANINI - SELECT BASKETBALL"], truth: { ...NOBODY, year: "2020-21", set: "Panini Select" } },
+  { name: "Name trap: an insert no list has, beside the team, the name didn't read", front: ["TOPPS CHROME", "CHICAGO CUBS", "VELVET QUAZAR"], back: ["2026 TOPPS CHROME BASEBALL"], truth: { ...NOBODY, year: "2026", set: "Topps Chrome" } },
+  { name: "Name trap: YOUNG GUNS beside the team, the name didn't read", front: ["UPPER DECK", "CHICAGO BLACKHAWKS", "YOUNG GUNS"], back: ["YOUNG GUNS", "2023-24 UPPER DECK HOCKEY"], truth: { ...NOBODY, year: "2023-24", set: "Upper Deck" } },
+  { name: "Name trap: CLEVELAND INDIANS is a team", front: ["TOPPS", "CLEVELAND INDIANS"], back: ["CLEVELAND INDIANS", "2018 TOPPS BASEBALL"], truth: { ...NOBODY, year: "2018", set: "Topps" } },
+  { name: "Name trap: No. GJ-CW is a code, not a person", front: ["UPPER DECK", "OTTAWA SENATORS"], back: ["No. GJ-CW", "OTTAWA SENATORS", "2020-21 UPPER DECK HOCKEY"], truth: { ...NOBODY, year: "2020-21", set: "Upper Deck", number: "GJ-CW" }, storeTruth: { player: "Colin White" } },
+];
+
+export const NAME_LINE_BAKEOFF_CASES: BakeoffCase[] = [...NAME_LINE_CASES, ...NAME_LINE_TRAPS];
