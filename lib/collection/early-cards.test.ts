@@ -39,17 +39,10 @@ describe("the collection read that starts with the app", () => {
     assert.equal(await failed.take("me"), null);
   });
 
-  it("is thrown away once a card changes, so a card added early is never lost", async () => {
-    const early = earlyCards(async () => client("me"), async () => [card]);
-    early.start();
-    early.drop();
-    assert.equal(await early.take("me"), null);
-  });
-
   it("starts from the provider before the feed is ready, only with a session on this device", () => {
     const provider = readFileSync(join(process.cwd(), "components/collection-provider.tsx"), "utf8");
     assert.match(provider, /if \(sessionHinted\(\)\) early\.start\(\);/);
-    assert.equal(provider.match(/early\.drop\(\);/g)?.length, 3, "add, edit and remove");
-    assert.match(provider, /\(await early\.take\(userId\)\) \?\? loadUserCards\(client, userId\)/);
+    // A card saved meanwhile is never lost: then the cards are read fresh.
+    assert.match(provider, /return ahead && writes\.current\.size === 0 \? ahead : loadUserCards\(client, userId\);/);
   });
 });

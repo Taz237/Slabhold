@@ -140,7 +140,11 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
     setLoaded(false);
     setLoadFailed(false);
     startTransition(() => setReady(false));
-    const read = async () => (await early.take(userId)) ?? loadUserCards(client, userId);
+    // Read ahead while the feed loaded, unless a card was saved since: then read it fresh.
+    const read = async () => {
+      const ahead = await early.take(userId);
+      return ahead && writes.current.size === 0 ? ahead : loadUserCards(client, userId);
+    };
     read()
       .then((rows) => {
         if (cancelled) return;
@@ -203,7 +207,6 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
 
   const addCard = useCallback(
     (input: CardInput & { id?: string }) => {
-      early.drop();
       const now = new Date().toISOString();
       const { id: explicitId, ...fields } = input;
       const id = explicitId ?? (remote ? crypto.randomUUID() : newId());
@@ -277,7 +280,6 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
 
   const updateCard = useCallback(
     (id: string, patch: Partial<SportsCard>) => {
-      early.drop();
       const previous = cardsRef.current.find((card) => card.id === id);
       const next = cardsRef.current.map((card) =>
         card.id === id ? { ...card, ...patch, updatedAt: new Date().toISOString() } : card,
@@ -337,7 +339,6 @@ export function CollectionProvider({ children }: { children: React.ReactNode }) 
 
   const removeCard = useCallback(
     (id: string) => {
-      early.drop();
       const wasPublic = Boolean(cardsRef.current.find((card) => card.id === id)?.isPublic);
       const next = cardsRef.current.filter((card) => card.id !== id);
       cardsRef.current = next;

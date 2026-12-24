@@ -8,8 +8,6 @@ export type EarlyCards = {
   start: () => void;
   /** The cards read ahead for this account, or null (none started, another account, or it failed). Good once. */
   take: (userId: string) => Promise<SportsCard[] | null>;
-  /** A card changed, so what was read may miss it: `take` gives null from here on. */
-  drop: () => void;
 };
 
 /**
@@ -42,10 +40,6 @@ export function earlyCards(
       const got = await started;
       started = null;
       return got?.userId === userId ? got.cards : null;
-    },
-    drop() {
-      spent = true;
-      started = null;
     },
   };
 }
