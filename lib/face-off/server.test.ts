@@ -38,6 +38,7 @@ function fake(options: { missing?: boolean; cards?: Row[]; votes?: Row[] } = {})
         in: (key: string, values: unknown[]) => ((list = list.filter((row) => values.includes(row[key]))), query),
         not: (key: string) => ((list = list.filter((row) => row[key] != null)), query),
         order: () => query,
+        abortSignal: () => query,
         range: (from: number, to: number) => ((list = list.slice(from, to + 1)), query),
         limit: (n: number) => ((list = list.slice(0, n)), query),
         then: (done: (value: unknown) => unknown) => Promise.resolve(reply()).then(done),
@@ -70,6 +71,28 @@ function fake(options: { missing?: boolean; cards?: Row[]; votes?: Row[] } = {})
   return { admin: admin as never, data, counted, pool };
 }
 
+/** While a page renders, Next answers a read it has seen before from memory, unless it carries an abort signal. */
+function likeAPage(admin: never): never {
+  const seen = new Map<string, unknown>();
+  const real = admin as unknown as { from: (table: string) => Row; rpc: unknown };
+  const from = (table: string) => {
+    const query = real.from(table) as Record<string, (...args: unknown[]) => unknown>;
+    const steps: unknown[] = [table];
+    let fresh = false;
+    const page: object = new Proxy({}, {
+      get: (_, step: string) => (...args: unknown[]) => {
+        if (step === "abortSignal") return (fresh = true), page;
+        if (step !== "then") return steps.push(step, args), query[step](...args), page;
+        const key = JSON.stringify(steps);
+        const answer = !fresh && seen.has(key) ? Promise.resolve(seen.get(key)) : Promise.resolve(query as unknown).then((reply) => (fresh || seen.set(key, reply), reply));
+        return answer.then(args[0] as () => unknown, args[1] as () => unknown);
+      },
+    });
+    return page;
+  };
+  return { ...real, from } as never;
+}
+
 type Standings = NonNullable<Parameters<typeof getBoards>[4]>;
 /** Counted now, not the shared copy. */
 const live: Standings = readStandings;
@@ -84,6 +107,32 @@ describe("face-off server", () => {
     assert.deepEqual(second.matchups, first.matchups);
     assert.equal(data.face_off_matchups.length, 5);
     assert.ok(first.matchups.every((pair) => pair.a.owner.username !== "p4" && pair.b.owner.username !== "p4"), "test accounts never play");
+  });
+
+  it("the first visitor of the day gets the five they just made, not the empty answer from before", async () => {
+    const { admin, data, pool } = fake();
+    const first = await readFaceOffDay(null, NOW, likeAPage(admin), pool);
+    assert.equal(data.face_off_matchups.length, 5);
+    assert.equal(first.matchups.length, 5);
+  });
+
+  it("a card deleted while the day is being made is read again and left out", async () => {
+    const { admin, data } = fake();
+    const db = admin as unknown as { rpc: (name: string, args: Row) => Promise<unknown> };
+    const { rpc } = db;
+    let gone = "";
+    db.rpc = (name, args) => {
+      if (name !== "make_face_off_day") return rpc(name, args);
+      const ids = args.p_cards as string[];
+      if (!gone) {
+        gone = ids[0];
+        data.public_cards = data.public_cards.filter((row) => row.id !== gone);
+      }
+      return ids.includes(gone) ? Promise.resolve({ data: null, error: { message: "gone", code: "23503" } }) : rpc(name, args);
+    };
+    const day = await readFaceOffDay(null, NOW, likeAPage(admin));
+    assert.equal(day.matchups.length, 5);
+    assert.ok(day.matchups.every((pair) => pair.a.id !== gone && pair.b.id !== gone));
   });
 
   it("nobody sees votes on a pair they haven't picked", async () => {

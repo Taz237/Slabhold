@@ -225,16 +225,15 @@ export async function readFeedCardsById(admin: Admin, ids: string[]): Promise<Fe
 }
 
 /** The newest public cards with a photo. */
-export async function readPhotoCards(admin: Admin, limit: number): Promise<FeedCard[]> {
-  const rows = rowsOf(
-    (await admin
-      .from("public_cards")
-      .select(FEED_COLUMNS)
-      .not("image_url", "is", null)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(limit)) as Result,
-  );
+export async function readPhotoCards(admin: Admin, limit: number, signal?: AbortSignal): Promise<FeedCard[]> {
+  const read = admin
+    .from("public_cards")
+    .select(FEED_COLUMNS)
+    .not("image_url", "is", null)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit);
+  const rows = rowsOf((await (signal ? read.abortSignal(signal) : read)) as Result);
   return (await toFeedCards(admin, rows, () => "fresh", { counts: false })).filter((card) => card.imageUrl);
 }
 
