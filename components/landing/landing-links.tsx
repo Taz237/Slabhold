@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { trackEvent } from "@/lib/analytics";
 import { landingLoginHref, landingSignupHref, safeNext } from "@/lib/auth/safe-next";
+import { FACE_OFF_PATH } from "@/lib/face-off/game";
 import { prefetchOnce, warmOnFirstInteraction } from "@/lib/landing/warm-routes";
 
 /*
@@ -105,6 +106,19 @@ function OpenLink({ next }: { next: string }) {
       className="lp-open"
     >
       Open Slabhold
+    </IntentLink>
+  );
+}
+
+/** Straight into today's five. Face-off plays signed out, and asks for an account at the end. */
+export function LandingPlay() {
+  return (
+    <IntentLink
+      href={FACE_OFF_PATH}
+      onClick={() => trackEvent("landing_cta_clicked", { button: "face_off" })}
+      className="lp-open lp-play"
+    >
+      Play today&apos;s five
     </IntentLink>
   );
 }

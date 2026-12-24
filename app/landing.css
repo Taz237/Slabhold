@@ -291,6 +291,20 @@ html[data-native] .lp-open {
   text-wrap: pretty;
 }
 
+.lp-action {
+  margin-top: 8px;
+}
+
+/* The one filled button down the page: it starts the game. */
+.lp-play {
+  border-color: var(--purple);
+  background: var(--purple);
+}
+
+.lp-play:hover {
+  background: color-mix(in srgb, var(--purple) 86%, var(--bg-0));
+}
+
 /* Real iPhone screens in a plain frame: rounded corners and a thin border. */
 .lp-screens {
   display: grid;

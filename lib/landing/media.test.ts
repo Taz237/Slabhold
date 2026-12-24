@@ -26,13 +26,13 @@ describe("landing media slots", () => {
       scanReveal: "scan-reveal.png",
       cardSales: "card-sales.png",
       scanSales: "scan-sales.png",
-      catalogFeed: "catalog-feed.png",
+      faceOff: "face-off.png",
       collectionGrid: "collection-grid.png",
       collectionValue: "collection-value.png",
       leaderboard: "leaderboard.png",
       invite: "invite.png",
     });
-    assert.deepEqual([...CLIP_KEYS].sort(), ["cardSales", "catalogFeed", "collectionValue", "homeForYou", "profileCards", "scanReveal"]);
+    assert.deepEqual([...CLIP_KEYS].sort(), ["cardSales", "collectionValue", "faceOff", "homeForYou", "profileCards", "scanReveal"]);
   });
 
   it("every slot is empty with no files, and with no public folder at all", () => {
@@ -88,12 +88,12 @@ describe("landing media slots", () => {
   });
 
   it("plays a recording only in the six clip slots, and only with its .png poster beside it", () => {
-    const fixture = mediaRoot(["profile-cards.png", "profile-cards.mp4", "catalog-feed.mp4", "leaderboard.png", "leaderboard.mp4", "invite.png", "invite.mp4"]);
+    const fixture = mediaRoot(["profile-cards.png", "profile-cards.mp4", "face-off.mp4", "leaderboard.png", "leaderboard.mp4", "invite.png", "invite.mp4"]);
     try {
       const { screens } = fixture.media();
       assert.equal(screens.profileCards?.video, "/landing/screens/profile-cards.mp4");
       assert.equal(screens.profileCards?.src, "/landing/screens/profile-cards.png");
-      assert.equal(screens.catalogFeed, null, "a recording with no poster is an empty slot");
+      assert.equal(screens.faceOff, null, "a recording with no poster is an empty slot");
       assert.equal(screens.leaderboard?.video, null, "the leaderboard stays a still");
       assert.equal(screens.invite?.video, null, "the invite stays a still");
     } finally {
@@ -125,7 +125,7 @@ describe("landing media slots", () => {
       process.env.LANDING_CLIPS = "profile-cards.mp4";
       const media = landingMedia();
       if (media.screens.profileCards) assert.equal(media.screens.profileCards.video, "/landing/screens/profile-cards.mp4");
-      if (media.screens.catalogFeed) assert.equal(media.screens.catalogFeed.video, null, "not on the list: a still");
+      if (media.screens.faceOff) assert.equal(media.screens.faceOff.video, null, "not on the list: a still");
       process.env.LANDING_CLIPS = "";
       for (const slot of Object.values(landingMedia().screens)) assert.equal(slot?.video ?? null, null);
       // A test root is never the deployed server: it looks at the folder.

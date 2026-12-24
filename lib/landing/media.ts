@@ -35,7 +35,7 @@ export const SCREEN_FILES = {
   scanReveal: "scan-reveal.png",
   cardSales: "card-sales.png",
   scanSales: "scan-sales.png",
-  catalogFeed: "catalog-feed.png",
+  faceOff: "face-off.png",
   collectionGrid: "collection-grid.png",
   collectionValue: "collection-value.png",
   leaderboard: "leaderboard.png",
@@ -49,7 +49,7 @@ export const CLIP_KEYS: readonly ScreenKey[] = [
   "homeForYou",
   "scanReveal",
   "cardSales",
-  "catalogFeed",
+  "faceOff",
   "profileCards",
   "collectionValue",
 ];

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getImageProps } from "next/image";
+import type { ReactNode } from "react";
 import { AppStoreBadge } from "@/components/landing/app-store-badge";
-import { LandingOpen } from "@/components/landing/landing-links";
+import { LandingOpen, LandingPlay } from "@/components/landing/landing-links";
 import { LandingTimeline } from "@/components/landing/landing-timeline";
 import { ScreenClip } from "@/components/landing/screen-clip";
 import { NoHeadPreload } from "@/components/landing/no-head-preload";
@@ -157,6 +158,7 @@ function Feature({
   shots,
   of,
   big = false,
+  action = null,
 }: {
   id: string;
   at: number;
@@ -165,6 +167,8 @@ function Feature({
   line: string;
   shots: readonly Shot[];
   big?: boolean;
+  /** A button under the line. */
+  action?: ReactNode;
 }) {
   return (
     <section className="lp-section" data-section={id} data-media={shots.some((shot) => shot.slot) ? "real" : "none"}>
@@ -172,23 +176,39 @@ function Feature({
         <Count at={at} of={of} />
         <h2 className="lp-h2">{title}</h2>
         <p className="lp-line">{line}</p>
+        {action ? <div className="lp-action">{action}</div> : null}
       </div>
       <Screens shots={shots} big={big} />
     </section>
   );
 }
 
-/** The row of cards a profile opens on. It gets the big spot, right under the timeline. */
+/** The game. It gets the big spot, right under the timeline, and anyone can play before signing up. */
+export function FaceOffSection({ media }: { media: LandingMedia }) {
+  return (
+    <Feature
+      id="face-off"
+      at={2}
+      of={sectionCount(media)}
+      title="Which one would you rather own?"
+      line="Face-off puts two collectors' cards side by side. Five new match-ups every day, then Winner stays: ten rounds, one champion."
+      shots={[{ slot: media.screens.faceOff, alt: "Face-off in the Slabhold app, with one card holding off new challengers" }]}
+      big
+      action={<LandingPlay />}
+    />
+  );
+}
+
+/** The row of cards a profile opens on. */
 export function ProfileCardsSection({ media }: { media: LandingMedia }) {
   return (
     <Feature
       id="profile-cards"
-      at={2}
+      at={3}
       of={sectionCount(media)}
       title="Your cards, front and center"
       line="Your profile opens on your cards, in a row you can scroll."
       shots={[{ slot: media.screens.profileCards, alt: "A profile in the Slabhold app, with its row of cards scrolling sideways" }]}
-      big
     />
   );
 }
@@ -205,7 +225,7 @@ export function ScanSection({ media }: { media: LandingMedia }) {
   return (
     <Feature
       id="scan"
-      at={3}
+      at={4}
       of={sectionCount(media)}
       title="Scan a card. See what it sold for."
       line="Crop and straighten, a typed reveal, then the sold prices for that exact card."
@@ -218,7 +238,7 @@ export function CollectionSection({ media }: { media: LandingMedia }) {
   return (
     <Feature
       id="collection"
-      at={4}
+      at={5}
       of={sectionCount(media)}
       title="Your cards, and what they're worth."
       line="A cards-first grid, a value you can scrub, and the movers underneath."
@@ -226,19 +246,6 @@ export function CollectionSection({ media }: { media: LandingMedia }) {
         { slot: media.screens.collectionGrid, alt: "A collection in the Slabhold app, as a grid of cards" },
         { slot: media.screens.collectionValue, alt: "The collection value chart in the Slabhold app" },
       ]}
-    />
-  );
-}
-
-export function CatalogSection({ media }: { media: LandingMedia }) {
-  return (
-    <Feature
-      id="catalog"
-      at={5}
-      of={sectionCount(media)}
-      title="Swipe the catalog."
-      line="A feed of cards you can swipe through."
-      shots={[{ slot: media.screens.catalogFeed, alt: "The catalog swipe feed in the Slabhold app" }]}
     />
   );
 }

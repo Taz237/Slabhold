@@ -67,13 +67,14 @@ describe("landing copy", () => {
       "Talk cards here.",
       "A timeline that's only cards. Post pickups and pulls, follow collectors who chase what you chase, and see what cards really sold for.",
       "A timeline that's only cards.",
+      "Which one would you rather own?",
+      "Face-off puts two collectors' cards side by side. Five new match-ups every day, then Winner stays: ten rounds, one champion.",
+      "Play today's five",
       "Your cards, front and center",
       "Scan a card. See what it sold for.",
       "Crop and straighten, a typed reveal, then the sold prices for that exact card.",
       "Your cards, and what they're worth.",
       "A cards-first grid, a value you can scrub, and the movers underneath.",
-      "Swipe the catalog.",
-      "A feed of cards you can swipe through.",
       "The weekly board.",
       "Climb it each week, and bring a buddy with you.",
       "Join Slabhold",
@@ -92,6 +93,7 @@ describe("landing copy", () => {
     const html = await landingHtml();
     const words = ourWords(html);
     assert.doesNotMatch(words, /Quick Comp|see its comps|comp it in the app|Get the app/i);
+    assert.doesNotMatch(words, /catalog/i, "the catalog is gone from the app");
     assert.doesNotMatch(words, /Sample Rookie|\bSample\b|Replay/);
     assert.doesNotMatch(words, /\$128|\$412|\$\s?\d/);
     assert.doesNotMatch(words, /any card/i);
