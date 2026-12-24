@@ -266,6 +266,9 @@ describe("face-off results", () => {
     const owner = matchups[0].b.owner.id;
     assert.ok(parts.get(owner)?.some((pair) => pair.id === matchups[0].id && pair.owned === "b" && pair.mine === null));
     assert.equal((await readDayParts("2026-12-20", admin)).size, 0);
+    // Blocked either way: that pair is out of the push, as it is on the page.
+    data.blocks.push({ blocker_id: owner, blocked_id: uuid(2000) });
+    assert.deepEqual((await readDayParts(DAY, admin)).get(uuid(2000))?.some((pair) => pair.id === matchups[0].id) ?? false, false);
   });
 
   it("the next day's page points at them, and plays on without them", async () => {
@@ -275,6 +278,12 @@ describe("face-off results", () => {
     const next = await readFaceOffDay(uuid(7), NEXT, admin, pool);
     assert.deepEqual([next.teaser?.day, next.teaser?.detail], [DAY, `${matchups[2].b.player} took the day`]);
     assert.equal(next.matchups.length, 5);
+    // A read about yesterday that never answers doesn't hold up today.
+    const from = (admin as unknown as { rpc: (name: string, args: Row) => Promise<unknown> }).rpc;
+    let asked = 0;
+    (admin as unknown as { rpc: unknown }).rpc = (name: string, args: Row) => (name === "face_off_counts" && (asked += 1) === 1 ? new Promise(() => {}) : from(name, args));
+    const stuck = await readFaceOffDay(uuid(7), NEXT, admin, pool);
+    assert.deepEqual([stuck.teaser, stuck.matchups.length], [null, 5]);
     const quiet = fake();
     assert.equal((await readFaceOffDay(null, NOW, quiet.admin, quiet.pool)).teaser, null);
     assert.equal(await readFaceOffResults(null, DAY, NEXT, fake({ missing: true }).admin), null);

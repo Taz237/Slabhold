@@ -105,29 +105,32 @@ export function resultsHeadline(results: Pick<DayResults, "day" | "matchups">): 
   return { title: `${weekday(results.day)}'s results`, detail: monthDay(results.day) };
 }
 
-/** Under each pair: what happened, and how it went for the viewer. */
-export function pairLine(pair: ResultPair): { result: string; mine: string } {
+/** Under each pair: what happened, and how it went for the viewer. `winner` is a name apart from the words, so a long one can be cut short without losing "won". */
+export function pairLine(pair: ResultPair): { winner: string; result: string; mine: string } {
   const side = winnerOf(pair.votes);
   const picks = total(pair.votes);
-  const result = side ? `${pair[side].player} won` : picks === 0 ? "No picks" : picks < COUNTS_FROM ? "Too few picks to call" : "Dead even";
-  if (pair.owned) return { result, mine: "Your card" };
-  if (!pair.mine) return { result, mine: "" };
-  if (!side) return { result, mine: `You picked ${pair[pair.mine].player}` };
-  return { result, mine: pair.mine === side ? "You called it" : "You went the other way" };
+  const winner = side ? pair[side].player : "";
+  const result = side ? "won" : picks === 0 ? "No picks" : picks < COUNTS_FROM ? "Too few picks to call" : "Dead even";
+  if (pair.owned) return { winner, result, mine: "Your card" };
+  if (!pair.mine) return { winner, result, mine: "" };
+  if (!side) return { winner, result, mine: `You picked ${pair[pair.mine].player}` };
+  return { winner, result, mine: pair.mine === side ? "You called it" : "You went the other way" };
 }
 
-/** Null when no pair counted: nothing to point at. */
-export function resultsTeaser(results: DayResults): ResultsTeaser | null {
+/** Null when no pair counted: nothing to point at. `today` is the New York day: for half an hour past midnight the last finished day isn't yesterday. */
+export function resultsTeaser(results: DayResults, today: string): ResultsTeaser | null {
   const top = cardOfTheDay(results.matchups);
   if (!top) return null;
   const mine = ownWin(results.matchups);
   const { called, counted } = callsOf(results.matchups);
   const { pair, side } = mine ?? top;
   const other = side === "a" ? "b" : "a";
+  const yesterday = results.day === shiftDay(today, -1);
+  const inLine = `${yesterday ? "Yesterday" : weekday(results.day)}'s results are in`;
   return {
     day: results.day,
-    title: mine ? `Your ${pair[side].player} won` : counted > 0 ? calledLine(called, counted) : "Yesterday's results are in",
-    detail: mine ? `${picksLine(pair.votes, side)} yesterday` : counted > 0 ? "Yesterday's results are in" : `${pair[side].player} took the day`,
+    title: mine ? `Your ${pair[side].player} won` : counted > 0 ? calledLine(called, counted) : inLine,
+    detail: mine ? `${picksLine(pair.votes, side)} ${yesterday ? "yesterday" : `on ${weekday(results.day)}`}` : counted > 0 ? inLine : `${pair[side].player} took the day`,
     art: [pair[side], pair[other]],
   };
 }

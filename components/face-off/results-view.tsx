@@ -20,7 +20,7 @@ export function FaceOffResults({ results }: { results: DayResults }) {
         <ArrowLeft aria-hidden className="h-5 w-5" strokeWidth={1.5} />
         Face-off
       </Link>
-      <h1 className="mt-1 text-[1.75rem] leading-8 font-semibold tracking-tight text-balance">{title}</h1>
+      <h1 className="mt-1 text-[1.75rem] leading-8 font-semibold tracking-tight text-balance break-words">{title}</h1>
       <p className="mt-1 text-15 leading-6 text-zinc-600 tabular-nums dark:text-zinc-400">{nothing ? "Nobody's cards were up that day." : detail}</p>
 
       {top ? <TopCard pair={top.pair} side={top.side} /> : null}
@@ -33,8 +33,11 @@ export function FaceOffResults({ results }: { results: DayResults }) {
               <li key={pair.id}>
                 <PairRow as="div" item={pair} index={index} lit={winnerOf(pair.votes)} votes={pair.votes} />
                 <p className="mt-1.5 flex justify-between gap-3 px-1 text-13 leading-5">
-                  <span className="min-w-0 truncate font-medium">{line.result}</span>
-                  {line.mine ? <span className="shrink-0 text-zinc-600 dark:text-zinc-400">{line.mine}</span> : null}
+                  <span className={`flex gap-1 font-medium ${line.winner ? "min-w-0" : "shrink-0"}`}>
+                    {line.winner ? <span className="truncate">{line.winner}</span> : null}{" "}
+                    <span className="shrink-0">{line.result}</span>
+                  </span>
+                  {line.mine ? <span className={`text-zinc-600 dark:text-zinc-400 ${line.winner ? "shrink-0" : "min-w-0 truncate"}`}>{line.mine}</span> : null}
                 </p>
               </li>
             );
@@ -58,11 +61,12 @@ export function FaceOffResults({ results }: { results: DayResults }) {
 /** The day's winner, on the same purple floor as a Winner stays champion. */
 function TopCard({ pair, side }: { pair: DayResults["matchups"][number]; side: "a" | "b" }) {
   const card = pair[side];
+  const label = pair.owned === side ? "Card of the day, and it's yours" : "Card of the day";
   return (
-    <Link href={card.href} aria-label={`Card of the day: ${cardName(card)}, ${picksLine(pair.votes, side)}`} className={`tap mt-5 flex items-center gap-5 overflow-hidden rounded-2xl bg-violet-600 p-4 text-white ${FOCUS}`}>
+    <Link href={card.href} aria-label={`${label}: ${cardName(card)}, ${picksLine(pair.votes, side)}`} className={`tap mt-5 flex items-center gap-5 overflow-hidden rounded-2xl bg-violet-600 p-4 text-white ${FOCUS}`}>
       <CardPhoto card={card} eager className="face-crown w-[38%] max-w-44 shrink-0 shadow-[0_16px_32px_-12px_rgb(0_0_0/0.5)]" />
       <span className="min-w-0 flex-1">
-        <span className="block text-13 leading-5 text-violet-100">{pair.owned === side ? "Card of the day, and it's yours" : "Card of the day"}</span>
+        <span className="block text-13 leading-5 text-violet-100">{label}</span>
         <span className="mt-1 line-clamp-2 block text-[1.375rem] leading-7 font-semibold tracking-tight break-words">{card.player}</span>
         <span className="mt-0.5 line-clamp-2 block text-13 leading-5 text-violet-100">{[card.yearLabel, card.setName].filter(Boolean).join(" · ")}</span>
         <span className="mt-4 block font-mono text-[1.75rem] leading-none font-medium tabular-nums">{pair.votes[side]}</span>

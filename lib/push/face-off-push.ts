@@ -13,11 +13,12 @@ import type { ValuePushStore } from "./value-pushes";
  *
  * A card that lost is never a push, and neither is a day where nothing they did counted (a pair
  * counts from three picks). It goes out from 10 AM to 8 PM in the account's own time zone, outside
- * quiet hours. A row in public.value_push_log is claimed before the send, keyed by the finished
+ * quiet hours. With no zone saved, only when that's the time on both coasts. A row in public.value_push_log is claimed before the send, keyed by the finished
  * day, so a second sweep can never send it again.
  */
 
-export const FACE_OFF_PUSH_LIMIT = 400;
+/** With no zone saved, it must be 10 AM to 8 PM in both: the 18:00 UTC sweep, 1 PM and 10 AM. */
+const UNKNOWN_ZONES = ["America/New_York", "America/Los_Angeles"] as const;
 const BATCH = 8;
 /** A sweep stops starting new accounts after this long; the next sweep carries on. */
 const BUDGET_MS = 12_000;
@@ -25,7 +26,13 @@ const BUDGET_MS = 12_000;
 /** Everyone who had a part in the day: their own cards and picks, by account. */
 export type FaceOffDayParts = ReadonlyMap<string, readonly ResultPair[]>;
 
-export interface FaceOffPushStore extends Pick<ValuePushStore, "deviceAccounts" | "sentOn" | "prefs" | "claim"> {
+/** `zoneSaved` is false until they've changed a setting: their time zone is a guess. */
+export type FaceOffPrefs = NotificationPrefs & { zoneSaved: boolean };
+
+export interface FaceOffPushStore extends Pick<ValuePushStore, "sentOn" | "claim"> {
+  /** Of these, the accounts with a web push subscription or an iPhone device. */
+  withDevice(userIds: readonly string[]): Promise<string[]>;
+  prefs(userId: string): Promise<FaceOffPrefs>;
   /** The finished day's pairs, each as that account sees it. Only accounts with a card or a pick in it. */
   dayParts(day: string): Promise<FaceOffDayParts>;
 }
@@ -54,18 +61,23 @@ export async function runFaceOffPushes(input: {
   store: FaceOffPushStore;
   deliver: (userId: string, payload: PushPayload) => Promise<{ delivered: number }>;
   now: number;
+  /** Milliseconds it may spend, when the sweep has less left than usual. */
+  budgetMs?: number;
 }): Promise<FaceOffPushCounts> {
   const { store, now } = input;
   const counts: FaceOffPushCounts = { checked: 0, sent: 0, skipped: 0, failed: 0 };
   const day = finishedFaceOffDay(new Date(now));
   const at = new Date(now).toISOString();
+  const started = Date.now();
+  const budget = Math.min(BUDGET_MS, input.budgetMs ?? BUDGET_MS);
+  if (budget <= 0) return counts;
   let due: { userId: string; message: { title: string; body: string } }[];
   try {
     const parts = await store.dayParts(day);
     // Nobody had a part in it, or nothing counted: no other read.
     const news = new Map([...parts].flatMap(([userId, pairs]) => { const message = faceOffMessage(pairs); return message ? [[userId, message] as const] : []; }));
     if (news.size === 0) return counts;
-    const accounts = (await store.deviceAccounts(FACE_OFF_PUSH_LIMIT)).filter((userId) => news.has(userId));
+    const accounts = await store.withDevice([...news.keys()].sort());
     const sent = new Set((await store.sentOn(accounts, day)).filter((row) => row.kind === "face_off").map((row) => row.userId));
     due = accounts.filter((userId) => !sent.has(userId)).map((userId) => ({ userId, message: news.get(userId)! }));
   } catch {
@@ -73,16 +85,16 @@ export async function runFaceOffPushes(input: {
   }
 
   async function one({ userId, message }: (typeof due)[number]): Promise<"sent" | "skipped" | "failed"> {
-    const prefs: NotificationPrefs = await store.prefs(userId);
-    if (!prefs.faceOff || inQuietHours(prefs, new Date(now)) || !inSendHours(prefs.timeZone, now)) return "skipped";
+    const prefs = await store.prefs(userId);
+    const zones = prefs.zoneSaved ? [prefs.timeZone] : UNKNOWN_ZONES;
+    if (!prefs.faceOff || inQuietHours(prefs, new Date(now)) || !zones.every((zone) => inSendHours(zone, now))) return "skipped";
     // Claimed first: whatever happens to the send, it never goes out twice.
     if (!(await store.claim({ userId, kind: "face_off", sentOn: day, cardId: null, direction: null, at }))) return "skipped";
     return (await input.deliver(userId, faceOffPayload(day, message, now))).delivered > 0 ? "sent" : "failed";
   }
 
-  const started = Date.now();
   for (let index = 0; index < due.length; index += BATCH) {
-    if (Date.now() - started > BUDGET_MS) break;
+    if (Date.now() - started > budget) break;
     for (const result of await Promise.allSettled(due.slice(index, index + BATCH).map(one))) {
       counts.checked += 1;
       counts[result.status === "fulfilled" ? result.value : "failed"] += 1;

@@ -239,14 +239,19 @@ describe("Face-off results on screen", () => {
     await act(async () => root!.render(createElement(FaceOffResults, { results: value })));
   }
 
-  it("points at yesterday on the way in, steps aside once a pick is down, and is back on the recap", async () => {
+  it("points at yesterday on the way in, steps aside after the first pair, and is back on the recap", async () => {
     const teaser = { day: "2026-12-22", title: "You called 4 of 5", detail: "Yesterday's results are in", art: [card(9), card(10)] };
-    await show(day({ teaser, matchups: [pair(1)] }));
+    await show(day({ teaser }));
     const link = () => host.querySelector<HTMLAnchorElement>("[data-face-teaser]");
     assert.equal(link()?.getAttribute("href"), "/face-off/results/2026-12-22");
     assert.match(link()!.textContent!, /You called 4 of 5.*Yesterday's results are in/);
     await tap("Pick Player 1");
+    assert.ok(link(), "a tap never moves the cards");
+    await wait(500);
+    await tap("Next pair");
     assert.equal(link(), null);
+    await wait(500);
+    await tap("Pick Player 3");
     await wait(500);
     await tap("See how you did");
     assert.ok(link());
@@ -273,6 +278,7 @@ describe("Face-off results on screen", () => {
     await showResults(results([{ ...pair(1), votes: three, owned: "a" }]));
     assert.equal(host.querySelector("h1")?.textContent, "Your Player 1 won");
     assert.match(host.textContent!, /Card of the day, and it's yours/);
+    assert.ok(host.querySelector('[aria-label^="Card of the day, and it'))
   });
 
   it("a day with nothing to call offers no picture, and an empty day still leads back to the game", async () => {

@@ -3,6 +3,9 @@ import { runFaceOffPushes, type FaceOffPushStore } from "./face-off-push";
 import { runFirstScanReminders, type FirstScanStore } from "./first-scan";
 import { runValuePushes, type ValuePushStore } from "./value-pushes";
 
+/** The route has 60 seconds. Yesterday's Face-off results run last and start nothing new past this. */
+const FACE_OFF_BY_MS = 45_000;
+
 /** An actor id that matches nothing: only the overdue sweep claims rows. */
 const NO_ACTOR = "00000000-0000-0000-0000-000000000000";
 
@@ -23,6 +26,7 @@ export async function runPushSweep(input: {
   faceOff?: FaceOffPushStore | null;
 }): Promise<Record<string, unknown>> {
   const { dispatcher } = input;
+  const started = Date.now();
   if (!dispatcher) {
     if (!input.prune) return { ok: true, available: false };
     await input.prune();
@@ -51,6 +55,7 @@ export async function runPushSweep(input: {
         store: input.faceOff,
         deliver: (userId, payload) => deliverToUser(dispatcher, userId, payload, payload.ts),
         now: dispatcher.now?.() ?? Date.now(),
+        budgetMs: FACE_OFF_BY_MS - (Date.now() - started),
       })
     : null;
   return {

@@ -3,9 +3,9 @@ import { describe, it } from "node:test";
 import type { FaceCard, Side, Votes } from "@/lib/face-off/game";
 import type { ResultPair } from "@/lib/face-off/results";
 import { apnsBody } from "./apns";
-import { faceOffMessage, faceOffPayload, runFaceOffPushes, type FaceOffPushStore } from "./face-off-push";
+import { faceOffMessage, faceOffPayload, runFaceOffPushes, type FaceOffPrefs, type FaceOffPushStore } from "./face-off-push";
 import type { PushPayload } from "./payload";
-import { DEFAULT_PREFS, FACE_OFF_TOGGLE, prefsFromRow, prefsToRow, type NotificationPrefs } from "./prefs";
+import { DEFAULT_PREFS, FACE_OFF_TOGGLE, prefsFromRow, prefsToRow } from "./prefs";
 import type { ValuePushClaim } from "./value-pushes";
 
 const card = (n: number) => ({ id: `c${n}`, player: `Player ${n}` }) as unknown as FaceCard;
@@ -14,7 +14,7 @@ const pair = (slot: number, votes: Votes, extra: { mine?: Side; owned?: Side } =
 const TEN = Date.parse("2026-12-24T15:00:00Z");
 const DAY = "2026-12-23";
 
-function setup(parts: Record<string, ResultPair[]>, options: { prefs?: Record<string, Partial<NotificationPrefs>>; devices?: string[]; claim?: "refused"; broken?: boolean } = {}) {
+function setup(parts: Record<string, ResultPair[]>, options: { prefs?: Record<string, Partial<FaceOffPrefs>>; devices?: string[]; claim?: "refused"; broken?: boolean } = {}) {
   const log: ValuePushClaim[] = [];
   const sends: { userId: string; payload: PushPayload }[] = [];
   const asked: string[] = [];
@@ -25,15 +25,15 @@ function setup(parts: Record<string, ResultPair[]>, options: { prefs?: Record<st
       if (options.broken) throw new Error("no table");
       return new Map(Object.entries(parts));
     },
-    async deviceAccounts() {
+    async withDevice(userIds) {
       reads += 1;
-      return options.devices ?? Object.keys(parts);
+      return userIds.filter((userId) => !options.devices || options.devices.includes(userId));
     },
     async sentOn(userIds, date) {
       return log.filter((row) => userIds.includes(row.userId) && row.sentOn === date);
     },
     async prefs(userId) {
-      return { ...DEFAULT_PREFS, ...options.prefs?.[userId] };
+      return { ...DEFAULT_PREFS, zoneSaved: true, ...options.prefs?.[userId] };
     },
     async claim(row) {
       if (options.claim || log.some((item) => item.userId === row.userId && item.kind === row.kind && item.sentOn === row.sentOn)) return false;
@@ -41,7 +41,7 @@ function setup(parts: Record<string, ResultPair[]>, options: { prefs?: Record<st
       return true;
     },
   };
-  const run = (now = TEN) => runFaceOffPushes({ store, now, deliver: async (userId, payload) => (sends.push({ userId, payload }), { delivered: 1 }) });
+  const run = (now = TEN, budgetMs?: number) => runFaceOffPushes({ store, now, budgetMs, deliver: async (userId, payload) => (sends.push({ userId, payload }), { delivered: 1 }) });
   return { run, sends, log, asked, reads: () => reads };
 }
 const won = [pair(1, { a: 8, b: 3 }, { owned: "a" })];
@@ -96,6 +96,18 @@ describe("Face-off push: when it goes out", () => {
     assert.deepEqual(await run(), { checked: 4, sent: 1, skipped: 3, failed: 0 });
     await run(Date.parse("2026-12-24T18:00:00Z"));
     assert.deepEqual(sends.map((send) => send.userId), ["owner", "quiet", "west"]);
+  });
+  it("with no time zone saved, waits until it's a fair hour on both coasts", async () => {
+    const { run, sends } = setup({ owner: won }, { prefs: { owner: { zoneSaved: false } } });
+    assert.equal((await run()).sent, 0, "10 AM in New York is 7 AM in Los Angeles");
+    assert.equal((await run(Date.parse("2026-12-24T18:00:00Z"))).sent, 1);
+    assert.equal(sends.length, 1);
+  });
+  it("starts nothing when the sweep has no time left", async () => {
+    const { run, asked } = setup({ owner: won });
+    assert.equal((await run(TEN, -1)).sent, 0);
+    assert.equal(asked.length, 0);
+    assert.equal((await run(TEN, 5000)).sent, 1);
   });
   it("sends nothing before its database change has run, when a read fails, or when nobody played", async () => {
     const refused = setup({ owner: won }, { claim: "refused" });

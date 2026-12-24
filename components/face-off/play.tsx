@@ -253,8 +253,8 @@ function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: b
         ? resultLine(current.votes, shown)
         : "");
 
-  // Yesterday's news is for the way in. Once a pick is down, it's all about today.
-  const fresh = !matchups.some((item) => item.mine || done(item, watched));
+  // Yesterday's news is for the way in. It stays through the first pair, so a tap never moves the cards.
+  const fresh = !matchups.some((item) => item.id !== current.id && (item.mine || done(item, watched)));
 
   return (
     <div>

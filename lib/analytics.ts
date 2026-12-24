@@ -121,6 +121,7 @@ export const PAGE_PATTERNS = [
   "/comp",
   "/compose",
   "/face-off",
+  "/face-off/results/[day]",
   "/forgot-password",
   "/home",
   "/i/[username]",

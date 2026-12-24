@@ -42,19 +42,25 @@ describe("Face-off results", () => {
   });
 
   it("says what happened to each pair", () => {
-    assert.deepEqual(pairLine(pair(1, { a: 3, b: 1 }, { mine: "a" })), { result: "Player 1 won", mine: "You called it" });
-    assert.deepEqual(pairLine(pair(1, { a: 3, b: 1 }, { mine: "b" })), { result: "Player 1 won", mine: "You went the other way" });
-    assert.deepEqual(pairLine(pair(1, { a: 1, b: 0 }, { mine: "a" })), { result: "Too few picks to call", mine: "You picked Player 1" });
-    assert.deepEqual(pairLine(pair(1, { a: 0, b: 0 }, { owned: "b" })), { result: "No picks", mine: "Your card" });
-    assert.deepEqual(pairLine(pair(1, { a: 2, b: 2 })), { result: "Dead even", mine: "" });
+    assert.deepEqual(pairLine(pair(1, { a: 3, b: 1 }, { mine: "a" })), { winner: "Player 1", result: "won", mine: "You called it" });
+    assert.deepEqual(pairLine(pair(1, { a: 3, b: 1 }, { mine: "b" })), { winner: "Player 1", result: "won", mine: "You went the other way" });
+    assert.deepEqual(pairLine(pair(1, { a: 1, b: 0 }, { mine: "a" })), { winner: "", result: "Too few picks to call", mine: "You picked Player 1" });
+    assert.deepEqual(pairLine(pair(1, { a: 0, b: 0 }, { owned: "b" })), { winner: "", result: "No picks", mine: "Your card" });
+    assert.deepEqual(pairLine(pair(1, { a: 2, b: 2 })), { winner: "", result: "Dead even", mine: "" });
   });
 
   it("points at the results only when a pair counted, with the winner first", () => {
-    assert.equal(resultsTeaser(day(pair(1, { a: 1, b: 1 }))), null);
-    const plain = resultsTeaser(day(pair(1, { a: 1, b: 4 })));
+    assert.equal(resultsTeaser(day(pair(1, { a: 1, b: 1 })), "2026-12-24"), null);
+    const plain = resultsTeaser(day(pair(1, { a: 1, b: 4 })), "2026-12-24");
     assert.deepEqual([plain?.title, plain?.detail, plain?.art.map((item) => item.player)], ["Yesterday's results are in", "Player 2 took the day", ["Player 2", "Player 1"]]);
-    const mine = resultsTeaser(day(pair(1, { a: 1, b: 4 }, { owned: "b" })));
+    const mine = resultsTeaser(day(pair(1, { a: 1, b: 4 }, { owned: "b" })), "2026-12-24");
     assert.deepEqual([mine?.title, mine?.detail], ["Your Player 2 won", "4 of 5 picks yesterday"]);
+  });
+
+  it("just past midnight the last finished day isn't yesterday, so it goes by its name", () => {
+    const late = resultsTeaser(day(pair(1, { a: 1, b: 4 }, { mine: "b" })), "2026-12-25");
+    assert.deepEqual([late?.title, late?.detail], ["You called it", "Wednesday's results are in"]);
+    assert.equal(resultsTeaser(day(pair(1, { a: 1, b: 4 }, { owned: "b" })), "2026-12-25")?.detail, "4 of 5 picks on Wednesday");
   });
 
   it("takes real days only", () => {

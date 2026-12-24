@@ -167,7 +167,8 @@ const MAX_VOTE_PAGES = 50;
 
 /**
  * A finished day split by person, for the push about it: each account's own cards and picks, and
- * nobody else's. Pairs with a card that isn't public any more are left out.
+ * nobody else's. Left out, the same as on the page: pairs with a card that isn't public any more,
+ * and pairs with a card of someone they blocked or who blocked them.
  */
 export async function readDayParts(day: string, admin: Admin): Promise<Map<string, ResultPair[]>> {
   const pairs = await readPairs(admin, day);
@@ -176,7 +177,16 @@ export async function readDayParts(day: string, admin: Admin): Promise<Map<strin
   const ids = pairs.map((row) => text(row.id));
   const [byId, counts] = await Promise.all([readFaces(admin, pairs.flatMap((row) => [text(row.card_a), text(row.card_b)])), readCounts(admin, ids)]);
   const shown = new Map(shownPairs(pairs, byId, new Set(), new Map(), null).map((item) => [item.id, { ...item, votes: counts.get(item.id) ?? { a: 0, b: 0 } }]));
-  const add = (userId: string, pair: ResultPair) => void parts.set(userId, [...(parts.get(userId) ?? []), pair]);
+  const owners = [...new Set([...shown.values()].flatMap((pair) => [pair.a.owner.id, pair.b.owner.id]))];
+  const [blockers, blocked] = await Promise.all([
+    admin.from("blocks").select("blocker_id, blocked_id").in("blocker_id", owners),
+    admin.from("blocks").select("blocker_id, blocked_id").in("blocked_id", owners),
+  ]);
+  const apart = new Set([...rows(blockers as Reply), ...rows(blocked as Reply)].flatMap((row) => [`${text(row.blocker_id)}:${text(row.blocked_id)}`, `${text(row.blocked_id)}:${text(row.blocker_id)}`]));
+  const add = (userId: string, pair: ResultPair) => {
+    if (apart.has(`${userId}:${pair.a.owner.id}`) || apart.has(`${userId}:${pair.b.owner.id}`)) return;
+    parts.set(userId, [...(parts.get(userId) ?? []), pair]);
+  };
   for (const pair of shown.values()) {
     for (const side of ["a", "b"] as const) add(pair[side].owner.id, { ...pair, owned: side });
   }
@@ -199,14 +209,19 @@ export async function readDayParts(day: string, admin: Admin): Promise<Map<strin
   return parts;
 }
 
-/** The line about the last finished day. The game never waits on it failing. */
+/** The game waits this long for the line about yesterday, then goes on without it. */
+const TEASER_WAIT_MS = 1200;
+
+/** The line about the last finished day. A read that fails or drags never holds up the game. */
 async function readTeaser(viewerId: string | null, now: Date, admin: Admin) {
-  try {
-    const results = await readFaceOffResults(viewerId, finishedFaceOffDay(now), now, admin);
-    return results && resultsTeaser(results);
-  } catch {
-    return null;
-  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((done) => {
+    timer = setTimeout(() => done(null), TEASER_WAIT_MS);
+  });
+  const read = readFaceOffResults(viewerId, finishedFaceOffDay(now), now, admin)
+    .then((results) => results && resultsTeaser(results, snapshotDateInNewYork(now)))
+    .catch(() => null);
+  return Promise.race([read, late]).finally(() => clearTimeout(timer));
 }
 
 /** Today for one viewer. A pair's votes come only after their own pick, so nobody is led. */
