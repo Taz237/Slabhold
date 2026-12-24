@@ -17,7 +17,7 @@ export function PostSkeleton({ withCard = false }: { withCard?: boolean }) {
         {withCard ? (
           <div className="mx-auto mt-4 w-[68%] max-w-[300px]">
             <div className="skeleton-shimmer aspect-[5/7] w-full rounded-xl" />
-            <div className="skeleton-shimmer mt-2.5 h-3 w-3/4 rounded-full" />
+            <div className="skeleton-shimmer mt-2 h-28 w-full rounded-xl opacity-70" />
           </div>
         ) : null}
         <div className="mt-4 flex justify-between pr-8">

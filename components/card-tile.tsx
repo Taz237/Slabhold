@@ -86,6 +86,7 @@ export function CardTile({
   density = "regular",
   countUp = false,
   artFit,
+  caption,
   className = "",
   style,
   children,
@@ -126,12 +127,14 @@ export function CardTile({
    * the whole page when on screen, for the first few tiles of a rail or grid.
    */
   prefetch?: boolean;
-  /** Compact: tighter text under the art, for rails and 3-column grids. Post: a step larger, on timeline posts. */
-  density?: "regular" | "compact" | "post";
+  /** Compact: tighter text under the art, for rails and 3-column grids. */
+  density?: "regular" | "compact";
   /** The gain chip's % counts up once (Home rail, first paint). */
   countUp?: boolean;
   /** "hug" fits a raw card's art to its photo, for posts. Grids leave it unset. */
   artFit?: SlabFit;
+  /** Drawn under the art in place of the name, set and price lines, on timeline posts. */
+  caption?: ReactNode;
   className?: string;
   style?: CSSProperties;
   /** Below the tile link, e.g. an eBay sold link. */
@@ -161,12 +164,8 @@ export function CardTile({
   const placeholder = showPhotoPlaceholder(source, status);
   const compact = density === "compact";
   // Name and price, then year and set, by density.
-  const mainText = compact ? "text-13" : density === "post" ? "text-15" : "text-sm";
-  const captionText = compact
-    ? "text-11 leading-4"
-    : density === "post"
-      ? "text-13 leading-[1.125rem]"
-      : "text-xs";
+  const mainText = compact ? "text-13" : "text-sm";
+  const captionText = compact ? "text-11 leading-4" : "text-xs";
 
   return (
     <Tag data-tile={card.id} className={`relative ${className}`.trim()} style={style}>
@@ -191,6 +190,7 @@ export function CardTile({
             {sold ? <SoldRibbon /> : null}
           </div>
         </div>
+        {caption ?? (
         <div className={compact ? "mt-1.5 px-0.5" : "mt-2 px-0.5"} data-density={density}>
           {badge}
           <div className="flex min-w-0 items-center gap-1.5">
@@ -253,6 +253,7 @@ export function CardTile({
             </p>
           ) : null}
         </div>
+        )}
       </Link>
       {placeholder && addPhotoHref ? (
         <AddPhotoHint href={addPhotoHref} playerName={card.playerName} />
