@@ -572,7 +572,10 @@ function evidenceFrom(read: ScanRead, directory: readonly IndexedDirectoryPlayer
   // A near name (one or two letters off) from a sport the card rules out is nobody: a Bills card
   // reading "JAMES COOK" is never the Nationals' James Wood.
   // Nor is a whole name inside a bio: Walter Payton on a basketball card is somebody he read about.
-  const otherSport = (hit: RawPlayerHit) => (hit.score < 1 || !hit.nameplate) && cardSports.length > 0 && !cardSports.includes(hit.sport);
+  // Only what says the sport for sure counts there: GIANTS and CARDINALS are two sports' teams.
+  const surelySports = sides.flatMap((side) => [side.team?.sport ?? "", side.sportHint ?? "", titleCase(productLineOf(side.lines)?.sport ?? "")]).filter(Boolean);
+  const against = (hit: RawPlayerHit, sports: readonly string[]) => sports.length > 0 && !sports.includes(hit.sport);
+  const otherSport = (hit: RawPlayerHit) => (hit.score < 1 ? against(hit, cardSports) : !hit.nameplate && against(hit, surelySports));
   for (const hit of sides.flatMap((side) => side.players).filter((item) => !otherSport(item))) {
     const seen = players.find((item) => item.name === hit.name && item.sport === hit.sport);
     if (!seen) players.push({ ...hit });
@@ -2048,16 +2051,19 @@ function namesSection(phrase: string, text: string): boolean {
   return ` ${normInterest(text)} `.includes(` ${normInterest(phrase).trim()} `);
 }
 
+/** The player's last name, every time the card prints it as a name: its first letter a capital, so never the "judge" in "scouts judge his arm". */
+function timesNamed(player: string, cardText: string): number {
+  const last = normInterest(withoutSuffix(player)).split(" ").filter(Boolean).pop() ?? "";
+  return cardText.split(/[^\p{L}'’-]+/u).filter((word) => /^\p{Lu}/u.test(word) && normInterest(word.replace(/['’]s$/i, "")).trim() === last).length;
+}
+
 /** More listed players than this with one last name (Williams, Johnson), and a bio can mean any of them. */
 const RARE_SURNAME = 5;
 
-/**
- * The player's last name is a word on the card, and it can only mean him: not a word cards print
- * (Green), not also a first name (the Walter in "Walter Payton"), not one that many players have.
- */
-function surnameWritten(player: string, cardText: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
+/** The last name can only mean him: not a word cards print (Green), not also a first name (Walter), not one many players have. */
+function rareSurname(player: string, directory: readonly IndexedDirectoryPlayer[]): boolean {
   const last = normInterest(withoutSuffix(player)).split(" ").filter(Boolean).pop() ?? "";
-  if (last.length < 4 || cardWord(last) || CARD_PHRASE_WORDS.has(last) || !` ${normInterest(cardText)} `.includes(` ${last} `)) return false;
+  if (last.length < 4 || cardWord(last) || CARD_PHRASE_WORDS.has(last)) return false;
   let same = 0;
   for (const other of directory) {
     if (!other.name.toLowerCase().includes(last)) continue;
@@ -2149,13 +2155,14 @@ function withLookedUpPlayer(
   // A name was read and no source agrees with it: never swapped for someone else.
   if (printed.length > 0 || evidence.slab) return evidence;
   if (card.yearPrinted && people.size === 1) return named(listed[0].player, "checklist", listed[0].sport);
-  // A number several cards share, and one of those players' last names in the card's own words
-  // ("reeling in Embiid"): that is his card. Two of them there, and nothing says which: open.
+  // A number several cards share, and the bio is about one of them: his last name twice or more
+  // ("reeling in Embiid", "plucking Embiid"), and nobody else who shares the number named at all.
+  // One mention is a rival, a teammate or somebody he watched growing up.
   if (people.size > 1) {
-    const written = listed.filter((item) => surnameWritten(item.player, cardText, directory));
-    const who = new Set(written.map((item) => nameKey(item.player)));
-    if (who.size === 1) return named(written[0].player, "checklist", written[0].sport);
-    if (who.size > 1) return evidence;
+    const about = listed.filter((item) => timesNamed(item.player, cardText) > 0);
+    if (new Set(about.map((item) => nameKey(item.player))).size === 1 && timesNamed(about[0].player, cardText) >= 2 && rareSurname(about[0].player, directory)) {
+      return named(about[0].player, "checklist", about[0].sport);
+    }
   }
   // A number inserts share: the base card's player, when nothing says the card is anything else.
   if (card.yearPrinted && people.size > 1 && !evidence.isAuto && !evidence.subset && !evidence.insert) {
