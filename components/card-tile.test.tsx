@@ -49,7 +49,7 @@ function profileGrid(cards: PublicCard[], values = new Map<string, CardValueResu
 
 function postTile(
   partial: Partial<PublicCard> = {},
-  extra: { priceText?: string | null; soldHref?: string | null; href?: string } = {},
+  extra: { priceText?: string | null; soldHref?: string | null; href?: string; salesLine?: string | null } = {},
 ) {
   return render(
     createElement(PostCardTile, {
@@ -57,6 +57,7 @@ function postTile(
       href: extra.href ?? "/cards/c1",
       priceText: extra.priceText ?? null,
       soldHref: extra.soldHref ?? null,
+      salesLine: extra.salesLine,
     }),
   );
 }
@@ -169,20 +170,16 @@ describe("PostCardTile", () => {
 describe("390px layout", () => {
   it("keeps long names and prices inside the tile", () => {
     const long = "Giannis Antetokounmpo Milwaukee Signature Rookie Patch Auto";
-    for (const html of [
-      profileGrid(
-        [card({ playerName: long, setBrand: long })],
-        new Map([["c1", ok(1234567)]]),
-      ),
-      postTile({ playerName: long, setBrand: long }, { priceText: `${long} · $1,234,567.00` }),
-    ]) {
-      const name = html.match(/<p class="([^"]*)">Giannis/)?.[1] ?? "";
-      assert.match(name, /\bmin-w-0\b/);
-      assert.match(name, /\btruncate\b/);
-      assert.match(html, /<p class="[^"]*\btruncate\b[^"]*">[^<]*Giannis[^<]*<\/p>/);
-      assert.match(html, /<p class="min-w-0 truncate text-(sm|15) font-semibold[^"]*" title=/);
-      assert.doesNotMatch(html, /(?<![\w-])(?:w|min-w)-\[\d+px\]/);
-    }
+    const grid = profileGrid([card({ playerName: long, setBrand: long })], new Map([["c1", ok(1234567)]]));
+    const name = grid.match(/<p class="([^"]*)">Giannis/)?.[1] ?? "";
+    assert.match(name, /\bmin-w-0\b/);
+    assert.match(name, /\btruncate\b/);
+    assert.match(grid, /<p class="min-w-0 truncate text-sm font-semibold[^"]*" title=/);
+    // On a post the name wraps to 2 lines, and the date drops under a price that fills the row.
+    const post = postTile({ playerName: long, setBrand: long }, { priceText: "$1,234,567.00 · Dec 2", salesLine: "1 sale" });
+    assert.match(post, /<p class="[^"]*\bline-clamp-2\b[^"]*\bbreak-words\b[^"]*">Giannis/);
+    assert.match(post, /data-price-strip="price" class="[^"]*\bflex-wrap\b/);
+    for (const html of [grid, post]) assert.doesNotMatch(html, /(?<![\w-])(?:w|min-w)-\[\d+px\]/);
     // A card with no sales: "No sales yet" stays inside the tile too, and is not set like a price.
     const none = profileGrid([card({ playerName: long, setBrand: long })]);
     assert.match(none, /<p data-no-value="" class="min-w-0 truncate text-sm font-medium[^"]*">No sales yet<\/p>/);
@@ -215,7 +212,7 @@ describe("390px layout", () => {
 describe("Post tile size (timeline posts only)", () => {
   const name = (html: string) => html.match(/<p class="([^"]*)">Luka Dončić<\/p>/)?.[1] ?? "";
   const caption = (html: string) => html.match(/<p class="([^"]*)">2018 · Prizm<\/p>/)?.[1] ?? "";
-  const price = (html: string) => html.match(/<p class="([^"]*)" title="\$412\.00" data-price="">/)?.[1] ?? "";
+  const price = (html: string) => html.match(/<p data-price="" class="([^"]*)">\$412\.00/)?.[1] ?? "";
 
   it("draws the post card a little bigger than before: 68% wide, 300px at most (was 60%, 260px)", () => {
     const html = postTile();
@@ -223,21 +220,49 @@ describe("Post tile size (timeline posts only)", () => {
     assert.match(html, /^<div data-tile="c1" class="[^"]*\bw-\[68%\][^"]*\bmax-w-\[300px\]/);
   });
 
-  it("sets the name and price at 15px and the year and set at 13px on a post", () => {
-    const html = postTile({}, { priceText: "$412.00" });
-    assert.match(html, /data-density="post"/);
-    assert.match(name(html), /\btext-15\b/);
-    assert.doesNotMatch(name(html), /\btext-sm\b/);
+  it("puts the caption on one plate: name, then year and set, then the price in its own strip", () => {
+    const html = postTile({ isRookie: true }, { priceText: "$412.00", salesLine: "6 sales" });
+    assert.match(html, /data-post-caption=""/);
+    assert.match(html, /<p class="[^"]*\btext-17\b[^"]*">Luka Dončić<\/p>/);
+    assert.match(html, />RC</);
     assert.match(caption(html), /\btext-13\b/);
-    assert.doesNotMatch(caption(html), /\btext-xs\b/);
-    assert.match(price(html), /\btext-15\b/);
+    assert.match(price(html), /\btext-xl\b/);
+    assert.ok(html.indexOf("Luka Dončić</p>") < html.indexOf("2018 · Prizm</p>"));
+    assert.ok(html.indexOf("2018 · Prizm</p>") < html.indexOf('data-price=""'));
+  });
+
+  it("splits a last sale: the dollar is the price, the date sits with the sale count", () => {
+    const html = postTile({}, { priceText: "$874 · Oct 31", salesLine: "1 sale" });
+    assert.match(html, /data-price="" class="[^"]*">\$874<\/p>/);
+    assert.match(html, /data-tile-sales=""[^>]*>1 sale · Oct 31<\/p>/);
+    const range = postTile({}, { priceText: "$10–$25", salesLine: "2 sales" });
+    assert.match(range, /data-price="" class="[^"]*">\$10–\$25<\/p>/);
+    assert.match(range, /data-tile-sales=""[^>]*>2 sales<\/p>/);
+  });
+
+  it("purple is for a real price only: no sales, updating and loading stay neutral", () => {
+    const strip = (html: string) => /data-price-strip="([^"]*)" class="([^"]*)"/.exec(html);
+    assert.equal(strip(postTile({}, { priceText: "$412.00" }))?.[1], "price");
+    assert.match(strip(postTile({}, { priceText: "$412.00" }))?.[2] ?? "", /violet/);
+    for (const priceText of ["No sales yet", "Value updating", "…", null]) {
+      const html = postTile({}, { priceText });
+      assert.equal(strip(html)?.[1], "none", String(priceText));
+      assert.doesNotMatch(strip(html)?.[2] ?? "", /violet/);
+      assert.doesNotMatch(html, /data-price=""/);
+    }
+  });
+
+  it("the strip keeps its height while the price loads, so the post never jumps", () => {
+    const height = (html: string) => /data-price-strip="[^"]*" class="[^"]*\b(min-h-\d+)\b/.exec(html)?.[1];
+    assert.ok(height(postTile({}, { priceText: "…" })));
+    assert.equal(height(postTile({}, { priceText: "…" })), height(postTile({}, { priceText: "$412.00" })));
   });
 
   it("leaves the collection grid's text as it was", () => {
     const html = profileGrid([card()], new Map([["c1", ok(412)]]));
     assert.match(name(html), /\btext-sm\b/);
     assert.match(caption(html), /\btext-xs\b/);
-    assert.doesNotMatch(html, /data-density="post"|w-\[68%\]/);
+    assert.doesNotMatch(html, /data-post-caption|w-\[68%\]/);
     assert.doesNotMatch(name(html) + caption(html), /text-15|text-13/);
   });
 

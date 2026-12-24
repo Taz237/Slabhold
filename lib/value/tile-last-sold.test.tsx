@@ -261,7 +261,7 @@ describe("tiles at 390px", () => {
         soldHref: null,
       }),
     );
-    assert.match(html, /data-price="">\$38 · Dec 2</);
+    assert.match(html, /data-price=""[^>]*>\$38</);
     assert.match(html, /aria-label="Sample Player 2018 Prizm, Raw, Last sold \$38\.00 on Dec 2"/);
   });
 });
