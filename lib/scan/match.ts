@@ -2054,7 +2054,7 @@ function namesSection(phrase: string, text: string): boolean {
 /** The player's last name, every time the card prints it as a name: its first letter a capital, so never the "judge" in "scouts judge his arm". */
 function timesNamed(player: string, cardText: string): number {
   const last = normInterest(withoutSuffix(player)).split(" ").filter(Boolean).pop() ?? "";
-  return cardText.split(/[^\p{L}'’-]+/u).filter((word) => /^\p{Lu}/u.test(word) && normInterest(word.replace(/['’]s$/i, "")).trim() === last).length;
+  return cardText.split(/[^\p{L}'’-]+/u).filter((word) => /^\p{Lu}/u.test(word) && normInterest(word.replace(/['’]s$/i, "")).split(" ").filter(Boolean).pop() === last).length;
 }
 
 /** More listed players than this with one last name (Williams, Johnson), and a bio can mean any of them. */
@@ -2066,6 +2066,8 @@ function rareSurname(player: string, directory: readonly IndexedDirectoryPlayer[
   if (last.length < 4 || cardWord(last) || CARD_PHRASE_WORDS.has(last)) return false;
   let same = 0;
   for (const other of directory) {
+    // A checklist row with the team stuck on the name ("Ja Morant Memphis Grizzlies") has no last name to look for.
+    if (other.team && normInterest(other.team).split(" ").pop() === last) return false;
     if (!other.name.toLowerCase().includes(last)) continue;
     const parts = normInterest(withoutSuffix(other.name)).split(" ").filter(Boolean);
     if (parts[0] === last) return false;
@@ -2160,7 +2162,10 @@ function withLookedUpPlayer(
   // One mention is a rival, a teammate or somebody he watched growing up.
   if (people.size > 1) {
     const about = listed.filter((item) => timesNamed(item.player, cardText) > 0);
-    if (new Set(about.map((item) => nameKey(item.player))).size === 1 && timesNamed(about[0].player, cardText) >= 2 && rareSurname(about[0].player, directory)) {
+    // Nor is he on another team than the one the card prints, and a word of the set is nobody's name.
+    const his = !evidence.teamName || about.some((item) => teamsAgree(evidence.teamName!, item.team));
+    const inSet = words(card.setBrand).includes(words(withoutSuffix(about[0]?.player ?? "")).pop() ?? "");
+    if (new Set(about.map((item) => nameKey(item.player))).size === 1 && his && !inSet && timesNamed(about[0].player, cardText) >= 2 && rareSurname(about[0].player, directory)) {
       return named(about[0].player, "checklist", about[0].sport);
     }
   }
