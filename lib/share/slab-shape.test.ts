@@ -61,7 +61,7 @@ describe("share slab shape", () => {
     assert.equal(shared.slabs.length, 2);
     assert.deepEqual(shared.slabs[0], model.slabs[0]);
     assert.equal("shape" in shared.slabs[0]!, false);
-    assert.equal(shared.slabs[1]?.shape, "portrait");
+    assert.equal(shared.slabs[1]?.shape, "photo");
   });
 
   it("draws a landscape slab 7:5 and keeps the portrait slab as it was", () => {
@@ -72,6 +72,7 @@ describe("share slab shape", () => {
     assert.ok(slab);
     const portrait = slabHeight(slab, 300);
     assert.equal(slabHeight({ ...slab, shape: "portrait" }, 300), portrait);
+    assert.equal(slabHeight({ ...slab, shape: "photo" }, 300), portrait);
     assert.equal(portrait - slabHeight({ ...slab, shape: "landscape" }, 300), 378 - 193);
   });
 });

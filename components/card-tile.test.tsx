@@ -91,12 +91,10 @@ describe("ProfileCardGrid", () => {
     assert.match(html, />9\.5</);
   });
 
-  it("keeps the eBay sold link outside the tile link when there is no price", () => {
+  it("adds no search link under a card with no price: its own page has one", () => {
     const html = profileGrid([card()], new Map([["c1", { ...ok(0), status: "no_sales", median: null } as CardValueResult]]));
-    const link = html.match(/<a[^>]*href="\/u\/luka77[^"]*"[\s\S]*?<\/a>/)?.[0] ?? "";
-    assert.ok(link);
-    assert.doesNotMatch(link, /ebay\.com/);
-    assert.match(html, /href="https:\/\/www\.ebay\.com[^"]*"/);
+    assert.match(html, /No sales yet/);
+    assert.doesNotMatch(html, /ebay\.com|Search recent sales/);
   });
 
   it("never shows the owner's needs-details dot or an add-photo link", () => {
