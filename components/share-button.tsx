@@ -120,10 +120,13 @@ export function ShareIconButton({
   title,
   label,
   variant = "outline",
+  compact = false,
 }: {
   path: string;
   title: string;
   label: string;
+  /** Drawn as tall as the buttons beside it. The tap target stays 44px. */
+  compact?: boolean;
   /** Ghost: no ring, for a page header. The tap target stays 44px. */
   variant?: "outline" | "ghost";
 }) {
@@ -135,7 +138,7 @@ export function ShareIconButton({
         type="button"
         aria-label={label}
         onClick={(event) => void share(event)}
-        className={`hit-44 tap grid h-11 w-11 shrink-0 place-items-center rounded-full text-zinc-800 dark:text-zinc-100 ${
+        className={`hit-44 tap grid ${compact ? "h-9 w-9" : "h-11 w-11"} shrink-0 place-items-center rounded-full text-zinc-800 dark:text-zinc-100 ${
           variant === "ghost"
             ? "hover:bg-zinc-100 dark:hover:bg-white/10"
             : "border border-zinc-300 dark:border-white/20"

@@ -378,6 +378,18 @@ export function ProfileView({
             </span>
           </button>
         ) : null}
+        {!isOwn ? (
+          // Up here so share, Message and Following fit one row beside the picture.
+          <div inert={ready ? undefined : true} className="absolute top-1 right-1 z-[1]">
+            <SafetyMenu
+              targetType="user"
+              targetId={profile.id}
+              reportedUserId={profile.id}
+              username={profile.username}
+              onPhoto
+            />
+          </div>
+        ) : null}
         {profile.coverDataUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={profile.coverDataUrl} alt="" className="h-full w-full object-cover" />
@@ -391,15 +403,17 @@ export function ProfileView({
         )}
       </div>
       <div className="px-4">
-        <div className="flex items-end justify-between big:flex-col big:items-start big:gap-3">
+        {/* Under 375px the buttons go below the picture, still in one row. */}
+        <div className="flex items-end justify-between gap-2 max-[374px]:flex-col max-[374px]:items-start max-[374px]:gap-3 big:flex-col big:items-start big:gap-3">
+          {/* Positioned, because the banner is: initials would be painted under it. */}
           <Avatar
             name={profile.displayName}
             image={profile.avatarDataUrl}
             accent={profile.accent}
-            className="-mt-14 h-24 w-24 shrink-0 text-xl ring-4 ring-[var(--background)]"
+            className="relative -mt-12 h-24 w-24 shrink-0 text-xl ring-4 ring-[var(--background)]"
           />
           {/* The buttons answer once the full load is in: follows, blocks and mutes come with it. */}
-          <div inert={ready ? undefined : true} className="mb-1 flex max-w-[17rem] flex-wrap items-center justify-end gap-2 big:max-w-full big:justify-start">
+          <div data-profile-actions="" inert={ready ? undefined : true} className="mb-1 flex flex-wrap items-center justify-end gap-2 max-[374px]:justify-start big:justify-start">
             {isOwn ? (
               // Your own profile: Share profile and the "Share my collection" actions, in one sheet.
               <ProfileShareButton
@@ -413,6 +427,7 @@ export function ProfileView({
                 path={userHref(profile.username)}
                 title={`${profile.displayName} (@${profile.username})`}
                 label={`Share ${profile.displayName}`}
+                compact
               />
             )}
             {isOwn ? (
@@ -424,19 +439,13 @@ export function ProfileView({
               </>
             ) : (
               <>
-                <SafetyMenu
-                  targetType="user"
-                  targetId={profile.id}
-                  reportedUserId={profile.id}
-                  username={profile.username}
-                />
                 <Link
                   href={user ? userHref(profile.username, "messages") : signupPath(pathname)}
-                  className={outlineButton}
+                  className={`${outlineButton} px-3!`}
                 >
                   Message
                 </Link>
-                <FollowButton userId={profile.id} />
+                <FollowButton userId={profile.id} compact />
               </>
             )}
           </div>
