@@ -38,7 +38,7 @@ describe("opening a card from the collection", () => {
 
   it("keeps photo, sales graph, sales list, then posts in that order", () => {
     const hero = detail.indexOf("<CardHero");
-    const chart = detail.indexOf('data-slot="sales-chart"');
+    const chart = detail.indexOf('slot="sales-chart"');
     const list = detail.indexOf("<SalesListPending");
     const talk = detail.indexOf('heading="Who\'s talking about this card"');
     assert.ok(hero > 0 && chart > hero && list > chart && talk > list);

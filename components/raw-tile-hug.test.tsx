@@ -174,7 +174,7 @@ describe("Where hug applies", () => {
 
   it("a raw card on a post hugs its photo", () => {
     const html = withImages(
-      createElement(PostCardTile, { card: publicCard({ conditionType: "raw" }), href: "/cards/c1", priceText: null, soldHref: null }),
+      createElement(PostCardTile, { card: publicCard({ conditionType: "raw" }), href: "/cards/c1", priceText: null }),
     );
     assert.match(html, /data-fit="hug"/);
     assert.doesNotMatch(html, /aspect-\[3\/5\]/);
@@ -186,7 +186,6 @@ describe("Where hug applies", () => {
         card: publicCard({ conditionType: "graded", grade: "PSA 10" }),
         href: "/cards/c1",
         priceText: null,
-        soldHref: null,
       }),
     );
     assert.match(html, /data-kind="slab"/);

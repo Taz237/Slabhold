@@ -109,7 +109,7 @@ export function TileVisibilityButton({
   const label = `${playerName}: ${isPublic ? "public on profile" : "private"}${state === "failed" ? ", couldn't save" : ""}`;
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 p-1">
-      <div className="relative aspect-[3/5] w-full">
+      <div data-art-box="" className="relative aspect-[3/5] w-full">
         <button
           type="button"
           role="switch"

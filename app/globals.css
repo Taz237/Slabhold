@@ -526,9 +526,45 @@ html[data-photo-viewer] [data-app-chrome] {
 }
 
 /*
+ * A grid of cards. --art-tall is the art's height over its width: 7/5 for a
+ * raw card, 5/3 for a slab. A raw card takes the slab's height only in a row
+ * that holds one, at this width's column count (data-slab-row, slabRows).
+ */
+.art-grid > li {
+  --art-tall: 1.4;
+}
+
+.art-grid [data-kind="card"],
+.art-grid [data-art-box] {
+  aspect-ratio: 1 / var(--art-tall);
+}
+
+@media (width < 40rem) {
+  html:not([data-big-text]) .art-grid > [data-slab-row~="2"] {
+    --art-tall: calc(5 / 3);
+  }
+
+  [data-big-text] .art-grid > [data-slab-row~="1"] {
+    --art-tall: calc(5 / 3);
+  }
+}
+
+@media (40rem <= width < 64rem) {
+  .art-grid > [data-slab-row~="3"] {
+    --art-tall: calc(5 / 3);
+  }
+}
+
+@media (width >= 64rem) {
+  .art-grid > [data-slab-row~="4"] {
+    --art-tall: calc(5 / 3);
+  }
+}
+
+/*
  * Collection tiles: off screen, a tile skips style, layout and paint, like a
  * feed row. It holds its last drawn height (set per tile), or this estimate:
- * columns 12px apart inside 16px margins, 3:5 art, then 5rem of text under it.
+ * columns 12px apart inside 16px margins, the row's art, then 5rem of text under it.
  * A tile being pressed, focused or pointed at draws whole, so its glow, ring
  * and lift are never cut off. The rest are clipped at their edge, so each one
  * reaches halfway into the gap beside it, and an outside one to the edge of
@@ -542,11 +578,11 @@ html[data-photo-viewer] [data-app-chrome] {
   padding-right: var(--room-right);
   padding-left: var(--room-left);
   content-visibility: auto;
-  contain-intrinsic-block-size: auto calc((100vw - 2.75rem) / 2 * 5 / 3 + 5rem);
+  contain-intrinsic-block-size: auto calc((100vw - 2.75rem) / 2 * var(--art-tall) + 5rem);
 }
 
 [data-big-text] .collection-grid > [data-tile] {
-  contain-intrinsic-block-size: auto calc((100vw - 2rem) * 5 / 3 + 5rem);
+  contain-intrinsic-block-size: auto calc((100vw - 2rem) * var(--art-tall) + 5rem);
 }
 
 @media (width < 40rem) {
@@ -561,7 +597,7 @@ html[data-photo-viewer] [data-app-chrome] {
 
 @media (40rem <= width < 64rem) {
   .collection-grid > [data-tile] {
-    contain-intrinsic-block-size: auto calc((100vw - 3.5rem) / 3 * 5 / 3 + 5rem);
+    contain-intrinsic-block-size: auto calc((100vw - 3.5rem) / 3 * var(--art-tall) + 5rem);
   }
 
   .collection-grid > [data-tile]:nth-child(3n + 1) {
