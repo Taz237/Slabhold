@@ -13,16 +13,14 @@ import { LazyPlayerNameLink } from "@/components/player-name-lazy";
 import { LazyCardCollectorsSaying } from "@/components/card-talk-frame";
 import { LazyCompsList, preloadCompsList } from "@/components/card-page-parts";
 import { OpenToOffersBadge } from "@/components/open-to-offers";
-import { EbaySoldLine } from "@/components/price-readout";
 import { WantButton } from "@/components/want-button";
 import { outlineButton } from "@/components/button-styles";
 import { CardStage } from "@/components/card-page/card-stage";
 import { useCardExtraPhotos } from "@/components/card-page/use-card-extra-photos";
 import { CardHeading, cardSpecs } from "@/components/card-page/card-heading";
 import { PriceInfo } from "@/components/card-page/price-info";
+import { NoSalesYet } from "@/components/card-page/no-sales-yet";
 import {
-  PlotEmpty,
-  SimilarAside,
   ROUGH_VALUE_NOTE,
   SaleRowsSkeleton,
   TRAWL_ATTRIBUTION,
@@ -60,7 +58,6 @@ import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
 import { shouldCollapseEmptyPrices } from "@/lib/value/empty-price";
 import {
   NO_SALES_FOUND_LABEL,
-  NO_SALES_YET_LABEL,
   cardPagePrice,
   priceReadSpan,
   type PriceRead,
@@ -459,18 +456,11 @@ function PublicCardAnalytics({
       </div>
 
       {collapsePrices ? (
-        <section data-comp-empty="" className={cardSection}>
-          <ValueHead
-            headline={{
-              label: "Recent sales",
-              text: !priceRead || priceRead.text === NO_SALES_FOUND_LABEL ? NO_SALES_YET_LABEL : priceRead.text,
-            }}
-          />
-          <PlotEmpty title={null}>
-            {priceRead?.showEbaySold && ebayHref ? <EbaySoldLine href={ebayHref} /> : null}
-          </PlotEmpty>
-          {similarAside ? <SimilarAside offer={similarAside} /> : null}
-        </section>
+        <NoSalesYet
+          text={priceRead?.text}
+          ebayHref={priceRead?.showEbaySold ? ebayHref : null}
+          similar={similarAside}
+        />
       ) : chartCard ? null : (
         <section data-value-read="" className={cardSection}>
           <ValueHead

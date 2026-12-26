@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { openSheetFromLink } from "@/components/add-card-link";
-import { memo, useEffect, useRef, useState, type CSSProperties } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Ellipsis, Plus } from "lucide-react";
 import { CardTile, tileFocusRing } from "@/components/card-tile";
 import type { VisibilitySave } from "@/components/card-visibility";
 import {
   GRID_CLASS,
   showGhostTile,
+  slabRows,
   tileAccessibleName,
   tileGain,
+  tileKind,
 } from "@/lib/collection/grid";
 import { isSold, money } from "@/lib/format";
 import { needsDetails, needsDetailsLabel, type SportsCard } from "@/lib/types";
@@ -86,6 +88,7 @@ export const CollectionGrid = memo(function CollectionGrid({
   useEffect(() => cancel, []);
   const list = useRef<HTMLUListElement>(null);
   useEffect(() => (list.current ? watchTiles(list.current) : undefined), [cards]);
+  const kinds = useMemo(() => cards.map(tileKind), [cards]);
 
   function cardAt(target: EventTarget | null): SportsCard | null {
     if (!(target instanceof Element)) return null;
@@ -98,7 +101,7 @@ export const CollectionGrid = memo(function CollectionGrid({
   return (
     <ul
       ref={list}
-      className={`${GRID_CLASS} collection-grid`}
+      className={`${GRID_CLASS} art-grid collection-grid`}
       aria-label="Your cards"
       onPointerDown={
         onActions
@@ -154,9 +157,10 @@ export const CollectionGrid = memo(function CollectionGrid({
           valuesFailed={valuesFailed}
           onVisibility={onVisibility}
           onActions={onActions}
+          slabRow={slabRows(kinds, index)}
         />
       ))}
-      {showGhostTile(cards.length) ? <GhostTile index={cards.length} /> : null}
+      {showGhostTile(cards.length) ? <GhostTile index={cards.length} slabRow={slabRows(kinds, cards.length)} /> : null}
     </ul>
   );
 });
@@ -223,6 +227,7 @@ export const CollectionTile = memo(function CollectionTile({
   valuesFailed,
   onVisibility,
   onActions,
+  slabRow,
 }: {
   card: SportsCard;
   index: number;
@@ -231,6 +236,7 @@ export const CollectionTile = memo(function CollectionTile({
   valuesFailed: boolean;
   onVisibility?: (card: SportsCard, isPublic: boolean) => VisibilitySave | void;
   onActions?: (card: SportsCard) => void;
+  slabRow?: string;
 }) {
   // Its place when it arrived: a search that moves it up never fades it in again.
   const [arrived] = useState(index);
@@ -261,6 +267,7 @@ export const CollectionTile = memo(function CollectionTile({
       }
       className={arrived < STAGGER_CAP ? TILE_IN : ""}
       style={tileStyle(arrived, card.id)}
+      slabRow={slabRow}
     >
       {onActions ? (
         // Off screen until it takes keyboard focus: the same actions a long press opens.
@@ -278,15 +285,17 @@ export const CollectionTile = memo(function CollectionTile({
   );
 });
 
-function GhostTile({ index }: { index: number }) {
+function GhostTile({ index, slabRow }: { index: number; slabRow: string }) {
   return (
     <li
+      data-slab-row={slabRow}
       className={TILE_IN}
       style={staggerStyle(index)}
     >
       <Link
         href="/cards/new"
         onClick={openSheetFromLink}
+        data-art-box=""
         className={`flex aspect-[3/5] min-h-11 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-zinc-300 text-sm font-semibold text-zinc-500 transition hover:border-violet-500 hover:text-violet-600 motion-safe:active:scale-[0.97] dark:border-white/15 dark:hover:border-violet-400 dark:hover:text-[#A78BFA] ${tileFocusRing}`}
       >
         <span className="grid h-10 w-10 place-items-center rounded-full bg-zinc-100 dark:bg-white/5">

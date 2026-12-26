@@ -37,18 +37,15 @@ import {
   SalesListPending,
   cardPanelClass,
 } from "@/components/card-detail-shell";
+import { NoSalesYet } from "@/components/card-page/no-sales-yet";
 import {
-  PlotEmpty,
-  SimilarAside,
   ROUGH_VALUE_NOTE,
   TRAWL_ATTRIBUTION,
-  ValueHead,
   ValuePending,
   cardSection,
   cardSectionTitle,
   valueHeadline,
 } from "@/components/card-page/value-head";
-import { EbaySoldLine } from "@/components/price-readout";
 import { useSocial } from "@/components/social-provider";
 import { loginPath } from "@/lib/auth/safe-next";
 import { categoryMovePatch, publicTogglePatch } from "@/lib/offers/open-to-offers";
@@ -92,7 +89,6 @@ import { shouldCollapseEmptyPrices } from "@/lib/value/empty-price";
 import { confidenceCopy, matchConfidence } from "@/lib/value/match-confidence";
 import {
   NO_SALES_FOUND_LABEL,
-  NO_SALES_YET_LABEL,
   cardPagePrice,
   priceReadSpan,
   type PriceRead,
@@ -582,6 +578,7 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
           >
             Copy this card
           </Link>
+          {collapsePrices && !cardSold ? null : (
           <div>
             <h2 className="font-semibold">Value</h2>
             <div className="mt-3 grid min-w-0 grid-cols-1 gap-3">
@@ -600,6 +597,7 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
               />
             </div>
           </div>
+          )}
 
           <CardSpecs card={card} />
           {card.notes ? (
@@ -703,18 +701,12 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
           span={priceSpan}
         />
       ) : collapsePrices ? (
-        <section data-slot="sales-chart" data-comp-empty="" className={cardSection}>
-          <ValueHead
-            headline={{
-              label: "Recent sales",
-              text: !priceRead || priceRead.text === NO_SALES_FOUND_LABEL ? NO_SALES_YET_LABEL : priceRead.text,
-            }}
-          />
-          <PlotEmpty title={null}>
-            {priceRead?.showEbaySold && ebayHref ? <EbaySoldLine href={ebayHref} /> : null}
-          </PlotEmpty>
-          {similarAside ? <SimilarAside offer={similarAside} /> : null}
-        </section>
+        <NoSalesYet
+          slot="sales-chart"
+          text={priceRead?.text}
+          ebayHref={priceRead?.showEbaySold ? ebayHref : null}
+          similar={similarAside}
+        />
       ) : chartFailed && !authRequired && !soldCopy ? (
         <ValuePending
           slot="sales-chart"
@@ -752,14 +744,15 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
         />
       )}
 
+      {/* No sales: said once, above. The list stays when a hidden sale can be brought back. */}
       {compsLoading && !authRequired ? (
         <SalesListPending />
-      ) : (
+      ) : collapsePrices && flags.hidden.length === 0 ? null : (
         <section data-slot="sales-list" className={cardSection}>
           <h2 className={cardSectionTitle}>Recent sales</h2>
           {authRequired ? null : soldCopy ? (
             <p className="mt-1 text-sm leading-5 text-zinc-500 dark:text-zinc-400">{soldCopy}</p>
-          ) : sold.status === "ready" && onScreenComps.length === 0 ? (
+          ) : collapsePrices ? null : sold.status === "ready" && onScreenComps.length === 0 ? (
             <p className="mt-1 text-sm leading-5 text-zinc-500 dark:text-zinc-400">
               {priceRead?.text ?? NO_SALES_FOUND_LABEL}
             </p>
@@ -793,8 +786,6 @@ export function CardDetail({ id, added = false }: { id: string; added?: boolean 
                 onSelect={setSaleId}
               />
             </div>
-          ) : collapsePrices ? (
-            <p className="mt-3 text-sm text-zinc-500">No sales to show</p>
           ) : null}
           {/* With the value section up, the credit sits behind its ⓘ. Without it, it stays in plain sight here. */}
           {usingLive && !compsLoading && !authRequired && !(showChart && CardValueView && shownValue?.status !== "sample") ? (

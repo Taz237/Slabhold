@@ -856,7 +856,6 @@ function CardMedia({
       priceText={chip.text}
       priceName={chip.name}
       salesLine={chip.sales}
-      soldHref={chip.soldHref}
       eager={eager}
     />
   );

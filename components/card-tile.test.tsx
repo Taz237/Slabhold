@@ -49,14 +49,13 @@ function profileGrid(cards: PublicCard[], values = new Map<string, CardValueResu
 
 function postTile(
   partial: Partial<PublicCard> = {},
-  extra: { priceText?: string | null; soldHref?: string | null; href?: string; salesLine?: string | null } = {},
+  extra: { priceText?: string | null; href?: string; salesLine?: string | null } = {},
 ) {
   return render(
     createElement(PostCardTile, {
       card: card(partial),
       href: extra.href ?? "/cards/c1",
       priceText: extra.priceText ?? null,
-      soldHref: extra.soldHref ?? null,
       salesLine: extra.salesLine,
     }),
   );
@@ -141,29 +140,16 @@ describe("PostCardTile", () => {
     assert.doesNotMatch(html, /grid h-36/);
   });
 
-  it("shows the eBay sold link under the tile", () => {
-    const html = postTile({}, { soldHref: "https://www.ebay.com/sch/i.html?q=x" });
-    assert.match(html, /<\/a>[\s\S]*href="https:\/\/www\.ebay\.com\/sch\/i\.html\?q=x"/);
-  });
-
   it("shows a skeleton while the price loads, never $0", () => {
     const html = postTile({}, { priceText: "…" });
     assert.match(html, /skeleton-shimmer/);
     assert.doesNotMatch(html, /\$0/);
   });
 
-  it("holds the sold link's line while the price loads, so the link never pushes the post down", () => {
-    const line = (html: string) => /<p data-sold-line="[^"]*" class="([^"]*)"/.exec(html)?.[1];
-    const pending = postTile({}, { priceText: "…" });
-    const linked = postTile({}, { soldHref: "https://www.ebay.com/sch/i.html?q=x" });
-    assert.match(pending, /<p data-sold-line="held"[^>]*aria-hidden="true"/);
-    assert.match(line(linked) ?? "", /min-h-\[18px\]/);
-    assert.equal(line(pending), line(linked));
-    assert.doesNotMatch(pending, /ebay\.com/);
-  });
-
-  it("adds no empty line under a tile whose price was there from the start", () => {
-    assert.doesNotMatch(postTile({}, { priceText: "$412.00" }), /data-sold-line/);
+  it("adds nothing under the tile, for any answer", () => {
+    for (const priceText of ["…", "$412.00", "No sales yet"]) {
+      assert.doesNotMatch(postTile({}, { priceText }), /data-sold-line|ebay\.com/, priceText);
+    }
   });
 });
 
@@ -246,7 +232,7 @@ describe("Post tile size (timeline posts only)", () => {
     assert.match(strip(postTile({}, { priceText: "$412.00" }))?.[2] ?? "", /violet/);
     for (const priceText of ["No sales yet", "Value updating", "…", null]) {
       const html = postTile({}, { priceText });
-      assert.equal(strip(html)?.[1], "none", String(priceText));
+      assert.notEqual(strip(html)?.[1], "price", String(priceText));
       assert.doesNotMatch(strip(html)?.[2] ?? "", /violet/);
       assert.doesNotMatch(html, /data-price=""/);
     }

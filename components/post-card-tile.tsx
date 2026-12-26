@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { CardTile } from "@/components/card-tile";
-import { EbaySoldLink } from "@/components/ebay-sold-link";
+import { canonicalParallelName } from "@/lib/cards/parallels";
 import { tidyName } from "@/lib/cards/tidy-name";
-import { EAGER_TILES, tileAccessibleName, tilePriceSlot, yearSetLine } from "@/lib/collection/grid";
+import { EAGER_TILES, slabLabel, tileAccessibleName, tilePriceSlot, yearSetLine } from "@/lib/collection/grid";
 import type { PublicCard } from "@/lib/social/types";
 import { userHref } from "@/lib/social/user-href";
 
@@ -30,10 +30,23 @@ export function splitTilePrice(text: string): { price: string; day: string | nul
   return dated ? { price: dated[1], day: dated[2] } : { price: text, day: null };
 }
 
+/** What the name and set lines leave out: "Silver", "#12", "PSA 10". */
+export function postCardFacts(card: PublicCard): string[] {
+  const parallel = canonicalParallelName(card.setBrand, card.parallel ?? "").trim();
+  const number = card.cardNumber.trim();
+  return [
+    /^base$/i.test(parallel) ? "" : parallel,
+    number && number !== "—" ? `#${number}` : "",
+    slabLabel(card),
+  ].filter(Boolean);
+}
+
 /**
  * The card's label on a post: name, year and set, then the price in its own
- * strip. Purple marks a real price and nothing else on the plate. The strip
- * is as tall while the price loads, so the post never jumps.
+ * strip. Purple marks a real price and nothing else on the plate. With no
+ * sales the strip holds the card's own details, never "No sales yet": the card
+ * page says that once. The strip is as tall while the price loads and for
+ * every answer, so the post never jumps.
  */
 function PostCaption({
   card,
@@ -50,6 +63,7 @@ function PostCaption({
   const priced = !pending && !slot.muted && slot.text.includes("$");
   const { price, day } = splitTilePrice(slot.text);
   const sales = [salesLine, day].filter(Boolean).join(" · ");
+  const facts = !pending && slot.muted ? postCardFacts(card).join(" · ") || "View card" : null;
   return (
     <div
       data-post-caption=""
@@ -71,7 +85,7 @@ function PostCaption({
         </p>
       </div>
       <div
-        data-price-strip={priced ? "price" : "none"}
+        data-price-strip={priced ? "price" : facts ? "facts" : "none"}
         className={`flex min-h-11 flex-wrap items-center justify-between gap-x-2 border-t px-2.5 py-2 ${
           priced
             ? "border-violet-600/15 bg-violet-600/[0.08] dark:border-violet-400/20 dark:bg-violet-600/20"
@@ -87,6 +101,11 @@ function PostCaption({
           >
             {price}
           </p>
+        ) : facts ? (
+          <>
+            <p className="line-clamp-1 min-w-0 flex-1 text-13 leading-5 break-words text-zinc-600 dark:text-zinc-300">{facts}</p>
+            <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-zinc-400 dark:text-zinc-500" />
+          </>
         ) : (
           <p data-no-value="" className="text-13 leading-5 text-zinc-500 dark:text-zinc-400">
             {slot.text}
@@ -102,9 +121,6 @@ function PostCaption({
   );
 }
 
-/** The sold link's line. One fixed height, link or not: 16px of text and 2px above. */
-const SOLD_LINE = "min-h-[18px] px-3.5 pt-0.5 text-xs text-zinc-500";
-
 /** The card on a post: a Collection slab tile, centered, so it doesn't take over the feed. */
 export function PostCardTile({
   card,
@@ -112,7 +128,6 @@ export function PostCardTile({
   priceText,
   priceName,
   salesLine,
-  soldHref,
   eager = false,
 }: {
   card: PublicCard;
@@ -123,17 +138,11 @@ export function PostCardTile({
   priceName?: string | null;
   /** "5 sales" under the price (fix 10). Left out, no line. */
   salesLine?: string | null;
-  soldHref: string | null;
   /** On the first screen: drawn from the server HTML and fetched at once. */
   eager?: boolean;
 }) {
   const pending = priceText === "…";
   const label = pending ? null : priceText;
-  // A tile that had to wait for its price keeps the sold link's line from then
-  // on, link or not, so the answer never moves the post under it. A tile whose
-  // price was there from the start has no such line.
-  const [waited, setWaited] = useState(pending);
-  if (pending && !waited) setWaited(true);
   return (
     <CardTile
       as="div"
@@ -147,17 +156,9 @@ export function PostCardTile({
       // that holds the real case and label is shown whole.
       artFit="hug"
       caption={<PostCaption card={card} priceLabel={label} pending={pending} salesLine={salesLine} />}
-      ariaLabel={tileAccessibleName(card, pending ? null : (priceName ?? label))}
+      ariaLabel={tileAccessibleName(card, pending || tilePriceSlot(label).muted ? null : (priceName ?? label))}
       priceLabel={null}
       className={POST_TILE_FRAME}
-    >
-      {soldHref ? (
-        <p data-sold-line="link" className={SOLD_LINE}>
-          <EbaySoldLink href={soldHref} />
-        </p>
-      ) : waited ? (
-        <p data-sold-line="held" className={SOLD_LINE} aria-hidden="true" />
-      ) : null}
-    </CardTile>
+    />
   );
 }

@@ -89,6 +89,7 @@ export function CardTile({
   caption,
   className = "",
   style,
+  slabRow,
   children,
 }: {
   card: TileCard;
@@ -137,6 +138,8 @@ export function CardTile({
   caption?: ReactNode;
   className?: string;
   style?: CSSProperties;
+  /** In a grid: the column counts at which this tile's row holds a slab (slabRows). */
+  slabRow?: string;
   /** Below the tile link, e.g. an eBay sold link. */
   children?: ReactNode;
 }) {
@@ -168,7 +171,7 @@ export function CardTile({
   const captionText = compact ? "text-11 leading-4" : "text-xs";
 
   return (
-    <Tag data-tile={card.id} className={`relative ${className}`.trim()} style={style}>
+    <Tag data-tile={card.id} data-slab-row={slabRow} className={`relative ${className}`.trim()} style={style}>
       <Link
         href={href}
         prefetch={prefetch}
@@ -305,7 +308,7 @@ export function GainChip({
 function AddPhotoHint({ href, playerName }: { href: string; playerName: string }) {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 p-1">
-      <div className="relative aspect-[3/5] w-full">
+      <div data-art-box="" className="relative aspect-[3/5] w-full">
       <Link
         href={href}
         aria-label={`Add a photo of ${playerName}`}
