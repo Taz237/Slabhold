@@ -13,7 +13,6 @@ import { sanitizeAttachedCard } from "@/lib/social/card-posts";
 import { resolveQuoteEmbedState } from "@/lib/social/quotes";
 import type { Post, Profile, PublicCard } from "@/lib/social/types";
 import { useAttachedChip } from "@/lib/social/use-attachment-label";
-import { EbaySoldLink } from "@/components/ebay-sold-link";
 import { LazyPlayerNameLink } from "@/components/player-name-lazy";
 import { QUOTE_HEADER } from "@/lib/ui/quote-header";
 import { TeamBadge } from "@/components/team-badge";
@@ -57,8 +56,7 @@ export function QuotedPostEmbed({
     values: cardValues,
     loading: cardValuesLoading,
   });
-  const price = chip.text;
-  const soldHref = chip.soldHref;
+  const price = chip.none ? null : chip.text;
 
   if (state.kind === "unavailable") {
     return (
@@ -129,7 +127,7 @@ export function QuotedPostEmbed({
               </Link>
             </p>
           ) : null}
-          {card && (price || soldHref) ? (
+          {card ? (
             <p className="mt-1 truncate text-13 text-zinc-500">
               <LazyPlayerNameLink
                 name={tidyName(card.playerName)}
@@ -138,12 +136,6 @@ export function QuotedPostEmbed({
               />
               {price ? ` · ${price}` : ""}
               {price && chip.sales ? ` · ${chip.sales}` : ""}
-              {soldHref ? (
-                <>
-                  {" · "}
-                  <EbaySoldLink href={soldHref} />
-                </>
-              ) : null}
             </p>
           ) : null}
         </div>

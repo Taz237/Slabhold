@@ -74,15 +74,15 @@ export function useAttachedChip(
     values?: Map<string, CardValueResult>;
     loading?: boolean;
   },
-): { text: string | null; name: string | null; soldHref: string | null; sales: string } {
+): { text: string | null; name: string | null; soldHref: string | null; sales: string; none: boolean } {
   const { postCardValues, postCardValuesLoading, publicCards } = useSocial();
   const value = card ? (extra?.values?.get(card.id) ?? postCardValues.get(card.id) ?? null) : null;
   const known = Boolean(card && (extra?.values?.has(card.id) || postCardValues.has(card.id)));
   useCardAge(card, value, known);
-  if (!card) return { text: null, name: null, soldHref: null, sales: "" };
+  if (!card) return { text: null, name: null, soldHref: null, sales: "", none: false };
 
   const loading = !known && Boolean(extra?.loading || postCardValuesLoading);
-  if (loading) return { text: "…", name: null, soldHref: null, sales: "" };
+  if (loading) return { text: "…", name: null, soldHref: null, sales: "", none: false };
 
   const createdAt = card.createdAt ?? publicCards.find((item) => item.id === card.id)?.createdAt;
   const ebayHref = ebaySoldSearchUrlForCard(card);
@@ -96,5 +96,7 @@ export function useAttachedChip(
     name: tileNameWithSales(tilePriceName(read), read, sales),
     soldHref: chip.showEbaySold ? ebayHref : null,
     sales,
+    /** No sales of its own: a post leaves the price out. */
+    none: read.kind === "none",
   };
 }

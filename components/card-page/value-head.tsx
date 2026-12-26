@@ -170,7 +170,7 @@ export function PlotEmpty({ title = "No sales yet", children }: { title?: string
 /** A nearby card's sales, labelled and linked, under the value. Never the value itself. */
 export function SimilarAside({ offer }: { offer: CardValueSimilar }) {
   return (
-    <p data-similar-aside="" className="flex flex-wrap items-center justify-center gap-x-1 text-center text-13 leading-5 text-zinc-500 dark:text-zinc-400">
+    <p data-similar-aside="" className="flex flex-wrap items-center gap-x-1 text-13 leading-5 text-zinc-500 dark:text-zinc-400">
       <span>{SIMILAR_CARDS_LABEL}:</span>
       <Link
         href={offer.href}

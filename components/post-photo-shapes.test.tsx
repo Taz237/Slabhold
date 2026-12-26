@@ -89,7 +89,7 @@ function load(img: HTMLImageElement, width: number, height: number) {
 }
 
 function postTile(card: PublicCard) {
-  act(() => root!.render(withImages(createElement(PostCardTile, { card, href: "/cards/c1", priceText: null, soldHref: null }))));
+  act(() => root!.render(withImages(createElement(PostCardTile, { card, href: "/cards/c1", priceText: null }))));
 }
 
 describe("Whole-slab photos on posts", () => {

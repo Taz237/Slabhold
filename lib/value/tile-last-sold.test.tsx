@@ -258,7 +258,6 @@ describe("tiles at 390px", () => {
         href: "/cards/c1",
         priceText: SHORT,
         priceName: FULL,
-        soldHref: null,
       }),
     );
     assert.match(html, /data-price=""[^>]*>\$38</);

@@ -3,7 +3,7 @@
 import { CardTile } from "@/components/card-tile";
 import { EbaySoldLink } from "@/components/ebay-sold-link";
 import { OpenToOffersBadge } from "@/components/open-to-offers";
-import { GRID_CLASS, tileAccessibleName } from "@/lib/collection/grid";
+import { GRID_CLASS, slabRows, tileAccessibleName, tileKind } from "@/lib/collection/grid";
 import type { PublicCard } from "@/lib/social/types";
 import { userHref } from "@/lib/social/user-href";
 import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
@@ -20,8 +20,9 @@ export function ProfileCardGrid({
   username: string;
   values: Map<string, CardValueResult>;
 }) {
+  const kinds = cards.map(tileKind);
   return (
-    <ul className={GRID_CLASS}>
+    <ul className={`${GRID_CLASS} art-grid`}>
       {cards.map((card, index) => {
         const stored = values.get(card.id);
         const ebayHref = ebaySoldSearchUrlForCard(card);
@@ -41,6 +42,7 @@ export function ProfileCardGrid({
             card={card}
             href={`${userHref(username)}/cards/${encodeURIComponent(card.id)}`}
             index={index}
+            slabRow={slabRows(kinds, index)}
             ariaLabel={tileAccessibleName(card, tileNameWithSales(tilePriceName(priceRead, true), priceRead, salesLine))}
             priceLabel={priceText}
             salesLine={salesLine}

@@ -65,6 +65,21 @@ export function slabTone(card: GradeFields): SlabTone {
 /** 2 columns at 390px, 3 at sm, 4 at lg, 12px gaps. */
 export const GRID_CLASS = "grid grid-cols-2 gap-3 big:grid-cols-1 sm:grid-cols-3 lg:grid-cols-4";
 
+/**
+ * The column counts (1 to 4) at which a tile's row holds a slab, as "2 4". A
+ * slab is taller than a raw card, so a raw card sharing its row stands in a
+ * box as tall and the names line up. In any other row its box fits the card,
+ * with no empty band above it (.art-grid in globals.css).
+ */
+export function slabRows(kinds: readonly TileKind[], index: number): string {
+  return [1, 2, 3, 4]
+    .filter((columns) => {
+      const start = index - (index % columns);
+      return kinds.slice(start, start + columns).includes("slab");
+    })
+    .join(" ");
+}
+
 export const TILE_IMAGE_SIZES =
   "(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw";
 
