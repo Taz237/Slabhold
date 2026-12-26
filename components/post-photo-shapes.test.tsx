@@ -6,7 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { ImageConfigContext } from "next/dist/shared/lib/image-config-context.shared-runtime";
 import { imageConfigDefault } from "next/dist/shared/lib/image-config";
 import { installDom } from "@/lib/test/dom";
-import { SlabFrame, showsWholeSlab, type ArtCard } from "@/components/card-slab-frame";
+import { SlabFrame, slabPhoto, type ArtCard } from "@/components/card-slab-frame";
 import { CardSlabArt, photoClass, turnedPhotoStyle } from "@/components/card-slab-art";
 import { PostCardTile } from "@/components/post-card-tile";
 import { ProfileCardGrid } from "@/components/profile-card-grid";
@@ -60,7 +60,7 @@ function withImages(element: ReactElement) {
   return createElement(ImageConfigContext.Provider, { value: { ...imageConfigDefault, ...nextConfig.images } }, element);
 }
 
-function frame(card: ArtCard, props: { shape?: "portrait" | "landscape" | "slab"; fit?: "tile" | "hug" } = {}) {
+function frame(card: ArtCard, props: { shape?: "portrait" | "landscape" | "slab" | "photo"; label?: "grader" | "sample"; fit?: "tile" | "hug" } = {}) {
   return renderToStaticMarkup(
     <SlabFrame card={card} {...props}>
       <i />
@@ -92,14 +92,62 @@ function postTile(card: PublicCard) {
   act(() => root!.render(withImages(createElement(PostCardTile, { card, href: "/cards/c1", priceText: null }))));
 }
 
-describe("Whole-slab photos on posts", () => {
-  it("only a graded card's post shows a slab-shaped photo whole", () => {
-    assert.equal(showsWholeSlab(SLAB, "slab", "hug"), true);
-    assert.equal(showsWholeSlab(SLAB, "slab", "tile"), false);
-    assert.equal(showsWholeSlab(SLAB, "slab", undefined), false);
-    assert.equal(showsWholeSlab(SLAB, "portrait", "hug"), false);
-    assert.equal(showsWholeSlab(SLAB, "landscape", "hug"), false);
-    assert.equal(showsWholeSlab(RAW, "slab", "hug"), false);
+describe("Photos that already show the real slab", () => {
+  it("draws our case only around a graded card's photo that is card-shaped or sideways", () => {
+    assert.equal(slabPhoto(SLAB, "slab"), "whole-slab");
+    assert.equal(slabPhoto(SLAB, "photo"), "photo");
+    assert.equal(slabPhoto(SLAB, "tall"), "photo");
+    assert.equal(slabPhoto(SLAB, "portrait"), null);
+    assert.equal(slabPhoto(SLAB, "landscape"), null);
+    assert.equal(slabPhoto(RAW, "slab"), null);
+    assert.equal(slabPhoto(RAW, "photo"), null);
+    // Made-up sample slabs always wear their own label.
+    assert.equal(slabPhoto(SLAB, "photo", "sample"), null);
+    assert.match(frame(SLAB, { shape: "photo", label: "sample" }), /data-label="sample"/);
+  });
+
+  it("an uncropped photo takes the same 3:5 box, with the grade in the corner and no second case", () => {
+    const out = frame(SLAB, { shape: "photo" });
+    assert.match(out, /^<div class="relative aspect-\[3\/5\] w-full overflow-hidden rounded-\[10px\][^"]*" data-kind="slab"/);
+    assert.match(out, /data-photo="photo"/);
+    assert.match(out, /<span data-grade="" aria-hidden="true"[^>]*>PSA 10<\/span>/);
+    assert.doesNotMatch(out, /Demo Collector|#12345678|repeating-linear-gradient|mix-blend-screen|bg-gradient-to-b/);
+  });
+
+  it("a phone picture of a slab loses the drawn case once it loads, in the grid and on a post, and nothing moves", () => {
+    const card = publicCard({ conditionType: "graded", grade: "PSA 8", grader: "PSA", photoDataUrl: TIGHT });
+    const grid = () => act(() => root!.render(withImages(createElement(ProfileCardGrid, { cards: [card], username: "demo", values: new Map() }))));
+    for (const draw of [grid, () => postTile(card)]) {
+      forgetCardShapes();
+      act(() => root!.render(null));
+      draw();
+      const img = host.querySelector("img")!;
+      load(img, 3024, 4032);
+      const slab = host.querySelector("[data-kind='slab']")!;
+      assert.equal(slab.getAttribute("data-photo"), "photo");
+      assert.match(slab.className, /aspect-\[3\/5\]/);
+      assert.equal(slab.querySelector("[data-grade]")?.textContent, "PSA 8");
+      assert.equal(host.querySelector("img"), img, "the same photo element, so it isn't loaded twice");
+      // The whole picture, nothing trimmed. The space around it is drawn from the same element.
+      assert.match(img.className, /object-contain/);
+      assert.equal(slab.querySelector("[data-photo-fill]")?.tagName, "CANVAS");
+      assert.equal(host.querySelectorAll("img").length, 1);
+    }
+  });
+
+  it("a screenshot fills the box, so only its top and bottom bars are lost, with nothing drawn around it", () => {
+    postTile(publicCard({ conditionType: "graded", grade: "PSA 9", grader: "PSA", photoDataUrl: TIGHT }));
+    load(host.querySelector("img")!, 1179, 2556);
+    assert.equal(host.querySelector("[data-kind='slab']")!.getAttribute("data-photo"), "photo");
+    assert.match(host.querySelector("img")!.className, /object-cover/);
+    assert.equal(host.querySelector("[data-photo-fill]"), null);
+  });
+
+  it("a raw card's phone picture has nothing drawn around it", () => {
+    postTile(publicCard({ conditionType: "raw", photoDataUrl: TIGHT }));
+    load(host.querySelector("img")!, 3024, 4032);
+    assert.equal(host.querySelector("[data-photo-fill]"), null);
+    assert.match(host.querySelector("img")!.className, /object-cover/);
   });
 
   it("draws the real slab alone in the same 3:5 box: no drawn case, label or glare over it", () => {
@@ -153,7 +201,7 @@ describe("Whole-slab photos on posts", () => {
     assert.match(host.querySelector("img")!.className, /object-cover/);
   });
 
-  it("a raw card's tall photo and the collection grid are as before", () => {
+  it("a raw card's tall photo is as before, and the grid shows a whole slab like a post does", () => {
     postTile(publicCard({ conditionType: "raw", photoDataUrl: WHOLE_SLAB }));
     load(host.querySelector("img")!, 749, 1280);
     assert.match(host.querySelector("[data-kind='card']")!.className, /aspect-\[5\/7\]/);
@@ -169,9 +217,9 @@ describe("Whole-slab photos on posts", () => {
     );
     act(() => root!.render(grid));
     const slab = host.querySelector("[data-kind='slab']")!;
-    assert.equal(slab.getAttribute("data-photo"), null);
-    assert.match(slab.textContent ?? "", /PSA/);
-    assert.match(host.querySelector("img")!.className, /object-cover/);
+    assert.equal(slab.getAttribute("data-photo"), "whole-slab");
+    assert.doesNotMatch(slab.textContent ?? "", /PSA/);
+    assert.match(host.querySelector("img")!.className, /object-contain/);
   });
 });
 

@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useCallback, type CSSProperties } from "react";
-import { PhotoPlaceholder, SlabFrame, showsWholeSlab, type ArtCard, type SlabFit, type SlabLabel } from "@/components/card-slab-frame";
+import { useCallback, useState, type CSSProperties } from "react";
+import { PhotoPlaceholder, SlabFrame, slabPhoto, type ArtCard, type SlabFit, type SlabLabel } from "@/components/card-slab-frame";
 import {
   TILE_IMAGE_SIZES,
   showPhotoPlaceholder,
@@ -22,7 +22,8 @@ export { PhotoPlaceholder } from "@/components/card-slab-frame";
  * cards, a plain card for raw ones. Fills a 3:5 box so grid rows line up.
  * A landscape photo is measured once loaded and shown whole in a wide window.
  * So is a tall photo of a horizontal card saved on its side (`turn`), drawn
- * turned back. On a post, a photo of the whole real slab is shown whole.
+ * turned back. A graded card's photo that already shows the real slab takes the
+ * drawn slab's place (slabPhoto).
  */
 export function CardSlabArt({
   card,
@@ -62,7 +63,12 @@ export function CardSlabArt({
   const turned = !placeholder && source.kind !== "none" && learned !== "landscape" && tileKind(card) === "card" ? turn : null;
   // The placeholder always fills the portrait frame.
   const shape: CardShape = placeholder ? "portrait" : turned ? "landscape" : learned;
-  const whole = showsWholeSlab(card, shape, fit);
+  const real = slabPhoto(card, shape, label);
+  // A picture wider than the box is never trimmed at the sides: the slab shows
+  // whole, and its own background carries on above and below. A screenshot is taller than the
+  // box, so it fills it and only its top and bottom bars are lost.
+  const filled = real === "photo" && shape === "photo";
+  const whole = real === "whole-slab" || filled;
 
   const photo = (
     <CardFace
@@ -74,6 +80,7 @@ export function CardSlabArt({
       onShape={onShape}
       shape={shape}
       whole={whole}
+      filled={filled}
       turn={turned}
       sizes={sizes}
       preload={preload}
@@ -99,7 +106,7 @@ export function photoClass({
   status: PhotoStatus;
   /** Landscape shows the whole photo: never cropped to portrait. */
   shape?: CardShape;
-  /** A whole-slab photo on a post: never cropped either. */
+  /** A photo that is exactly the whole slab: never cropped either. */
   whole?: boolean;
 }): string {
   const base = `absolute inset-0 h-full w-full ${shape === "landscape" || whole ? "object-contain" : "object-cover"}`;
@@ -125,6 +132,45 @@ export function turnedPhotoStyle(turn: PhotoTurn): CSSProperties {
   };
 }
 
+/** The fill's own pixels: 3:5, tiny on purpose. Scaled up, the browser smooths it into a soft blur. */
+const FILL_WIDTH = 24;
+const FILL_HEIGHT = 40;
+/** How much of the picture's top and bottom is carried on: too thin a strip to hold a slab's label. */
+const FILL_EDGE = 0.03;
+
+/**
+ * The space above and below a picture that is shorter than its box: the
+ * picture's own outer edge carried on, soft, so a slab on a table looks like
+ * one taller photo. Drawn from the photo already on screen: no
+ * second request, no CSS blur to pay for in a long grid.
+ */
+function PhotoFill({ img }: { img: HTMLImageElement }) {
+  const draw = useCallback(
+    (canvas: HTMLCanvasElement | null) => {
+      const pen = canvas?.getContext?.("2d");
+      if (!pen || !(img.naturalWidth > 0)) return;
+      const { naturalWidth: width, naturalHeight: height } = img;
+      const edge = Math.max(1, height * FILL_EDGE);
+      const half = FILL_HEIGHT / 2;
+      pen.imageSmoothingQuality = "high";
+      // The picture itself covers the middle, so each edge fills its half.
+      pen.drawImage(img, 0, 0, width, edge, 0, 0, FILL_WIDTH, half);
+      pen.drawImage(img, 0, height - edge, width, edge, 0, half, FILL_WIDTH, half);
+    },
+    [img],
+  );
+  return (
+    <canvas
+      ref={draw}
+      data-photo-fill=""
+      aria-hidden
+      width={FILL_WIDTH}
+      height={FILL_HEIGHT}
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    />
+  );
+}
+
 function CardFace({
   card,
   index,
@@ -134,6 +180,7 @@ function CardFace({
   onShape,
   shape,
   whole,
+  filled,
   turn,
   sizes,
   preload,
@@ -147,6 +194,7 @@ function CardFace({
   onShape: (shape: CardShape) => void;
   shape: CardShape;
   whole: boolean;
+  filled: boolean;
   turn: PhotoTurn | null;
   sizes: string;
   preload: boolean;
@@ -155,7 +203,15 @@ function CardFace({
   // Its natural size tells a landscape card from a portrait one. Cached by the
   // stored URL, not the optimizer's, so every view of the card agrees.
   const photoSrc = source.kind === "none" ? "" : source.src;
-  const measure = useCallback((img: HTMLImageElement) => measureShape(photoSrc, img, onShape), [onShape, photoSrc]);
+  /** The loaded photo, for the soft fill around it. */
+  const [loaded, setLoaded] = useState<{ img: HTMLImageElement; src: string } | null>(null);
+  const measure = useCallback(
+    (img: HTMLImageElement) => {
+      measureShape(photoSrc, img, onShape);
+      setLoaded((prev) => (prev?.img === img && prev.src === photoSrc ? prev : { img, src: photoSrc }));
+    },
+    [onShape, photoSrc],
+  );
 
   // A cached photo can finish before hydration, so check once on mount.
   const imgRef = useCallback(
@@ -218,6 +274,7 @@ function CardFace({
     <>
       {/* Nothing behind a whole slab: its 3:5 box may be a hair wider than the photo. */}
       {whole ? null : placeholder}
+      {filled && loaded?.src === photoSrc ? <PhotoFill key={photoSrc} img={loaded.img} /> : null}
       {turn ? (
         <div data-turn={turn} style={turnedPhotoStyle(turn)}>
           {img}

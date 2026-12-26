@@ -8,11 +8,10 @@ describe("cardShape", () => {
     assert.equal(cardShape(700, 500), "landscape");
   });
 
-  it("keeps tall, square and nearly square photos portrait", () => {
+  it("keeps card-shaped photos portrait, and never flips a nearly square one", () => {
     assert.equal(cardShape(500, 700), "portrait");
-    assert.equal(cardShape(1000, 1000), "portrait");
-    // Within 10% of square: never flip a slightly wide crop.
-    assert.equal(cardShape(1100, 1000), "portrait");
+    // Within 10% of square: never landscape for a slightly wide crop.
+    assert.equal(cardShape(1100, 1000), "photo");
     assert.equal(cardShape(1101, 1000), "landscape");
   });
 
@@ -26,8 +25,16 @@ describe("cardShape", () => {
     assert.equal(cardShape(650, 1000), "portrait");
     assert.equal(cardShape(649, 1000), "slab");
     // Far taller than any slab: not one.
-    assert.equal(cardShape(499, 1000), "portrait");
+    assert.equal(cardShape(499, 1000), "tall");
     assert.equal(cardShape(500, 1000), "slab");
+  });
+
+  it("calls an uncropped picture a photo: a phone's 3:4, a screenshot, a square", () => {
+    assert.equal(cardShape(3024, 4032), "photo");
+    assert.equal(cardShape(1179, 2556), "tall");
+    assert.equal(cardShape(1000, 1000), "photo");
+    assert.equal(cardShape(734, 1000), "portrait");
+    assert.equal(cardShape(735, 1000), "photo");
   });
 
   it("treats a missing or broken size as portrait", () => {

@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { initials } from "@/lib/format";
-import { slabCompany, slabNumber, slabTone, tileKind, yearSetLine, type SlabTone } from "@/lib/collection/grid";
+import { slabCompany, slabLabel, slabNumber, slabTone, tileKind, yearSetLine, type SlabTone } from "@/lib/collection/grid";
 import type { SportsCard } from "@/lib/types";
 import type { CardShape } from "@/lib/ui/card-shape";
 
@@ -44,11 +44,16 @@ export type SlabLabel = "grader" | "sample";
 export type SlabFit = "tile" | "hug";
 
 /**
- * On a post, a graded card whose photo is the whole real slab (case and grader's
- * label) is shown as that photo, whole, with no drawn slab or label over it.
+ * How a graded card's photo stands in for the drawn slab, so a real case never
+ * sits inside a drawn one. "whole-slab": the photo is exactly the real slab and
+ * is shown whole. "photo": an uncropped picture (a phone's 3:4, a screenshot)
+ * takes the box, with the grade in the corner in case its label is small. Null:
+ * the photo is cropped to the card (or sideways), so our case and label go
+ * around it. Made-up sample slabs always keep their own label.
  */
-export function showsWholeSlab(card: ArtCard, shape: CardShape, fit: SlabFit | undefined): boolean {
-  return fit === "hug" && shape === "slab" && tileKind(card) === "slab";
+export function slabPhoto(card: ArtCard, shape: CardShape, label: SlabLabel = "grader"): "whole-slab" | "photo" | null {
+  if (label === "sample" || tileKind(card) !== "slab") return null;
+  return shape === "slab" ? "whole-slab" : shape === "photo" || shape === "tall" ? "photo" : null;
 }
 
 const FALLBACK_ACCENT = "#7C3AED";
@@ -67,10 +72,10 @@ function accentColor(accent: string | null | undefined): string {
  * under the label for a slab.
  *
  * fit "hug" (posts) draws a raw card as only its photo box, so no empty band
- * sits above it. A slab draws the same either way, unless its photo is the
- * whole real slab: then the photo fills the same 3:5 box, uncropped, and the
- * drawn case and label step aside. The box and the tree stay the same, so
- * nothing moves and the photo isn't loaded twice.
+ * sits above it. A slab draws the same either way. When its photo already shows
+ * the real slab (slabPhoto), the photo takes the same 3:5 box and the drawn
+ * case and label step aside. The box and the tree stay the same, so nothing
+ * moves and the photo isn't loaded twice.
  */
 export function SlabFrame({
   card,
@@ -116,17 +121,18 @@ export function SlabFrame({
   const number = slabNumber(card);
   const qualifier = card.gradeQualifier.trim();
   const cert = card.certNumber.trim();
-  const whole = showsWholeSlab(card, shape, fit);
+  const real = slabPhoto(card, shape);
+  const grade = real === "photo" ? slabLabel(card) : "";
 
   return (
     <div
-      className={whole ? "relative flex aspect-[3/5] w-full flex-col" : SLAB_SHELL}
+      className={real === "photo" ? PHOTO_SHELL : real ? "relative flex aspect-[3/5] w-full flex-col" : SLAB_SHELL}
       data-kind="slab"
       data-tone={tone}
       data-shape={wide ? "landscape" : undefined}
-      data-photo={whole ? "whole-slab" : undefined}
+      data-photo={real ?? undefined}
     >
-      {whole ? null : (
+      {real ? null : (
       <div className={`shrink-0 rounded-[5px] px-1.5 py-1 ${LABEL_TONES[tone]}`}>
         <div className="flex items-start justify-between gap-1.5">
           <div className="min-w-0 flex-1">
@@ -157,10 +163,10 @@ export function SlabFrame({
         </div>
       </div>
       )}
-      <div className="flex min-h-0 flex-1 items-center justify-center">
+      <div className={real === "photo" ? "h-full w-full" : "flex min-h-0 flex-1 items-center justify-center"}>
         <div
           className={
-            whole
+            real
               ? "relative h-full w-full"
               : `relative ${wide ? "aspect-[7/5] max-h-full w-full" : "aspect-[5/7] h-full max-w-full"} overflow-hidden rounded-[3px] bg-zinc-900 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]`
           }
@@ -168,8 +174,17 @@ export function SlabFrame({
           {children}
         </div>
       </div>
+      {grade ? (
+        <span
+          data-grade=""
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1.5 left-1.5 rounded-md bg-zinc-950/70 px-1.5 font-mono text-11 leading-5 font-medium text-white tabular-nums"
+        >
+          {grade}
+        </span>
+      ) : null}
       {/* Acrylic glare, top-left. The real slab brings its own. */}
-      {whole ? null : (
+      {real ? null : (
         <span
           className="pointer-events-none absolute inset-0 rounded-[10px] bg-[linear-gradient(135deg,rgba(255,255,255,0.35)_0%,rgba(255,255,255,0.08)_22%,transparent_42%)] mix-blend-screen"
           aria-hidden
@@ -178,6 +193,10 @@ export function SlabFrame({
     </div>
   );
 }
+
+/** An uncropped photo of a real slab: the same box, edge and shadow a raw card's photo has. */
+const PHOTO_SHELL =
+  "relative aspect-[3/5] w-full overflow-hidden rounded-[10px] border border-black/10 bg-zinc-900 shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)] dark:border-white/10";
 
 const SLAB_SHELL =
   "relative flex aspect-[3/5] w-full flex-col gap-1.5 overflow-hidden rounded-[10px] border border-white/25 bg-gradient-to-b from-zinc-100/90 to-zinc-300/70 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),inset_0_0_0_1px_rgba(255,255,255,0.25),inset_0_-8px_18px_rgba(0,0,0,0.12),0_12px_28px_-12px_rgba(0,0,0,0.6)] dark:border-white/15 dark:from-white/[0.14] dark:to-white/[0.04] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.22),inset_0_0_0_1px_rgba(255,255,255,0.05),inset_0_-10px_20px_rgba(0,0,0,0.35),0_14px_30px_-12px_rgba(0,0,0,0.8)]";
