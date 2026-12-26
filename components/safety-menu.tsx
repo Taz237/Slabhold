@@ -28,6 +28,7 @@ export function SafetyMenu({
   askPriceHref,
   extraItem,
   reportOnly = false,
+  onPhoto = false,
   actions,
 }: {
   targetType: ReportTargetType;
@@ -40,6 +41,8 @@ export function SafetyMenu({
   extraItem?: (close: () => void) => ReactNode;
   /** A comment on a card: the menu offers Report and nothing else. */
   reportOnly?: boolean;
+  /** Over a profile banner: a dark disc like the Back button's, so it reads on any photo. */
+  onPhoto?: boolean;
   /** Tests stand in for the server actions here. */
   actions?: Partial<typeof SAFETY_ACTIONS>;
 }) {
@@ -137,7 +140,7 @@ export function SafetyMenu({
   }
 
   return (
-    <div ref={rootRef} className="relative -mt-1 shrink-0">
+    <div ref={rootRef} className={onPhoto ? "relative shrink-0" : "relative -mt-1 shrink-0"}>
       <button
         type="button"
         aria-label="More"
@@ -147,9 +150,19 @@ export function SafetyMenu({
           event.stopPropagation();
           setOpen((value) => !value);
         }}
-        className="hit-44 grid h-8 w-8 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/10"
+        className={
+          onPhoto
+            ? "tap grid h-11 w-11 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none"
+            : "hit-44 grid h-8 w-8 place-items-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-white/10"
+        }
       >
-        <Ellipsis className="h-5 w-5" />
+        {onPhoto ? (
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-zinc-950/60 text-white">
+            <Ellipsis className="h-5 w-5" />
+          </span>
+        ) : (
+          <Ellipsis className="h-5 w-5" />
+        )}
       </button>
       {open ? (
         <MenuSheet label={`Options for @${username}`} onClose={() => setOpen(false)}>

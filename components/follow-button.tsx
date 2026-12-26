@@ -18,15 +18,22 @@ import {
 const followButton =
   "inline-flex min-w-[6.5rem] shrink-0 items-center justify-center whitespace-nowrap rounded-full px-4 py-1.5 text-sm font-semibold transition-opacity active:opacity-70";
 
+/** The profile header, where three buttons share a row beside the picture. "Follow" and "Following" keep one width. */
+const compactFollowButton =
+  "inline-flex min-w-24 shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition-opacity active:opacity-70";
+
 const cardFollowButton =
   "inline-flex shrink-0 items-center justify-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold transition-opacity active:opacity-70";
 
 export function FollowButton({
   userId,
   source,
+  compact = false,
 }: {
   userId: string;
   source?: CardFollowSource;
+  /** Beside other buttons in a tight row: the profile header. */
+  compact?: boolean;
 }) {
   const pathname = usePathname() || "/";
   const { user, isFollowing, toggleFollow, blockedIds } = useSocial();
@@ -45,7 +52,7 @@ export function FollowButton({
     return (
       <Link
         href={signupPath(pathname)}
-        className={`${followButton} bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950`}
+        className={`${compact ? compactFollowButton : followButton} bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950`}
       >
         Follow
       </Link>
@@ -55,7 +62,7 @@ export function FollowButton({
   if (source && !followControlVisible({ followed, optimistic, failed: false })) return null;
 
   const following = optimistic ?? followed;
-  const shape = source ? cardFollowButton : followButton;
+  const shape = source ? cardFollowButton : compact ? compactFollowButton : followButton;
 
   return (
     <button
