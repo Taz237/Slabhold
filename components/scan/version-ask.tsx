@@ -326,7 +326,7 @@ function Chips({
                 onClick={() => onPick(row)}
                 aria-label={versionAria(row, name)}
                 aria-describedby={looking && row.nSales === 0 ? undefined : salesId}
-                className={`${TILE} flex min-h-18 w-full items-center gap-3 px-3 py-2`}
+                className={`${TILE} flex min-h-18 w-full items-center gap-3 p-3`}
               >
                 <SwatchCard name={row.name} />
                 <span className="min-w-0">
