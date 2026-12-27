@@ -35,6 +35,8 @@ const KINDS: readonly PreviewKind[] = [
   "reveal",
   "reveal-fast",
   "versions",
+  "ask",
+  "ask-looking",
   "hit-shatter",
   "hit-storm",
   "hit-pixel",

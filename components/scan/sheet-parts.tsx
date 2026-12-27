@@ -11,6 +11,7 @@ import { CONFIRM_COPY, gradeLabel, maskCert, matchLine, setWithInsert, versionLa
 import type { FieldSureness, ScanMatch } from "@/lib/scan/match";
 import type { ProductParallel } from "@/lib/cards/product-data";
 import { isUnnamedLabel } from "@/lib/scan/scan-sales";
+import { ASK_COPY } from "@/lib/scan/version-ask";
 import { VERSION_COPY, versionRowsShown, type VersionRow } from "@/lib/scan/version-list";
 import { CardSheen } from "@/components/card-sheen";
 import { ListingThumb } from "@/components/scan/listing-photo";
@@ -466,8 +467,11 @@ export function ParallelStrip({
   hint,
   somethingElse = true,
   insertName,
+  onChange,
   onChoose,
 }: {
+  /** "Change version", on a strip too long to look through: back to the questions. */
+  onChange?: () => void;
   options: ProductParallel[];
   pick: ParallelPick;
   /** The card is this insert: its plain version reads as the insert, never "Base". */
@@ -505,6 +509,11 @@ export function ParallelStrip({
           </Chip>
         ) : null}
       </ChipRow>
+      {onChange ? (
+        <QuietButton onClick={onChange} className="-ml-3">
+          {ASK_COPY.change}
+        </QuietButton>
+      ) : null}
     </div>
   );
 }
@@ -521,8 +530,14 @@ export function VersionList({
   note = null,
   insertName,
   hidePrices = false,
+  open = false,
+  onBack,
   onChoose,
 }: {
+  /** The whole list was asked for ("See all"): every row shows. */
+  open?: boolean;
+  /** Back to the questions (version-ask.tsx). */
+  onBack?: () => void;
   /** One quiet line under the title: "No recent Base sales". */
   note?: string | null;
   rows: readonly VersionRow[];
@@ -536,7 +551,7 @@ export function VersionList({
   hidePrices?: boolean;
   onChoose: (next: ParallelPick) => void;
 }) {
-  const [all, setAll] = useState(false);
+  const [all, setAll] = useState(open);
   const shown = all ? rows : versionRowsShown(rows);
   const id = useId();
   return (
@@ -544,6 +559,11 @@ export function VersionList({
       <h3 id={`${id}-title`} className="text-15 font-semibold">
         {VERSION_COPY.title}
       </h3>
+      {onBack ? (
+        <QuietButton onClick={onBack} className="-ml-3">
+          {ASK_COPY.back}
+        </QuietButton>
+      ) : null}
       {note ? <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{note}</p> : null}
       {looking ? (
         <p className="sr-only" role="status">
@@ -596,14 +616,20 @@ export function VersionList({
           Show all {rows.length} versions
         </QuietButton>
       ) : null}
-      {unnamed.length > 0 ? (
-        <div className="mt-2 border-t border-zinc-200 pt-3 pb-2 dark:border-white/10">
-          <p className="text-13 font-medium text-zinc-500 dark:text-zinc-400">{VERSION_COPY.unnamed}</p>
-          <GroupRows groups={unnamed} />
-        </div>
-      ) : null}
+      <SalesWithNoVersion groups={unnamed} />
       {rows.some((row) => row.nSales > 0) || unnamed.length > 0 ? <p className="pt-1 pb-2 text-xs text-zinc-500 dark:text-zinc-400">{COMP_COPY.credit}</p> : null}
     </section>
+  );
+}
+
+/** Sales whose titles name no version: shown under the versions, never one to pick. */
+export function SalesWithNoVersion({ groups }: { groups: readonly GroupRow[] }) {
+  if (groups.length === 0) return null;
+  return (
+    <div className="mt-2 border-t border-zinc-200 pt-3 pb-2 dark:border-white/10">
+      <p className="text-13 font-medium text-zinc-500 dark:text-zinc-400">{VERSION_COPY.unnamed}</p>
+      <GroupRows groups={groups} />
+    </div>
   );
 }
 
@@ -660,7 +686,7 @@ function saleDay(iso: string | null): string {
  * Recent sales that name more than one parallel, with the card's still open:
  * each group's count and newest price, and nothing priced until it's picked.
  */
-type GroupRow = { label: string; nSales: number; lastPriceCents?: number | null };
+export type GroupRow = { label: string; nSales: number; lastPriceCents?: number | null };
 
 /** A sold group the collector can tap to price their card as that parallel. A run-only group isn't a parallel. */
 function tappable(label: string): boolean {

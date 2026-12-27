@@ -45,6 +45,8 @@ import {
   PREVIEW_SOLDS_NAMES_BLACK,
   PREVIEW_SOLDS_ESTIMATE,
   PREVIEW_VERSIONS,
+  PREVIEW_ASK,
+  PREVIEW_SOLDS_ASK,
   PREVIEW_SOLDS_VERSIONS,
   PREVIEW_HIT_ONE_OF_ONE,
   PREVIEW_HIT_AUTO,
@@ -70,6 +72,8 @@ export type PreviewKind =
   | "reveal"
   | "reveal-fast"
   | "versions"
+  | "ask"
+  | "ask-looking"
   | "hit-shatter"
   | "hit-storm"
   | "hit-pixel"
@@ -144,6 +148,8 @@ const STATES: Record<Exclude<PreviewKind, "hub" | "hub-comp" | "door">, ConfirmS
   reveal: { kind: "matching" },
   "reveal-fast": { kind: "ready", matches: [PREVIEW_SLAB], solds: PREVIEW_SOLDS },
   versions: { kind: "ready", matches: [PREVIEW_VERSIONS], solds: PREVIEW_SOLDS_VERSIONS },
+  ask: { kind: "ready", matches: [PREVIEW_ASK], solds: PREVIEW_SOLDS_ASK },
+  "ask-looking": { kind: "ready", matches: [PREVIEW_ASK], solds: PREVIEW_SOLDS_LOOKING },
   "hit-shatter": { kind: "ready", matches: [PREVIEW_HIT_ONE_OF_ONE], solds: PREVIEW_SOLDS_NONE },
   "hit-storm": { kind: "ready", matches: [PREVIEW_HIT_AUTO], solds: PREVIEW_SOLDS_NONE },
   "hit-pixel": { kind: "ready", matches: [{ ...PREVIEW_SLAB, grade: null }], solds: PREVIEW_SOLDS },
@@ -262,6 +268,8 @@ const LABELS: Record<PreviewKind, string> = {
   reveal: "Reveal, a slow read",
   "reveal-fast": "Reveal, a fast read",
   versions: "Pick your version, no serial read",
+  ask: "Is it numbered, then its color",
+  "ask-looking": "Is it numbered, prices still loading",
   "hit-shatter": "Hit: Crystal Shatter, a 1/1",
   "hit-storm": "Hit: Storm Strike, a patch auto",
   "hit-pixel": "Hit: Pixel Rebuild, a $100+ sale",

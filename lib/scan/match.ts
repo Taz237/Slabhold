@@ -3995,8 +3995,39 @@ export type MatchScanDeps = {
   signal: AbortSignal;
 };
 
+/**
+ * How long a scan waits for the saved sold titles before it names the card without them. The card
+ * never waits on prices: the server reads the same titles again for its solds (live-solds.ts), and
+ * what they settle lands with them.
+ */
+export const SOLD_TITLES_WAIT_MS = 1200;
+
+/** The value, or null after `ms`, on a failure, or with nothing to wait for. */
+async function withinMs<T>(value: Promise<T | null> | null, ms: number): Promise<T | null> {
+  if (!value) return null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  try {
+    return await Promise.race([value, late]);
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /** Searches the catalog (at most 2 calls) and ranks. Null once aborted, e.g. by a retake. */
 export async function matchScan(read: ScanRead, deps: MatchScanDeps): Promise<ScanMatchResult | null> {
+  // Asked for together with the catalog, not after it. Neither needs what the catalog finds.
+  const player = bestPlayerName(evidenceFrom(read, deps.directory));
+  const card = scanChecklistKey(read, deps.directory);
+  const asked = Date.now();
+  const start = <T>(load: () => Promise<T>): Promise<T | null> => Promise.resolve().then(load).catch(() => null);
+  const titles = player && deps.soldTitles && !deps.signal.aborted ? start(() => deps.soldTitles!(player, deps.signal)) : null;
+  const productsAsked = deps.signal.aborted ? null : start(deps.products);
+  const checklistsAsked = card && deps.checklists && !deps.signal.aborted ? start(() => deps.checklists!(card)) : null;
   const rows = new Map<string, CatalogCard>();
   for (const query of catalogQueriesFor(read, deps.directory)) {
     if (deps.signal.aborted) return null;
@@ -4004,33 +4035,11 @@ export async function matchScan(read: ScanRead, deps: MatchScanDeps): Promise<Sc
     if (deps.signal.aborted) return null;
     for (const row of found ?? []) rows.set(row.id, row);
   }
-  let soldTitles: SoldTitle[] | null = null;
-  const player = bestPlayerName(evidenceFrom(read, deps.directory));
-  if (player && deps.soldTitles) {
-    try {
-      soldTitles = await deps.soldTitles(player, deps.signal);
-    } catch {
-      soldTitles = null;
-    }
-    if (deps.signal.aborted) return null;
-  }
-  let products: readonly ProductRecord[] | null = null;
-  try {
-    products = await deps.products();
-  } catch {
-    products = null;
-  }
+  const products: readonly ProductRecord[] | null = await productsAsked;
+  const checklists: readonly ChecklistProduct[] | null = await checklistsAsked;
+  // Last, so the time the others took counts toward its wait.
+  const soldTitles = await withinMs(titles, Math.max(0, SOLD_TITLES_WAIT_MS - (Date.now() - asked)));
   if (deps.signal.aborted) return null;
-  let checklists: readonly ChecklistProduct[] | null = null;
-  const card = scanChecklistKey(read, deps.directory);
-  if (card && deps.checklists) {
-    try {
-      checklists = await deps.checklists(card);
-    } catch {
-      checklists = null;
-    }
-    if (deps.signal.aborted) return null;
-  }
   const result = rankScanMatches(read, [...rows.values()], { directory: deps.directory, products, soldTitles, checklists });
   // Saved sold titles named a year, set and # the card didn't print: that set's checklist checks the #.
   const more = unreadNumberChecklistKey(result.matches[0], checklists);
