@@ -30,6 +30,8 @@ export type VersionRow = ProductParallel & {
   lastPriceCents: number | null;
   /** Shown before "Show all": it has sales, or the scan ranked it close. */
   lead: boolean;
+  /** Only recent sales name it: it isn't on our list for the set. */
+  fromSales?: true;
 };
 
 const key = (name: string) => parallelMatchKey(name) || name.trim().toLowerCase();
@@ -92,7 +94,7 @@ export function versionRows(
     if (isUnnamedLabel(group.label)) continue;
     let row = rows.find((item) => key(item.name) === key(group.label));
     if (!row) {
-      row = { name: group.label, serialRun: match.serialRun, nSales: 0, lastPriceCents: null, lead: true };
+      row = { name: group.label, serialRun: match.serialRun, nSales: 0, lastPriceCents: null, lead: true, fromSales: true };
       rows.push(row);
     }
     row.nSales += group.nSales;

@@ -524,6 +524,60 @@ export const PREVIEW_SOLDS_VERSIONS: SoldsState = {
   query: "preview",
 };
 
+/** A raw rookie with a long version list and no number read: "Is it numbered?", then its color. Made-up sales. */
+export const PREVIEW_ASK: ScanMatch = {
+  ...PREVIEW_UNNUMBERED,
+  catalogId: null,
+  playerName: "Jaxson Dart",
+  sport: "Football",
+  yearLabel: "2025",
+  setBrand: "Panini Prizm",
+  cardNumber: "332",
+  isRookie: true,
+  isAuto: false,
+  isRelic: false,
+  grade: null,
+  parallel: "",
+  parallelSource: undefined,
+  parallelOptions: [],
+  serialRun: null,
+  serialNo: "",
+  versions: [
+    ...["Base", "Silver", "Hyper", "Disco", "No Huddle", "Snakeskin", "Red White and Blue", "Green", "Green Ice", "Green Wave", "Orange Ice", "Pink", "Pink Wave", "Black and White Checker", "Blue Ice", "Purple Pulsar"].map((name) => ({ name, serialRun: null })),
+    { name: "Orange Lazer", serialRun: 299 },
+    { name: "Red", serialRun: 299 },
+    { name: "Blue Wave", serialRun: 230 },
+    { name: "Blue", serialRun: 199 },
+    { name: "Hyper Blue", serialRun: 199 },
+    { name: "Red Wave", serialRun: 149 },
+    { name: "Purple", serialRun: 125 },
+    { name: "Purple Ice", serialRun: 99 },
+    { name: "Purple Wave", serialRun: 99 },
+    { name: "Orange", serialRun: 75 },
+    { name: "Red Shimmer", serialRun: 35 },
+    { name: "Green Shimmer", serialRun: 25 },
+    { name: "Gold", serialRun: 10 },
+    { name: "Gold Shimmer", serialRun: 10 },
+    { name: "Black", serialRun: 5 },
+    { name: "Black Finite", serialRun: 1 },
+    { name: "Gold Vinyl", serialRun: 1 },
+  ],
+};
+
+/** Its recent sales: three versions named. */
+export const PREVIEW_SOLDS_ASK: SoldsState = {
+  status: "done",
+  comp: {
+    status: "split",
+    groups: [
+      { label: "Base", nSales: 21, lastPriceCents: 600, lastSoldAt: "2026-11-10T12:00:00Z" },
+      { label: "Silver", nSales: 6, lastPriceCents: 4200, lastSoldAt: "2026-11-10T12:00:00Z" },
+      { label: "Green Wave", nSales: 2, lastPriceCents: 1800, lastSoldAt: "2026-11-08T12:00:00Z" },
+    ],
+  },
+  query: "preview",
+};
+
 /** Hit reveals (lib/scan/hit.ts), on made-up cards. A 1/1: Crystal Shatter, the full show. */
 export const PREVIEW_HIT_ONE_OF_ONE: ScanMatch = {
   ...PREVIEW_NUMBERED,

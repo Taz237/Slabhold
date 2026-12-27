@@ -128,9 +128,13 @@ describe("a slab waiting on its version", () => {
 });
 
 describe("Pick your version: a patch auto whose serial didn't read (the LaPorta First Impressions #131)", () => {
-  it("lists every version on the checklist with its print run, the /10 included; sold ones first with their price, the rest 'No recent sales'; nothing preselected", async () => {
+  it("asks for its number first; the whole list, one tap away, has every version on the checklist with its print run, the /10 included; sold ones first with their price, the rest 'No recent sales'; nothing preselected", async () => {
     const view = await mount("confirm", { kind: "ready", matches: [fixtures.PREVIEW_VERSIONS], solds: fixtures.PREVIEW_SOLDS_VERSIONS });
     try {
+      const asked = view.host.querySelector<HTMLElement>('[data-slot="pick-version"]');
+      assert.match(asked?.textContent ?? "", /^What is it numbered to\?/);
+      assert.doesNotMatch(asked?.textContent ?? "", /Not numbered/);
+      await act(async () => [...view.host.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent === "See all 10 versions")?.click());
       const list = view.host.querySelector<HTMLElement>('[data-slot="pick-version"]');
       assert.ok(list);
       assert.match(list.textContent ?? "", /^Pick your version/);

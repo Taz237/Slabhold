@@ -6,6 +6,8 @@ import { Check, Hourglass } from "lucide-react";
 import { rowsWithVersion, sameCardRow, versionReadKey } from "@/lib/scan/version-reread";
 import { Chip, PrimaryButton, QuietButton, SectionLabel } from "@/components/add-card/flow-ui";
 import { RAW_GRADE } from "@/lib/card-options";
+import { VersionAsk, closestFirst } from "@/components/scan/version-ask";
+import { ASK_CHIPS_MAX, fitsAnswers, type AskAnswers } from "@/lib/scan/version-ask";
 import { MoveArrow } from "@/components/move-arrow";
 import type { ConfirmSheetState } from "@/components/scan/confirm-sheet";
 import { PriceMemory, PriceWaiting, RollingPrice } from "@/components/rolling-price";
@@ -25,7 +27,6 @@ import {
   SheetFrame,
   SplitGroups,
   OtherGroups,
-  VersionList,
   skeletonBar,
 } from "@/components/scan/sheet-parts";
 import { MOVE_PILL } from "@/lib/chart/theme";
@@ -191,10 +192,13 @@ function SimilarEstimate({ estimate }: { estimate: ScanEstimate }) {
 }
 
 
+/** The collector's own answers and pick on one card. */
+export type KeptPick = { pick: ParallelPick; answers: AskAnswers };
+
 /** A long row of chips: the picked one moves to the front, so it is never off screen. */
 function pickedInView<T extends { name: string }>(options: T[], pick: ParallelPick): T[] {
   const at = pick ? options.findIndex((option) => option.name === pick.name) : -1;
-  return at > 3 ? [options[at], ...options.slice(0, at), ...options.slice(at + 1)] : options;
+  return at > 1 ? [options[at], ...options.slice(0, at), ...options.slice(at + 1)] : options;
 }
 
 function gradeChoices(scanned: string | null): string[] {
@@ -227,7 +231,12 @@ export function CardPrice({
   arrive = false,
   hit = null,
   how = null,
+  kept = null,
+  onKeep,
 }: {
+  /** What the collector already said or picked on this card, before its sales came in and the sheet started over. */
+  kept?: KeptPick | null;
+  onKeep?: (next: KeptPick) => void;
   /**
    * The version the photo check picked for this card (lib/scan/ai-check.ts). It is picked exactly
    * as a tap on its row would pick it, once, and only while the collector hasn't picked.
@@ -260,7 +269,10 @@ export function CardPrice({
   const [typed, setTyped] = useState<ScanGrade | null>(null);
   const shown = top && typed ? { ...top, grade: typed } : top;
   // A read serial that exactly one checklist version fits picks it; anything less stays open.
-  const [pick, setPick] = useState<ParallelPick>(() => (top ? (initialChoice(top) ?? versionFromSerial(top)) : null));
+  // What the collector already said stands: a parallel the sales name never lands over it.
+  const [pick, setPick] = useState<ParallelPick>(() => (kept && !top?.grade ? kept.pick : top ? (initialChoice(top) ?? versionFromSerial(top)) : null));
+  // "Is it numbered?", then "What color is it?": the answers so far.
+  const [answers, setAnswers] = useState<AskAnswers>(kept?.answers ?? {});
   // Null: a slab whose grader or grade wasn't read. It is asked ("Which grader?"), and nothing is
   // priced or added until the collector says. Never a raw card's prices for a slab.
   const [grade, setGrade] = useState<string | null>(() => (top ? scanCompGrade(top) : "Raw"));
@@ -309,7 +321,7 @@ export function CardPrice({
   const query = solds?.status === "done" ? (solds.queries?.length ? solds.queries : solds.query) : null;
   // The collector tapped this parallel on a raw card (a slab is read again instead, below): it is
   // searched for by name. Never while the card itself isn't sure: its price stays hidden then.
-  const [tapped, setTapped] = useState(false);
+  const [tapped, setTapped] = useState(() => Boolean(kept?.pick) && !top?.grade);
   const exact = tapped && Boolean(pick) && pick?.name.toLowerCase() !== "base" && grade === RAW_GRADE && !shown?.grade?.company && !(how && top && holdCardValue(scanSure(sureCardFrom(top, pick), how).label));
   // The scan's own search is still running: the pick waits for it, so the two are read together, once.
   const waiting = exact && solds?.status === "looking";
@@ -329,7 +341,7 @@ export function CardPrice({
   const [photoSeen, setPhotoSeen] = useState<ProductParallel | undefined>(undefined);
   if (photoVersion !== photoSeen) {
     setPhotoSeen(photoVersion);
-    if (photoVersion && top && !pick && !picked && grade != null && sameCardRow(top, scanMatch) && versionChoicesFor(top).some((option) => option.name === photoVersion.name)) {
+    if (photoVersion && top && !pick && !picked && grade != null && sameCardRow(top, scanMatch) && versionChoicesFor(top).some((option) => option.name === photoVersion.name) && fitsAnswers(versionRows(versionChoicesFor(top), top, undefined).rows, answers, photoVersion.name)) {
       setPick({ name: photoVersion.name, serialRun: photoVersion.serialRun });
       setPicked(true);
       setTapped(true);
@@ -383,7 +395,14 @@ export function CardPrice({
     setPicked(false);
     setTapped(false);
     setElsewhere(false);
+    setAnswers({});
   }
+
+  // Said or picked on this card: kept with the scan, so a sheet that starts over for its sales goes on from here.
+  const answer = (next: AskAnswers) => {
+    setAnswers(next);
+    onKeep?.({ pick: null, answers: next });
+  };
 
   function retry() {
     // A slab's version read failed: read it again, never a cached lookup.
@@ -469,8 +488,18 @@ export function CardPrice({
     setPicked(next !== null);
     setTapped(next !== null);
     if (next) setTaps((count) => count + 1);
+    onKeep?.({ pick: next, answers });
     setPick(next);
     setAddError(null);
+  };
+
+  // "Change version" on a long strip: back to the last question asked, or the first one.
+  const reopen = () => {
+    setPicked(false);
+    setTapped(false);
+    setPick(null);
+    setAddError(null);
+    onKeep?.({ pick: null, answers });
   };
 
   // "Which grader?" (or "Which grade?"): the scan is read again with the answer, as if the label
@@ -507,8 +536,12 @@ export function CardPrice({
           <p className="text-sm font-medium">{graderKnown ? COMP_COPY.pickGrade : COMP_COPY.pickGrader}</p>
         </ValueCard>
       ) : pickFromList && versionList ? (
-        <VersionList
+        <VersionAsk
           rows={versionList.rows}
+          order={versionChoices.map((option) => option.name)}
+          answers={answers}
+          onAnswers={answer}
+          onType={typeVersion}
           unnamed={versionList.unnamed}
           looking={looking}
           // An unnumbered card whose sales were all another parallel: said plainly, never a Base price.
@@ -536,6 +569,7 @@ export function CardPrice({
             insertName={top.insertName}
             onPick={(label) => {
               setPick({ name: label, serialRun: top.serialRun });
+              onKeep?.({ pick: { name: label, serialRun: top.serialRun }, answers });
               setTapped(true);
               setAddError(null);
             }}
@@ -557,7 +591,8 @@ export function CardPrice({
         </div>
       ) : (
         <ParallelStrip
-        options={pickedInView(stripOptions, pick)}
+        options={pickedInView(closestFirst(stripOptions, versionRows(versionChoices, top, undefined).rows, answers), pick)}
+        onChange={top.grade || eraBase || stripOptions.length <= ASK_CHIPS_MAX ? undefined : reopen}
         pick={pick}
         somethingElse={eraBase}
         deferred={deferred}
@@ -816,6 +851,9 @@ export function ScanSteps({
     setOutcome(null);
     setReplay(null);
   }
+  // The version answers and pick made on the scanned card so far (see CardPrice's kept).
+  const [kept, setKept] = useState<{ card: string; said: KeptPick } | null>(null);
+  if (!ready && kept) setKept(null);
   const reading = !ready;
   // Decided once per scan, when its match comes in: the hit effect, or the normal reveal.
   const decided = useRef<{ plan: { hit: Hit; plan: HitPlan } | null; draws: boolean } | null>(null);
@@ -965,6 +1003,8 @@ export function ScanSteps({
         onSearch={onSearch}
         onSapphire={index === 0 ? onSapphire : undefined}
         onVersion={onVersion}
+        kept={kept?.card === cardIdentity(ready.matches[index]) ? kept.said : null}
+        onKeep={(said) => setKept({ card: cardIdentity(ready.matches[index]), said })}
         // The photo check looked at the scanned card: its pick is never another row's.
         photoVersion={index === 0 ? ready.photoVersion : undefined}
         // The grade is the scanned slab's own: a row picked from the list is read again as that slab too.
