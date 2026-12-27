@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { loadProductData, parallelsIn } from "@/lib/cards/product-data";
-import { ASK_CHIPS_MAX, ASK_COLORS, ASK_RUNS_SHOWN, askStep, backTo, colorsOf, fitsAnswers, quickRuns, rowsLeft, runAnswer, typedRun, type AskAnswers } from "./version-ask";
+import { COLOR_LABEL, ASK_CHIPS_MAX, ASK_COLORS, ASK_RUNS_SHOWN, askStep, backTo, colorsOf, fitsAnswers, quickRuns, rowsLeft, runAnswer, typedRun, type AskAnswers } from "./version-ask";
 import type { VersionRow } from "./version-list";
 
 const row = (name: string, serialRun: number | null = null, extra: Partial<VersionRow> = {}): VersionRow => ({ name, serialRun, nSales: 0, lastPriceCents: null, lead: false, ...extra });
@@ -16,7 +16,7 @@ const names = (rows: readonly VersionRow[]) => rows.map((item) => item.name);
 describe("the questions", () => {
   it("number first, then color, then the versions left", () => {
     const first = askStep(SET, {});
-    assert.deepEqual(first, { kind: "number", runs: [299, 199, 99, 49, 10, 1], canBePlain: true });
+    assert.deepEqual(first, { kind: "number", runs: [299, 199, 99, 49, 10, 1], canBePlain: true, base: SET[0] });
     const second = askStep(SET, { run: "none" });
     assert.ok(second.kind === "color");
     // A color with one version is that version by name. Base comes first.
@@ -44,7 +44,22 @@ describe("the questions", () => {
 
   it("a card that is always numbered is never offered as not numbered", () => {
     const step = askStep(SET.filter((item) => item.serialRun != null), {});
-    assert.ok(step.kind === "number" && !step.canBePlain);
+    assert.ok(step.kind === "number" && !step.canBePlain && step.base === null);
+  });
+
+  it("Base is offered on the first question, but never a numbered one", () => {
+    const numbered = [row("Base", 399), ...SET.slice(1)];
+    const step = askStep(numbered, {});
+    assert.ok(step.kind === "number" && step.canBePlain && step.base === null);
+    // Sales alone say "Base" on a card whose list has none (an autograph): never offered up front.
+    const sales = askStep([...SET.slice(1), row("Base", null, { fromSales: true })], {});
+    assert.ok(sales.kind === "number" && sales.base === null);
+    const plain = askStep(SET, {});
+    assert.equal(plain.kind === "number" && plain.base?.name, "Base");
+  });
+
+  it("calls the finishes with no color word Silver / Holo", () => {
+    assert.equal(COLOR_LABEL.silver, "Silver / Holo");
   });
 
   it("a number our list doesn't have is said, never matched to the closest one", () => {
@@ -98,7 +113,7 @@ describe("colors", () => {
     assert.deepEqual(colorsOf("Padparadscha Sapphire"), ["orange", "pink"]);
   });
 
-  it("a finish with no color word is silver or shiny, a pattern is under both, and Base under none", () => {
+  it("a finish with no color word is Silver / Holo, a pattern is under both, and Base under none", () => {
     for (const name of ["Refractor", "Hyper", "Mojo", "Holo"]) assert.deepEqual(colorsOf(name), ["silver"], name);
     assert.deepEqual(colorsOf("Tie-Dye"), ["silver", "multi"]);
     assert.deepEqual(colorsOf("Base"), []);

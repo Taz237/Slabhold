@@ -89,7 +89,8 @@ describe("is it numbered, what color, then the versions left", () => {
     const view = await mount({ matches: [fixtures.PREVIEW_ASK], solds: fixtures.PREVIEW_SOLDS_ASK });
     try {
       assert.equal(view.title(), "Is it numbered?");
-      assert.deepEqual(view.chips(), [], "no version is offered or preselected yet");
+      assert.deepEqual(view.chips(), ["Base"], "only Base is offered by name, and nothing is preselected");
+      assert.deepEqual(view.picked(), []);
       assert.deepEqual(view.asked, [], "nothing is searched before the version is locked");
       await view.tap("Not numbered");
       assert.equal(view.title(), "What color is it?");
@@ -117,6 +118,28 @@ describe("is it numbered, what color, then the versions left", () => {
       await view.tap("Not numbered");
       await view.tap("Orange Ice");
       assert.deepEqual(view.picked(), ["Orange Ice"]);
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("a plain Base is one tap on the first question, and spends no search of its own", async () => {
+    const view = await mount({ matches: [fixtures.PREVIEW_ASK], solds: NONE });
+    try {
+      assert.equal(view.title(), "Is it numbered?");
+      await view.tap("Base");
+      assert.deepEqual(view.picked(), ["Base"]);
+      assert.ok(view.asked.every((ask) => !ask.exact), JSON.stringify(view.asked));
+    } finally {
+      view.unmount();
+    }
+  });
+
+  it("an autograph or a numbered card is never offered as Base", async () => {
+    const view = await mount({ matches: [fixtures.PREVIEW_VERSIONS], solds: NONE });
+    try {
+      assert.equal(view.title(), "What is it numbered to?");
+      assert.deepEqual(view.chips(), []);
     } finally {
       view.unmount();
     }

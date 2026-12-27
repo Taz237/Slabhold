@@ -34,7 +34,7 @@ export const ASK_COLORS = ["silver", "red", "orange", "gold", "green", "aqua", "
 export type AskColor = (typeof ASK_COLORS)[number];
 
 export const COLOR_LABEL: Record<AskColor, string> = {
-  silver: "Silver or shiny",
+  silver: "Silver / Holo",
   red: "Red",
   orange: "Orange",
   gold: "Gold or yellow",
@@ -104,7 +104,8 @@ export function rowsLeft(rows: readonly VersionRow[], answers: AskAnswers): Vers
 export type ColorChoice = { kind: "color"; color: AskColor; count: number } | { kind: "version"; row: VersionRow };
 
 export type AskStep =
-  | { kind: "number"; runs: number[]; canBePlain: boolean }
+  /** `base`: the plain, unnumbered Base, one tap right here. Null when this card can't be one. */
+  | { kind: "number"; runs: number[]; canBePlain: boolean; base: VersionRow | null }
   | { kind: "color"; choices: ColorChoice[] }
   | { kind: "chips"; rows: VersionRow[] }
   /** The collector's number isn't on our list. */
@@ -166,7 +167,10 @@ export function askStep(rows: readonly VersionRow[], answers: AskAnswers): AskSt
     const runs = runsOf(left);
     const canBePlain = left.some((row) => row.serialRun == null && !row.runVaries);
     // One print run for all of them, or none on the list at all: the number says nothing.
-    if (runs.length > 1 || (runs.length === 1 && canBePlain)) return { kind: "number", runs, canBePlain };
+    if (runs.length > 1 || (runs.length === 1 && canBePlain)) {
+      const base = left.find((row) => row.name.trim().toLowerCase() === "base" && row.serialRun == null && !row.runVaries && !row.fromSales) ?? null;
+      return { kind: "number", runs, canBePlain, base };
+    }
   }
   if (answers.color === undefined) {
     const choices = colorChoices(left);

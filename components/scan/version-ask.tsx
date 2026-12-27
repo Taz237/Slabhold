@@ -16,13 +16,13 @@ import { VERSION_COPY, type VersionRow } from "@/lib/scan/version-list";
 const SWATCH_OF: Partial<Record<AskColor, string>> = { multi: "Rainbow", brown: "Bronze", aqua: "Aqua" };
 
 /** A small card whose border is the parallel: what the collector is holding, not a dot. */
-function SwatchCard({ name, size = "md" }: { name: string; size?: "md" | "lg" }) {
+function SwatchCard({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
   const swatch = parallelSwatch(name);
   return (
     <span
       aria-hidden
       data-swatch={swatch.kind}
-      className={`${size === "lg" ? "h-10 w-7 rounded-[5px] p-1" : "h-9 w-6.5 rounded-[5px] p-[3px]"} inline-block shrink-0 ${swatch.ring ? "ring-1 ring-zinc-400/60 dark:ring-white/30" : ""}`}
+      className={`${size === "lg" ? "h-10 w-7 rounded-[5px] p-1" : size === "sm" ? "h-7 w-5 rounded-[4px] p-[3px]" : "h-9 w-6.5 rounded-[5px] p-[3px]"} inline-block shrink-0 ${swatch.ring ? "ring-1 ring-zinc-400/60 dark:ring-white/30" : ""}`}
       style={{ background: swatch.background }}
     >
       <span className="block size-full rounded-[2px] bg-zinc-50/90 dark:bg-zinc-900/90" />
@@ -146,8 +146,19 @@ export function VersionAsk({
             <TypeRun onRun={(run) => answer({ run: runAnswer(rows, run) })} />
           ) : (
             <div role="group" aria-labelledby={`${id}-title`} className="grid grid-cols-4 gap-2 big:grid-cols-2">
+              {step.base ? (
+                <button
+                  type="button"
+                  data-version={step.base.name}
+                  onClick={() => step.base && lock(step.base)}
+                  className={`${TILE} col-span-2 inline-flex min-h-12 items-center justify-center gap-2 px-3 text-sm font-medium`}
+                >
+                  <SwatchCard name={step.base.name} size="sm" />
+                  <span className="min-w-0 break-words">{versionLabel(step.base.name, insertName)}</span>
+                </button>
+              ) : null}
               {step.canBePlain ? (
-                <button type="button" onClick={() => answer({ run: "none" })} className={`${TILE} col-span-full min-h-12 px-3 text-center! text-sm font-medium`}>
+                <button type="button" onClick={() => answer({ run: "none" })} className={`${TILE} ${step.base ? "col-span-2" : "col-span-full"} min-h-12 px-3 text-center! text-sm font-medium`}>
                   {ASK_COPY.notNumbered}
                 </button>
               ) : null}
