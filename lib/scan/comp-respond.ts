@@ -14,13 +14,16 @@ export type ScanCompRouteDeps = {
   lookup: (
     identity: QuickCompIdentity,
     userId: string,
-    options: { serialRun: number | null; query: string | null; queries?: readonly string[] },
+    options: { serialRun: number | null; query: string | null; queries?: readonly string[]; exact?: boolean },
   ) => Promise<ScanCompResult>;
 };
 
 const PRIVATE = { "Cache-Control": "private, no-store" };
 
-/** GET /api/scan/comp. Same fields as /api/quick-comp, cached sales only. */
+/**
+ * GET /api/scan/comp. Same fields as /api/quick-comp. Cached sales only, unless the collector just
+ * picked this parallel on a raw card (exact=1): then one shared search for it (lib/scan/pick-search.ts).
+ */
 export async function respondScanComp(request: Request, deps: ScanCompRouteDeps): Promise<Response> {
   if (!deps.enabled()) return Response.json({ error: "Not found" }, { status: 404 });
   const userId = await deps.userId();
@@ -38,6 +41,9 @@ export async function respondScanComp(request: Request, deps: ScanCompRouteDeps)
   // auto: the scan marked the card signed. It only narrows which titles count.
   const isAuto = params.get("auto") === "1";
   params.delete("auto");
+  // exact: the collector picked this parallel on a raw card.
+  const exact = params.get("exact") === "1";
+  params.delete("exact");
   const run = runText != null && /^\d{1,4}$/.test(runText) ? Number(runText) : null;
   if (runText != null && !run) return Response.json({ error: "run is not a print run" }, { status: 400 });
   const parsed = parseQuickCompParams(params);
@@ -46,6 +52,6 @@ export async function respondScanComp(request: Request, deps: ScanCompRouteDeps)
     return Response.json({ error: SCAN_COMP_RATE_MESSAGE }, { status: 429, headers: PRIVATE });
   }
   const identity = { ...parsed.identity, ...(insertName ? { insertName } : {}), ...(isAuto ? { isAuto: true } : {}) };
-  const result = await deps.lookup(identity, userId, { serialRun: run, query: queries[queries.length - 1] ?? null, queries });
+  const result = await deps.lookup(identity, userId, { serialRun: run, query: queries[queries.length - 1] ?? null, queries, exact });
   return Response.json(result, { headers: PRIVATE });
 }

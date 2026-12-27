@@ -244,6 +244,9 @@ export function compIdentityFromMatch(
 /** The most searches one scan runs (the ladder's rungs), so the most a lookup is ever asked to read back. */
 export const MAX_SCAN_QUERIES = 4;
 
+/** On the end of a lookup's address: the collector picked this parallel on a raw card, so search for exactly it. */
+export const EXACT_PICK_PARAM = "&exact=1";
+
 /** Same field names as /api/quick-comp, plus the print run the card shows (run) for the sold-listing cache. */
 export function compQueryString(identity: QuickCompIdentity, serialRun?: number | null, query?: string | readonly string[] | null): string {
   const params = new URLSearchParams();

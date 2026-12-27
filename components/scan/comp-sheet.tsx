@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Check, Hourglass } from "lucide-react";
 import { rowsWithVersion, sameCardRow, versionReadKey } from "@/lib/scan/version-reread";
 import { Chip, PrimaryButton, QuietButton, SectionLabel } from "@/components/add-card/flow-ui";
+import { RAW_GRADE } from "@/lib/card-options";
 import { MoveArrow } from "@/components/move-arrow";
 import type { ConfirmSheetState } from "@/components/scan/confirm-sheet";
 import { PriceMemory, PriceWaiting, RollingPrice } from "@/components/rolling-price";
@@ -38,6 +39,7 @@ import {
   COMP_COPY,
   compIdentityFromMatch,
   compQueryString,
+  EXACT_PICK_PARAM,
   scanCompGrade,
   scanSaleSpanLabel,
   type ScanCompResult,
@@ -65,12 +67,12 @@ import { RevealFields, RevealSpinCard, type RevealLanding } from "@/components/s
 
 /**
  * Sold prices for another parallel or grade on this sheet. GET /api/scan/comp
- * in the app: saved sales, plus the scan's own live search again (query),
- * never a new Trawl call.
+ * in the app: saved sales, plus the scan's own live search again (query). `exact`: the collector
+ * picked this parallel on a raw card, so it is searched for by name, once, shared for 6 hours.
  */
 export type CompLookup = (
   identity: QuickCompIdentity,
-  options?: { serialRun?: number | null; query?: string | readonly string[] | null },
+  options?: { serialRun?: number | null; query?: string | readonly string[] | null; exact?: boolean },
 ) => Promise<ScanCompResult>;
 
 type Props = {
@@ -305,7 +307,13 @@ export function CardPrice({
   });
   // Every search the scan ran, so another parallel or grade is filtered from the same sales the scan counted.
   const query = solds?.status === "done" ? (solds.queries?.length ? solds.queries : solds.query) : null;
-  const looking = solds?.status === "looking" && key === scanKey;
+  // The collector tapped this parallel on a raw card (a slab is read again instead, below): it is
+  // searched for by name. Never while the card itself isn't sure: its price stays hidden then.
+  const [tapped, setTapped] = useState(false);
+  const exact = tapped && Boolean(pick) && pick?.name.toLowerCase() !== "base" && grade === RAW_GRADE && !shown?.grade?.company && !(how && top && holdCardValue(scanSure(sureCardFrom(top, pick), how).label));
+  // The scan's own search is still running: the pick waits for it, so the two are read together, once.
+  const waiting = exact && solds?.status === "looking";
+  const looking = (solds?.status === "looking" && key === scanKey) || waiting;
   // Try again on the scan's own card looks it up again instead of reusing the scan's answer.
   const [retriedScan, setRetriedScan] = useState(false);
   const fromScan = solds?.status === "done" && key === scanKey && !retriedScan ? solds.comp : undefined;
@@ -324,9 +332,14 @@ export function CardPrice({
     if (photoVersion && top && !pick && !picked && grade != null && sameCardRow(top, scanMatch) && versionChoicesFor(top).some((option) => option.name === photoVersion.name)) {
       setPick({ name: photoVersion.name, serialRun: photoVersion.serialRun });
       setPicked(true);
+      setTapped(true);
       setTaps((count) => count + 1);
     }
   }
+  // An exact search's answer is kept apart from the same card looked up without one.
+  const resultKey = exact ? `${key}${EXACT_PICK_PARAM}` : key;
+  // One request per exact pick, even if it is tapped again before the first one answers.
+  const asking = useRef(new Map<string, Promise<ScanCompResult>>());
   // Each tap is read once, even if the sheet re-renders before the read starts.
   const asked = useRef<string | null>(null);
   useEffect(() => {
@@ -340,16 +353,23 @@ export function CardPrice({
   const versionPending = versionRead && solds?.status === "done" && pick?.name !== solds.version;
 
   useEffect(() => {
-    if (!target || versionOpen || results.has(key) || looking || fromScan || awaitingVersion || versionPending) return;
+    if (!target || versionOpen || results.has(resultKey) || looking || fromScan || awaitingVersion || versionPending) return;
     let live = true;
     const store = (result: ScanCompResult) => {
-      if (live) setResults((prev) => new Map(prev).set(key, result));
+      // An exact search is paid for: its answer is kept even if they moved on to another version.
+      if (live || exact) setResults((prev) => new Map(prev).set(resultKey, result));
     };
-    lookup(target.identity, { serialRun, query }).then(store, () => store({ status: "unavailable" }));
+    const request = (exact && asking.current.get(resultKey)) || lookup(target.identity, { serialRun, query, ...(exact ? { exact } : {}) });
+    if (exact) {
+      asking.current.set(resultKey, request);
+      const settled = () => void asking.current.delete(resultKey);
+      request.then(settled, settled);
+    }
+    request.then(store, () => store({ status: "unavailable" }));
     return () => {
       live = false;
     };
-  }, [awaitingVersion, fromScan, key, looking, lookup, query, results, serialRun, target, versionOpen, versionPending]);
+  }, [awaitingVersion, exact, fromScan, looking, lookup, query, resultKey, results, serialRun, target, versionOpen, versionPending]);
 
   if (!top) return null;
 
@@ -361,6 +381,7 @@ export function CardPrice({
     // A cert typed for the card on screen does not belong to the one just picked.
     setTyped(null);
     setPicked(false);
+    setTapped(false);
     setElsewhere(false);
   }
 
@@ -373,7 +394,7 @@ export function CardPrice({
     if (key === scanKey) setRetriedScan(true);
     setResults((prev) => {
       const next = new Map(prev);
-      next.delete(key);
+      next.delete(resultKey);
       return next;
     });
   }
@@ -417,7 +438,7 @@ export function CardPrice({
       ? undefined
       : (scanNamed ?? { status: "version" })
     : key
-      ? (fromScan ?? results.get(key))
+      ? (fromScan ?? results.get(resultKey))
       : undefined;
   // No list of ours for this card: Base alone, to say it in one tap. Never on a card that can't be Base.
   const canBeBase = top.serialRun == null && !top.isAuto && !top.subset;
@@ -446,6 +467,7 @@ export function CardPrice({
   const choose = (next: ParallelPick) => {
     setElsewhere(next === null);
     setPicked(next !== null);
+    setTapped(next !== null);
     if (next) setTaps((count) => count + 1);
     setPick(next);
     setAddError(null);
@@ -514,6 +536,7 @@ export function CardPrice({
             insertName={top.insertName}
             onPick={(label) => {
               setPick({ name: label, serialRun: top.serialRun });
+              setTapped(true);
               setAddError(null);
             }}
             // Only beside the scan's own "No sales yet": another parallel or grade tapped has no estimate.
