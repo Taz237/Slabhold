@@ -4,6 +4,8 @@ import { cardSales, listingsFromTitles, poolListings } from "@/lib/comps/card-sa
 import { filterPriceOutliers } from "@/lib/comps/stats";
 import type { CleanedSale, TrawlSoldResult } from "@/lib/comps/types";
 import type { CachedLiveSearch } from "./live-search";
+import type { LiveSearchResult } from "./live-solds";
+import { exactPickQuery } from "./pick-search";
 import { checkedAtFor, fetchedAtForSales, latestCheck } from "./updated-at";
 import type { QuickCompIdentity } from "@/lib/quick-comp/identity";
 import type { CardValueSale } from "@/lib/value/types";
@@ -15,7 +17,9 @@ import { cleanCardSales, scanCompFromCardSales, scanMatchCard } from "./clean-sa
 
 /**
  * Sold prices for a scanned card from caches only. Never calls Trawl and
- * never spends a quick comp cap. One pool of listings (pricing fix 8):
+ * never spends a quick comp cap, with one exception: a parallel the collector picked on a raw
+ * card (options.exact) runs one shared search for it, on its own cap (lib/scan/pick-search.ts),
+ * and its sales join the same pool. One pool of listings (pricing fix 8):
  * quick comp's shared cache for this exact card and grade, the scan's own live
  * searches read back from the cache, and saved sold listings naming the player,
  * merged with each sale once and priced once by the card page's matcher
@@ -51,6 +55,8 @@ export type ScanCompDeps = {
   soldCache?: (playerName: string) => Promise<SoldTitle[]>;
   /** A live eBay search this scan already ran, from the shared cache. Never Trawl. */
   liveCache?: (query: string) => Promise<TrawlSoldResult[] | CachedLiveSearch | null>;
+  /** One live search for the parallel picked on a raw card, on its own cap. Left out: caches only. */
+  pickSearch?: (query: string, userId: string) => Promise<LiveSearchResult>;
   /** The player directory, so a re-filtered live search groups sales by parallel like the scan did. */
   directory?: readonly IndexedDirectoryPlayer[];
   /** The checklist files, to tell when the print run alone names the parallel (the only one at that run). */
@@ -64,6 +70,8 @@ export type ScanCompOptions = {
   query?: string | null;
   /** Every search the scan ran that answered. Read together: the scan counted its sales from all of them. */
   queries?: readonly string[];
+  /** The collector picked this parallel on a raw card: search for exactly it (or read that search back). */
+  exact?: boolean;
 };
 
 export async function lookupScanComp(
@@ -126,6 +134,21 @@ export async function lookupScanComp(
     }
   }
 
+  // The scan searched before anyone knew the parallel, so its page can be full of other versions.
+  // Now it's known: one search for exactly this card, added to what the scan already found.
+  const exactQuery = options.exact && deps.pickSearch ? exactPickQuery(identity) : "";
+  // A search that didn't run or failed. Shown only when no other source has a sale of this card.
+  let missed: ScanCompResult | null = null;
+  if (exactQuery) {
+    const found = await deps.pickSearch!(exactQuery, viewerId).catch((): LiveSearchResult => ({ ok: false, reason: "unavailable" }));
+    if (found.ok) {
+      live = poolListings(live, found.results);
+      liveAt = latestCheck([liveAt, found.fetchedAt]);
+    } else {
+      missed = found.reason === "unavailable" ? { status: "unavailable" } : { status: "limited", reason: found.reason, resetAt: found.resetAt };
+    }
+  }
+
   let savedItems: { title: string; price: number; soldAt: string | null; fetchedAt: string | null }[] = [];
   let saved: TrawlSoldResult[] = [];
   if (deps.soldCache) {
@@ -150,7 +173,7 @@ export async function lookupScanComp(
   const pool = poolListings(quick, live, saved);
   if (pool.length > 0) {
     const priced = deps.directory
-      ? cleanCardSales(identity, pool, deps.directory, { runPicked, listedParallels, serialRun: options.serialRun, products })
+      ? cleanCardSales(identity, pool, deps.directory, { runPicked, listedParallels, serialRun: options.serialRun, products, picked: Boolean(options.exact) })
       : cardSales(scanMatchCard(identity, options.serialRun, products), pool);
     if (priced && priced.count > 0) {
       const source = poolSource(priced.sales, { quick, live: live ?? [] });
@@ -162,7 +185,8 @@ export async function lookupScanComp(
     }
   }
   // The scan's live search answered: it found none for this pick. Said so, not borrowed from collections.
-  if (live) return { status: "none", searched: true };
+  // A search for this pick that never ran is said as that, not as "No sales yet".
+  if (live) return missed ?? { status: "none", searched: true };
 
   try {
     const sales = await deps.collectionSales(identity, viewerId);
@@ -176,7 +200,7 @@ export async function lookupScanComp(
     failures += 1;
   }
 
-  return failures === sources ? { status: "unavailable" } : { status: "none" };
+  return missed ?? (failures === sources ? { status: "unavailable" } : { status: "none" });
 }
 
 /** Which source a pooled price stands on: Quick Comp's cache, then the live search, then saved titles. */

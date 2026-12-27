@@ -23,7 +23,7 @@ import { PHOTO_READ_ERROR, readPhotoFile } from "@/lib/photos";
 import { aiCheckRequestFor, versionFromResponse, type AiCheckRequest } from "@/lib/scan/ai-check";
 import { needsBackStep, withBack, type ScanSource } from "@/lib/scan/back-step";
 import { checklistChoices, closestCards, closestMatch, namedChoices, onlyPlayerRead, pickListRows, readKeyOf, withPickedCard, type ClosestCard } from "@/lib/scan/closest";
-import { compQueryString, type ScanCompResult } from "@/lib/scan/comp";
+import { compQueryString, EXACT_PICK_PARAM, type ScanCompResult } from "@/lib/scan/comp";
 import { COPY_READ_COPY } from "@/lib/scan/copy-read";
 import { hasTeamBadge } from "@/lib/social/team-badge";
 import { newScanId, scanAddPath, scanHandoffFrom } from "@/lib/scan/handoff";
@@ -363,7 +363,7 @@ async function defaultPhotoCheck(ask: AiCheckRequest, signal: AbortSignal): Prom
 }
 
 async function defaultCompLookup(...[identity, options]: Parameters<CompLookup>): Promise<ScanCompResult> {
-  const response = await fetch(`/api/scan/comp?${compQueryString(identity, options?.serialRun, options?.query)}`, {
+  const response = await fetch(`/api/scan/comp?${compQueryString(identity, options?.serialRun, options?.query)}${options?.exact ? EXACT_PICK_PARAM : ""}`, {
     cache: "no-store",
   });
   if (!response.ok) return { status: "unavailable" };

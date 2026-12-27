@@ -1,12 +1,12 @@
 import { cardSales, type CardSales } from "@/lib/comps/card-sales";
 import { withProductList } from "@/lib/comps/known-run";
-import type { MatchCard } from "@/lib/comps/match";
+import { stripTeamNames, type MatchCard } from "@/lib/comps/match";
 import type { TrawlSoldResult } from "@/lib/comps/types";
 import type { ProductRecord } from "@/lib/cards/product-data";
 import type { IndexedDirectoryPlayer } from "@/lib/players/types";
 import { toMatchCard, type QuickCompIdentity } from "@/lib/quick-comp/identity";
 import { summarizeSales, type ScanCompResult, type ScanCompSource } from "./comp";
-import { groupByParallel, groupForPick, scanSalesFor, unnamedRunLabel, type ParallelGroup, type ScanSale } from "./scan-sales";
+import { groupByParallel, groupForPick, isUnnamedLabel, scanSalesFor, unnamedRunLabel, type ParallelGroup, type ScanSale } from "./scan-sales";
 
 /**
  * One way to turn sold listings into a card's price, whichever source they came from (the live
@@ -108,7 +108,54 @@ export type CleanCompOptions = {
   products?: readonly ProductRecord[] | null;
   /** The scan read a patch card. */
   isRelic?: boolean;
+  /**
+   * The collector picked this parallel, so it's known: every title that names nothing the pick
+   * doesn't ("Aqua" for Aqua Refractor, "Zebra" for Concourse Zebra) goes to the card page's matcher,
+   * which decides. Without it, only the one group under the pick's own name is read.
+   */
+  picked?: boolean;
 };
+
+const wordsOf = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+/** Words a listed name can carry that a title says about any card of the set. */
+const SAYS_NOTHING = ["refractor", "border", "prizm", "prizms", "basketball", "football", "baseball", "hockey"];
+
+/**
+ * The title's own words for its parallel are all in the pick ("Yellow Xfractor" in Yellow X-Fractor).
+ * "Blue Wave" isn't in Blue. A plain title counts only when the pick has a word of its own to look
+ * for: in Mosaic, "Mosaic" is also the name of the set.
+ */
+function namesNothingElse(label: string, identity: Pick<QuickCompIdentity, "parallel" | "setBrand">): boolean {
+  if (label === "Base" || isUnnamedLabel(label)) return wordsOf(identity.parallel).some((word) => !wordsOf(identity.setBrand).includes(word));
+  const pick = wordsOf(identity.parallel).join("");
+  return wordsOf(label).every((word) => word === "refractor" || word === "border" || pick.includes(word));
+}
+
+/**
+ * A pick no title can be trusted to name on its own, so it keeps the strict reading: a part of the
+ * set with its own versions (Mosaic's "Hall of Fame" beside "Hall of Fame Mosaic Green"), or a name
+ * only the set's own word sets apart from another ("Topps Refractor" and "Refractor").
+ */
+function pickIsUnclear(identity: Pick<QuickCompIdentity, "parallel" | "setBrand">, listed: readonly string[]): boolean {
+  const names = listed.map((name) => wordsOf(name).join(" "));
+  const pick = wordsOf(identity.parallel);
+  const name = pick.join(" ");
+  if (!names.includes(name) && names.filter((item) => item.startsWith(`${name} `)).length >= 3) return true;
+  const bare = pick.filter((word) => !wordsOf(identity.setBrand).includes(word)).join(" ");
+  return bare !== name && names.includes(bare);
+}
+
+/** The title says a longer version on the card's own list: "Gold International" is never the Gold, even at the same /10. */
+function namesLongerVersion(title: string, identity: Pick<QuickCompIdentity, "parallel" | "setBrand" | "playerName">, listed: readonly string[]): boolean {
+  const pick = wordsOf(identity.parallel);
+  const skip = new Set([...pick, ...wordsOf(identity.setBrand), ...wordsOf(identity.playerName), ...SAYS_NOTHING]);
+  const said = new Set(wordsOf(stripTeamNames(title)));
+  return listed.some((name) => {
+    const words = wordsOf(name);
+    const more = words.filter((word) => !skip.has(word));
+    return more.length > 0 && pick.every((word) => words.includes(word)) && more.every((word) => said.has(word));
+  });
+}
 
 /**
  * The picked parallel's sales, counted by the shared matcher. Null when the scan's filter files no
@@ -122,9 +169,13 @@ export function cleanCardSales(
 ): CardSales | null {
   const groups = cleanGroups(identity, results, directory, options.serialRun, false, options.listedParallels);
   const group = groupForPick(groups, wantedGroup(identity.parallel, options.serialRun), Boolean(options.runPicked && options.serialRun));
-  if (!group) return null;
+  const picked = Boolean(options.picked) && !pickIsUnclear(identity, options.listedParallels ?? []);
+  const read = picked ? groups.filter((item) => item === group || namesNothingElse(item.label, identity)) : group ? [group] : [];
+  if (read.length === 0) return null;
+  const found = read.flatMap((item) => item.sales);
+  const sales = picked ? found.filter((sale) => !namesLongerVersion(sale.title, identity, options.listedParallels ?? [])) : found;
   const card = scanMatchCard(identity, options.serialRun, options.products, { isRelic: options.isRelic, runUnique: Boolean(options.runPicked && options.serialRun) });
-  return cardSales(card, groupListings(group.sales, results));
+  return cardSales(card, groupListings(sales, results));
 }
 
 /** The picked parallel's clean price from any source. "none" when it has no clean sale. */

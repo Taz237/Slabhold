@@ -421,7 +421,7 @@ const TEAM_COLOR_NAMES = [
   "tulsa shock",
 ] as const;
 
-function stripTeamNames(text: string): string {
+export function stripTeamNames(text: string): string {
   let out = text;
   for (const name of TEAM_COLOR_NAMES) {
     out = out.replace(new RegExp(`\\b${phrasePattern(name)}\\b`, "gi"), " ");
