@@ -1809,6 +1809,46 @@ function plainBaseSection(name: string): boolean {
   return /^base\b/i.test(name.trim()) && !/\b(?:variations?|autographs?|signatures?|relics?|memorabilia|image|photo|sp|ssp)\b/i.test(name);
 }
 
+/** A checklist section that is the base set by another name: "Rated Rookie", "Rookies", "Chrome Prospects". */
+const BASE_SET_SECTION = /^(?:rated rookies?|rookies|(?:paper|chrome|bowman chrome) prospects)$/i;
+
+/**
+ * Our parallel lists are the base set's, so a print run alone may name one only on a base card: the
+ * one /150 in 2025 Absolute's base set is Spectrum Orange, but By Storm's /150 is its Red. False
+ * when the checklist has this player at this # only in an insert, autograph or relic section our
+ * list has no rows for, or in one of those and the base set too and the card prints the insert's
+ * name. With no # read, the insert's name on a line of its own is enough. A card the checklist
+ * doesn't know is left as it was.
+ */
+function runCanName(
+  card: Pick<ScanMatch, "playerName" | "yearLabel" | "setBrand" | "cardNumber" | "sport">,
+  products: readonly ProductRecord[] | null | undefined,
+  checklists: readonly ChecklistProduct[] | null | undefined,
+  printedLines: readonly string[],
+): boolean {
+  if (!products?.length || !checklists?.length || !card.playerName || !card.setBrand || !card.yearLabel) return true;
+  if (productCovers(products, card)) return true;
+  const printed = new Set(printedLines.map(tierKey));
+  const sections = card.cardNumber
+    ? [
+        ...new Set(
+          playersAt(checklists, { yearLabel: card.yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber, sport: card.sport || undefined })
+            .filter((hit) => namesAgree(hit.player, card.playerName))
+            .map((hit) => hit.section),
+        ),
+      ]
+    : checklists
+        .filter((product) => sameChecklistProduct(product, card) && (!card.sport || product.sport.toLowerCase() === card.sport.toLowerCase()))
+        .flatMap((product) => product.sections)
+        .filter((section) => printed.has(tierKey(section.name)) && section.cards.some(([, player]) => namesAgree(player, card.playerName)))
+        .map((section) => section.name);
+  const listed = new Set(productForSet(products, card.sport, card.yearLabel, card.setBrand)?.parallels.map((row) => tierKey(row.subset ?? "")));
+  const others = sections.filter((section) => !(isBaseSection(section) || plainBaseSection(section) || BASE_SET_SECTION.test(section.trim()) || listed.has(tierKey(section))));
+  if (others.length === 0) return true;
+  if (others.length === sections.length) return false;
+  return !others.some((section) => tierKey(section).includes(" ") && printed.has(tierKey(section)));
+}
+
 /** The one player every section of the checklists puts on this card #, for the one year that has it. Null when sections or years disagree. */
 function onePlayerAt(checklists: readonly ChecklistProduct[], card: { years: readonly string[]; setBrand: string; cardNumber: string; sport: string }): ChecklistHit | null {
   const hits = card.years.flatMap((yearLabel) => playersAt(checklists, { yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber, sport: card.sport || undefined }));
@@ -2903,6 +2943,8 @@ function pickParallel(
   ownList = true,
   /** A raw card of a pre-1993 set that never had a second version, pinned to its card #: Base, when nothing says otherwise. */
   baseSettles = false,
+  /** The list can be this card's by its print run alone (runCanName). False: an insert or autograph, whose runs are its own. */
+  runNames = true,
 ): ParallelPick {
   const runOf = (option: ProductParallel | undefined) => option?.serialRun ?? null;
 
@@ -3032,12 +3074,13 @@ function pickParallel(
     const only = fitsRun[0];
     const backed = namedBy(only, evidence.parallelWords) || (Boolean(soldColor) && sameParallelLoosely(parallelLabel([soldColor]), only.name));
     if (backed) return { parallel: only.name, sureness: "sure", serialRun: run, options: fitsRun };
+    if (!runNames) return openVersion(run, [], false);
     return { parallel: only.name, sureness: "likely", serialRun: run, options: fitsRun, source: "run" };
   }
   // The card is numbered (15/97) and our list has a few parallels at that run: the photo's border
   // color picks one, only when exactly one of them names that color and nothing printed or sold
   // says otherwise. Likely, never sure: the collector sees it and can change it.
-  if (run != null && fitsRun.length > 1 && !printedColor && !soldColor && evidence.border) {
+  if (runNames && run != null && fitsRun.length > 1 && !printedColor && !soldColor && evidence.border) {
     const border = evidence.border.toLowerCase();
     const colored = fitsRun.filter((option) => words(option.name).includes(border));
     if (colored.length === 1) return { parallel: colored[0].name, sureness: "likely", serialRun: run, options: fitsRun, source: "card" };
@@ -3802,7 +3845,7 @@ export function rankScanMatches(
     let parallel = settleSerialFinish(
       evidence,
       tierList,
-      pickParallel(evidence, tierList, titles, yearAgo, vintage, ownList, baseSettles),
+      pickParallel(evidence, tierList, titles, yearAgo, vintage, ownList, baseSettles, runCanName(card, options.products, options.checklists, printedLines)),
       printedLines,
       card.setBrand,
       titles ?? [],

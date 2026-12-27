@@ -4110,121 +4110,6 @@
    },
    {
     "subset": "Base",
-    "name": "Legends",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends China Variation",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Black White",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Choice Blue Yellow and Green",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Choice Tiger Stripe",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Fast Break",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Glitter",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Green Ice",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Green Wave",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Hyper",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Ice",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Orange Ice",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Pink Ice",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Pulsar",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Red Ice",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Red Sparkle",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Red White and Blue",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Ruby Wave",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Silver",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Snakeskin",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Wave",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms White Sparkle",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms White Tiger Stripe",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
     "name": "Orange Ice",
     "serialRun": null
    },
@@ -4290,16 +4175,6 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Red",
-    "serialRun": 299
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Red Seismic",
-    "serialRun": 299
-   },
-   {
-    "subset": "Base",
     "name": "Red",
     "serialRun": 299
    },
@@ -4310,23 +4185,8 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms White Lazer",
-    "serialRun": 275
-   },
-   {
-    "subset": "Base",
     "name": "White Lazer",
     "serialRun": 275
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Pink",
-    "serialRun": 249
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Skewed",
-    "serialRun": 249
    },
    {
     "subset": "Base",
@@ -4345,16 +4205,6 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Basketball",
-    "serialRun": 225
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Teal Ice",
-    "serialRun": 225
-   },
-   {
-    "subset": "Base",
     "name": "Teal Ice",
     "serialRun": 225
    },
@@ -4365,23 +4215,8 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Blue",
-    "serialRun": 199
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Orange Seismic",
-    "serialRun": 199
-   },
-   {
-    "subset": "Base",
     "name": "Orange Seismic",
     "serialRun": 199
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms White",
-    "serialRun": 175
    },
    {
     "subset": "Base",
@@ -4395,23 +4230,8 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Fast Break Blue",
-    "serialRun": 150
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Premium Factory Set",
-    "serialRun": 150
-   },
-   {
-    "subset": "Base",
     "name": "Premium Factory Set",
     "serialRun": 150
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Purple Ice",
-    "serialRun": 149
    },
    {
     "subset": "Base",
@@ -4421,11 +4241,6 @@
    {
     "subset": "Base",
     "name": "Blue Sparkle",
-    "serialRun": 144
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Blue Sparkle",
     "serialRun": 144
    },
    {
@@ -4445,27 +4260,7 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Blue Ice",
-    "serialRun": 125
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Blue Wave",
-    "serialRun": 125
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Fast Break Orange",
-    "serialRun": 125
-   },
-   {
-    "subset": "Base",
     "name": "Fast Break Red",
-    "serialRun": 100
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Fast Break Red",
     "serialRun": 100
    },
    {
@@ -4476,21 +4271,6 @@
    {
     "subset": "Base",
     "name": "Blue Seismic",
-    "serialRun": 99
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Blue Pulsar",
-    "serialRun": 99
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Blue Seismic",
-    "serialRun": 99
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Purple",
     "serialRun": 99
    },
    {
@@ -4510,42 +4290,12 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Choice Red",
-    "serialRun": 88
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Dragon Year",
-    "serialRun": 88
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Multi Wave",
-    "serialRun": 88
-   },
-   {
-    "subset": "Base",
     "name": "Multi Wave",
     "serialRun": 88
    },
    {
     "subset": "Base",
     "name": "Fast Break Purple",
-    "serialRun": 75
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Fast Break Purple",
-    "serialRun": 75
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Red Power",
-    "serialRun": 75
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Red Pulsar",
     "serialRun": 75
    },
    {
@@ -4560,11 +4310,6 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Orange Wave",
-    "serialRun": 60
-   },
-   {
-    "subset": "Base",
     "name": "Orange Wave",
     "serialRun": 60
    },
@@ -4575,22 +4320,7 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Fast Break Pink",
-    "serialRun": 50
-   },
-   {
-    "subset": "Base",
     "name": "Choice Blue",
-    "serialRun": 49
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Choice Blue",
-    "serialRun": 49
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Orange",
     "serialRun": 49
    },
    {
@@ -4605,23 +4335,8 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Jade Dragon Scale",
-    "serialRun": 48
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Pink Pulsar",
-    "serialRun": 42
-   },
-   {
-    "subset": "Base",
     "name": "Pink Pulsar",
     "serialRun": 42
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms White Wave",
-    "serialRun": 38
    },
    {
     "subset": "Base",
@@ -4631,26 +4346,6 @@
    {
     "subset": "Base",
     "name": "Blue Shimmer FOTL",
-    "serialRun": 35
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Blue Shimmer FOTL",
-    "serialRun": 35
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Purple Pulsar",
-    "serialRun": 35
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Red Lazer",
-    "serialRun": 35
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms White Ice",
     "serialRun": 35
    },
    {
@@ -4675,27 +4370,12 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Green Pulsar",
-    "serialRun": 25
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Mojo",
-    "serialRun": 25
-   },
-   {
-    "subset": "Base",
     "name": "Mojo",
     "serialRun": 25
    },
    {
     "subset": "Base",
     "name": "Gold Sparkle",
-    "serialRun": 24
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Gold Sparkle",
     "serialRun": 24
    },
    {
@@ -4707,21 +4387,6 @@
     "subset": "Base",
     "name": "Fast Break Bronze",
     "serialRun": 20
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Choice Cherry Blossum",
-    "serialRun": 20
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Fast Break Bronze",
-    "serialRun": 20
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Lotus Flower",
-    "serialRun": 18
    },
    {
     "subset": "Base",
@@ -4755,57 +4420,12 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Gold",
-    "serialRun": 10
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Gold Ice",
-    "serialRun": 10
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Gold Lazer",
-    "serialRun": 10
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Gold Shimmer FOTL",
-    "serialRun": 10
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Gold Wave",
-    "serialRun": 10
-   },
-   {
-    "subset": "Base",
     "name": "Choice Green",
     "serialRun": 8
    },
    {
     "subset": "Base",
     "name": "Green Sparkle",
-    "serialRun": 8
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Choice Green",
-    "serialRun": 8
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Green Sparkle",
-    "serialRun": 8
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Lucky Envelopes",
-    "serialRun": 8
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Plum Blossom",
     "serialRun": 8
    },
    {
@@ -4835,21 +4455,6 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Prizms Black Gold",
-    "serialRun": 5
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Fast Break Neon Green",
-    "serialRun": 5
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Green Shimmer FOTL",
-    "serialRun": 5
-   },
-   {
-    "subset": "Base",
     "name": "Black",
     "serialRun": 1
    },
@@ -4861,21 +4466,6 @@
    {
     "subset": "Base",
     "name": "Choice Nebula",
-    "serialRun": 1
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Black",
-    "serialRun": 1
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Black Shimmer FOTL",
-    "serialRun": 1
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Prizms Choice Nebula",
     "serialRun": 1
    }
   ]
@@ -10989,91 +10579,6 @@
    },
    {
     "subset": "Base",
-    "name": "Legends",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Blue Velocity",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Checkerboard",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Choice Dragon",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Fast Break Holo",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Green Seismic",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Holo",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Hyper Pink",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Jazz",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Photon",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Purple",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Purple Shimmer",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Purple Shock",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Red International",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Red Sparkle",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Red Stars International",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
-    "name": "Legends White Sparkle",
-    "serialRun": null
-   },
-   {
-    "subset": "Base",
     "name": "Photon",
     "serialRun": null
    },
@@ -11119,23 +10624,8 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Hyper Orange",
-    "serialRun": 299
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Red Velocity",
-    "serialRun": 299
-   },
-   {
-    "subset": "Base",
     "name": "Red Velocity",
     "serialRun": 299
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Pink Glitter",
-    "serialRun": 275
    },
    {
     "subset": "Base",
@@ -11145,16 +10635,6 @@
    {
     "subset": "Base",
     "name": "Hyper Green",
-    "serialRun": 249
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Hyper Green",
-    "serialRun": 249
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Premium Box Set",
     "serialRun": 249
    },
    {
@@ -11169,16 +10649,6 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Aqua",
-    "serialRun": 225
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Orange Shock",
-    "serialRun": 225
-   },
-   {
-    "subset": "Base",
     "name": "Orange Shock",
     "serialRun": 225
    },
@@ -11189,22 +10659,7 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Blue Sparkle",
-    "serialRun": 180
-   },
-   {
-    "subset": "Base",
     "name": "Hyper Blue",
-    "serialRun": 175
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Hyper Blue",
-    "serialRun": 175
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Orange",
     "serialRun": 175
    },
    {
@@ -11215,21 +10670,6 @@
    {
     "subset": "Base",
     "name": "Green Shock",
-    "serialRun": 149
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Green Shock",
-    "serialRun": 149
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Lime Green",
-    "serialRun": 149
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Red Seismic",
     "serialRun": 149
    },
    {
@@ -11249,37 +10689,12 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Bronze Velocity",
-    "serialRun": 125
-   },
-   {
-    "subset": "Base",
     "name": "Copper Glitter",
     "serialRun": 99
    },
    {
     "subset": "Base",
     "name": "Fast Break Purple",
-    "serialRun": 99
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Copper Glitter",
-    "serialRun": 99
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Fast Break Purple",
-    "serialRun": 99
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Red",
-    "serialRun": 99
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Red and Gold International",
     "serialRun": 99
    },
    {
@@ -11296,16 +10711,6 @@
     "subset": "Base",
     "name": "Choice Red",
     "serialRun": 88
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Choice Red",
-    "serialRun": 88
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Pink Velocity",
-    "serialRun": 79
    },
    {
     "subset": "Base",
@@ -11329,33 +10734,8 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Blue Shimmer",
-    "serialRun": 75
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Electricity International",
-    "serialRun": 75
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Fast Break Red",
-    "serialRun": 75
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Red Glitter",
-    "serialRun": 75
-   },
-   {
-    "subset": "Base",
     "name": "Red Glitter",
     "serialRun": 75
-   },
-   {
-    "subset": "Base",
-    "name": "Legends White Velocity",
-    "serialRun": 59
    },
    {
     "subset": "Base",
@@ -11379,37 +10759,12 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Blue",
-    "serialRun": 49
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Fast Break Blue",
-    "serialRun": 49
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Green Velocity",
-    "serialRun": 49
-   },
-   {
-    "subset": "Base",
     "name": "Choice White",
     "serialRun": 48
    },
    {
     "subset": "Base",
-    "name": "Legends Choice White",
-    "serialRun": 48
-   },
-   {
-    "subset": "Base",
     "name": "Black Velocity",
-    "serialRun": 39
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Black Velocity",
     "serialRun": 39
    },
    {
@@ -11429,26 +10784,6 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Cracked Ice",
-    "serialRun": 25
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Fast Break Pink",
-    "serialRun": 25
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Green International",
-    "serialRun": 25
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Pink",
-    "serialRun": 25
-   },
-   {
-    "subset": "Base",
     "name": "Pink",
     "serialRun": 25
    },
@@ -11464,37 +10799,12 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Choice Blue",
-    "serialRun": 24
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Gold Sparkle",
-    "serialRun": 24
-   },
-   {
-    "subset": "Base",
     "name": "Black Pandora",
     "serialRun": 15
    },
    {
     "subset": "Base",
     "name": "Blue Glitter",
-    "serialRun": 15
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Black Pandora",
-    "serialRun": 15
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Blue Glitter",
-    "serialRun": 15
-   },
-   {
-    "subset": "Base",
-    "name": "Legends White International",
     "serialRun": 15
    },
    {
@@ -11506,16 +10816,6 @@
     "subset": "Base",
     "name": "Green FOTL",
     "serialRun": 14
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Green FOTL",
-    "serialRun": 14
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Purple Velocity",
-    "serialRun": 12
    },
    {
     "subset": "Base",
@@ -11544,26 +10844,6 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Fast Break Gold",
-    "serialRun": 10
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Gold",
-    "serialRun": 10
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Gold International",
-    "serialRun": 10
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Gold Velocity",
-    "serialRun": 10
-   },
-   {
-    "subset": "Base",
     "name": "Black Gold Velocity",
     "serialRun": 8
    },
@@ -11579,37 +10859,12 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Black Gold Velocity",
-    "serialRun": 8
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Choice Black Gold",
-    "serialRun": 8
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Green Sparkle",
-    "serialRun": 8
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Lucky Envelopes",
-    "serialRun": 8
-   },
-   {
-    "subset": "Base",
     "name": "Lucky Envelopes",
     "serialRun": 8
    },
    {
     "subset": "Base",
     "name": "Fast Break Red and Yellow",
-    "serialRun": 7
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Fast Break Red and Yellow",
     "serialRun": 7
    },
    {
@@ -11629,27 +10884,7 @@
    },
    {
     "subset": "Base",
-    "name": "Legends Fast Break Neon Green",
-    "serialRun": 5
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Green",
-    "serialRun": 5
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Green Glitter",
-    "serialRun": 5
-   },
-   {
-    "subset": "Base",
     "name": "Black FOTL",
-    "serialRun": 3
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Black FOTL",
     "serialRun": 3
    },
    {
@@ -11670,26 +10905,6 @@
    {
     "subset": "Base",
     "name": "Gold Vinyl",
-    "serialRun": 1
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Black",
-    "serialRun": 1
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Choice Nebula",
-    "serialRun": 1
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Fast Break Black",
-    "serialRun": 1
-   },
-   {
-    "subset": "Base",
-    "name": "Legends Gold Vinyl",
     "serialRun": 1
    },
    {
@@ -20799,6 +20014,181 @@
     "subset": "Base",
     "name": "Spectrum Red",
     "serialRun": 125
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Splash",
+    "serialRun": 16
+   },
+   {
+    "subset": "Base",
+    "name": "Teal",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Yellow",
+    "serialRun": null
+   }
+  ]
+ },
+ {
+  "sport": "Football",
+  "yearLabel": "2025",
+  "product": "Panini Absolute",
+  "manufacturer": "Panini",
+  "source": "https://www.paniniamerica.net/checklist.html (2025-football-panini-absolute.csv)",
+  "official": true,
+  "parallels": [
+   {
+    "subset": "Base",
+    "name": "Base",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Black Galaxy",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Blue",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Blue Diamonds",
+    "serialRun": 425
+   },
+   {
+    "subset": "Base",
+    "name": "Gold Stars",
+    "serialRun": 325
+   },
+   {
+    "subset": "Base",
+    "name": "Green",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Green Waves",
+    "serialRun": 60
+   },
+   {
+    "subset": "Base",
+    "name": "Orange",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Orange Mosaic",
+    "serialRun": 825
+   },
+   {
+    "subset": "Base",
+    "name": "Pink",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Cyan",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Magenta",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Printing Plates Yellow",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Purple",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Purple Rain",
+    "serialRun": 190
+   },
+   {
+    "subset": "Base",
+    "name": "Red",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red and Green",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Red Squares",
+    "serialRun": 850
+   },
+   {
+    "subset": "Base",
+    "name": "RWB Kaleidoscope",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum",
+    "serialRun": null
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Black",
+    "serialRun": 1
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Blue",
+    "serialRun": 50
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Gold",
+    "serialRun": 10
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Green",
+    "serialRun": 25
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Orange",
+    "serialRun": 150
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Purple",
+    "serialRun": 5
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Purple Pillars",
+    "serialRun": 19
+   },
+   {
+    "subset": "Base",
+    "name": "Spectrum Red",
+    "serialRun": 199
    },
    {
     "subset": "Base",

@@ -52,7 +52,8 @@ names its page). A row filled this way has a `runsFrom` field with that page. No
 - The hobby list's numbered parallels the sheet lacks are added, so a run two parallels share
   (Gold and Gold Wave, both /50) stays two choices.
 - Rows that already had runs (2023 Topps Chrome, 2024 Bowman) are left as they are, and so are
-  rows with no hobby list in the repo (2024-25 Topps Chrome Basketball, 2025 Topps Update).
+  rows with no hobby list in the repo. (2024-25 Topps Chrome Basketball and 2025 Topps Update got
+  theirs on 2026-12-27, from the sources at the end of this file.)
 - Topps products with a hobby list and no list of ours get one, from the hobby list's base subsets
   only, marked `official: false` with the page as `source`: 2024-25 and 2024/2025 Bowman U Chrome,
   2025-26 Bowman Basketball, 2025 Bowman Chrome Sapphire, 2025 Bowman Draft, 2025 Topps Chrome
@@ -534,3 +535,51 @@ Hobby checklists and price guides that do list the cards were not used. No row w
 A label "2009-10 UPPER DECK DRAFT EDITION" is still read as set "Upper Deck", with "DRAFT EDITION"
 left on the variety line.
 
+## Doubled lists, missing runs and new lists (2026-12-27)
+
+Checklist Insider was not opened, and nothing here is from it, though its pages came up in searches.
+
+**2024-25 Panini Prizm and Donruss Optic basketball.** Panini's files name a card set twice when some
+of the base set's cards are Legends ("Gold" and "Legends Prizms Gold", both /10). Those cards are
+numbers in the one base set, so the 157 "Legends" rows were taken out. Each had a twin at the same
+run (one misspelled, "Choice Cherry Blossum"), except the bare "Legends", which is the base card. A
+card saved as "Legends Prizms Gold" still reads as Gold.
+
+**Lists and runs added.** Base cards only.
+
+| Product | Names | Print runs |
+| --- | --- | --- |
+| 2024-25 Topps Chrome Basketball | Topps odds sheet (already in the file) | Topps' product text as two shops carry it: https://www.steelcitycollectibles.com/i/2024-25-topps-chrome-basketball-hobby-box and, for the Geometrics, https://cardsmithsbreaks.com/full-checklist/2024-25-topps-chrome-basketball-breaker-delight/. Checked against the odds sheet. |
+| 2025 Topps Update Baseball | Topps odds sheet (already in the file) | Topps: https://ripped.topps.com/topps-2025-update-series-guide/ |
+| 2025 Panini Absolute Football | `scripts/checklist-csv/2025-football-panini-absolute.csv` (Panini) | the same file's SEQUENCE |
+| 2025-26 Topps Basketball | Topps: https://ripped.topps.com/topps-basketball-2025-26-collectors-guide/ and https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2025_26_Topps_Basketball_Odds.pdf | the Topps guide. Checked against the odds sheet. |
+| 2025 Topps Baseball (Series 1 and 2, one list) | Topps: https://ripped.topps.com/2025-topps-baseball-series-1-checklist-spotlight-product-2/ and https://ripped.topps.com/2025-topps-baseball-series-2-checklist-spotlight/ | the same two pages |
+| 2026 Topps Chrome Baseball | https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2026_Topps_Chrome_Baseball_Odds.pdf | Topps' product text as shops carry it: https://www.diamondcardsonline.com/2026-topps-chrome-baseball-jumbo-box/ (and `-blaster-box/`), https://www.steelcitycollectibles.com/i/2026-topps-chrome-baseball-mega-box, https://breakpointchicago.com/products/2026-topps-chrome-mlb-breakers-delight. Checked against the odds sheet. |
+| 2026-27 Topps NBA Hoops Basketball | https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2026-27-Topps-Hoops-Basketball_Odds.pdf | https://theshoppesportscards.com/blog/19089/2026-27-Topps-NBA-Hoops-Basketball-Product-Guide-Box-Formats-Parallels-and-Rookie-Autographs, which cites Topps' sheet. Checked against the odds sheet. |
+
+**How a run is checked.** In one box type every version falls in proportion to its print run, so odds
+x run is one number for all of them: 2024-25 Topps Chrome hobby is about 4,825 for each version from
+/350 down to /5. The odds are in `lib/cards/topps-odds.fixture.ts` and
+`lib/cards/parallel-list-fixes.test.ts` fails on a run that doesn't fit. A shop's page alone is not
+enough for a run; the odds have to agree.
+
+Left open, not guessed:
+
+- Frozenfractor (each card has its own small number), and every version Topps gives no number for.
+- 2024-25 Topps Chrome: Cardboard Connection's page has other runs (Purple /349, Speckle /299,
+  Blue /75) and calls its odds estimates from the year before. They don't fit Topps' odds, so they
+  were not used.
+- 2026-27 Hoops: Pixel Burst Magenta /399 and Teal /299 are not on the odds sheet, so their runs
+  aren't checked that way. Topps says Pixel Burst starts at /399
+  (https://ripped.topps.com/2026-27-topps-hoops-basketball-which-box-is-best/). With Light Burst Teal
+  also /299, that run stays open.
+- 2025-26 Topps Basketball: the odds sheet also names store versions (Blackout, Surge, Flash Drop,
+  Cart Load, Cyber Circuit, Doorbuster) with no print run on a page read here. Not in the list.
+- 2025 Topps Baseball: Topps gives no number for First Card, and names no Series 2 holiday versions
+  but the Waves. The Sandglitter, Topps foil pattern and black versions are on neither page. Not in the list.
+- 2025 Topps Update: First Card, Independence Day, Canvas, Memorial Day Camo, Wood, the Diamantes and
+  Printing Plates have no number on Topps' page.
+- 2026 Topps Chrome: Blue Topps Refractor (Fanatics boxes) has no number on a page read here.
+
+Still to do from the team's list: 2026 Bowman Baseball (Topps' odds sheet is up:
+https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2026_Bowman_Baseball_Odds.pdf) and 2025-26 Donruss Optic Basketball (no checklist file here yet).
