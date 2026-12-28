@@ -8567,5 +8567,675 @@
         "serialRun": 1
       }
     ]
+  },
+  {
+    "sport": "Baseball",
+    "yearLabel": "2026",
+    "product": "Bowman",
+    "manufacturer": "Topps",
+    "source": "https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2026_Bowman_Baseball_Odds.pdf",
+    "official": true,
+    "runsFrom": "https://undergroundcasebreaks.com/product/2026-bowman-baseball-hobby-box/ https://www.steelcitycollectibles.com/i/2026-bowman-baseball-blaster-box https://cardsmithsbreaks.com/full-checklist/2026-bowman-baseball-breaker-delight/player/",
+    "parallels": [
+      {
+        "subset": "Base",
+        "name": "Base",
+        "serialRun": null
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Bowman Logo Pattern",
+        "serialRun": null,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Sky Blue Border",
+        "serialRun": 499,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Neon Green Border",
+        "serialRun": 399,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Fuchsia Border",
+        "serialRun": 299,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Purple Border",
+        "serialRun": 250,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Purple Pattern Border",
+        "serialRun": 250,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Pink Border",
+        "serialRun": 175,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Blue Border",
+        "serialRun": 150,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Blue Pattern Border",
+        "serialRun": 150,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Green Border",
+        "serialRun": 99,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Green Pattern Border",
+        "serialRun": 99,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Yellow Border",
+        "serialRun": 75,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Yellow Pattern Border",
+        "serialRun": 75,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Gold Border",
+        "serialRun": 50,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Gold Pattern Border",
+        "serialRun": 50,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Orange Border",
+        "serialRun": 25,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Orange Pattern Border",
+        "serialRun": 25,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Black Border",
+        "serialRun": 10,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Black Pattern Border",
+        "serialRun": 10,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Red Border",
+        "serialRun": 5,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Platinum Border",
+        "serialRun": 1,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Base and Paper Prospects",
+        "name": "Printing Plates",
+        "serialRun": 1,
+        "cardPrefixes": [
+          "",
+          "BP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "League Logofractor",
+        "serialRun": null,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Mini Diamond",
+        "serialRun": null,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Lazer Refractor",
+        "serialRun": null,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "X-Fractor",
+        "serialRun": null,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Gum Ball Refractor",
+        "serialRun": null,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Sunflower Seeds Refractor",
+        "serialRun": null,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Peanuts Refractor",
+        "serialRun": null,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Popcorn Refractor",
+        "serialRun": null,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Reptilian Refractor",
+        "serialRun": null,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Refractor",
+        "serialRun": 499,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Lava",
+        "serialRun": 399,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Wave Refractor",
+        "serialRun": 350,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Speckle",
+        "serialRun": 299,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Purple Refractor",
+        "serialRun": 250,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Purple Raywave",
+        "serialRun": 250,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Fuchsia Refractor",
+        "serialRun": 199,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Fuchsia Wave Refractor",
+        "serialRun": 199,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Reptilian Fuchsia Refractor",
+        "serialRun": 199,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Blue Refractor",
+        "serialRun": 150,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Blue Shimmer",
+        "serialRun": 150,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Blue Raywave",
+        "serialRun": 150,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Reptilian Blue Refractor",
+        "serialRun": 150,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Aqua X-Fractor",
+        "serialRun": 125,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Aqua Shimmer",
+        "serialRun": 125,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Steel Metal",
+        "serialRun": 100,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Green Grass Refractor",
+        "serialRun": 99,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Green Refractor",
+        "serialRun": 99,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Green Shimmer",
+        "serialRun": 99,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Reptilian Green Refractor",
+        "serialRun": 99,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Yellow Refractor",
+        "serialRun": 75,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Yellow X-Fractor",
+        "serialRun": 75,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Yellow Wave Refractor",
+        "serialRun": 75,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Gold Refractor",
+        "serialRun": 50,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Gold Shimmer",
+        "serialRun": 50,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Reptilian Gold Refractor",
+        "serialRun": 50,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Bowman Logofractor",
+        "serialRun": 35,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Orange Refractor",
+        "serialRun": 25,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Orange Shimmer",
+        "serialRun": 25,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Reptilian Orange Refractor",
+        "serialRun": 25,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Rose Gold Refractor",
+        "serialRun": 15,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Rose Gold X-Fractor",
+        "serialRun": 15,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Black Refractor",
+        "serialRun": 10,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Black X-Fractor",
+        "serialRun": 10,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Red Refractor",
+        "serialRun": 5,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Red Lava",
+        "serialRun": 5,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Reptilian Red Refractor",
+        "serialRun": 5,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Firefractor",
+        "serialRun": 3,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Superfractor",
+        "serialRun": 1,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Printing Plates",
+        "serialRun": 1,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Purple Geometric",
+        "serialRun": 250,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Blue Geometric",
+        "serialRun": 150,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Aqua Geometric",
+        "serialRun": 125,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Green Geometric",
+        "serialRun": 99,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Gold Geometric",
+        "serialRun": 50,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Orange Geometric",
+        "serialRun": 25,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Black Geometric",
+        "serialRun": 10,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      },
+      {
+        "subset": "Chrome Prospects",
+        "name": "Red Geometric",
+        "serialRun": 5,
+        "cardPrefixes": [
+          "BCP"
+        ]
+      }
+    ]
   }
 ]

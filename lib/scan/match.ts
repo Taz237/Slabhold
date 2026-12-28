@@ -1817,8 +1817,8 @@ const BASE_SET_SECTION = /^(?:rated rookies?|rookies|(?:paper|chrome|bowman chro
  * one /150 in 2025 Absolute's base set is Spectrum Orange, but By Storm's /150 is its Red. False
  * when the checklist has this player at this # only in an insert, autograph or relic section our
  * list has no rows for, or in one of those and the base set too and the card prints the insert's
- * name. With no # read, the insert's name on a line of its own is enough. A card the checklist
- * doesn't know is left as it was.
+ * name. With no # read, the insert's name on a line of its own is enough, player read or not. A
+ * card the checklist doesn't know is left as it was.
  */
 function runCanName(
   card: Pick<ScanMatch, "playerName" | "yearLabel" | "setBrand" | "cardNumber" | "sport">,
@@ -1826,21 +1826,21 @@ function runCanName(
   checklists: readonly ChecklistProduct[] | null | undefined,
   printedLines: readonly string[],
 ): boolean {
-  if (!products?.length || !checklists?.length || !card.playerName || !card.setBrand || !card.yearLabel) return true;
+  if (!products?.length || !checklists?.length || !card.setBrand || !card.yearLabel) return true;
   if (productCovers(products, card)) return true;
   const printed = new Set(printedLines.map(tierKey));
   const sections = card.cardNumber
     ? [
         ...new Set(
           playersAt(checklists, { yearLabel: card.yearLabel, setBrand: card.setBrand, cardNumber: card.cardNumber, sport: card.sport || undefined })
-            .filter((hit) => namesAgree(hit.player, card.playerName))
+            .filter((hit) => !card.playerName || namesAgree(hit.player, card.playerName))
             .map((hit) => hit.section),
         ),
       ]
     : checklists
         .filter((product) => sameChecklistProduct(product, card) && (!card.sport || product.sport.toLowerCase() === card.sport.toLowerCase()))
         .flatMap((product) => product.sections)
-        .filter((section) => printed.has(tierKey(section.name)) && section.cards.some(([, player]) => namesAgree(player, card.playerName)))
+        .filter((section) => printed.has(tierKey(section.name)) && (!card.playerName || section.cards.some(([, player]) => namesAgree(player, card.playerName))))
         .map((section) => section.name);
   const listed = new Set(productForSet(products, card.sport, card.yearLabel, card.setBrand)?.parallels.map((row) => tierKey(row.subset ?? "")));
   const others = sections.filter((section) => !(isBaseSection(section) || plainBaseSection(section) || BASE_SET_SECTION.test(section.trim()) || listed.has(tierKey(section))));

@@ -74,13 +74,14 @@ describe("product data", () => {
       readFileSync(new URL("./data/topps-parallels.json", import.meta.url), "utf8"),
     ) as { yearLabel: string; product: string; source?: string; official: boolean; parallels: unknown[] }[];
     // 10 from Topps sheets, 15 hobby lists, plus 2024 Chrome Sapphire Football and 2025 Cosmic Chrome Football odds,
-    // plus 2025-26 Topps, 2025 Topps, 2026 Topps Chrome and 2026-27 Hoops from Topps' own pages and odds.
-    assert.equal(topps.length, 31);
+    // plus 2025-26 Topps, 2025 Topps, 2026 Topps Chrome and 2026-27 Hoops from Topps' own pages and odds,
+    // plus 2026 Bowman from its odds.
+    assert.equal(topps.length, 32);
     assert.equal(
       topps.reduce((sum, product) => sum + product.parallels.length, 0),
       // 473 from the Topps sheets, 30 numbered parallels the hobby lists add, the hobby lists, and the 2024 Sapphire and 2025 Cosmic Chrome football odds.
-      // The last four products add 187.
-      1426,
+      // The four products before 2026 Bowman add 187, and it adds 80.
+      1506,
     );
     // Print runs filled from a hobby checklist name that page.
     for (const product of topps as { runsFrom?: string }[]) {
@@ -92,7 +93,7 @@ describe("product data", () => {
       topps.filter((product) => product.official !== true).map((product) => `${product.yearLabel} ${product.product}`),
 ["2024 Bowman", "2024-25 Bowman U Chrome", "2024 Bowman U Chrome", "2025-26 Bowman", "2025 Bowman Chrome Sapphire", "2025 Bowman Draft", "2025 Topps Chrome Sapphire", "2025 Topps Chrome Update", "2025 Bowman U Chrome", "2026 Topps", "2025 Topps Chrome", "2025-26 Bowman U Best", "2025 Topps Chrome Update Sapphire", "2025 Bowman U Best", "2025 Topps Resurgence", "2026-27 Topps"],
     );
-    assert.equal(data.length, 64 + 31);
+    assert.equal(data.length, 64 + 32);
   });
 
   it("lists Basketball 2023-24 Prizm parallels with Base first and the JSON runs", async () => {
