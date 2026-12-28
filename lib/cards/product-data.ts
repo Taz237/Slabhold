@@ -100,9 +100,14 @@ export function storedSetName(product: string): string {
   return SETS.find((name) => productPhrase(name) === phrase) ?? product;
 }
 
-/** Checklist names read the way collectors say them. "Set - Concourse - Blue" is "Concourse Blue". */
+/**
+ * Checklist names read the way collectors say them. "Set - Concourse - Blue" is "Concourse Blue".
+ * "Legends Prizms Gold" is Gold: Panini's 2024-25 basketball files said it twice, and a card saved
+ * under that name is still the Gold.
+ */
 export function displayParallelName(name: string): string {
   return name
+    .replace(/^\s*Legends\s+(?:Prizms?\s+)?(?=\S)/i, "")
     .replace(/^Set\s+-\s+/i, "")
     .replace(/\s+-\s+/g, " ")
     .replace(/\s+/g, " ")
