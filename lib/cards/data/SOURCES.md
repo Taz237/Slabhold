@@ -581,5 +581,25 @@ Left open, not guessed:
   Printing Plates have no number on Topps' page.
 - 2026 Topps Chrome: Blue Topps Refractor (Fanatics boxes) has no number on a page read here.
 
-Still to do from the team's list: 2026 Bowman Baseball (Topps' odds sheet is up:
-https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2026_Bowman_Baseball_Odds.pdf) and 2025-26 Donruss Optic Basketball (no checklist file here yet).
+Still to do from the team's list: 2025-26 Donruss Optic Basketball (no checklist file here yet).
+
+## 2026 Bowman Baseball (2026-12-27)
+
+- Names: Topps' odds sheet, https://cdn.shopify.com/s/files/1/0662/9749/5709/files/2026_Bowman_Baseball_Odds.pdf, spelled like our 2025 list.
+- Print runs: Topps' product text as shops carry it:
+  https://undergroundcasebreaks.com/product/2026-bowman-baseball-hobby-box/ (hobby),
+  https://www.steelcitycollectibles.com/i/2026-bowman-baseball-blaster-box (the Greens and Firefractor),
+  https://cardsmithsbreaks.com/full-checklist/2026-bowman-baseball-breaker-delight/player/ (the Geometrics).
+  Every one but the Superfractor and Printing Plates (one-of-ones) is held against the odds in
+  `lib/cards/topps-odds.fixture.ts`. Checklist Insider's page came up in a search and was not used.
+- Split like 2025 Bowman: plain numbers and BP- are paper, BCP- is chrome. Inserts and autographs
+  have their own codes and get no list.
+- Purple Pattern is /250 and Blue Pattern /150 this year (2025 had /199 and /125).
+
+Left off, not guessed:
+
+- Yellow Geometric /75: two shops list it, Topps' odds sheet doesn't.
+- Shops say "Rose Gold Mini-Diamond" /15 where Topps' sheet says Rose Gold X-Fractor. Topps' name is used.
+- Packfractor Variation /89: only some prospects have one and its odds can't be checked the same way,
+  so a /89 stays open.
+- The base-card variations (Red RC, Etched in Glass) and the autographs' own versions.
