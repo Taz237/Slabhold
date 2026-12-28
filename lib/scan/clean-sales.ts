@@ -1,3 +1,4 @@
+import { withoutSetWord } from "./set-word";
 import { cardSales, type CardSales } from "@/lib/comps/card-sales";
 import { withProductList } from "@/lib/comps/known-run";
 import { stripTeamNames, type MatchCard } from "@/lib/comps/match";
@@ -168,7 +169,7 @@ export function cleanCardSales(
   options: Omit<CleanCompOptions, "asOf" | "source">,
 ): CardSales | null {
   const groups = cleanGroups(identity, results, directory, options.serialRun, false, options.listedParallels);
-  const group = groupForPick(groups, wantedGroup(identity.parallel, options.serialRun), Boolean(options.runPicked && options.serialRun));
+  const group = groupForPick(groups, wantedGroup(withoutSetWord(identity.parallel, options.listedParallels ?? [], identity.setBrand), options.serialRun), Boolean(options.runPicked && options.serialRun));
   const picked = Boolean(options.picked) && !pickIsUnclear(identity, options.listedParallels ?? []);
   const read = picked ? groups.filter((item) => item === group || namesNothingElse(item.label, identity)) : group ? [group] : [];
   if (read.length === 0) return null;

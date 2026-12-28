@@ -6946,6 +6946,28 @@
   "manufacturer": "Panini",
   "source": "https://www.paniniamerica.net/checklist.html (2023 Panini Mosaic (23-24) (Basketball).csv)",
   "official": true,
+  "cardRanges": {
+   "Base": [
+    1,
+    200
+   ],
+   "Rookies": [
+    201,
+    250
+   ],
+   "NBA Debut": [
+    251,
+    270
+   ],
+   "City Edition": [
+    271,
+    290
+   ],
+   "NBA Greats": [
+    291,
+    300
+   ]
+  },
   "parallels": [
    {
     "subset": "Base",
@@ -6953,72 +6975,72 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Glitter",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Green Ice",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic International",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition White Sparkle",
     "serialRun": null
    },
@@ -7078,142 +7100,142 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Glitter",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Green Ice",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic International",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
-    "name": "NBA Debut Mosiac Red",
+    "subset": "NBA Debut",
+    "name": "NBA Debut Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut White Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Glitter",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Green Ice",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic International",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats White Sparkle",
     "serialRun": null
    },
@@ -7228,17 +7250,17 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Red Seismic",
     "serialRun": 299
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Red Seismic",
     "serialRun": 299
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Red Seismic",
     "serialRun": 299
    },
@@ -7248,7 +7270,7 @@
     "serialRun": 299
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Blue",
     "serialRun": 199
    },
@@ -7258,17 +7280,17 @@
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Blue",
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Blue",
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Pink",
     "serialRun": 149
    },
@@ -7278,17 +7300,17 @@
     "serialRun": 149
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Pink",
     "serialRun": 149
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Pink",
     "serialRun": 149
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Ice",
     "serialRun": 125
    },
@@ -7298,17 +7320,17 @@
     "serialRun": 125
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Ice",
     "serialRun": 125
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Ice",
     "serialRun": 125
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Purple",
     "serialRun": 99
    },
@@ -7318,17 +7340,17 @@
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Purple",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Purple",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Blue",
     "serialRun": 85
    },
@@ -7338,27 +7360,27 @@
     "serialRun": 85
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Blue",
     "serialRun": 85
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Blue",
     "serialRun": 85
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice Fusion Red and Yellow",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Red International",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Teal",
     "serialRun": 75
    },
@@ -7378,37 +7400,37 @@
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Fusion Red and Yellow",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Red International",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Teal",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Fusion Red and Yellow",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Red International",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Teal",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Purple",
     "serialRun": 50
    },
@@ -7418,27 +7440,27 @@
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Purple",
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Purple",
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Blue International",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic White",
     "serialRun": 25
    },
@@ -7458,37 +7480,37 @@
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Blue International",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic White",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Blue International",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic White",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Pink",
     "serialRun": 20
    },
@@ -7498,23 +7520,23 @@
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Pink",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Pink",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice Fusion Green",
     "serialRun": 18
    },
    {
-    "subset": "Base",
-    "name": "City Edition Mosiac Pink Swirl FOTL",
+    "subset": "City Edition",
+    "name": "City Edition Mosaic Pink Swirl FOTL",
     "serialRun": 18
    },
    {
@@ -7528,47 +7550,47 @@
     "serialRun": 18
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Fusion Green",
     "serialRun": 18
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Pink Swirl FOTL",
     "serialRun": 18
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Fusion Green",
     "serialRun": 18
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Pink Swirl FOTL",
     "serialRun": 18
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Gold International",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Pink Fluorescent",
     "serialRun": 10
    },
@@ -7598,62 +7620,62 @@
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Gold International",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Pink Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Gold International",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Pink Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Lucky Envelopes",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice Black Gold",
     "serialRun": 8
    },
@@ -7668,27 +7690,27 @@
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Lucky Envelopes",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Black Gold",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Lucky Envelopes",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Black Gold",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Gold Glitter",
     "serialRun": 5
    },
@@ -7698,18 +7720,18 @@
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Gold Glitter",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Gold Glitter",
     "serialRun": 5
    },
    {
-    "subset": "Base",
-    "name": "City Edition Mosiac Green Swirl FOTL",
+    "subset": "City Edition",
+    "name": "City Edition Mosaic Green Swirl FOTL",
     "serialRun": 3
    },
    {
@@ -7718,27 +7740,27 @@
     "serialRun": 3
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Green Swirl FOTL",
     "serialRun": 3
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Green Swirl FOTL",
     "serialRun": 3
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Black",
     "serialRun": 1
    },
@@ -7758,32 +7780,32 @@
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Black",
     "serialRun": 1
    },
@@ -7849,7 +7871,7 @@
    },
    {
     "subset": "Rookies",
-    "name": "Mosiac Choice Red and Green",
+    "name": "Mosaic Choice Red and Green",
     "serialRun": null
    },
    {
@@ -8886,6 +8908,28 @@
   "manufacturer": "Panini",
   "source": "https://www.paniniamerica.net/checklist.html (2024 Panini Mosaic (24-25) (Basketball).csv)",
   "official": true,
+  "cardRanges": {
+   "Base": [
+    1,
+    200
+   ],
+   "Rookies": [
+    201,
+    250
+   ],
+   "NBA Debut": [
+    251,
+    270
+   ],
+   "City Edition": [
+    271,
+    290
+   ],
+   "NBA Greats": [
+    291,
+    300
+   ]
+  },
   "parallels": [
    {
     "subset": "Base",
@@ -8893,87 +8937,87 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Glitter",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Green Ice",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic International",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Year of the Snake",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Premium",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition White Sparkle",
     "serialRun": null
    },
@@ -9043,172 +9087,172 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Glitter",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Green Ice",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic International",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Year of the Snake",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Premium",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut White Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Glitter",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Green Ice",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic International",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Year of the Snake",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Premium",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats White Sparkle",
     "serialRun": null
    },
@@ -9228,7 +9272,7 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Red Seismic",
     "serialRun": 299
    },
@@ -9238,22 +9282,22 @@
     "serialRun": 299
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Red Seismic",
     "serialRun": 299
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Red Seismic",
     "serialRun": 299
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Orange",
     "serialRun": 249
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Purple Fluorescent",
     "serialRun": 249
    },
@@ -9268,27 +9312,27 @@
     "serialRun": 249
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Orange",
     "serialRun": 249
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Purple Fluorescent",
     "serialRun": 249
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Orange",
     "serialRun": 249
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Purple Fluorescent",
     "serialRun": 249
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Blue",
     "serialRun": 199
    },
@@ -9298,17 +9342,17 @@
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Blue",
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Blue",
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Pink",
     "serialRun": 175
    },
@@ -9318,17 +9362,17 @@
     "serialRun": 175
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Pink",
     "serialRun": 175
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Pink",
     "serialRun": 175
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Blue Seismic",
     "serialRun": 149
    },
@@ -9338,17 +9382,17 @@
     "serialRun": 149
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Blue Seismic",
     "serialRun": 149
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Blue Seismic",
     "serialRun": 149
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Ice",
     "serialRun": 125
    },
@@ -9358,22 +9402,22 @@
     "serialRun": 125
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Ice",
     "serialRun": 125
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Ice",
     "serialRun": 125
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Red",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Purple",
     "serialRun": 99
    },
@@ -9388,27 +9432,27 @@
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Red",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Purple",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Red",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Purple",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Blue",
     "serialRun": 85
    },
@@ -9418,37 +9462,37 @@
     "serialRun": 85
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Blue",
     "serialRun": 85
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Blue",
     "serialRun": 85
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Blue Fluorescent",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Bronze",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice Fusion Red and Yellow",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic International Red",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Red Fluorescent",
     "serialRun": 75
    },
@@ -9478,57 +9522,57 @@
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Blue Fluorescent",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Bronze",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Fusion Red and Yellow",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic International Red",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Red Fluorescent",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Blue Fluorescent",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Bronze",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Fusion Red and Yellow",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic International Red",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Red Fluorescent",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Purple",
     "serialRun": 50
    },
@@ -9538,17 +9582,17 @@
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Purple",
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Purple",
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Orange Ice",
     "serialRun": 49
    },
@@ -9558,17 +9602,17 @@
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Orange Ice",
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Orange Ice",
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice Blue",
     "serialRun": 45
    },
@@ -9578,27 +9622,27 @@
     "serialRun": 45
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Blue",
     "serialRun": 45
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Blue",
     "serialRun": 45
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice White",
     "serialRun": 35
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Blue Camo",
     "serialRun": 35
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic International Blue",
     "serialRun": 35
    },
@@ -9618,52 +9662,52 @@
     "serialRun": 35
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice White",
     "serialRun": 35
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Blue Camo",
     "serialRun": 35
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic International Blue",
     "serialRun": 35
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice White",
     "serialRun": 35
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Blue Camo",
     "serialRun": 35
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic International Blue",
     "serialRun": 35
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic International White",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Spectris Blue FOTL",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic White",
     "serialRun": 25
    },
@@ -9688,47 +9732,47 @@
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic International White",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Spectris Blue FOTL",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic White",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic International White",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Spectris Blue FOTL",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic White",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Purple Snakeskin",
     "serialRun": 24
    },
@@ -9738,22 +9782,22 @@
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Purple Snakeskin",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Purple Snakeskin",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic  Choice Cherry Blossom",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Pink",
     "serialRun": 20
    },
@@ -9768,32 +9812,32 @@
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Cherry Blossom",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Pink",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Cherry Blossom",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Pink",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic International Green",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Tessellation",
     "serialRun": 15
    },
@@ -9808,52 +9852,52 @@
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic International Green",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Tessellation",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic International Green",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Tessellation",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic International Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Pink Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Spectris Gold FOTL",
     "serialRun": 10
    },
@@ -9888,77 +9932,77 @@
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic International Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Pink Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Spectris Gold FOTL",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic International Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Pink Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Spectris Gold FOTL",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Lucky Envelopes",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice Black Gold",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Gold Snakeskin",
     "serialRun": 8
    },
@@ -9978,47 +10022,47 @@
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Lucky Envelopes",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Black Gold",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Gold Snakeskin",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Lucky Envelopes",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Black Gold",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Gold Snakeskin",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Neon Green",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Gold Glitter",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Spectris Green FOTL",
     "serialRun": 5
    },
@@ -10038,37 +10082,37 @@
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Neon Green",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Gold Glitter",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Spectris Green FOTL",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Neon Green",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Gold Glitter",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Spectris Green FOTL",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Gold Black",
     "serialRun": 3
    },
@@ -10078,37 +10122,37 @@
     "serialRun": 3
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Gold Black",
     "serialRun": 3
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Gold Black",
     "serialRun": 3
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Fast Break Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic International Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "City Edition",
     "name": "City Edition Mosaic Spectris Gold Vinyl FOTL",
     "serialRun": 1
    },
@@ -10138,52 +10182,52 @@
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Fast Break Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic International Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Debut",
     "name": "NBA Debut Mosaic Spectris Gold Vinyl FOTL",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Fast Break Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic International Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NBA Greats",
     "name": "NBA Greats Mosaic Spectris Gold Vinyl FOTL",
     "serialRun": 1
    },
@@ -12431,6 +12475,28 @@
   "manufacturer": "Panini",
   "source": "https://www.paniniamerica.net/checklist.html (2023 Panini Mosaic (Football).csv)",
   "official": true,
+  "cardRanges": {
+   "Base": [
+    1,
+    250
+   ],
+   "National Pride": [
+    251,
+    270
+   ],
+   "Hall of Fame": [
+    271,
+    280
+   ],
+   "Rookies": [
+    281,
+    380
+   ],
+   "NFL Debut": [
+    1,
+    20
+   ]
+  },
   "parallels": [
    {
     "subset": "Base",
@@ -12438,77 +12504,77 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Camo Pink",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Camo Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Red Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame White Sparkle",
     "serialRun": null
    },
@@ -12568,152 +12634,152 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Camo Pink",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Camo Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Red Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut White Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Camo Pink",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Camo Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Red Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride White Sparkle",
     "serialRun": null
    },
@@ -12733,7 +12799,7 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Orange",
     "serialRun": 199
    },
@@ -12743,17 +12809,17 @@
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Orange",
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Orange",
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Blue",
     "serialRun": 99
    },
@@ -12763,12 +12829,12 @@
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Blue",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Blue",
     "serialRun": 99
    },
@@ -12778,22 +12844,22 @@
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Blue Sparkle",
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Blue Sparkle",
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Blue Sparkle",
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Fusion Red and Yellow",
     "serialRun": 80
    },
@@ -12803,17 +12869,17 @@
     "serialRun": 80
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Choice Fusion Red and Yellow",
     "serialRun": 80
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Choice Fusion Red and Yellow",
     "serialRun": 80
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Blue",
     "serialRun": 75
    },
@@ -12823,17 +12889,17 @@
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Blue",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Blue",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Purple",
     "serialRun": 50
    },
@@ -12843,17 +12909,17 @@
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Purple",
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Purple",
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Purple",
     "serialRun": 49
    },
@@ -12863,22 +12929,22 @@
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Purple",
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Purple",
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic White",
     "serialRun": 25
    },
@@ -12893,22 +12959,22 @@
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic White",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic White",
     "serialRun": 25
    },
@@ -12918,22 +12984,22 @@
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Gold Sparkle",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Gold Sparkle",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Gold Sparkle",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Pink",
     "serialRun": 20
    },
@@ -12943,17 +13009,17 @@
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Pink",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Pink",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Gold Wave",
     "serialRun": 17
    },
@@ -12963,22 +13029,22 @@
     "serialRun": 17
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Gold Wave",
     "serialRun": 17
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Gold Wave",
     "serialRun": 17
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Blue Fluorescent",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Tessellation",
     "serialRun": 15
    },
@@ -12993,32 +13059,32 @@
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Blue Fluorescent",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Tessellation",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Blue Fluorescent",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Tessellation",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Green Swirl",
     "serialRun": 11
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Pink Swirl",
     "serialRun": 11
    },
@@ -13033,42 +13099,42 @@
     "serialRun": 11
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Green Swirl",
     "serialRun": 11
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Pink Swirl",
     "serialRun": 11
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Green Swirl",
     "serialRun": 11
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Pink Swirl",
     "serialRun": 11
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Pink Fluorescent",
     "serialRun": 10
    },
@@ -13093,47 +13159,47 @@
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Pink Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Pink Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Red Wave",
     "serialRun": 9
    },
@@ -13143,12 +13209,12 @@
     "serialRun": 9
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Red Wave",
     "serialRun": 9
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Red Wave",
     "serialRun": 9
    },
@@ -13158,12 +13224,12 @@
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Green Sparkle",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Black Gold",
     "serialRun": 8
    },
@@ -13173,37 +13239,37 @@
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Green Sparkle",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Choice Black Gold",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Green Sparkle",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Choice Black Gold",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Black",
     "serialRun": 1
    },
@@ -13223,32 +13289,32 @@
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Black",
     "serialRun": 1
    },
@@ -14545,6 +14611,28 @@
   "manufacturer": "Panini",
   "source": "https://www.paniniamerica.net/checklist.html (2024 Panini Mosaic (Football).csv)",
   "official": true,
+  "cardRanges": {
+   "Base": [
+    1,
+    250
+   ],
+   "National Pride": [
+    251,
+    270
+   ],
+   "NFL Debut": [
+    271,
+    290
+   ],
+   "Hall of Fame": [
+    291,
+    300
+   ],
+   "Rookies": [
+    301,
+    400
+   ]
+  },
   "parallels": [
    {
     "subset": "Base",
@@ -14552,77 +14640,77 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Camo Pink",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Camo Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Red Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame White Sparkle",
     "serialRun": null
    },
@@ -14682,152 +14770,152 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Camo Pink",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Camo Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Red Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut White Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Camo Pink",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Camo Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Red Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride White Sparkle",
     "serialRun": null
    },
@@ -14847,7 +14935,7 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Orange",
     "serialRun": 199
    },
@@ -14857,17 +14945,17 @@
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Orange",
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Orange",
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Blue",
     "serialRun": 99
    },
@@ -14877,12 +14965,12 @@
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Blue",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Blue",
     "serialRun": 99
    },
@@ -14892,22 +14980,22 @@
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Blue Sparkle",
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Blue Sparkle",
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Blue Sparkle",
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Fusion Red and Yellow",
     "serialRun": 80
    },
@@ -14917,17 +15005,17 @@
     "serialRun": 80
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Choice Fusion Red and Yellow",
     "serialRun": 80
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Choice Fusion Red and Yellow",
     "serialRun": 80
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Blue",
     "serialRun": 75
    },
@@ -14937,17 +15025,17 @@
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Blue",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Blue",
     "serialRun": 75
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Purple",
     "serialRun": 50
    },
@@ -14957,17 +15045,17 @@
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Purple",
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Purple",
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Purple",
     "serialRun": 49
    },
@@ -14977,22 +15065,22 @@
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Purple",
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Purple",
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic White",
     "serialRun": 25
    },
@@ -15007,22 +15095,22 @@
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic White",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic White",
     "serialRun": 25
    },
@@ -15032,22 +15120,22 @@
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Gold Sparkle",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Gold Sparkle",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Gold Sparkle",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Pink",
     "serialRun": 20
    },
@@ -15057,17 +15145,17 @@
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Pink",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Pink",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Gold Wave",
     "serialRun": 17
    },
@@ -15077,22 +15165,22 @@
     "serialRun": 17
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Gold Wave",
     "serialRun": 17
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Gold Wave",
     "serialRun": 17
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Blue Fluorescent",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Tessellation",
     "serialRun": 15
    },
@@ -15107,32 +15195,32 @@
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Blue Fluorescent",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Tessellation",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Blue Fluorescent",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Tessellation",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Green Swirl",
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Pink Swirl",
     "serialRun": 13
    },
@@ -15147,42 +15235,42 @@
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Green Swirl",
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Pink Swirl",
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Green Swirl",
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Pink Swirl",
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Pink Fluorescent",
     "serialRun": 10
    },
@@ -15207,47 +15295,47 @@
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Pink Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Pink Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Red Wave",
     "serialRun": 9
    },
@@ -15257,12 +15345,12 @@
     "serialRun": 9
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Red Wave",
     "serialRun": 9
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Red Wave",
     "serialRun": 9
    },
@@ -15272,12 +15360,12 @@
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Green Sparkle",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Black Gold",
     "serialRun": 8
    },
@@ -15287,37 +15375,37 @@
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Green Sparkle",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Choice Black Gold",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Green Sparkle",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Choice Black Gold",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Black",
     "serialRun": 1
    },
@@ -15337,32 +15425,32 @@
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "NFL Debut",
     "name": "NFL Debut Mosaic No Huddle Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "National Pride",
     "name": "National Pride Mosaic No Huddle Black",
     "serialRun": 1
    },
@@ -16985,6 +17073,28 @@
   "manufacturer": "Panini",
   "source": "https://www.paniniamerica.net/checklist.html (2025 Panini Mosaic (Football).csv)",
   "official": true,
+  "cardRanges": {
+   "Base": [
+    1,
+    250
+   ],
+   "International Games": [
+    251,
+    270
+   ],
+   "Rookie Variations": [
+    271,
+    290
+   ],
+   "Hall of Fame": [
+    291,
+    300
+   ],
+   "Rookies": [
+    301,
+    400
+   ]
+  },
   "parallels": [
    {
     "subset": "Base",
@@ -16997,97 +17107,97 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Blue Scope",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Camo Pink",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Camo Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Reactive Purple",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Purple Scope",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Red Scope",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Red Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame White Sparkle",
     "serialRun": null
    },
@@ -17097,97 +17207,97 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Blue Scope",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Camo Pink",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Camo Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic No Huddle Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Reactive Purple",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Purple Scope",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Red Scope",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Red Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games White Sparkle",
     "serialRun": null
    },
@@ -17262,97 +17372,97 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Blue Scope",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Honeycomb",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Camo Pink",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Camo Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Choice Peacock",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Genesis",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Green",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic No Huddle Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Reactive Blue",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Reactive Purple",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Reactive Yellow",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Red",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Purple Scope",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Red Scope",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Red Sparkle",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Silver",
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations White Sparkle",
     "serialRun": null
    },
@@ -17367,12 +17477,12 @@
     "serialRun": null
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Orange",
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Orange",
     "serialRun": 199
    },
@@ -17382,22 +17492,22 @@
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Orange",
     "serialRun": 199
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Silver Knight",
     "serialRun": 149
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Silver Knight",
     "serialRun": 149
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Silver Knight",
     "serialRun": 149
    },
@@ -17407,22 +17517,22 @@
     "serialRun": 149
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Blue",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Blue",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Blue",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic No Huddle Blue",
     "serialRun": 99
    },
@@ -17437,12 +17547,12 @@
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Blue",
     "serialRun": 99
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic No Huddle Blue",
     "serialRun": 99
    },
@@ -17452,27 +17562,27 @@
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Blue Sparkle",
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Blue Sparkle",
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Blue Sparkle",
     "serialRun": 96
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Fusion Red and Yellow",
     "serialRun": 89
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Choice Fusion Red and Yellow",
     "serialRun": 89
    },
@@ -17482,17 +17592,17 @@
     "serialRun": 89
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Choice Fusion Red and Yellow",
     "serialRun": 89
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Purple",
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic No Huddle Purple",
     "serialRun": 50
    },
@@ -17502,17 +17612,17 @@
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic No Huddle Purple",
     "serialRun": 50
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Purple",
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Purple",
     "serialRun": 49
    },
@@ -17522,17 +17632,17 @@
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Purple",
     "serialRun": 49
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Red Wave",
     "serialRun": 27
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Red Wave",
     "serialRun": 27
    },
@@ -17542,27 +17652,27 @@
     "serialRun": 27
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Red Wave",
     "serialRun": 27
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic White",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic White",
     "serialRun": 25
    },
@@ -17577,12 +17687,12 @@
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Orange Fluorescent",
     "serialRun": 25
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic White",
     "serialRun": 25
    },
@@ -17592,37 +17702,37 @@
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Gold Sparkle",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Gold Sparkle",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Gold Sparkle",
     "serialRun": 24
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Cherry Blossom",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Pink",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Choice Cherry Blossom",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic No Huddle Pink",
     "serialRun": 20
    },
@@ -17637,32 +17747,32 @@
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Choice Cherry Blossom",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic No Huddle Pink",
     "serialRun": 20
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Blue Fluorescent",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Tessellation",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Blue Fluorescent",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Tessellation",
     "serialRun": 15
    },
@@ -17677,32 +17787,32 @@
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Blue Fluorescent",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Tessellation",
     "serialRun": 15
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Green Spectris",
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Pink Spectris",
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Green Spectris FOTL",
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Pink Spectris FOTL",
     "serialRun": 13
    },
@@ -17717,62 +17827,62 @@
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Green Spectris FOTL",
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Pink Spectris FOTL",
     "serialRun": 13
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Gold Wave",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Pink Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Gold Wave",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic No Huddle Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Pink Fluorescent",
     "serialRun": 10
    },
@@ -17802,27 +17912,27 @@
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Gold Wave",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Green Fluorescent",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic No Huddle Gold",
     "serialRun": 10
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Pink Fluorescent",
     "serialRun": 10
    },
@@ -17832,22 +17942,22 @@
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Green Sparkle",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Black Gold",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Green Sparkle",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Choice Black Gold",
     "serialRun": 8
    },
@@ -17857,12 +17967,12 @@
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Green Sparkle",
     "serialRun": 8
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Choice Black Gold",
     "serialRun": 8
    },
@@ -17872,47 +17982,47 @@
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Gold Glitter",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Gold Glitter",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Gold Glitter",
     "serialRun": 5
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "Hall of Fame",
     "name": "Hall of Fame Mosaic No Huddle Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "International Games",
     "name": "International Games Mosaic No Huddle Black",
     "serialRun": 1
    },
@@ -17932,17 +18042,17 @@
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Black",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic Choice Nebula",
     "serialRun": 1
    },
    {
-    "subset": "Base",
+    "subset": "Rookie Variations",
     "name": "Rookie Variations Mosaic No Huddle Black",
     "serialRun": 1
    },

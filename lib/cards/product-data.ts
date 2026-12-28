@@ -26,6 +26,11 @@ export type ProductRecord = {
   official?: boolean;
   /** Where the print runs came from, when not from `source` (scripts/merge-print-runs.ts). */
   runsFrom?: string;
+  /**
+   * First and last card number of each subset, when the subsets are different cards with the
+   * versions listed again for each (Mosaic's NBA Debut is 251 to 270). See parallelsIn.
+   */
+  cardRanges?: Readonly<Record<string, readonly [number, number]>>;
   parallels: ProductParallelRow[];
 };
 
@@ -108,6 +113,8 @@ export function storedSetName(product: string): string {
 export function displayParallelName(name: string): string {
   return name
     .replace(/^\s*Legends\s+(?:Prizms?\s+)?(?=\S)/i, "")
+    // Panini's own typo in its Mosaic files. A card may be saved with it.
+    .replace(/\bMosiac\b/gi, "Mosaic")
     .replace(/^Set\s+-\s+/i, "")
     .replace(/\s+-\s+/g, " ")
     .replace(/\s+/g, " ")
@@ -175,8 +182,29 @@ export function rowsForCard(rows: readonly ProductParallelRow[], cardNumber: str
 }
 
 /**
+ * The rows of the subsets that hold this card number. A number in two (2023 Mosaic football numbers
+ * NFL Debut 1 to 20 on its own) keeps both. No number, or one no subset holds: every row.
+ * A subset's bare name ("NBA Debut") is its Base card, so it is left out: Base is always offered.
+ * On a number two subsets share it stays, to tell them apart by what the card prints.
+ */
+function rowsInRange(product: ProductRecord, rows: readonly ProductParallelRow[], cardNumber: string | undefined): readonly ProductParallelRow[] {
+  const ranges = product.cardRanges;
+  const text = (cardNumber ?? "").trim().replace(/^#/, "");
+  if (!ranges || !/^\d+$/.test(text)) return rows;
+  const number = Number(text);
+  const held = rows.filter((row) => {
+    const range = ranges[row.subset];
+    return range != null && number >= range[0] && number <= range[1];
+  });
+  if (held.length === 0) return rows;
+  return new Set(held.map((row) => row.subset)).size > 1 ? held : held.filter((row) => row.name !== row.subset);
+}
+
+/**
  * Base first, then the checklist order. One row per name across subsets.
- * With a card number, only the rows for that number's prefix.
+ * With a card number, only the rows for that number's prefix, and for the subset that holds it.
+ * `everySubset` keeps the other subsets' rows too: what a sold title can say is any card of the
+ * set, so "NBA Debut Mosaic Red" has to be known to be kept off a Rookies card's sales.
  */
 export function parallelsIn(
   data: readonly ProductRecord[],
@@ -184,12 +212,14 @@ export function parallelsIn(
   yearLabel: string,
   setBrand: string,
   cardNumber?: string,
+  { everySubset = false }: { everySubset?: boolean } = {},
 ): ProductParallel[] {
   const product = productForSet(data, sport, yearLabel, setBrand);
   if (!product) return [];
+  const rows = rowsForCard(product.parallels, cardNumber);
   const seen = new Set<string>();
   const list: ProductParallel[] = [];
-  for (const row of rowsForCard(product.parallels, cardNumber)) {
+  for (const row of everySubset ? rows : rowsInRange(product, rows, cardNumber)) {
     const name = displayParallelName(row.name);
     const key = parallelMatchKey(name);
     if (!key || seen.has(key)) continue;
@@ -238,7 +268,8 @@ export function serialRunIn(
 /**
  * This parallel is the only one the checklist lists at this print run for this card, so the run
  * alone says which card a sale is. False when two share the run, or when no checklist covers it.
- * No sport needed: every product with this year and set name must agree.
+ * No sport needed: every product with this year and set name must agree. Read against sold titles,
+ * so every subset counts: "/299" alone never says which of Mosaic's Red Seismics was sold.
  */
 export function onlyParallelAtRun(
   data: readonly ProductRecord[],
@@ -250,7 +281,7 @@ export function onlyParallelAtRun(
   const products = data.filter((product) => sameSeason(product.yearLabel, card.yearLabel) && productPhrase(product.product) === phrase);
   if (!phrase || products.length === 0) return false;
   return products.every((product) => {
-    const atRun = parallelsIn([product], product.sport, product.yearLabel, product.product, card.cardNumber).filter((item) => item.serialRun === run);
+    const atRun = parallelsIn([product], product.sport, product.yearLabel, product.product, card.cardNumber, { everySubset: true }).filter((item) => item.serialRun === run);
     return atRun.length === 1 && sameParallelLoosely(atRun[0].name, card.parallel);
   });
 }
