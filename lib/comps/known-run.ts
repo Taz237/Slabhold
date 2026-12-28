@@ -28,10 +28,16 @@ export function knownPrintRun(products: readonly ProductRecord[] | null, card: R
   if (lists.length === 0) return null;
   const runs = new Set<number | null>();
   for (const product of lists) {
-    const options = parallelsIn([product], product.sport, product.yearLabel, product.product, card.cardNumber);
     const key = parallelMatchKey(displayParallelName(parallel));
-    const exact = options.filter((option) => parallelMatchKey(option.name) === key);
-    const found = exact.length > 0 ? exact : options.filter((option) => sameParallelLoosely(option.name, parallel));
+    const foundIn = (everySubset: boolean) => {
+      const options = parallelsIn([product], product.sport, product.yearLabel, product.product, card.cardNumber, { everySubset });
+      const exact = options.filter((option) => parallelMatchKey(option.name) === key);
+      return exact.length > 0 ? exact : options.filter((option) => sameParallelLoosely(option.name, parallel));
+    };
+    // The card's own subset first (2025 Mosaic's rookie Red Wave is /29, the others' /27). A name
+    // saved without its subset ("Mosaic Red" on an NBA Debut) is still read off the whole list.
+    const own = foundIn(false);
+    const found = own.length > 0 ? own : foundIn(true);
     if (found.length !== 1) return null;
     runs.add(found[0].runVaries ? null : found[0].serialRun);
   }
@@ -225,7 +231,7 @@ export function listedParallelNames(products: readonly ProductRecord[] | null | 
   for (const product of products) {
     if (!sameSeason(product.yearLabel, yearLabel) || productPhrase(product.product) !== phrase) continue;
     if (sport && product.sport.trim().toLowerCase() !== sport) continue;
-    const options = parallelsIn([product], product.sport, product.yearLabel, product.product, card.cardNumber);
+    const options = parallelsIn([product], product.sport, product.yearLabel, product.product, card.cardNumber, { everySubset: true });
     const keys = options.map((option) => parallelMatchKey(option.name));
     options.forEach((option, index) => {
       const key = keys[index];

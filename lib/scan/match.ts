@@ -1,3 +1,4 @@
+import { withoutSetWord } from "./set-word";
 import { parallelSwatch } from "@/lib/cards/parallel-swatch";
 import { readSaysReprint } from "./reprint";
 import type { CatalogCard } from "@/lib/card-catalog";
@@ -1791,10 +1792,13 @@ const tierKey = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, " ")
  * one it prints on a line of its own ("FIELD LEVEL"), or the one its checklist section is named
  * for. Then only that tier's rows are offered: a /25 Field Level is never a Club Level /25.
  * No tiers in the list, or no tier (or two) named for the card: the list is left as it is.
+ * The set's own name is never a tier: MOSAIC is on every Mosaic card, and "Mosaic Red" is one of
+ * its versions beside Green Sparkle and Lucky Envelopes.
  */
-export function tierParallels(options: ProductParallel[], printedLines: readonly string[], section = ""): ProductParallel[] {
+export function tierParallels(options: ProductParallel[], printedLines: readonly string[], section = "", setBrand = ""): ProductParallel[] {
   const keys = options.map((option) => tierKey(option.name));
-  const tiers = keys.filter((key, index) => key && key !== "base" && keys.indexOf(key) === index && keys.filter((other) => other.startsWith(`${key} `)).length >= 3);
+  const ofSet = tierKey(setBrand).split(" ");
+  const tiers = keys.filter((key, index) => key && key !== "base" && !key.split(" ").every((word) => ofSet.includes(word)) && keys.indexOf(key) === index && keys.filter((other) => other.startsWith(`${key} `)).length >= 3);
   if (tiers.length < 2) return options;
   const printed = new Set(printedLines.map(tierKey));
   const sectionKey = tierKey(section).replace(/^base /, "");
@@ -1802,6 +1806,19 @@ export function tierParallels(options: ProductParallel[], printedLines: readonly
   if (named.length !== 1) return options;
   const [tier] = named;
   return options.filter((option, index) => keys[index] === "base" || keys[index] === tier || keys[index].startsWith(`${tier} `));
+}
+
+/**
+ * A version named by its print run, called what its sales call it (withoutSetWord). A section's
+ * version keeps its section: "NBA Debut Mosaic Orange" is that card's own, apart from the Orange.
+ */
+export function withoutSetName(pick: ParallelPick, listed: readonly ProductParallel[], setBrand: string): ParallelPick {
+  if (pick.source !== "run" || !pick.parallel) return pick;
+  const ofSet = tierKey(setBrand).split(" ");
+  if (!ofSet.includes(tierKey(pick.parallel.trim().split(/\s+/)[0]))) return pick;
+  const name = withoutSetWord(pick.parallel, listed.map((option) => option.name), setBrand);
+  if (name === pick.parallel) return pick;
+  return { ...pick, parallel: name, options: pick.options.map((option) => (option.name === pick.parallel ? { ...option, name } : option)) };
 }
 
 /** A base set under any of its names ("Base", "Base Rookies", "Base Concourse"): never a variation, an autograph or a relic of it. */
@@ -3825,7 +3842,7 @@ export function rankScanMatches(
     const ownRows = !signedCard || (Boolean(options.products?.length) && productCovers(options.products!, card));
     // Last year's list of the set is the base card's too: never an autograph's or a patch's.
     const yearAgo = ownRows && lastYear && options.products?.length ? parallelsIn(options.products, card.sport, lastYear, card.setBrand, card.cardNumber) : [];
-    const setList = ownRows ? tierParallels(checklistFor(options.products, card, options.checklists), printedLines, insertSectionFor(card, options.checklists)) : [];
+    const setList = ownRows ? tierParallels(checklistFor(options.products, card, options.checklists), printedLines, insertSectionFor(card, options.checklists), card.setBrand) : [];
     // A card known only by its code is never the unnumbered Base: that is the base card's name.
     const tierList = coded ? setList.filter((option) => !(option.serialRun == null && !option.runVaries && parallelMatchKey(option.name) === "base")) : setList;
     const ownList = Boolean(options.products?.length) && parallelsIn(options.products!, card.sport, card.yearLabel, card.setBrand, card.cardNumber).length > 0;
@@ -3845,7 +3862,11 @@ export function rankScanMatches(
     let parallel = settleSerialFinish(
       evidence,
       tierList,
-      pickParallel(evidence, tierList, titles, yearAgo, vintage, ownList, baseSettles, runCanName(card, options.products, options.checklists, printedLines)),
+      withoutSetName(
+        pickParallel(evidence, tierList, titles, yearAgo, vintage, ownList, baseSettles, runCanName(card, options.products, options.checklists, printedLines)),
+        tierList,
+        card.setBrand,
+      ),
       printedLines,
       card.setBrand,
       titles ?? [],

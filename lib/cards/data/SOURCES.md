@@ -603,3 +603,19 @@ Left off, not guessed:
 - Packfractor Variation /89: only some prospects have one and its odds can't be checked the same way,
   so a /89 stays open.
 - The base-card variations (Red RC, Etched in Glass) and the autographs' own versions.
+
+## Panini Mosaic, sections by card number (2026-12-28)
+
+Panini's Mosaic files list every version again for each named section of the base set (NBA Debut, City
+Edition, National Pride...). In all five lists the sections have the same versions at the same runs as
+the plain cards. They are still different cards, with the name printed on them and their own card
+numbers, so nothing was taken out. `cardRanges` on the product says which numbers each section holds,
+and a card is offered only its own section's versions. Sold titles are still read against every name.
+
+| Product | Where the numbers come from |
+| --- | --- |
+| 2023-24 Basketball, 2024 and 2025 Football | `scripts/checklist-csv/` (Panini), which names each section |
+| 2024-25 Basketball | Panini's file has one "Base" section in the same order as 2023-24, with 201 to 250 marked RC. The section names at 251 to 300: https://cardsmithsbreaks.com/full-checklist/2024-25-panini-mosaic-basketball/ |
+| 2023 Football | https://www.cardboardconnection.com/2023-panini-mosaic-football-nfl-cards. National Pride 251 to 270, Hall of Fame 271 to 280, Rookies 281 to 380. NFL Debut is numbered 1 to 20 on its own, so those numbers keep both. |
+
+Panini's typo "Mosiac" (4 rows in 2023-24 Basketball) is spelled right now. A card saved with it still matches.

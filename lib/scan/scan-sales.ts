@@ -1,3 +1,4 @@
+import { withoutSetWord } from "./set-word";
 import {
   gradesMatchCard,
   listingLooksProfessionallyGraded,
@@ -180,6 +181,12 @@ export function titleParallel(
   const label = color ? withVersionWords(unnamed, color) : color;
   if (read.insert) return label ? `${read.insert} ${label}` : read.insert;
   if (label) {
+    // A list that writes the set's word into its names: "Red Seismic" is its Mosaic Red Seismic, never its Red.
+    const longer = (checklist ?? [])
+      .map((name) => ({ name, short: withoutSetWord(name, checklist ?? [], setBrand) }))
+      .filter(({ name, short }) => short !== name && titleWords(short).length > titleWords(label).length && titleWords(label).trim().split(" ").every((word) => titleWords(short).includes(` ${word} `)) && namePattern(short).test(unnamed))
+      .sort((a, b) => b.short.length - a.short.length)[0];
+    if (longer) return longer.short;
     // In the checklist's spelling when it lists it ("X Fractor" reads "X-Fractor").
     const same = checklistNames(setBrand, checklist).find((name) => parallelMatchKey(name) === parallelMatchKey(label));
     return same ?? (/^x[\s-]*fractor$/i.test(label) ? "X-Fractor" : label);
