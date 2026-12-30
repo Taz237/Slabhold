@@ -4,7 +4,7 @@ import { mapPublicCard } from "@/lib/social/cards";
 
 /**
  * The account whose public cards fill the landing demos. Only card photos and
- * slab label fields reach the page: never the name, handle or avatar.
+ * the fields a card shows reach the page: never the name, handle or avatar.
  */
 export const FOUNDER_USERNAME = "donnietaz";
 
@@ -79,7 +79,6 @@ function toCard(row: FounderCardRow, photoUrl: string): FounderCard {
     setBrand: card.setBrand,
     grade: card.grade ?? "",
     gradeQualifier: (row.grade_qualifier ?? "").trim(),
-    certNumber: "",
     accent: card.accent,
     conditionType: card.conditionType,
     grader: card.grader,

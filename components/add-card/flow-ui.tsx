@@ -143,7 +143,7 @@ export function BackButton({ onClick, label = "Back" }: { onClick: () => void; l
 }
 
 /**
- * The slab art for the draft. Same art as the Collection tile, so what you see
+ * The art for the draft. Same art as the Collection tile, so what you see
  * here is what lands in your collection.
  */
 export function DraftSlab({ art, photo }: { art: ArtCard; photo: string | null }) {

@@ -24,11 +24,10 @@ const RAW: ArtCard = {
   setBrand: "Prizm",
   grade: "",
   gradeQualifier: "",
-  certNumber: "",
   accent: "#7C3AED",
   conditionType: "raw",
 };
-const SLAB: ArtCard = { ...RAW, grade: "PSA 10", grader: "PSA", certNumber: "12345678", conditionType: "graded" };
+const SLAB: ArtCard = { ...RAW, grade: "PSA 10", grader: "PSA", conditionType: "graded" };
 const WIDE = "https://example.com/demo/hug-wide.jpg";
 
 // The raw photo box's look: the same border and shadow in both fits.
@@ -105,9 +104,11 @@ describe("SlabFrame fit", () => {
     assert.ok(out.includes(BOX_LOOK));
   });
 
-  it("leaves a graded slab untouched", () => {
+  it("draws a graded card's photo in the same window as a raw card's", () => {
     for (const shape of ["portrait", "landscape"] as const) {
-      assert.equal(frame(SLAB, { shape, fit: "hug" }), frame(SLAB, { shape }));
+      for (const fit of ["tile", "hug"] as const) {
+        assert.equal(frame(SLAB, { shape, fit }).replace('data-kind="slab"', 'data-kind="card"'), frame(RAW, { shape, fit }));
+      }
     }
   });
 });
@@ -180,7 +181,7 @@ describe("Where hug applies", () => {
     assert.doesNotMatch(html, /aspect-\[3\/5\]/);
   });
 
-  it("a slab on a post is the same slab as before", () => {
+  it("a graded card on a post keeps the 3:5 box", () => {
     const html = withImages(
       createElement(PostCardTile, {
         card: publicCard({ conditionType: "graded", grade: "PSA 10" }),
@@ -189,7 +190,7 @@ describe("Where hug applies", () => {
       }),
     );
     assert.match(html, /data-kind="slab"/);
-    assert.match(html, /relative flex aspect-\[3\/5\] w-full/);
+    assert.match(html, /class="flex aspect-\[3\/5\] w-full flex-col justify-end" data-kind="slab"/);
     assert.doesNotMatch(html, /data-fit/);
   });
 

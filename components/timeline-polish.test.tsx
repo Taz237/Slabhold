@@ -462,10 +462,11 @@ describe("9. Names", () => {
 });
 
 describe("10. Card and photo frames", () => {
-  it("frames a graded card in its slab, with the grade on the slab label only", () => {
+  it("shows a graded card with its grade in words under the name, never a pill", () => {
     mount(feedPost({ card: card({ grade: "10", grader: "PSA", conditionType: "graded" }) }));
     assert.equal(document.querySelector("[data-post-pill]"), null);
-    assert.ok(document.querySelector("article [data-kind='slab'][data-tone='psa']"));
+    assert.equal(document.querySelector("article [data-kind='slab']")?.textContent?.includes("PSA"), false);
+    assert.match(document.querySelector("article [data-post-caption]")?.textContent ?? "", /PSA 10/);
     const frame = document.querySelector("article [data-tile]");
     assert.ok(frame);
     assert.doesNotMatch(frame.className, /rgba\(124,58,237/);

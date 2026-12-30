@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useState, type CSSProperties } from "react";
-import { PhotoPlaceholder, SlabFrame, slabPhoto, type ArtCard, type SlabFit, type SlabLabel } from "@/components/card-slab-frame";
+import { PhotoPlaceholder, SlabFrame, type ArtCard, type SlabFit } from "@/components/card-slab-frame";
 import {
   TILE_IMAGE_SIZES,
   showPhotoPlaceholder,
@@ -18,12 +18,11 @@ export type { ArtCard } from "@/components/card-slab-frame";
 export { PhotoPlaceholder } from "@/components/card-slab-frame";
 
 /**
- * The art for a collection tile: a clear slab with a grader label for graded
- * cards, a plain card for raw ones. Fills a 3:5 box so grid rows line up.
+ * The art for a collection tile: the card's own photo, whole, with nothing
+ * drawn on it. Fills a 3:5 box so grid rows line up.
  * A landscape photo is measured once loaded and shown whole in a wide window.
  * So is a tall photo of a horizontal card saved on its side (`turn`), drawn
- * turned back. A graded card's photo that already shows the real slab takes the
- * drawn slab's place (slabPhoto).
+ * turned back.
  */
 export function CardSlabArt({
   card,
@@ -35,7 +34,6 @@ export function CardSlabArt({
   preload = false,
   fetchPriority,
   fit,
-  label,
   turn = null,
 }: {
   card: ArtCard;
@@ -48,10 +46,8 @@ export function CardSlabArt({
   preload?: boolean;
   /** Overrides the index-based priority, e.g. "high" for the page's LCP photo only. */
   fetchPriority?: "high" | "auto";
-  /** "hug" fits a raw card to its photo (posts). Grids keep the 3:5 tile. */
+  /** "hug" is only the photo's own window. Grids keep the 3:5 tile. */
   fit?: SlabFit;
-  /** "sample" for a made-up slab only (onboarding). Real cards keep their grader label. */
-  label?: SlabLabel;
   /** The saved photo is a horizontal raw card on its side: draw it turned back, wide. */
   turn?: PhotoTurn | null;
 }) {
@@ -59,16 +55,15 @@ export function CardSlabArt({
   const [learned, onShape] = useCardShape(source.kind === "none" ? null : source.src);
   const placeholder = showPhotoPlaceholder(source, status);
   // Only a raw card's tall photo is turned: a photo that is already wide is
-  // upright, and a horizontal card sits sideways in its slab on purpose.
-  const turned = !placeholder && source.kind !== "none" && learned !== "landscape" && tileKind(card) === "card" ? turn : null;
+  // upright, and a graded horizontal card sits sideways in its slab on purpose.
+  const graded = tileKind(card) === "slab";
+  const turned = !placeholder && source.kind !== "none" && learned !== "landscape" && !graded ? turn : null;
   // The placeholder always fills the portrait frame.
   const shape: CardShape = placeholder ? "portrait" : turned ? "landscape" : learned;
-  const real = slabPhoto(card, shape, label);
-  // A picture wider than the box is never trimmed at the sides: the slab shows
-  // whole, and its own background carries on above and below. A screenshot is taller than the
-  // box: it shows whole too, on the box's own dark background.
-  const filled = real === "photo" && shape === "photo";
-  const whole = real === "whole-slab" || filled;
+  // A phone picture of a slab is wider than the box: it shows whole, and its own
+  // background carries on above and below. Any other photo sits on the window's dark background.
+  const filled = graded && shape === "photo";
+  const whole = filled || (graded && shape === "slab");
 
   const photo = (
     <CardFace
@@ -87,7 +82,7 @@ export function CardSlabArt({
     />
   );
 
-  return <SlabFrame card={card} shape={shape} fit={fit} label={label}>{photo}</SlabFrame>;
+  return <SlabFrame card={card} shape={shape} fit={fit}>{photo}</SlabFrame>;
 }
 
 /**

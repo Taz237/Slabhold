@@ -147,7 +147,7 @@ describe("finish reveal", () => {
     const view = await render(card);
     try {
       const text = () => view.host.textContent ?? "";
-      assert.ok(view.host.querySelector('[data-reveal="slab"] [data-kind]'), "slab tile");
+      assert.ok(view.host.querySelector('[data-reveal="slab"] [data-kind]'), "the card");
       assert.match(text(), /Added to your collection/);
       // The same figure as before, in big type, and the full sentence for screen readers.
       const price = view.host.querySelector('[data-slot="added-price"]');

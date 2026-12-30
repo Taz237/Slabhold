@@ -4,32 +4,30 @@ import type { PublicCard } from "@/lib/social/types";
 
 const TILT = ["-rotate-[9deg] translate-y-3", "z-10 -translate-y-1", "rotate-[9deg] translate-y-3"];
 
-/** A clear acrylic slab around a real card photo. Sized up front, so nothing shifts. */
-export function SlabFrame({ card, className = "", priority = false }: { card: PublicCard | null; className?: string; priority?: boolean }) {
+/** A card's photo, whole, with the same edge it has in the app. Sized up front, so nothing shifts. */
+export function CardPhoto({ card, className = "", priority = false }: { card: PublicCard | null; className?: string; priority?: boolean }) {
   return (
     <div
-      className={`rounded-[1.1rem] border border-white/25 bg-gradient-to-b from-white/25 via-white/[0.07] to-white/[0.12] p-1.5 shadow-[0_24px_50px_-18px_rgba(0,0,0,0.85)] ${className}`}
+      className={`relative aspect-[5/7] overflow-hidden rounded-lg bg-gradient-to-br from-[#7C3AED] via-[#5B21B6] to-[#09090B] shadow-[0_24px_50px_-18px_rgba(0,0,0,0.85)] ${className}`}
     >
-      <div className="relative aspect-[5/7] overflow-hidden rounded-[0.7rem] bg-gradient-to-br from-[#7C3AED] via-[#5B21B6] to-[#09090B]">
-        {card ? (
-          <CardThumb card={card} priority={priority} className="absolute inset-0 h-full w-full" />
-        ) : (
-          <div className="grid h-full place-items-center">
-            <Logo className="h-10 w-10" />
-          </div>
-        )}
-      </div>
+      {card ? (
+        <CardThumb card={card} priority={priority} className="absolute inset-0 h-full w-full" />
+      ) : (
+        <div className="grid h-full place-items-center">
+          <Logo className="h-10 w-10" />
+        </div>
+      )}
     </div>
   );
 }
 
-/** Up to three slabs, tilted, the best in the middle. No cards: one empty slab with the logo. */
+/** Up to three cards, tilted, the top one in the middle. No cards: one stand-in with the logo. */
 export function SlabFan({ cards, size = "md" }: { cards: PublicCard[]; size?: "md" | "lg" }) {
   const width = size === "lg" ? "w-[8.5rem] sm:w-40" : "w-28 sm:w-32";
   if (cards.length === 0) {
     return (
       <div className="flex justify-center py-3" aria-hidden>
-        <SlabFrame card={null} className={width} />
+        <CardPhoto card={null} className={width} />
       </div>
     );
   }
@@ -43,7 +41,7 @@ export function SlabFan({ cards, size = "md" }: { cards: PublicCard[]; size?: "m
           key={card.id}
           className={`${width} shrink-0 ${index > 0 ? "-ml-8 sm:-ml-6" : ""} ${tilts[index]} motion-safe:transition-transform motion-safe:duration-300`}
         >
-          <SlabFrame card={card} priority />
+          <CardPhoto card={card} priority />
         </li>
       ))}
     </ul>

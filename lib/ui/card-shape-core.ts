@@ -23,7 +23,7 @@ export const CARD_ASPECT_BELOW = 0.735;
  * "slab" is a photo as tall as a whole slab: the case and the grader's label are in it.
  * "photo" is an uncropped picture wider than a card: a phone's 3:4, a square.
  * "tall" is one taller than any slab: a phone screenshot.
- * Only a graded card draws those three differently (slabPhoto); everywhere else they read as portrait.
+ * Only a graded card draws "slab" and "photo" differently (CardSlabArt); everywhere else they read as portrait.
  */
 export function cardShape(width: number, height: number): CardShape {
   if (!(width > 0) || !(height > 0)) return "portrait";

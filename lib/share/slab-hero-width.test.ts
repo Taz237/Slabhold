@@ -30,7 +30,7 @@ describe("single-slab hero width", () => {
         assert.ok(width > portraitWidth && width <= cap, `${portraitWidth} -> ${width}`);
         assert.ok(
           slabHeight(wide(slab), width) <= slabHeight(slab, portraitWidth),
-          `${slab.graded ? "graded" : "raw"} ${portraitWidth}: ${slabHeight(wide(slab), width)} > ${slabHeight(slab, portraitWidth)}`,
+          `${slab.grade ? "graded" : "raw"} ${portraitWidth}: ${slabHeight(wide(slab), width)} > ${slabHeight(slab, portraitWidth)}`,
         );
       }
     }

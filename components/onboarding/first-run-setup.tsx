@@ -595,7 +595,7 @@ export function FirstRunSetup() {
               <p className="mt-2 text-15 leading-6 text-zinc-600 dark:text-zinc-400">
                 {FIRST_SCAN_COPY.body}
               </p>
-              <FirstScanDemo handle={me.username} joined={me.createdAt} sport={sports[0] ?? null} line={collects} />
+              <FirstScanDemo sport={sports[0] ?? null} />
             </>
           ) : null}
         </div>

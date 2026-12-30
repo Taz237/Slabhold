@@ -83,7 +83,7 @@ describe("No sales, said once or not at all", () => {
 
   it("lists parallel, number and grade, and leaves out Base", () => {
     assert.deepEqual(postCardFacts(card("a", { parallel: "Base" })), ["#12"]);
-    assert.deepEqual(postCardFacts(card("a", { parallel: "Silver", conditionType: "graded", grade: "PSA 10" })), ["Silver", "#12", "PSA 10"]);
+    assert.deepEqual(postCardFacts(card("a", { parallel: "Silver", conditionType: "graded", grade: "PSA 10" })), ["Silver", "#12"]);
     assert.deepEqual(postCardFacts(card("a", { cardNumber: "" })), []);
   });
 

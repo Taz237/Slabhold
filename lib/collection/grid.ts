@@ -15,11 +15,12 @@ type GradeFields = {
   grade?: string | null;
   conditionType?: SportsCard["conditionType"] | null;
   grader?: string | null;
+  gradeQualifier?: string | null;
 };
 
 export type TileKind = "slab" | "card";
 
-/** Graded cards sit in a slab. Raw cards are just the card. */
+/** A graded card is a slab: its tile is 3:5, as tall as one. A raw card is 5:7. */
 export function tileKind(card: GradeFields): TileKind {
   if (card.conditionType === "raw") return "card";
   if (card.conditionType === "graded") return "slab";
@@ -27,39 +28,20 @@ export function tileKind(card: GradeFields): TileKind {
   return company && !isRawGradingCompany(company) ? "slab" : "card";
 }
 
-function slabParts(card: GradeFields): { company: string; number: string } {
-  if (tileKind(card) !== "slab") return { company: "", number: "" };
+/**
+ * A graded card's grade in plain words, for its text line: "PSA 10", "PSA 8 OC", or "Graded 9" when
+ * the grader isn't known. Empty for a raw card.
+ */
+export function gradeText(card: GradeFields): string {
+  if (tileKind(card) !== "slab") return "";
   const company = gradingCompanyFromCard(card);
-  return {
-    company: company && !isRawGradingCompany(company) ? company : "",
-    number: gradeNumberFromGrade(card.grade ?? ""),
-  };
-}
-
-/** "PSA 10", "BGS 9.5". Empty for raw cards. */
-export function slabLabel(card: GradeFields): string {
-  const { company, number } = slabParts(card);
-  return [company, number].filter(Boolean).join(" ");
-}
-
-export function slabCompany(card: GradeFields): string {
-  return slabParts(card).company;
-}
-
-export function slabNumber(card: GradeFields): string {
-  return slabParts(card).number;
-}
-
-export type SlabTone = "psa" | "bgs" | "sgc" | "cgc" | "neutral";
-
-/** Flat label colors by grader. Text only, no logos. */
-export function slabTone(card: GradeFields): SlabTone {
-  const company = slabParts(card).company.toUpperCase();
-  if (company === "PSA") return "psa";
-  if (company === "BGS") return "bgs";
-  if (company === "SGC") return "sgc";
-  if (company === "CGC") return "cgc";
-  return "neutral";
+  return [
+    company && !isRawGradingCompany(company) ? company : "Graded",
+    gradeNumberFromGrade(card.grade ?? ""),
+    (card.gradeQualifier ?? "").trim(),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** 2 columns at 390px, 3 at sm, 4 at lg, 12px gaps. */
@@ -189,7 +171,7 @@ export function tileAccessibleName(
     Pick<SportsCard, "playerName" | "year" | "setBrand"> & { yearLabel?: string },
   valueText: string | null,
 ): string {
-  const grade = slabLabel(card) || (tileKind(card) === "slab" ? "Graded" : "Raw");
+  const grade = gradeText(card) || "Raw";
   return [`${card.playerName} ${cardTitle(card)}`.trim(), grade, valueText]
     .filter(Boolean)
     .join(", ");

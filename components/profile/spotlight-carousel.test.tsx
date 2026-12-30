@@ -290,9 +290,14 @@ describe("SpotlightCarousel: the label", () => {
     const price = label.querySelector("[data-spot-price]")!;
     const line = label.querySelector("[data-spot-line]")!;
     assert.equal(price.textContent, "Est. $124,812.50 · 5 sales");
-    assert.equal(price.parentElement, line.parentElement, "the value is on the set line");
+    assert.equal(price.parentElement, line.parentElement!.parentElement, "the value sits with the set line");
+    assert.match(price.parentElement!.className, /flex-wrap/, "and drops under it when a grade leaves no room");
     assert.match(line.className, /truncate/);
-    assert.match(line.className, /flex-1/);
+    assert.match(line.className, /min-w-0/);
+    const grade = label.querySelector("[data-spot-grade]")!;
+    assert.equal(grade.textContent, " · PSA 10");
+    assert.equal(grade.parentElement, line.parentElement);
+    assert.match(grade.className, /shrink-0/, "the grade is never cut with the set line");
     assert.match(price.className, /shrink-0/);
     assert.doesNotMatch(price.className, /truncate/);
   });

@@ -164,9 +164,9 @@ const Slide = memo(function Slide({
 
   return (
     <li data-slide={index} data-tile={card.id} data-center={centered ? "" : undefined} className="spot-slide spot-live">
-      {/* Every slide is the same portrait 5:7 slot. A slab or a sideways card sits whole inside it. */}
+      {/* Every slide is the same portrait 5:7 slot. A slab-tall photo (3:5) or a sideways one sits whole inside it. */}
       <div className="grid h-full w-full place-items-center">
-        <div className={`spot-scale relative ${slab ? "w-[84%]" : "w-full"} ${layer ? "will-change-transform" : ""}`}>
+        <div className={`spot-scale relative ${slab ? "spot-graded w-[84%]" : "w-full"} ${layer ? "will-change-transform" : ""}`}>
           <span aria-hidden className="spot-lift" />
           <div className="spot-blur relative">
             <CardSlabArt
@@ -192,10 +192,14 @@ const Slide = memo(function Slide({
             >
               {/* Line 1 is the player alone and is never cut: a long name wraps. */}
               <p data-spot-name="" className="text-13 leading-[1.125rem] font-semibold break-words">{label.title}</p>
-              {/* Line 2: the set line gives way (it truncates), the value never does. */}
-              {label.line || label.price ? (
-                <div className="mt-0.5 flex min-w-0 items-baseline gap-2">
-                  <p data-spot-line="" className="min-w-0 flex-1 truncate text-11 leading-4 text-white/70">{label.line}</p>
+              {/* Line 2: the set line gives way (it truncates), the grade and the value never do. With a
+                  grade there is rarely room for all three, so the value then drops to its own line. */}
+              {label.line || label.grade || label.price ? (
+                <div className={`mt-0.5 flex min-w-0 items-baseline gap-x-2 ${label.grade ? "flex-wrap" : ""}`}>
+                  <p className={`flex min-w-0 text-11 leading-4 text-white/70 ${label.grade ? "" : "flex-1"}`}>
+                    <span data-spot-line="" className="min-w-0 truncate">{label.line}</span>
+                    {label.grade ? <span data-spot-grade="" className="shrink-0 whitespace-pre">{` · ${label.grade}`}</span> : null}
+                  </p>
                   {label.price ? (
                     <p data-spot-price="" className="shrink-0 font-mono text-11 leading-4 font-medium text-white tabular-nums">
                       {label.price}

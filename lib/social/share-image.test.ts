@@ -949,9 +949,8 @@ describe("post previews", () => {
     });
     assert.equal(postLayout(image), "slab");
     assert.equal(image.slabs[0]?.src, STORAGE);
-    assert.equal(image.slabs[0]?.company, "PSA");
-    assert.equal(image.slabs[0]?.grade, "10");
-    assert.equal(image.chip, "PUKA NACUA · 2023 PRIZM · SILVER", "no grade: the slab label shows it, and it was cut off");
+    assert.equal(image.slabs[0]?.grade, "PSA 10");
+    assert.equal(image.chip, "PUKA NACUA · 2023 PRIZM · SILVER", "no grade: it is under the photo, and it was cut off");
   });
 
   it("falls back to the photo on the post's card snapshot when the card row has none", () => {
@@ -1010,7 +1009,7 @@ describe("post previews", () => {
     });
     assert.equal(postLayout(image), "photo");
     assert.deepEqual(image.postPhotos, [STORAGE_3]);
-    assert.equal(image.chip, "PUKA NACUA · 2023 PRIZM · SILVER", "no grade: the slab label shows it, and it was cut off");
+    assert.equal(image.chip, "PUKA NACUA · 2023 PRIZM · SILVER", "no grade: it is under the photo, and it was cut off");
   });
 
   it("leaves the grade off a graded card chip", () => {

@@ -47,6 +47,11 @@ describe("share slab shape", () => {
       shared.slabs.map((slab) => slab.shape),
       ["landscape", "portrait", "landscape"],
     );
+    assert.deepEqual(
+      shared.slabs.map((slab) => slab.aspect),
+      [1.4, 1000 / 1400, 1.4],
+      "the photo's own shape, so it is drawn with nothing around it",
+    );
   });
 
   it("leaves a slab unchanged when its size is unknown, and still drops unreachable photos", async () => {
@@ -73,6 +78,6 @@ describe("share slab shape", () => {
     const portrait = slabHeight(slab, 300);
     assert.equal(slabHeight({ ...slab, shape: "portrait" }, 300), portrait);
     assert.equal(slabHeight({ ...slab, shape: "photo" }, 300), portrait);
-    assert.equal(portrait - slabHeight({ ...slab, shape: "landscape" }, 300), 378 - 193);
+    assert.equal(portrait - slabHeight({ ...slab, shape: "landscape" }, 300), 420 - 214);
   });
 });

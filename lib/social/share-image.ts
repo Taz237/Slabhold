@@ -1,5 +1,5 @@
 import type { BadgeCategory, BadgeTier } from "@/lib/badges/config";
-import { slabCompany, slabNumber, tileKind } from "@/lib/collection/grid";
+import { gradeText } from "@/lib/collection/grid";
 import { basedOnSalesLabel } from "@/lib/comps/shared-value";
 import type { CardShape } from "@/lib/ui/card-shape-core";
 import { capGrapheme, cleanImageUrl, clipText, textGraphemes, type LinkPreview } from "./link-preview";
@@ -10,19 +10,15 @@ export type ShareCardLine = {
   value: string;
 };
 
-/** A card photo drawn in the in-app slab look. Only public cards become slabs. */
+/** A card photo, drawn as just the photo. Only public cards become slabs. */
 export type ShareSlab = {
   src: string;
-  graded: boolean;
-  /** "PSA". Empty for raw cards. */
-  company: string;
-  /** "10". Empty for raw cards. */
+  /** "PSA 10", a small line under the photo. Empty for a raw card, and where the image says it beside the card. */
   grade: string;
-  player: string;
-  /** "2023 · Prizm". */
-  line: string;
   /** From the photo's header when the share image checks it. Unset draws portrait. */
   shape?: CardShape;
+  /** The photo's width over its height, read with its shape. */
+  aspect?: number;
 };
 
 export type ShareBadge = { category: BadgeCategory; tier: BadgeTier };
@@ -136,23 +132,14 @@ function cleanParallel(value: string | null | undefined): string {
   return /^base$/i.test(text) ? "" : text;
 }
 
-/** The slab label for one card. Raw cards get the case with no grade. */
+/** One card's photo and, when graded, the grade that goes under it. */
 export function shareSlab(src: string, card: ShareCardFields): ShareSlab {
-  const fields = { grade: card.grade ?? "", grader: card.grader ?? "", conditionType: card.conditionType ?? null };
-  const graded = tileKind(fields) === "slab";
-  return {
-    src,
-    graded,
-    company: graded ? clipText(scrubPublicText(slabCompany(fields)), 8) : "",
-    grade: graded ? clipText(scrubPublicText(slabNumber(fields)), 6) : "",
-    player: clipText(scrubPublicText(card.player), 32),
-    line: clipText(scrubPublicText([yearOf(card), card.setBrand ?? ""].filter(Boolean).join(" · ")), 40),
-  };
+  return { src, grade: clipText(scrubPublicText(gradeText(card)), 16) };
 }
 
 /**
- * "PUKA NACUA · 2023 PRIZM · SILVER". No grade: the slab label already shows
- * it, and on long names it was the part that got cut off.
+ * "PUKA NACUA · 2023 PRIZM · SILVER". No grade: it is under the photo, and
+ * on long names it was the part that got cut off.
  */
 export function shareChip(card: ShareCardFields): string {
   const yearSet = [yearOf(card), scrubPublicText(card.setBrand)].filter(Boolean).join(" ");
@@ -324,7 +311,7 @@ export function postShareImage(input: {
       if (!card.isPublic) continue;
       const src = cleanImageUrl(card.imageUrl) || cleanImageUrl(card.snapshotImageUrl);
       if (src && slabs.length < 3 && !slabs.some((slab) => slab.src === src)) {
-        slabs.push(shareSlab(src, { ...card, player: card.player ?? card.name }));
+        slabs.push(shareSlab(src, card));
       }
       if (!chip && card.player) chip = shareChip(card);
       const name = clipText(scrubPublicText(card.name), 80);
@@ -453,7 +440,7 @@ export function cardShareImage(input: {
     showValue: Boolean(valueLabel),
     photoFallback: !imageUrl,
     authorHandle: visible ? publicHandle(input.ownerHandle) : "",
-    slabs: imageUrl ? [shareSlab(imageUrl, { ...input, player: name })] : [],
+    slabs: imageUrl ? [{ src: imageUrl, grade: "" }] : [],
     chip: visible ? clipText(scrubPublicText([cleanParallel(input.parallel)].filter(Boolean).join(" · ")).toUpperCase(), 40) : "",
   };
 }

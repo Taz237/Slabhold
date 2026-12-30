@@ -19,11 +19,10 @@ const RAW: ArtCard = {
   setBrand: "Prizm",
   grade: "",
   gradeQualifier: "",
-  certNumber: "",
   accent: "#7C3AED",
   conditionType: "raw",
 };
-const SLAB: ArtCard = { ...RAW, grade: "PSA 10", grader: "PSA", certNumber: "12345678", conditionType: "graded" };
+const SLAB: ArtCard = { ...RAW, grade: "PSA 10", grader: "PSA", conditionType: "graded" };
 
 const WIDE = "https://example.com/demo/wide.jpg";
 const TALL = "https://example.com/demo/tall.jpg";
@@ -32,8 +31,6 @@ const TALL = "https://example.com/demo/tall.jpg";
 const RAW_TILE = "flex aspect-[3/5] w-full flex-col justify-end";
 const RAW_PHOTO =
   "relative aspect-[5/7] w-full overflow-hidden rounded-lg border border-black/10 bg-zinc-900 shadow-[0_10px_24px_-10px_rgba(0,0,0,0.55)] dark:border-white/10";
-const SLAB_PHOTO =
-  "relative aspect-[5/7] h-full max-w-full overflow-hidden rounded-[3px] bg-zinc-900 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]";
 
 function frame(card: ArtCard, shape?: "portrait" | "landscape") {
   return renderToStaticMarkup(
@@ -71,7 +68,6 @@ describe("SlabFrame shape", () => {
     }
     assert.ok(frame(RAW).includes(`class="${RAW_TILE}"`));
     assert.ok(frame(RAW).includes(`class="${RAW_PHOTO}"`));
-    assert.ok(frame(SLAB).includes(`class="${SLAB_PHOTO}"`));
   });
 
   it("gives a raw landscape card a 7:5 window at the bottom of the same 3:5 tile", () => {
@@ -82,13 +78,10 @@ describe("SlabFrame shape", () => {
     assert.doesNotMatch(out, /aspect-\[5\/7\]|row-span|col-span/);
   });
 
-  it("gives a slabbed landscape card a 7:5 window under the same label", () => {
-    const out = frame(SLAB, "landscape");
-    assert.match(out, /data-kind="slab"/);
-    assert.match(out, /relative flex aspect-\[3\/5\] w-full/);
-    assert.match(out, /class="relative aspect-\[7\/5\] max-h-full w-full overflow-hidden/);
-    assert.match(out, /PSA/);
-    assert.doesNotMatch(out, /aspect-\[5\/7\]/);
+  it("gives a graded landscape card the same wide window, at the bottom of the same 3:5 box", () => {
+    assert.match(frame(SLAB, "landscape"), /^<div class="flex aspect-\[3\/5\] w-full flex-col justify-end"/);
+    assert.match(frame(SLAB, "landscape"), /relative aspect-\[7\/5\]/);
+    assert.match(frame(SLAB), /relative aspect-\[5\/7\]/);
   });
 });
 
@@ -131,7 +124,7 @@ describe("CardSlabArt", () => {
 
   it("draws a photo it has seen before landscape from the first paint", () => {
     rememberShape(WIDE, 1400, 1000);
-    act(() => root!.render(art(SLAB, WIDE)));
+    act(() => root!.render(art(RAW, WIDE)));
     assert.equal(host.querySelector("[data-kind]")?.getAttribute("data-shape"), "landscape");
   });
 
