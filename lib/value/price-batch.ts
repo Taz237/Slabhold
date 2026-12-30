@@ -241,11 +241,19 @@ export async function readNewestBatches(
   if (!unique.length) return out;
 
   const exactKeys = unique.filter((key) => keep.has(key));
-  if (exactKeys.length) await readKeysWithinCap(client, exactKeys, out);
-
   const rest = unique.filter((key) => !keep.has(key));
-  if (!rest.length) return out;
+  // Two lists with no key in common, so neither waits for the other.
+  await Promise.all([readKeysWithinCap(client, exactKeys, out), readSharedCap(client, rest, out)]);
+  return out;
+}
 
+/** Similar cards, in one read that shares SOLD_CACHE_ROW_LIMIT. A key the limit cut is re-read. */
+async function readSharedCap(
+  client: SoldCacheClient,
+  rest: readonly string[],
+  out: Map<string, CachedCompRow[]>,
+): Promise<void> {
+  if (!rest.length) return;
   const { data, error } = await cacheFilter(client)
     .in("query_key", rest)
     .order("fetched_at", { ascending: false })
@@ -257,7 +265,6 @@ export async function readNewestBatches(
     const cutKeys = cutQueryKeys(rest, rows, SOLD_CACHE_ROW_LIMIT);
     if (cutKeys.length) await readKeysWithinCap(client, cutKeys, out);
   }
-  return out;
 }
 
 /** Rows from the latest fetch. Older batches and the empty marker are dropped. */

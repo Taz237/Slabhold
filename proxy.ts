@@ -6,6 +6,7 @@ import { getSupabaseConfig } from "@/lib/supabase/client";
 import { playerCanonicalPath } from "@/lib/players/canonical-path";
 import { playerRequestIsMissing } from "@/lib/players/player-presence";
 import { pathIsMissing } from "@/lib/social/missing-route";
+import { keptFetch } from "@/lib/supabase/kept-fetch";
 import { markRouterRequest } from "@/lib/supabase/router-nav";
 
 /**
@@ -40,6 +41,7 @@ export async function proxy(request: NextRequest) {
     pathname: request.nextUrl.pathname,
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
     anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    fetchImpl: keptFetch(),
   });
   if (playerMissing) {
     return NextResponse.rewrite(new URL("/404", request.url), {
@@ -54,6 +56,7 @@ export async function proxy(request: NextRequest) {
     pathname: request.nextUrl.pathname,
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
     anonKey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    fetchImpl: keptFetch(),
     cookies: request.cookies.getAll(),
   });
   if (!missing) return next(request);

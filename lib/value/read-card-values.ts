@@ -43,10 +43,11 @@ export async function lookupAllowedIds(
   const admin = createSupabaseAdmin();
   if (!admin) return [];
 
-  const { data: publicRows, error: publicError } = await admin
-    .from("public_cards")
-    .select("id")
-    .in("id", ids);
+  // Which are public and which are the viewer's own don't depend on each other.
+  const [{ data: publicRows, error: publicError }, owned] = await Promise.all([
+    admin.from("public_cards").select("id").in("id", ids),
+    userId ? admin.from("cards").select("id").in("id", ids).eq("user_id", userId) : null,
+  ]);
 
   if (publicError) {
     console.warn("[card_values] public filter failed:", publicError.message);
@@ -58,12 +59,8 @@ export async function lookupAllowedIds(
   );
   const ownedIds = new Set<string>();
 
-  if (userId) {
-    const { data: ownedRows, error: ownedError } = await admin
-      .from("cards")
-      .select("id")
-      .in("id", ids)
-      .eq("user_id", userId);
+  if (owned) {
+    const { data: ownedRows, error: ownedError } = owned;
     if (ownedError) {
       console.warn("[card_values] owner filter failed:", ownedError.message);
     } else {
