@@ -176,14 +176,14 @@ describe("edge serial: where the line lands in the crop", () => {
 
 describe("edge serial: when the pass runs and what it may add", () => {
   it("runs after the serial re-reads, only on a raw card's front that has no serial yet", () => {
-    assert.match(reader, /static func read\(image: UIImage, frames: \[CGImage\] = \[\], edges: Bool = true\) -> CardRead/);
+    assert.match(reader, /static func read\(image: UIImage, frames: \[CGImage\] = \[\], edges: Bool = true, picked: Bool = false\) -> CardRead/);
     const body = section("static func read(", "private final class FrameReads");
     assert.ok(body.indexOf("withSerialRereads(") < body.indexOf("withEdgeSerial("));
     // A slab (by shape or by its label) never gets the pass; nor does a photo with no card edge.
     assert.match(body, /if edges, kind == "card", !label \{\s*details = withEdgeSerial\(details, in: cropped, started: started\)\s*\}/);
     // The back is read without it: the camera says which side this is.
     assert.match(camera, /let isFront = front == nil/);
-    assert.match(camera, /CardTextReader\.read\(image: image, frames: frames, edges: isFront\)/);
+    assert.match(camera, /CardTextReader\.read\(image: image, frames: frames, edges: isFront, picked: picked\)/);
     const pass = section("static func withEdgeSerial", "static func edgeLine");
     assert.match(pass, /guard !hasSerial\(lines\), CFAbsoluteTimeGetCurrent\(\) - started < rereadBudgetSeconds else \{ return lines \}/);
     const serial = swiftPattern("serialPattern");

@@ -953,7 +953,7 @@ function ThreadDraftRow({
                   key={`${item}-${src.slice(0, 48)}`}
                   src={src}
                   alt=""
-                  className="h-12 w-12 rounded-lg object-cover opacity-70"
+                  className="h-12 w-12 rounded-lg bg-zinc-900 object-contain opacity-70"
                 />
               ))}
             </span>
@@ -1143,7 +1143,7 @@ function ComposeCardPreview({
     <div className="relative mt-3 overflow-hidden rounded-2xl border border-zinc-200 dark:border-white/10">
       {card.photoDataUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={card.photoDataUrl} alt="" className="max-h-80 w-full object-cover" />
+        <img src={card.photoDataUrl} alt="" className="max-h-80 w-full bg-zinc-900 object-contain" />
       ) : (
         <div
           className="grid h-36 place-items-center text-lg font-semibold text-white"

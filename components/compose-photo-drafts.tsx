@@ -17,7 +17,7 @@ export function ReplyPhotoDrafts({
       {images.map((src, index) => (
         <div key={`${index}-${src.slice(0, 48)}`} className="relative h-16 w-16 shrink-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt="" className="h-16 w-16 rounded-xl object-cover" />
+          <img src={src} alt="" className="h-16 w-16 rounded-xl bg-zinc-900 object-contain" />
           <button
             type="button"
             onClick={() => onRemove(index)}
@@ -55,8 +55,8 @@ export function ComposePhotoDrafts({
             alt=""
             className={
               several
-                ? "h-full w-full object-cover"
-                : "max-h-72 w-full object-cover"
+                ? "h-full w-full bg-zinc-900 object-contain"
+                : "max-h-72 w-full bg-zinc-900 object-contain"
             }
           />
           <button

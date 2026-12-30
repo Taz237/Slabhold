@@ -35,7 +35,7 @@ function Photo({ pair, side, photos, width, height, radius }: { pair: ResultPair
     <div style={{ display: "flex", flexShrink: 0, width, height, borderRadius: radius, overflow: "hidden", backgroundColor: FLOOR_2, alignItems: "center", justifyContent: "center", position: "relative" }}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" width={width} height={height} style={{ width, height, objectFit: "cover" }} />
+        <img src={src} alt="" width={width} height={height} style={{ width, height, objectFit: "contain" }} />
       ) : (
         <div style={{ display: "flex", padding: 8, fontSize: Math.max(14, width * 0.12), textAlign: "center", color: MUTED }}>{stripUnsupportedOgText(card.player)}</div>
       )}

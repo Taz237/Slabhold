@@ -458,18 +458,20 @@ function link(gl: WebGLRenderingContext, vertex: string, fragment: string): WebG
   return program;
 }
 
-/** The card photo as a texture: cropped to the card's 5:7 like the page shows it, mipmapped for the frost. */
+/** The card photo as a texture: whole in the card's 5:7 box on a dark background like the page shows it, mipmapped for the frost. */
 function cardTexture(gl: WebGLRenderingContext, photo: HitFxOptions["photo"], aspect: number): WebGLTexture {
   const sheet = document.createElement("canvas");
   sheet.width = 512;
   sheet.height = 1024;
   const context = sheet.getContext("2d");
   if (!context) throw new Error("hit-fx: no 2d canvas");
-  // Cover the sheet like object-cover does, by where the whole photo is drawn (never a source
+  context.fillStyle = "#18181B";
+  context.fillRect(0, 0, sheet.width, sheet.height);
+  // Fit the sheet like object-contain does, by where the whole photo is drawn (never a source
   // crop: an SVG photo has no pixel size of its own to crop from).
   const sourceAspect = photo.height / photo.width || aspect;
-  const drawW = sourceAspect > aspect ? sheet.width : (sheet.height / sourceAspect) * (aspect / (sheet.height / sheet.width));
-  const drawH = sourceAspect > aspect ? (sheet.width * sourceAspect) / (aspect / (sheet.height / sheet.width)) : sheet.height;
+  const drawW = sourceAspect < aspect ? sheet.width : (sheet.height / sourceAspect) * (aspect / (sheet.height / sheet.width));
+  const drawH = sourceAspect < aspect ? (sheet.width * sourceAspect) / (aspect / (sheet.height / sheet.width)) : sheet.height;
   context.drawImage(photo, (sheet.width - drawW) / 2, (sheet.height - drawH) / 2, drawW, drawH);
   const texture = gl.createTexture();
   if (!texture) throw new Error("hit-fx: no texture");

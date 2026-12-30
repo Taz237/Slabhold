@@ -549,10 +549,12 @@ final class CardScannerViewController: UIViewController {
         voteFrames = []
         // The sideways serial pass is for a card's front only.
         let isFront = front == nil
+        // A library photo is saved as it was picked, never cut.
+        let picked = fromLibrary
         // The crop animation plays beside the read, never before it.
         beginReveal(of: image, seconds: isFront ? Self.cropSeconds : Self.backCropSeconds)
         DispatchQueue.global(qos: .userInitiated).async {
-            let read = CardTextReader.read(image: image, frames: frames, edges: isFront)
+            let read = CardTextReader.read(image: image, frames: frames, edges: isFront, picked: picked)
             DispatchQueue.main.async { self.readArrived(read) }
         }
     }

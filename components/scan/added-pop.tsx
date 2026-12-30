@@ -18,7 +18,7 @@ export function AddedPop({ photo }: { photo: string | null }) {
         <div className="relative motion-safe:animate-[added-pop_520ms_cubic-bezier(0.34,1.56,0.64,1)_both] motion-reduce:animate-[add-fade_200ms_ease-out_both]">
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="" width={128} height={179} className="aspect-[5/7] w-32 rounded-xl object-cover shadow-[0_18px_40px_rgba(9,9,11,0.45)] ring-1 ring-white/10" />
+            <img src={photo} alt="" width={128} height={179} className="aspect-[5/7] w-32 rounded-xl bg-zinc-800 object-contain shadow-[0_18px_40px_rgba(9,9,11,0.45)] ring-1 ring-white/10" />
           ) : (
             <div className="aspect-[5/7] w-32 rounded-xl bg-zinc-800 ring-1 ring-white/10" />
           )}

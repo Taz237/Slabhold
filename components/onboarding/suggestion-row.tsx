@@ -40,10 +40,10 @@ function CardPeek({ src }: { src: string }) {
   return (
     <span className="relative block aspect-[5/7] overflow-hidden rounded-md bg-zinc-200 dark:bg-white/10">
       {failed || source.kind === "none" ? null : source.kind === "optimized" ? (
-        <Image src={source.src} alt="" fill sizes="80px" quality={75} loading="lazy" onError={() => setFailed(true)} className="object-cover" />
+        <Image src={source.src} alt="" fill sizes="80px" quality={75} loading="lazy" onError={() => setFailed(true)} className="object-contain" />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={source.src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-cover" />
+        <img src={source.src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} className="absolute inset-0 h-full w-full object-contain" />
       )}
     </span>
   );

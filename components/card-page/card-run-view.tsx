@@ -59,7 +59,7 @@ export function CardRunView({ run: loaded }: { run: CardRun }) {
                 {slot.no}
                 {copy?.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={copy.imageUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                  <img src={copy.imageUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full bg-zinc-900 object-contain" />
                 ) : null}
               </div>
             );

@@ -222,7 +222,7 @@ export function SharedCardPhoto({
           loading="lazy"
           decoding="async"
           onError={() => setFailed(show)}
-          className="h-full w-full rounded-[3px] bg-zinc-900 object-cover"
+          className="h-full w-full rounded-[3px] bg-zinc-900 object-contain"
         />
       ) : (
         <span className="grid h-full w-full place-items-center rounded-[3px] bg-[#7C3AED] text-10 font-semibold text-white">

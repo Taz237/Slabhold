@@ -66,7 +66,7 @@ export function CardSlabArt({
   const real = slabPhoto(card, shape, label);
   // A picture wider than the box is never trimmed at the sides: the slab shows
   // whole, and its own background carries on above and below. A screenshot is taller than the
-  // box, so it fills it and only its top and bottom bars are lost.
+  // box: it shows whole too, on the box's own dark background.
   const filled = real === "photo" && shape === "photo";
   const whole = real === "whole-slab" || filled;
 
@@ -78,7 +78,6 @@ export function CardSlabArt({
       status={status}
       onStatus={onStatus}
       onShape={onShape}
-      shape={shape}
       whole={whole}
       filled={filled}
       turn={turned}
@@ -95,21 +94,16 @@ export function CardSlabArt({
  * First-screen photos (eager or preloaded) are visible from the server
  * render, so they paint as soon as their bytes arrive, before hydration.
  * Only photos that load later fade in, once loaded.
+ * A collector's photo is always shown whole, never cropped to its box.
  */
 export function photoClass({
   eager,
   status,
-  shape = "portrait",
-  whole = false,
 }: {
   eager: boolean;
   status: PhotoStatus;
-  /** Landscape shows the whole photo: never cropped to portrait. */
-  shape?: CardShape;
-  /** A photo that is exactly the whole slab: never cropped either. */
-  whole?: boolean;
 }): string {
-  const base = `absolute inset-0 h-full w-full ${shape === "landscape" || whole ? "object-contain" : "object-cover"}`;
+  const base = "absolute inset-0 h-full w-full object-contain";
   if (eager) return base;
   return `${base} transition-opacity duration-300 motion-reduce:transition-none ${
     status === "loaded" ? "opacity-100" : "opacity-0"
@@ -178,7 +172,6 @@ function CardFace({
   status,
   onStatus,
   onShape,
-  shape,
   whole,
   filled,
   turn,
@@ -192,7 +185,6 @@ function CardFace({
   status: PhotoStatus;
   onStatus: (event: "load" | "error") => void;
   onShape: (shape: CardShape) => void;
-  shape: CardShape;
   whole: boolean;
   filled: boolean;
   turn: PhotoTurn | null;
@@ -228,7 +220,7 @@ function CardFace({
 
   const eager = tileLoading(index) === "eager";
   const priority = fetchPriority ?? (eager ? "high" : "auto");
-  const imgClass = photoClass({ eager: eager || preload, status, shape, whole });
+  const imgClass = photoClass({ eager: eager || preload, status });
 
   const img =
       source.kind === "optimized" ? (
@@ -272,8 +264,8 @@ function CardFace({
 
   return (
     <>
-      {/* Nothing behind a whole slab: its 3:5 box may be a hair wider than the photo. */}
-      {whole ? null : placeholder}
+      {/* Nothing behind a loaded photo or a whole slab: only the box's own background shows around it. */}
+      {whole || status === "loaded" ? null : placeholder}
       {filled && loaded?.src === photoSrc ? <PhotoFill key={photoSrc} img={loaded.img} /> : null}
       {turn ? (
         <div data-turn={turn} style={turnedPhotoStyle(turn)}>

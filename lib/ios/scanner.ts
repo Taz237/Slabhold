@@ -3,8 +3,8 @@ import type { ScanCapture } from "@/lib/scan/session";
 /**
  * The native card scanner's results (ios-app SlabholdScanner, PR 10): a
  * full-screen camera the collector taps to take (or a library photo picked on
- * the camera screen), a straightened crop and Apple Vision text reading on the
- * phone. Only the read text and the crop come
+ * the camera screen), the card's photo and Apple Vision text reading on the
+ * phone. Only the read text and the photos come
  * back. The plugin calls live in lib/ios/native.ts, like every Capacitor import;
  * this file only checks what comes back, so no plugin code ships in a route's
  * first load. Builds without the plugin report unavailable, and the scan hub
@@ -17,7 +17,10 @@ export type RawScan = {
   denied?: unknown;
   lines?: unknown;
   backLines?: unknown;
+  /** The photo to save and show: the whole slab, holder or card, or the photo as it was taken or picked. */
   image?: unknown;
+  /** The tight crop the phone read the border color from. Only for our own reads, never saved or shown. An older build sends none. */
+  readImage?: unknown;
   kind?: unknown;
   border?: unknown;
   /** New keys, all optional, so an older app build still works: each line's next best readings. */
@@ -148,6 +151,8 @@ export function scanCaptureFrom(raw: unknown): ScanCapture | null {
     const passes = sources(scan.sources, front.length);
     if (passes) capture.sources = passes;
   }
+  const reading = image(scan.readImage);
+  if (reading) capture.readImage = reading;
   // Front then back: the back's photo, only beside its read, and that the camera asked at all.
   const backPhoto = back ? image(scan.backImage) : null;
   if (backPhoto) capture.backImage = backPhoto;

@@ -376,7 +376,7 @@ function Thumb({ photo }: { photo: string }) {
   return (
     // getImageProps is next/image without its client code: this photo is drawn on the server only.
     // eslint-disable-next-line @next/next/no-img-element
-    <img {...props} alt="" className="absolute inset-0 h-full w-full object-cover" />
+    <img {...props} alt="" className="absolute inset-0 h-full w-full object-contain" />
   );
 }
 
