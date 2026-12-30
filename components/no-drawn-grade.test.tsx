@@ -224,4 +224,53 @@ describe("share images", () => {
     assert.deepEqual(said.filter((word) => /PSA|^10$/.test(word)), ["PSA 10"]);
     assert.equal(said.filter((word) => /^demo player$/i.test(word)).length, 0);
   });
+
+  const wide = { src: STORED, grade: "", shape: "landscape" as const, aspect: 1.4 };
+  const boxOf = (html: string) => html.match(/<div style="([^"]*)"[^>]*><img src="data:image\/png[^>]*>/)?.[1] ?? "";
+  const px = (style: string, key: string) => Number(style.match(new RegExp(`(?:^|;)${key}:([\\d.]+)px`))?.[1]);
+
+  it("every card is just its photo: no clear case, edge or backing, in the photo's own shape", () => {
+    for (const [slab, aspect] of [
+      [{ src: STORED, grade: "", shape: "portrait" as const, aspect: 1000 / 1400 }, 1000 / 1400],
+      [{ src: STORED, grade: "", shape: "slab" as const, aspect: 749 / 1280 }, 749 / 1280],
+      [{ src: STORED, grade: "PSA 10", shape: "photo" as const, aspect: 0.75 }, 0.75],
+      [wide, 1.4],
+    ] as const) {
+      const html = renderToStaticMarkup(shareNode({ ...model, slabs: [slab] }, { width: 1200, height: 630 }) as ReactElement);
+      const box = boxOf(html);
+      assert.ok(box, "the photo is drawn");
+      assert.doesNotMatch(html, /rgba\(255,255,255,0\.24\)/, "no clear case");
+      assert.doesNotMatch(box, /border:|background|padding/, "no edge or backing");
+      assert.ok(Math.abs(px(box, "width") / px(box, "height") - aspect) < 0.01, `${box} is ${aspect}`);
+    }
+  });
+
+  it("a posted photo has no edge drawn around it either", () => {
+    const source = read("components/og-share.tsx");
+    const photo = source.slice(source.indexOf("function Photo("), source.indexOf("/** Up to three items"));
+    assert.doesNotMatch(photo, /border:|backgroundColor/);
+  });
+
+  it("tilted cards keep their corners: nothing around them hides overflow, which the renderer turns into a cut", () => {
+    const three = [1, 0.7143, 0.7142].map((aspect, at) => ({ src: STORED + "=".repeat(at), grade: "", shape: "portrait" as const, aspect }));
+    const image = { ...collectionShareImage({ username: "demo", displayName: "Demo", avatarUrl: null, cards: [], publicCardCount: 3 }), slabs: three };
+    const html = renderToStaticMarkup(shareNode(image, { width: 1200, height: 630 }) as ReactElement);
+    assert.equal(html.match(/rotate\(/g)?.length, 3);
+    const open: string[] = [];
+    for (const [tag] of html.matchAll(/<\/?(?:div|img)[^>]*>/g)) {
+      if (tag.startsWith("</")) open.pop();
+      else if (tag.startsWith("<div")) {
+        open.push(tag);
+        if (tag.includes("rotate(")) assert.equal(open.some((parent) => /overflow:hidden/.test(parent)), false);
+      }
+    }
+  });
+});
+
+describe("the pages a shared link opens, and cards in messages", () => {
+  it("draw no clear case around the photo", () => {
+    for (const file of ["components/invite/slab-fan.tsx", "components/open-to-offers.tsx"]) {
+      assert.doesNotMatch(read(file), /acrylic|slab edge|from-white\/2|from-zinc-100 to-zinc-300/, file);
+    }
+  });
 });

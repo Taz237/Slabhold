@@ -164,7 +164,7 @@ export async function reachableShare(model: ShareImage): Promise<ShareImage> {
   model.slabs.forEach((slab, index) => {
     const probe = slabProbes[index];
     if (probe?.src !== slab.src) return;
-    slabs.push(probe.size ? { ...slab, shape: cardShape(probe.size.width, probe.size.height) } : slab);
+    slabs.push(probe.size ? { ...slab, shape: cardShape(probe.size.width, probe.size.height), aspect: probe.size.width / probe.size.height } : slab);
   });
   return {
     ...model,

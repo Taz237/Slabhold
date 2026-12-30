@@ -194,78 +194,81 @@ const gradeSize = (width: number) => Math.max(14, Math.round(width * 0.075));
 const gradeRoom = (width: number) => Math.round(gradeSize(width) * 1.9);
 
 /**
- * A card's photo, whole, in a clear case. Nothing is drawn on the photo: a
- * graded card's grade is a small plain line under it.
+ * A card's photo, whole, and nothing else: no case, edge or label. A graded
+ * card's grade is a small plain line under it. Centered in the space a photo of
+ * its shape takes, so a group of cards lines up.
  */
 function Slab({ slab, width }: { slab: ShareSlab | null; width: number }) {
-  if (!slab?.grade) return <SlabCase slab={slab} width={width} />;
   const size = gradeSize(width);
   return (
-    <div style={{ ...col, width, alignItems: "center" }}>
-      <SlabCase slab={slab} width={width} />
-      <div style={{ display: "flex", height: gradeRoom(width), alignItems: "flex-end", fontSize: size, lineHeight: 1.2, color: C.text }}>
-        {slab.grade}
-      </div>
+    <div style={{ ...col, width, height: slabHeight(slab, width), alignItems: "center", justifyContent: "center" }}>
+      {slab ? <CardPhoto slab={slab} width={width} /> : <NoCard width={width} />}
+      {slab?.grade ? (
+        <div style={{ display: "flex", height: gradeRoom(width), alignItems: "flex-end", fontSize: size, lineHeight: 1.2, color: C.text }}>
+          {slab.grade}
+        </div>
+      ) : null}
     </div>
   );
 }
 
-function SlabCase({ slab, width }: { slab: ShareSlab | null; width: number }) {
-  const pad = Math.round(width * 0.05);
-  const inner = width - pad * 2;
-  const photoHeight = slabPhotoHeight(inner, slab?.shape);
+/** The photo at its own shape, as big as fits, so no bars show beside it. A real slab keeps its own corners. */
+function CardPhoto({ slab, width }: { slab: ShareSlab; width: number }) {
+  const room = slabPhotoHeight(width, slab.shape);
+  const known = slab.aspect ?? 0;
+  const across = known > 0 ? Math.min(width, Math.round(room * known)) : width;
+  const tall = known > 0 ? Math.min(room, Math.round(across / known)) : room;
+  const corners = slab.shape === "slab" ? {} : { borderRadius: width * 0.04 };
+  return (
+    <div
+      style={{
+        display: "flex",
+        width: across,
+        height: tall,
+        ...corners,
+        // With no size to go by, the photo may not fill this box, so the box draws nothing.
+        ...(known > 0 ? { boxShadow: "0 28px 60px rgba(0,0,0,0.6)" } : {}),
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={slab.src} alt="" width={across} height={tall} style={{ objectFit: "contain", ...corners }} />
+    </div>
+  );
+}
+
+/** The designed stand-in when there is no photo. */
+function NoCard({ width }: { width: number }) {
   return (
     <div
       style={{
         ...col,
         width,
-        padding: pad,
-        borderRadius: width * 0.06,
-        border: "2px solid rgba(255,255,255,0.3)",
-        backgroundImage: "linear-gradient(160deg, rgba(255,255,255,0.24) 0%, rgba(255,255,255,0.07) 45%, rgba(255,255,255,0.12) 100%)",
+        height: slabPhotoHeight(width, undefined),
+        alignItems: "center",
+        justifyContent: "center",
+        borderRadius: width * 0.04,
+        backgroundImage: `linear-gradient(160deg, ${C.purple} 0%, ${C.deep} 50%, ${C.bg} 100%)`,
         boxShadow: "0 28px 60px rgba(0,0,0,0.6)",
       }}
     >
-      {slab ? (
-        <div style={{ display: "flex", width: inner, height: photoHeight, overflow: "hidden", backgroundColor: C.bg, borderRadius: width * 0.02 }}>
-          {/* The whole photo, never cropped to the case's window. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={slab.src} alt="" width={inner} height={photoHeight} style={{ objectFit: "contain" }} />
-        </div>
-      ) : (
-        <div
-          style={{
-            ...col,
-            width: inner,
-            height: photoHeight,
-            alignItems: "center",
-            justifyContent: "center",
-            borderRadius: width * 0.02,
-            backgroundImage: `linear-gradient(160deg, ${C.purple} 0%, ${C.deep} 50%, ${C.bg} 100%)`,
-          }}
-        >
-          <Logo size={inner * 0.34} />
-        </div>
-      )}
+      <Logo size={width * 0.3} />
     </div>
   );
 }
 
-/** The photo's height in a slab: 7:5 for a landscape card, else the portrait case. */
-export function slabPhotoHeight(inner: number, shape: CardShape | undefined): number {
-  return Math.round(shape === "landscape" ? (inner * 5) / 7 : inner * 1.4);
+/** The most height a card's photo takes at this width: 7:5 for a landscape card, else 5:7. */
+export function slabPhotoHeight(width: number, shape: CardShape | undefined): number {
+  return Math.round(shape === "landscape" ? (width * 5) / 7 : width * 1.4);
 }
 
-/** Height of a slab drawn at this width, with the grade under it. */
+/** Height of a card drawn at this width, with the grade under it. */
 export function slabHeight(slab: ShareSlab | null, width: number): number {
-  const pad = Math.round(width * 0.05);
-  const photo = slabPhotoHeight(width - pad * 2, slab?.shape);
-  return pad * 2 + photo + 4 + (slab?.grade ? gradeRoom(width) : 0);
+  return slabPhotoHeight(width, slab?.shape) + (slab?.grade ? gradeRoom(width) : 0);
 }
 
 /** The same slab drawn portrait, for sizing a box the way an unknown photo would. */
 function asPortrait(slab: ShareSlab | null): ShareSlab | null {
-  return slab?.shape === "landscape" ? { ...slab, shape: undefined } : slab;
+  return slab?.shape === "landscape" ? { ...slab, shape: undefined, aspect: undefined } : slab;
 }
 
 /**
@@ -298,20 +301,12 @@ function fanHeight(slabs: ShareSlab[], width: number): number {
   return slabHeight(asPortrait(slabs[0] ?? null), width) + 40;
 }
 
+/** A posted photo, whole. Its shape isn't known, so nothing is drawn around it. */
 function Photo({ src, width, height }: { src: string; width: number; height: number }) {
   return (
-    <div
-      style={{
-        display: "flex",
-        borderRadius: 28,
-        overflow: "hidden",
-        backgroundColor: C.bg,
-        border: "2px solid rgba(255,255,255,0.14)",
-        boxShadow: "0 28px 60px rgba(0,0,0,0.6)",
-      }}
-    >
+    <div style={{ display: "flex", width, height }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" width={width} height={height} style={{ objectFit: "contain" }} />
+      <img src={src} alt="" width={width} height={height} style={{ objectFit: "contain", borderRadius: 28 }} />
     </div>
   );
 }
@@ -358,6 +353,7 @@ function Badge({ badge, size }: { badge: ShareBadge; size: number }) {
   );
 }
 
+/** The canvas. The picture ends at its edge anyway: hiding overflow here cuts the corners off tilted cards. */
 function Stage({ canvas, children }: { canvas: Canvas; children: ReactNode }) {
   return (
     <div
@@ -369,7 +365,6 @@ function Stage({ canvas, children }: { canvas: Canvas; children: ReactNode }) {
         backgroundColor: C.bg,
         color: C.text,
         fontFamily: "Geist",
-        overflow: "hidden",
       }}
     >
       {children}
@@ -612,7 +607,7 @@ function CardPortrait({ model, canvas }: { model: ShareImage; canvas: Canvas }) 
 }
 
 /**
- * One card on a 1080×1920 Story: the photo in a clear case, the player,
+ * One card on a 1080×1920 Story: the photo, the player,
  * set and grade, the latest sold price from the app's own Recent sales, and
  * slabhold.app at the bottom. Dark, purple only. Nothing sits in the top or
  * bottom STORY_SAFE px, where Instagram draws its own chrome.

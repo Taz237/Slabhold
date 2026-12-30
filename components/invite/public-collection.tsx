@@ -10,7 +10,7 @@ import { COLLECTION_PAGE_CARD_LIMIT, type PublicCollector } from "@/lib/invites/
 import { invitePath } from "@/lib/share/links";
 import type { PublicCard } from "@/lib/social/types";
 import { userHref } from "@/lib/social/user-href";
-import { SlabFrame } from "./slab-fan";
+import { CardPhoto } from "./slab-fan";
 import { ShareCollectionCard } from "./share-collection-card";
 import { usePublicCollector } from "./use-public-collector";
 
@@ -29,7 +29,7 @@ function CollectionGridTile({ card, username, index }: { card: PublicCard; usern
         prefetch={false}
         className="group block rounded-2xl p-1 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
       >
-        <SlabFrame
+        <CardPhoto
           card={card}
           priority={index < 4}
           className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:-translate-y-1"

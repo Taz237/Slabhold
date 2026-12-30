@@ -10,13 +10,15 @@ export type ShareCardLine = {
   value: string;
 };
 
-/** A card photo in a clear case, with nothing on the photo. Only public cards become slabs. */
+/** A card photo, drawn as just the photo. Only public cards become slabs. */
 export type ShareSlab = {
   src: string;
   /** "PSA 10", a small line under the photo. Empty for a raw card, and where the image says it beside the card. */
   grade: string;
   /** From the photo's header when the share image checks it. Unset draws portrait. */
   shape?: CardShape;
+  /** The photo's width over its height, read with its shape. */
+  aspect?: number;
 };
 
 export type ShareBadge = { category: BadgeCategory; tier: BadgeTier };

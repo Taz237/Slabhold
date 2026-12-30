@@ -193,7 +193,7 @@ export function CardMessagePreviewBody({
   );
 }
 
-/** 5:7 photo in a thin slab edge. A designed stand-in when there is no photo or it fails. */
+/** 5:7 photo, whole. A designed stand-in when there is no photo or it fails. */
 export function SharedCardPhoto({
   imageUrl,
   player,
@@ -206,13 +206,13 @@ export function SharedCardPhoto({
   const [failed, setFailed] = useState<string | null>(null);
   const box =
     size === "sm"
-      ? "h-10 w-[29px] rounded-[5px] p-[2px]"
-      : "h-[78px] w-14 rounded-lg p-[3px]";
+      ? "h-10 w-[29px] rounded-[4px]"
+      : "h-[78px] w-14 rounded-md";
   const show = imageUrl && failed !== imageUrl ? imageUrl : null;
   return (
     <span
       aria-hidden="true"
-      className={`relative block shrink-0 bg-gradient-to-b from-zinc-100 to-zinc-300 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.6),0_4px_10px_-4px_rgba(0,0,0,0.45)] dark:from-white/20 dark:to-white/5 ${box}`}
+      className={`relative block shrink-0 overflow-hidden shadow-[0_4px_10px_-4px_rgba(0,0,0,0.45)] ${box}`}
     >
       {show ? (
         // eslint-disable-next-line @next/next/no-img-element
@@ -222,10 +222,10 @@ export function SharedCardPhoto({
           loading="lazy"
           decoding="async"
           onError={() => setFailed(show)}
-          className="h-full w-full rounded-[3px] bg-zinc-900 object-contain"
+          className="h-full w-full bg-zinc-900 object-contain"
         />
       ) : (
-        <span className="grid h-full w-full place-items-center rounded-[3px] bg-[#7C3AED] text-10 font-semibold text-white">
+        <span className="grid h-full w-full place-items-center bg-[#7C3AED] text-10 font-semibold text-white">
           {initials(player) || "?"}
         </span>
       )}
