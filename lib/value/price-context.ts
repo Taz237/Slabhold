@@ -37,7 +37,7 @@ import type { CardValueResult, CardValueSale, CardValueSimilar } from "@/lib/val
 import type { SoldCompCard } from "@/lib/comps/types";
 
 /** How many cards get a comps read at once. */
-export const PRICE_CONTEXT_CONCURRENCY = 4;
+export const PRICE_CONTEXT_CONCURRENCY = 8;
 
 export type PriceContext = {
   sales: CardValueSale[];
@@ -123,16 +123,43 @@ async function mapLimit<T, R>(
   return results;
 }
 
-/** This card and any identical public copy. Their batches are read outside the shared cap. */
-function exactCompQueryKeys(card: SoldCompCard, related: readonly PublicRow[]): string[] {
-  const keys = new Set<string>([buildQueryKey(card)]);
+/** A public card whose saved sales can count for this one. */
+type UsableCopy = { row: PublicRow; ownerId: string; copy: SoldCompCard; queryKey: string; same: boolean };
+
+/**
+ * The player's other public cards that are this same card, or close enough to
+ * offer beside it. Every other card's sales are never used, so they are not
+ * read or matched. Who qualifies depends only on the card, not on its sales.
+ */
+function usableCopies(card: SoldCompCard, related: readonly PublicRow[]): UsableCopy[] {
+  const out: UsableCopy[] = [];
   for (const row of related) {
-    if (!row.id || row.id === card.id) continue;
-    if (isSameCardIdentity(card, soldCardFromPublic(row))) {
-      keys.add(publicCardQueryKey(row));
-    }
+    const ownerId = String(row.user_id ?? "");
+    if (!row.id || row.id === card.id || !ownerId) continue;
+    const copy = soldCardFromPublic(row);
+    const same = isSameCardIdentity(card, copy);
+    if (!same && !similarRelation(card, copy)) continue;
+    out.push({ row, ownerId, copy, queryKey: publicCardQueryKey(row), same });
   }
-  return [...keys];
+  return out;
+}
+
+/** This card and any identical public copy. Their batches are read outside the shared cap. */
+function exactCompQueryKeys(card: SoldCompCard, copies: readonly UsableCopy[]): string[] {
+  return [...new Set([buildQueryKey(card), ...copies.filter((item) => item.same).map((item) => item.queryKey)])];
+}
+
+async function usernamesFor(client: Admin, userIds: readonly string[]): Promise<Map<string, string>> {
+  const usernames = new Map<string, string>();
+  if (!userIds.length) return usernames;
+  const { data, error } = await client.from("profiles").select("id, username").in("id", [...userIds]);
+  if (error) throw new CompsResultError(error.message);
+  for (const row of data ?? []) {
+    const id = String((row as { id?: string }).id ?? "");
+    const username = String((row as { username?: string }).username ?? "");
+    if (id && username) usernames.set(id, username);
+  }
+  return usernames;
 }
 
 async function flagsForCards(
@@ -207,67 +234,49 @@ export async function readPriceContext(
     related.push(...((data ?? []) as PublicRow[]));
   }
 
-  const exactKeys = exactCompQueryKeys(card, related);
-  const keys = new Set<string>(exactKeys);
-  for (const row of related) {
-    if (row.id) keys.add(publicCardQueryKey(row));
-  }
-  const batches = await readNewestBatches(client, [...keys], exactKeys);
-
-  const flagPairs = [{ cardId: card.id, ownerId }];
-  for (const row of related) {
-    const copyOwner = String(row.user_id ?? "");
-    if (row.id && copyOwner) flagPairs.push({ cardId: row.id, ownerId: copyOwner });
-  }
-  const flags = await flagsForCards(client, flagPairs);
+  const copies = usableCopies(card, related);
+  const exactKeys = exactCompQueryKeys(card, copies);
+  const keys = new Set([...exactKeys, ...copies.map((item) => item.queryKey)]);
+  // None of these waits on another, so they are asked together.
+  const [batches, flags, usernames, products] = await Promise.all([
+    readNewestBatches(client, [...keys], exactKeys),
+    flagsForCards(client, [
+      { cardId: card.id, ownerId },
+      ...copies.map((item) => ({ cardId: item.copy.id, ownerId: item.ownerId })),
+    ]),
+    // Only a similar card is offered with a link to its owner.
+    usernamesFor(client, [...new Set(copies.filter((item) => !item.same).map((item) => item.ownerId))]),
+    // Each card is matched with its parallel's known print run (see lib/comps/known-run.ts).
+    loadProductData().catch(() => null),
+  ]);
   const flagged = (cardId: string, userId: string) => flags.get(`${cardId}|${userId}`) ?? new Set<string>();
   const subjectFlags = flagged(card.id, ownerId);
 
-  // Each card is matched with its parallel's known print run (see lib/comps/known-run.ts).
-  const products = await loadProductData().catch(() => null);
   // No saved sales, nothing to match: that card's checklist isn't read.
   const salesFor = async (of: SoldCompCard, rows: readonly CachedCompRow[], flaggedIds: ReadonlySet<string>) =>
     rows.length === 0 ? [] : fallbackSales({ ...of, ...(await readPriceCard(of, products)).match }, rows, flaggedIds);
   const exactGroups: FallbackSale[][] = [await salesFor(card, batches.get(ownKey) ?? [], subjectFlags)];
 
-  const userIds = [
-    ...new Set(related.map((row) => (row.user_id ? String(row.user_id) : "")).filter(Boolean)),
-  ];
-  const usernames = new Map<string, string>();
-  if (userIds.length) {
-    const { data, error } = await client.from("profiles").select("id, username").in("id", userIds);
-    if (error) throw new CompsResultError(error.message);
-    for (const row of data ?? []) {
-      const id = String((row as { id?: string }).id ?? "");
-      const username = String((row as { username?: string }).username ?? "");
-      if (id && username) usernames.set(id, username);
-    }
-  }
-
   const cousins: SimilarCandidate[] = [];
-  for (const row of related) {
-    if (!row.id || row.id === card.id) continue;
-    const copyOwner = String(row.user_id ?? "");
-    if (!copyOwner) continue;
-    const copy = soldCardFromPublic(row);
+  for (const { row, ownerId: copyOwner, copy, queryKey, same } of copies) {
     // Another card's batch. This card's own batch is matched above and is not aged.
     const sales = await salesFor(
       copy,
-      limitBorrowedBatch(batches.get(publicCardQueryKey(row)) ?? [], now),
-      flagged(row.id, copyOwner),
+      limitBorrowedBatch(batches.get(queryKey) ?? [], now),
+      flagged(copy.id, copyOwner),
     );
     if (!sales.length) continue;
-    const username = usernames.get(copyOwner) ?? "";
-    const candidate = candidateFromRow(
-      row,
-      username,
-      sales.map((sale) => ({ price: sale.price, soldAt: sale.soldAt ?? null })),
-    );
-    if (isSameCardIdentity(card, candidate)) {
+    if (same) {
       exactGroups.push(sales);
       continue;
     }
-    if (similarRelation(card, candidate)) cousins.push(candidate);
+    cousins.push(
+      candidateFromRow(
+        row,
+        usernames.get(copyOwner) ?? "",
+        sales.map((sale) => ({ price: sale.price, soldAt: sale.soldAt ?? null })),
+      ),
+    );
   }
 
   const exact = mergeExactSales(subjectFlags, exactGroups, now);
@@ -366,6 +375,9 @@ export async function attachPriceContext(
   const needs = ids.filter((id) => needsContext(values.get(id)));
   if (!needs.length) return values;
 
+  const blockedTask = viewerId ? blockedOwnerIds(viewerId) : Promise.resolve(new Set<string>());
+  // Don't leave a rejection unhandled if the cards read fails first.
+  blockedTask.catch(() => {});
   let cards: Array<{ card: SoldCompCard; ownerId: string }>;
   if (knownCards) {
     const byId = new Map(knownCards.map((item) => [item.card.id, item]));
@@ -385,7 +397,7 @@ export async function attachPriceContext(
     }
   }
 
-  const blocked = viewerId ? await blockedOwnerIds(viewerId) : new Set<string>();
+  const blocked = await blockedTask;
   const next = new Map(values);
   await mapLimit(cards, PRICE_CONTEXT_CONCURRENCY, async ({ card, ownerId }) => {
     const value = next.get(card.id);

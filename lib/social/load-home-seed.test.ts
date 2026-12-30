@@ -196,6 +196,26 @@ describe("loadHomeSeed", () => {
     assert.ok(hidden.has(JSON.stringify({ apply_mute: false })));
   });
 
+  it("asks for each hidden-author list once, and uses it for the page too", async () => {
+    const fake = fakeClient();
+    await loadHomeSeed(fake.supabase, { id: VIEWER, email: "" });
+    const asked = fake.rpcs.filter((call) => call.fn === "hidden_author_ids").map((call) => JSON.stringify(call.args)).sort();
+    assert.deepEqual(asked, [JSON.stringify({ apply_mute: false }), JSON.stringify({ apply_mute: true })]);
+    // Every read of posts and reposts still leaves out the authors on it.
+    for (const call of fake.calls.filter((item) => ["posts", "reposts", "comments"].includes(item.table))) {
+      assert.ok(call.ops.some((op) => op.startsWith("not:user_id:in") && op.includes(BLOCKED)), call.table);
+    }
+  });
+
+  it("starts the replies and reposts beside the likes, not after them", async () => {
+    const fake = fakeClient();
+    await loadHomeSeed(fake.supabase, { id: VIEWER, email: "" });
+    const order = fake.calls.map((call) => call.table);
+    const repliers = fake.calls.findIndex((call) => call.table === "profiles" && call.ops.some((op) => op.includes(REPLIER)));
+    assert.ok(order.indexOf("likes") < repliers && order.indexOf("comments") < repliers);
+    assert.ok(Math.abs(order.indexOf("likes") - order.indexOf("comments")) <= 2, order.join(" "));
+  });
+
   it("opens on For You below three follows", async () => {
     const seed = await loadHomeSeed(fakeClient({ follows: [FRIENDS[0]] }).supabase, { id: VIEWER, email: "" });
     assert.equal(seed?.lane, "foryou");

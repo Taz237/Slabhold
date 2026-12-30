@@ -439,13 +439,17 @@ export async function loadFeedPage(
     cursor?: FeedCursor | null;
     seenPostIds?: ReadonlySet<string>;
     limit: number;
+    /** hidden_author_ids for this viewer and scope, when the caller is already reading it. */
+    hidden?: Promise<readonly string[]>;
+    /** Called once the page's posts are settled, so the caller's own reads for them can overlap the last ones here. */
+    onPosts?: (postIds: string[]) => void;
   },
 ): Promise<LoadedFeedPage> {
   const limit = Math.min(50, Math.max(1, input.limit));
   const authors = authorScope(input);
   if (authors && authors.length === 0) return emptyPage;
   const mute = input.scope !== "profile";
-  const hidden = input.viewerId ? await loadHiddenAuthorIds(supabase, mute) : null;
+  const hidden = input.viewerId ? await (input.hidden ?? loadHiddenAuthorIds(supabase, mute)) : null;
   const seen = new Set(input.seenPostIds ?? []);
   let cursor = input.cursor && isFeedCursor(input.cursor) ? input.cursor : null;
   const items: TimelineItem[] = [];
@@ -496,35 +500,43 @@ export async function loadFeedPage(
       repostsExhausted: repostPage.exhausted,
       pageSize: limit,
     });
-    const repostedPostIds = await loadRepostedPostIds(
-      supabase,
-      input.viewerId,
-      built.rows.filter((row) => row.kind === "post").map((row) => row.id),
-      authors,
-      mute,
-      hidden,
-    );
-
     const known = new Map(postRows.map((row) => [row.id, row]));
     const missingIds = missingRepostOriginalIds(built.rows, new Set(known.keys()));
-    if (missingIds.length > 0) {
-      for (const row of await selectPosts(supabase, input.viewerId, {
-        authorIds: null,
-        cursor: null,
-        limit: missingIds.length,
+    // The posts with their authors, and which of them were reposted, don't depend on each other.
+    const [repostedPostIds, { hydrated, people }] = await Promise.all([
+      loadRepostedPostIds(
+        supabase,
+        input.viewerId,
+        built.rows.filter((row) => row.kind === "post").map((row) => row.id),
+        authors,
         mute,
         hidden,
-        ids: missingIds,
-      })) {
-        known.set(row.id, row);
-      }
-    }
-    const hydrated = await mapRows(supabase, [...known.values()], input.viewerId);
-    const postById = new Map(hydrated.map((post) => [post.id, post]));
-    const people = await loadProfiles(supabase, [
-      ...hydrated.map((post) => post.authorId),
-      ...built.rows.filter((row) => row.kind === "repost").map((row) => row.userId),
+      ),
+      (async () => {
+        if (missingIds.length > 0) {
+          for (const row of await selectPosts(supabase, input.viewerId, {
+            authorIds: null,
+            cursor: null,
+            limit: missingIds.length,
+            mute,
+            hidden,
+            ids: missingIds,
+          })) {
+            known.set(row.id, row);
+          }
+        }
+        const rows = [...known.values()];
+        const [hydrated, people] = await Promise.all([
+          mapRows(supabase, rows, input.viewerId),
+          loadProfiles(supabase, [
+            ...rows.map((row) => row.user_id),
+            ...built.rows.filter((row) => row.kind === "repost").map((row) => row.userId),
+          ]),
+        ]);
+        return { hydrated, people };
+      })(),
     ]);
+    const postById = new Map(hydrated.map((post) => [post.id, post]));
     for (const person of people) profileIds.set(person.id, person);
 
     let consumed: FeedCursor | null = null;
@@ -572,18 +584,18 @@ export async function loadFeedPage(
 
   const quoted = await loadQuoted(supabase, posts, input.viewerId, mute, hidden);
   relatedPosts.push(...quoted);
-  const quoteAuthors = await loadProfiles(
-    supabase,
-    quoted.map((post) => post.authorId),
-  );
+  const postIds = [...posts, ...relatedPosts].map((post) => post.id);
+  input.onPosts?.(postIds);
+  const [quoteAuthors, likes] = await Promise.all([
+    loadProfiles(
+      supabase,
+      quoted.map((post) => post.authorId),
+    ),
+    loadViewerLikes(supabase, input.viewerId, postIds),
+  ]);
   for (const person of quoteAuthors) profileIds.set(person.id, person);
   profiles.push(...profileIds.values());
 
-  const likes = await loadViewerLikes(
-    supabase,
-    input.viewerId,
-    [...posts, ...relatedPosts].map((post) => post.id),
-  );
   const migrated = likesMigratedFlag(input.viewerId);
   const stamp = (list: Post[]) => applyViewerLikes(list, likes, input.viewerId, migrated);
   const stampedPosts = stamp(posts);

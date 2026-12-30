@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { loadHiddenAuthorIds } from "@/lib/safety/filters";
 import { FEED_PAGE_SIZE, followingAuthorIds } from "./feed-page";
 import { defaultHomeTab } from "./get-started";
 import { isNewUser } from "./get-started";
@@ -18,7 +19,8 @@ import { loadViewerFollows, loadViewerShell } from "./viewer-shell";
  * as before.
  *
  * The reads overlap: the page request starts as soon as the follows are in
- * (they pick the tab), alongside the rest of the first batch.
+ * (they pick the tab), alongside the rest of the first batch, and the replies
+ * and reposts start as soon as the page knows its posts.
  */
 export async function loadHomeSeed(
   supabase: SupabaseClient,
@@ -28,6 +30,10 @@ export async function loadHomeSeed(
 ): Promise<HomeSeed | null> {
   try {
     const followsTask = loadViewerFollows(supabase, viewer.id);
+    // Both tabs drop muted and blocked authors, so the page and the shell share one read.
+    const mutedHidden = loadHiddenAuthorIds(supabase, true);
+    const shellTask = loadViewerShell(supabase, viewer, { follows: followsTask, mutedHidden });
+    let engagementTask = Promise.resolve<Awaited<ReturnType<typeof loadPostEngagement>>>({ comments: [], reposts: [] });
     const pageTask = followsTask.then((follows) => {
       const lane = defaultHomeTab({ followingCount: follows.length, cardCount: 0 });
       // The same page request the timeline makes in the browser for this tab.
@@ -37,20 +43,26 @@ export async function loadHomeSeed(
         authorIds: lane === "following" ? followingAuthorIds(follows, viewer.id) : undefined,
         cursor: null,
         limit: FEED_PAGE_SIZE,
+        hidden: mutedHidden,
+        onPosts: (postIds) => {
+          engagementTask = shellTask.then((shell) =>
+            shell ? loadPostEngagement(supabase, postIds, viewer.id, shell.hidden) : { comments: [], reposts: [] },
+          );
+          engagementTask.catch(() => {});
+        },
       }).then((page) => ({ lane, page }));
     });
     // Don't leave a rejection unhandled if an earlier read fails first.
     pageTask.catch(() => {});
     const [shell, ranked] = await Promise.all([
-      loadViewerShell(supabase, viewer, { follows: followsTask }),
+      shellTask,
       loadServerSuggestions(supabase),
     ]);
     if (!shell) return null;
     const { viewer: user, follows, blockedIds, mutedIds, cardCount } = shell;
 
     const { lane, page } = await pageTask;
-    const postIds = [...page.posts, ...page.relatedPosts].map((post) => post.id);
-    const { comments, reposts } = await loadPostEngagement(supabase, postIds, viewer.id, shell.hidden);
+    const { comments, reposts } = await engagementTask;
     const known = new Set([viewer.id, ...page.profiles.map((profile) => profile.id)]);
     const repliers = await loadSocialProfiles(
       supabase,

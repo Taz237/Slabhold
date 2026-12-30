@@ -47,13 +47,14 @@ export async function loadViewerFollows(supabase: SupabaseClient, viewerId: stri
 
 /**
  * Null when a read fails or the viewer has no profile: callers then fall
- * back to what they did before. Pass `follows` when the caller already
- * started that read (Home picks its tab from it), so it isn't read twice.
+ * back to what they did before. Pass `follows` or `mutedHidden` when the
+ * caller already started that read (Home picks its tab from the first and
+ * filters its page with the second), so it isn't read twice.
  */
 export async function loadViewerShell(
   supabase: SupabaseClient,
   viewer: { id: string; email: string },
-  options: { follows?: Promise<FollowEdge[]> } = {},
+  options: { follows?: Promise<FollowEdge[]>; mutedHidden?: Promise<string[]> } = {},
 ): Promise<ViewerShell | null> {
   const [people, follows, blocksRes, mutesRes, cardsRes, mutedHidden, blockedHidden] = await Promise.all([
     loadSocialProfiles(supabase, [viewer.id], viewer),
@@ -61,7 +62,7 @@ export async function loadViewerShell(
     supabase.from("blocks").select("blocked_id"),
     supabase.from("mutes").select("muted_id"),
     supabase.from("cards").select("id", { count: "exact", head: true }).eq("user_id", viewer.id),
-    loadHiddenAuthorIds(supabase, true),
+    options.mutedHidden ?? loadHiddenAuthorIds(supabase, true),
     loadHiddenAuthorIds(supabase, false),
   ]);
   const user = people.find((profile) => profile.id === viewer.id);
