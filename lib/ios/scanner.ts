@@ -17,9 +17,9 @@ export type RawScan = {
   denied?: unknown;
   lines?: unknown;
   backLines?: unknown;
-  /** The photo to save and show: the whole slab, holder or card, or the photo as it was taken or picked. */
+  /** The photo to save and show: the whole photo, exactly as it was taken or picked. Never a crop. */
   image?: unknown;
-  /** The tight crop the phone read the border color from. Only for our own reads, never saved or shown. An older build sends none. */
+  /** The crop the phone read. Only for our own reads, never saved or shown. An older build sends none. */
   readImage?: unknown;
   kind?: unknown;
   border?: unknown;
@@ -28,7 +28,7 @@ export type RawScan = {
   backAlternates?: unknown;
   /** A slab's cert number from its barcode. */
   cert?: unknown;
-  /** The back's straightened photo (front then back), for the reveal. */
+  /** The back's photo, whole (front then back), for the reveal. */
   backImage?: unknown;
   /** The camera asked for the back, whether it was taken or skipped. */
   backAsked?: unknown;

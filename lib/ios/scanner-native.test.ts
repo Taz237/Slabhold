@@ -105,10 +105,10 @@ describe("native scanner: the camera screen", () => {
   it("fills the screen with the live camera, with purple corner guides where the card goes, drawn only", () => {
     assert.match(camera, /previewLayer\.videoGravity = \.resizeAspectFill/);
     assert.match(camera, /previewLayer\.frame = view\.bounds/);
-    // Four purple corners in a card's shape (2.5 x 3.5 in), never a dimmed mask over the picture.
+    // Four purple corners in a whole slab's shape (3.2 x 5.4 in), never a dimmed mask over the picture.
     assert.match(camera, /final class CardGuideView: UIView/);
     assert.match(camera, /corners\.strokeColor = CardScannerViewController\.purple\.cgColor/);
-    assert.match(camera, /static let guideAspect: CGFloat = 3\.5 \/ 2\.5/);
+    assert.match(camera, /static let guideAspect: CGFloat = 5\.4 \/ 3\.2/);
     assert.match(camera, /guides\.isUserInteractionEnabled = false/);
     assert.doesNotMatch(camera, /dimLayer/);
     // No card-finder outline that follows the card: the guides stay put.
@@ -161,15 +161,15 @@ describe("native scanner: the camera screen", () => {
     assert.equal([...camera.matchAll(/self\.handle\(image\)/g)].length, 2);
     // A snap also hands over the sharpest recent frames; a library photo hands over none.
     // `edges` turns the sideways serial pass off for a back (lib/ios/edge-serial.test.ts).
-    assert.match(camera, /let read = CardTextReader\.read\(image: image, frames: frames, edges: isFront, picked: picked\)/);
-    assert.match(reader, /static func read\(image: UIImage, frames: \[CGImage\] = \[\], edges: Bool = true, picked: Bool = false\) -> CardRead/);
-    assert.match(plugin, /CardTextReader\.read\(image: image, picked: true\)\.jsObject/);
+    assert.match(camera, /let read = CardTextReader\.read\(image: image, frames: frames, edges: isFront\)/);
+    assert.match(reader, /static func read\(image: UIImage, frames: \[CGImage\] = \[\], edges: Bool = true\) -> CardRead/);
+    assert.match(plugin, /CardTextReader\.read\(image: image\)\.jsObject/);
   });
 
   it("says one plain hint at a time, never the word free", () => {
     const hints = [...camera.matchAll(/case \w+ = "([^"]+)"/g)].map((match) => match[1]);
     assert.deepEqual(hints, [
-      "Line the card up in the box, then tap",
+      "Line up the card or the whole slab, then tap",
       "Reading the card",
       "Now flip it over",
       "Hold steady",
@@ -233,8 +233,8 @@ describe("native scanner: a slab keeps its case and label", () => {
     assert.match(reader, /static let maxCardCandidates = 8/);
     assert.match(reader, /request\.maximumObservations = maxCardCandidates/);
     assert.match(reader, /guard let found = request\.results, let first = found\.first else \{ return nil \}\s*return slabAround\(first, among: found, width: image\.width, height: image\.height\) \?\? first/);
-    // The camera's reveal and the vote frames use the same finder, so they agree with the read.
-    assert.match(reader, /guard let edge = detectCard\(in: still\), let flat = straighten\(still, to: edge\)/);
+    // The vote frames use the same finder, so they agree with the read.
+    assert.match(reader, /guard let edge = detectCard\(in: frame\), let cropped = straighten\(frame, to: edge\)/);
   });
 
   it("only takes a slab-shaped rectangle that holds the card, the card about half of it: never a table or a toploader", () => {
@@ -257,23 +257,22 @@ describe("native scanner: a slab keeps its case and label", () => {
   });
 });
 
-describe("native scanner: a horizontal card turned to fit the guide is saved wide and upright", () => {
+describe("native scanner: a horizontal card turned to fit the guide is read level", () => {
   it("notes which way each line runs, from its corners", () => {
     assert.match(reader, /var run: Int = 0/);
     assert.match(reader, /let way = CardTextReader\.run\(of: observation, width: image\.width, height: image\.height\)/);
     assert.match(reader, /if abs\(dx\) >= abs\(dy\) \{ return dx >= 0 \? 0 : 2 \}\s*return dy > 0 \? 1 : -1/);
   });
 
-  it("turns the crop back before the photo is kept, and reads the text again level", () => {
+  it("turns the crop back and reads the text again level; the saved photo is not turned", () => {
     const body = reader.slice(reader.indexOf("static func read(image: UIImage"), reader.indexOf("private final class FrameReads"));
     assert.match(
       body,
-      /if kind == "card", cropped\.height > cropped\.width, !looksLikeLabel\(details\),\s*let clockwise = sidewaysTurn\(details\), let level = turned\(cropped, clockwise: clockwise, scale: 1\) \{\s*cropped = level\s*details = recognizeText\(in: level\)\s*upright = true\s*turn = clockwise \? 1 : -1\s*\}/,
+      /if kind == "card", cropped\.height > cropped\.width, !looksLikeLabel\(details\),\s*let clockwise = sidewaysTurn\(details\), let level = turned\(cropped, clockwise: clockwise, scale: 1\) \{\s*cropped = level\s*details = recognizeText\(in: level\)\s*upright = true\s*\}/,
     );
-    // The saved photo is turned the same way.
-    assert.match(body, /keptPhoto\(cgImage, around: edge, slab: kind == "slab", turn: turn\)/);
+    assert.match(body, /image: UIImage\(cgImage: cgImage\)/);
     // Frames that were not turned don't vote on turned lines.
-    assert.match(body, /if !frames\.isEmpty, !upright \{/);
+    assert.match(body, /if !frames\.isEmpty, !upright, !byLabel \{/);
   });
 
   it("open beats wrong: several lines and nearly every letter must run the same way, or the photo stays as shot", () => {
@@ -288,7 +287,7 @@ describe("native scanner: a horizontal card turned to fit the guide is saved wid
   it("never turns a slab for the card inside it, and keeps tap to take: no auto-capture, the camera screen untouched", () => {
     assert.match(reader, /if kind == "card", cropped\.height > cropped\.width, !looksLikeLabel\(details\)/);
     assert.doesNotMatch(camera, /sidewaysTurn|slabAround|maxCardCandidates/);
-    assert.match(camera, /static let guideAspect: CGFloat = 3\.5 \/ 2\.5/);
+    assert.match(camera, /static let guideAspect: CGFloat = 5\.4 \/ 3\.2/);
   });
 });
 
@@ -533,7 +532,7 @@ describe("native scanner: slabs the shape or the light got wrong", () => {
   });
 
   it("open beats wrong: the turn is kept only when the label then reads in the top strip", () => {
-    assert.match(body, /let again = recognizeText\(in: level\)\s*(\/\/[^\n]*\s*)*if looksLikeLabel\(again\) \{\s*cropped = level\s*details = again\s*upright = true\s*turn = way\s*\}/);
+    assert.match(body, /let again = recognizeText\(in: level\)\s*(\/\/[^\n]*\s*)*if looksLikeLabel\(again\) \{\s*cropped = level\s*details = again\s*upright = true\s*\}/);
   });
 
   it("glare on the label: a washed-out strip with no cert read is flagged, on the phone, and never sent", () => {

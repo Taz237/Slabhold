@@ -28,7 +28,7 @@ export type ScanCapture = {
    * can have a table or a toploader around the card. Never saved, never shown.
    */
   readImage?: string | null;
-  /** The back's straightened crop, when the camera took the back too. Only the reveal shows it. */
+  /** The back's photo, whole, when the camera took the back too. Only the reveal shows it. */
   backImage?: string | null;
   /** The phone's camera asked for the back (front then back), and it was taken or skipped. */
   backAsked?: boolean;
