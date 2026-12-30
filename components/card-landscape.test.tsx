@@ -92,12 +92,14 @@ describe("SlabFrame shape", () => {
   });
 });
 
-describe("photoClass shape", () => {
-  it("contains a landscape photo and still crops a portrait one", () => {
-    assert.match(photoClass({ eager: true, status: "loaded", shape: "landscape" }), /object-contain/);
-    assert.doesNotMatch(photoClass({ eager: true, status: "loaded", shape: "landscape" }), /object-cover/);
-    assert.equal(photoClass({ eager: true, status: "loaded", shape: "portrait" }), photoClass({ eager: true, status: "loaded" }));
-    assert.match(photoClass({ eager: false, status: "loading" }), /object-cover/);
+describe("photoClass", () => {
+  it("shows every photo whole, whatever its shape", () => {
+    for (const eager of [true, false]) {
+      for (const status of ["loading", "loaded"] as const) {
+        assert.match(photoClass({ eager, status }), /object-contain/);
+        assert.doesNotMatch(photoClass({ eager, status }), /object-cover/);
+      }
+    }
   });
 });
 
@@ -124,7 +126,7 @@ describe("CardSlabArt", () => {
     act(() => root!.render(art(SLAB, TALL)));
     load(host.querySelector("img")!, 1000, 1400);
     assert.equal(host.querySelector("[data-shape]"), null);
-    assert.match(host.querySelector("img")!.className, /object-cover/);
+    assert.match(host.querySelector("img")!.className, /object-contain/);
   });
 
   it("draws a photo it has seen before landscape from the first paint", () => {
@@ -148,11 +150,11 @@ describe("CardSlabArt", () => {
 describe("CardThumb onShape", () => {
   const card = { playerName: "Demo Collector", photoDataUrl: WIDE, accent: "#7C3AED" };
 
-  it("is unchanged without the prop", () => {
+  it("shows the whole photo without the prop", () => {
     act(() => root!.render(createElement(CardThumb, { card, className: "h-12 w-9" })));
     const img = host.querySelector("img")!;
     load(img, 1400, 1000);
-    assert.equal(img.className, "object-cover h-12 w-9");
+    assert.equal(img.className, "bg-zinc-900 object-contain h-12 w-9");
   });
 
   it("reports a landscape photo and shows it whole", () => {
@@ -160,7 +162,7 @@ describe("CardThumb onShape", () => {
     act(() => root!.render(createElement(CardThumb, { card, className: "h-12 w-9", onShape: (s) => seen.push(s) })));
     load(host.querySelector("img")!, 1400, 1000);
     assert.ok(seen.includes("landscape"));
-    assert.match(host.querySelector("img")!.className, /^object-contain /);
+    assert.match(host.querySelector("img")!.className, /^bg-zinc-900 object-contain /);
   });
 
   it("turns a stats thumb sideways for a landscape card only", () => {
@@ -171,10 +173,10 @@ describe("CardThumb onShape", () => {
     );
     assert.match(host.querySelector("img")!.className, /h-12 w-9/);
     load(host.querySelector("img")!, 1400, 1000);
-    assert.equal(host.querySelector("img")!.className, "object-contain h-9 w-12 shrink-0 rounded-md");
+    assert.equal(host.querySelector("img")!.className, "bg-zinc-900 object-contain h-9 w-12 shrink-0 rounded-md");
   });
 
-  it("keeps a portrait stats thumb as it was", () => {
+  it("keeps a portrait stats thumb's box as it was", () => {
     const tall = { ...card, photoDataUrl: TALL };
     act(() =>
       root!.render(
@@ -182,7 +184,7 @@ describe("CardThumb onShape", () => {
       ),
     );
     load(host.querySelector("img")!, 1000, 1400);
-    assert.equal(host.querySelector("img")!.className, "object-cover h-11 w-[33px] shrink-0 rounded-md");
+    assert.equal(host.querySelector("img")!.className, "bg-zinc-900 object-contain h-11 w-[33px] shrink-0 rounded-md");
   });
 });
 

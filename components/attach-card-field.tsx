@@ -63,7 +63,7 @@ export function AttachCardField({
                     loading="lazy"
                     width={32}
                     height={44}
-                    className="h-11 w-8 shrink-0 rounded-md object-cover"
+                    className="h-11 w-8 shrink-0 rounded-md bg-zinc-900 object-contain"
                   />
                 ) : (
                   <span

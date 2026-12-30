@@ -10,7 +10,7 @@ const face = `absolute inset-0 overflow-hidden ${corner} ring-1 ring-white/10 [b
 
 function Photo({ src, alt }: { src: string; alt: string }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} width={192} height={269} decoding="async" draggable={false} className="h-full w-full object-cover" />;
+  return <img src={src} alt={alt} width={192} height={269} decoding="async" draggable={false} className="h-full w-full bg-zinc-900 object-contain" />;
 }
 
 /** A designed empty card, never a broken image. */

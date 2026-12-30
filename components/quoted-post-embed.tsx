@@ -167,7 +167,7 @@ function EmbedThumb({
           alt=""
           loading="lazy"
           decoding="async"
-          className="h-14 w-14 rounded-xl bg-zinc-100 object-cover dark:bg-white/[0.06]"
+          className="h-14 w-14 rounded-xl bg-zinc-100 object-contain dark:bg-white/[0.06]"
         />
         {video ? <VideoThumbMark /> : null}
       </span>

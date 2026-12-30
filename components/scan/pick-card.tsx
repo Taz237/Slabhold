@@ -22,7 +22,7 @@ function RowThumb({ match, photo }: { match: ScanMatch; photo: string | null }) 
     return (
       <span className={`${thumb} bg-zinc-100 dark:bg-white/[0.06]`} data-thumb="own">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={photo} alt="" width={48} height={67} decoding="async" className="h-full w-full object-cover" />
+        <img src={photo} alt="" width={48} height={67} decoding="async" className="h-full w-full object-contain" />
       </span>
     );
   }

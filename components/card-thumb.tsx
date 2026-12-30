@@ -16,22 +16,16 @@ export function CardThumb({
   /** Detail view: decode off the critical path and ask for the photo first. */
   priority?: boolean;
   /**
-   * Told the photo's shape once it loads. With it, a landscape photo is shown
-   * whole (contained); without it, the thumb crops as it always has.
+   * Told the photo's shape once it loads, so the caller can turn its box
+   * sideways. The photo is always shown whole, with or without it.
    */
   onShape?: (shape: CardShape) => void;
 }) {
   // A photo missing from storage shows the no-photo fallback, not a broken image.
   const [failed, setFailed] = useState<string | null>(null);
-  const [shape, setShape] = useCardShape(onShape ? card.photoDataUrl : null);
   if (card.photoDataUrl && failed !== card.photoDataUrl) {
     const src = card.photoDataUrl;
-    const measure = (img: HTMLImageElement) =>
-      onShape &&
-      measureShape(src, img, (next) => {
-        setShape(next);
-        onShape(next);
-      });
+    const measure = (img: HTMLImageElement) => onShape && measureShape(src, img, onShape);
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
@@ -47,7 +41,7 @@ export function CardThumb({
         }}
         onLoad={onShape ? (event) => measure(event.currentTarget) : undefined}
         onError={() => setFailed(src)}
-        className={`${shape === "landscape" ? "object-contain" : "object-cover"} ${className}`}
+        className={`bg-zinc-900 object-contain ${className}`}
       />
     );
   }

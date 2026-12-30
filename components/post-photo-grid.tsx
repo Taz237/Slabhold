@@ -31,7 +31,7 @@ export function PostPhotoGrid({
   /** On the first screen: fetched at once instead of lazily. */
   eager?: boolean;
   /**
-   * "feed": a single photo fills a 4:5 portrait box, sized before it loads.
+   * "feed": a single photo sits whole in a 4:5 portrait box, sized before it loads.
    * "full": the post page shows the whole photo, uncropped. When the feed
    * already loaded it, the box takes the photo's real shape at once (no
    * letterbox, no pop-in); a cold load reserves a 4:5 box so nothing shifts.
@@ -69,7 +69,7 @@ export function PostPhotoGrid({
           style={known ? { aspectRatio: `${known.width} / ${known.height}` } : undefined}
           className={
             fit === "feed"
-              ? "aspect-[4/5] h-auto w-full object-cover"
+              ? "aspect-[4/5] h-auto w-full object-contain"
               : known
                 ? "block h-auto max-h-[80svh] w-full object-contain"
                 : "block aspect-[4/5] max-h-[80svh] w-full object-contain"
@@ -107,7 +107,7 @@ export function PostPhotoGrid({
             loading={eager ? "eager" : "lazy"}
             decoding="async"
             onLoad={remember}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
           />
         </button>
       ))}

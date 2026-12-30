@@ -87,7 +87,7 @@ export function Wall() {
           <li key={card.id}>
             <Link href={`${CATALOG_PATH}?card=${encodeURIComponent(card.id)}`} prefetch={false} aria-label={feedCardLabel(card)} className={`tap block overflow-hidden rounded-md bg-zinc-200 dark:bg-zinc-800 ${FOCUS}`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- collectors' photos are already hosted and sized */}
-              <img src={card.imageUrl!} alt="" loading="lazy" decoding="async" className="aspect-[5/7] w-full object-cover" onError={(event) => (event.currentTarget.style.visibility = "hidden")} />
+              <img src={card.imageUrl!} alt="" loading="lazy" decoding="async" className="aspect-[5/7] w-full object-contain" onError={(event) => (event.currentTarget.style.visibility = "hidden")} />
             </Link>
           </li>
         ))}

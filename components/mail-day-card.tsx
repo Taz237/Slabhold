@@ -185,11 +185,11 @@ export function MailDayTileBody({
     >
       {lead ? (
         <div className="grid gap-1">
-          <MailDayPhoto src={lead} index={0} photos={photos} hero={hero} onOpen={onOpen} />
+          <MailDayPhoto src={lead} index={0} photos={photos} onOpen={onOpen} />
           {rest.length > 0 ? (
             <div className={`grid gap-1 ${rest.length > 1 ? "grid-cols-2" : "grid-cols-1"}`}>
               {rest.map((src, i) => (
-                <MailDayPhoto key={src} src={src} index={i + 1} photos={photos} hero={hero} onOpen={onOpen} />
+                <MailDayPhoto key={src} src={src} index={i + 1} photos={photos} onOpen={onOpen} />
               ))}
             </div>
           ) : null}
@@ -214,13 +214,11 @@ export function MailDayTileBody({
 
 function MailDayPhoto({
   src,
-  hero,
   onOpen,
   index,
   photos,
 }: {
   src: string;
-  hero: boolean;
   onOpen: OpenPhoto;
   index: number;
   photos: readonly string[];
@@ -245,8 +243,8 @@ function MailDayPhoto({
         data-photo-index={index}
         loading="lazy"
         decoding="async"
-        data-photo-fit={hero ? "contain" : "cover"}
-        className={`aspect-[4/5] w-full ${hero ? "object-contain" : "object-cover"}`}
+        data-photo-fit="contain"
+        className="aspect-[4/5] w-full object-contain"
       />
     </button>
   );

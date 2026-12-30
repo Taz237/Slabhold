@@ -161,9 +161,9 @@ describe("native scanner: the camera screen", () => {
     assert.equal([...camera.matchAll(/self\.handle\(image\)/g)].length, 2);
     // A snap also hands over the sharpest recent frames; a library photo hands over none.
     // `edges` turns the sideways serial pass off for a back (lib/ios/edge-serial.test.ts).
-    assert.match(camera, /let read = CardTextReader\.read\(image: image, frames: frames, edges: isFront\)/);
-    assert.match(reader, /static func read\(image: UIImage, frames: \[CGImage\] = \[\], edges: Bool = true\) -> CardRead/);
-    assert.match(plugin, /CardTextReader\.read\(image: image\)\.jsObject/);
+    assert.match(camera, /let read = CardTextReader\.read\(image: image, frames: frames, edges: isFront, picked: picked\)/);
+    assert.match(reader, /static func read\(image: UIImage, frames: \[CGImage\] = \[\], edges: Bool = true, picked: Bool = false\) -> CardRead/);
+    assert.match(plugin, /CardTextReader\.read\(image: image, picked: true\)\.jsObject/);
   });
 
   it("says one plain hint at a time, never the word free", () => {
@@ -211,24 +211,19 @@ describe("native scanner: front, then back", () => {
   });
 });
 
-describe("native scanner: the photo we keep", () => {
-  it("is tight on the card: the card inside a toploader, a thin trim, a slab keeps its label", () => {
-    assert.match(reader, /let photo = edge == nil \? cropped : tighten\(cropped, slab: kind == "slab"\)/);
-    assert.match(reader, /var out = CardRead\(lines: lines, backLines: nil, image: UIImage\(cgImage: photo\), kind: kind, border: border, details: details, backDetails: nil, cert: cert\)/);
-    // Text is still read from the first crop, and `lines` is the best string of each line.
+describe("native scanner: the photo we read", () => {
+  // The saved photo is lib/ios/kept-photo.test.ts. What is read did not change with it.
+  it("reads text from the first crop, and the border color from that crop cut tight on the card", () => {
     assert.match(reader, /var details = recognizeText\(in: cropped\)/);
     assert.match(reader, /let lines = details\.map \{ \$0\.text \}/);
+    assert.match(reader, /let tight = edge == nil \? cropped : tighten\(cropped, slab: kind == "slab"\)/);
     assert.match(reader, /if !slab, let inner = detectInnerCard\(in: image\)/);
     assert.match(reader, /static let innerCardMinArea: CGFloat = 0\.55/);
     assert.match(reader, /static let edgeTrim: CGFloat = 0\.012/);
   });
 
-  it("keeps the tight crop after capture, and draws no lines on the kept photo", () => {
-    assert.match(reader, /static func detectInnerCard\(in image: CGImage\) -> VNRectangleObservation\?/);
+  it("draws no lines on a photo, and leaves the camera screen as it is", () => {
     assert.doesNotMatch(reader, /stroke|UIBezierPath|CAShapeLayer|addLine/);
-  });
-
-  it("leaves the camera screen as it is", () => {
     assert.doesNotMatch(camera, /tighten|detectInnerCard|edgeTrim/);
   });
 });
@@ -254,8 +249,6 @@ describe("native scanner: a slab keeps its case and label", () => {
     assert.match(body, /return slabs\.min \{ area\(\$0\) < area\(\$1\) \}/);
     assert.match(reader, /static let slabCardMinShare: CGFloat = 0\.35/);
     assert.match(reader, /static let slabCardMaxShare: CGFloat = 0\.7/);
-    // A slab's kept photo is never cut down to the card inside.
-    assert.match(reader, /if !slab, let inner = detectInnerCard\(in: image\)/);
   });
 
   it("draws the same line between a slab and a card as the timeline does", async () => {
@@ -275,10 +268,10 @@ describe("native scanner: a horizontal card turned to fit the guide is saved wid
     const body = reader.slice(reader.indexOf("static func read(image: UIImage"), reader.indexOf("private final class FrameReads"));
     assert.match(
       body,
-      /if kind == "card", cropped\.height > cropped\.width, !looksLikeLabel\(details\),\s*let clockwise = sidewaysTurn\(details\), let level = turned\(cropped, clockwise: clockwise, scale: 1\) \{\s*cropped = level\s*details = recognizeText\(in: level\)\s*upright = true\s*\}/,
+      /if kind == "card", cropped\.height > cropped\.width, !looksLikeLabel\(details\),\s*let clockwise = sidewaysTurn\(details\), let level = turned\(cropped, clockwise: clockwise, scale: 1\) \{\s*cropped = level\s*details = recognizeText\(in: level\)\s*upright = true\s*turn = clockwise \? 1 : -1\s*\}/,
     );
-    // The turn comes before the kept photo, so the photo sent to the web is the turned one.
-    assert.ok(body.indexOf("cropped = level") < body.indexOf("let photo = edge == nil ? cropped : tighten("));
+    // The saved photo is turned the same way.
+    assert.match(body, /keptPhoto\(cgImage, around: edge, slab: kind == "slab", turn: turn\)/);
     // Frames that were not turned don't vote on turned lines.
     assert.match(body, /if !frames\.isEmpty, !upright \{/);
   });
@@ -300,10 +293,10 @@ describe("native scanner: a horizontal card turned to fit the guide is saved wid
 });
 
 describe("native scanner: the border color, for ties only", () => {
-  it("averages the kept photo's outer band on the phone and sends hue, saturation, brightness", () => {
+  it("averages the tight crop's outer band on the phone and sends hue, saturation, brightness", () => {
     assert.match(reader, /var border: \[Double\]\? = nil/);
     assert.match(reader, /if let border \{ object\["border"\] = border \}/);
-    assert.match(reader, /let border = kind == "card" \? borderColor\(of: photo\) : nil/);
+    assert.match(reader, /let border = kind == "card" \? borderColor\(of: tight\) : nil/);
     assert.match(reader, /static func borderColor\(of image: CGImage\) -> \[Double\]\?/);
     assert.match(reader, /static let borderBand: CGFloat = 0\.08/);
     // Read on the phone: nothing is uploaded for it.
@@ -540,7 +533,7 @@ describe("native scanner: slabs the shape or the light got wrong", () => {
   });
 
   it("open beats wrong: the turn is kept only when the label then reads in the top strip", () => {
-    assert.match(body, /let again = recognizeText\(in: level\)\s*(\/\/[^\n]*\s*)*if looksLikeLabel\(again\) \{\s*cropped = level\s*details = again\s*upright = true\s*\}/);
+    assert.match(body, /let again = recognizeText\(in: level\)\s*(\/\/[^\n]*\s*)*if looksLikeLabel\(again\) \{\s*cropped = level\s*details = again\s*upright = true\s*turn = way\s*\}/);
   });
 
   it("glare on the label: a washed-out strip with no cert read is flagged, on the phone, and never sent", () => {

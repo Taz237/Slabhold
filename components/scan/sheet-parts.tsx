@@ -116,7 +116,7 @@ export function CardPhoto({ photo, name, onTap, tapLabel }: { photo: string | nu
         alt={`Your scan of ${name}`}
         width={80}
         height={112}
-        className={`aspect-[5/7] w-20 rounded-lg object-cover shadow-[0_6px_16px_rgba(9,9,11,0.18)] ring-1 ${onTap ? "ring-violet-500/70" : "ring-zinc-900/10 dark:ring-white/10"}`}
+        className={`aspect-[5/7] w-20 rounded-lg bg-zinc-900 object-contain shadow-[0_6px_16px_rgba(9,9,11,0.18)] ring-1 ${onTap ? "ring-violet-500/70" : "ring-zinc-900/10 dark:ring-white/10"}`}
       />
     );
     if (!onTap) return image;
@@ -182,7 +182,7 @@ export function CardHero({
       width={208}
       height={291}
       decoding="async"
-      className={`aspect-[5/7] w-full rounded-2xl object-cover shadow-[0_24px_48px_-12px_rgba(9,9,11,0.6)] ring-1 ${onPhotoTap ? "ring-violet-500/70" : "ring-zinc-900/10 dark:ring-white/10"}`}
+      className={`aspect-[5/7] w-full rounded-2xl bg-zinc-900 object-contain shadow-[0_24px_48px_-12px_rgba(9,9,11,0.6)] ring-1 ${onPhotoTap ? "ring-violet-500/70" : "ring-zinc-900/10 dark:ring-white/10"}`}
     />
   ) : (
     <div
@@ -338,7 +338,7 @@ export function RevealCard({ photo }: { photo: string | null }) {
             alt="Your scan"
             width={144}
             height={202}
-            className="aspect-[5/7] w-36 rounded-xl object-cover shadow-[0_18px_40px_rgba(9,9,11,0.35)] ring-1 ring-zinc-900/10 dark:ring-white/10"
+            className="aspect-[5/7] w-36 rounded-xl bg-zinc-900 object-contain shadow-[0_18px_40px_rgba(9,9,11,0.35)] ring-1 ring-zinc-900/10 dark:ring-white/10"
           />
         ) : (
           <div

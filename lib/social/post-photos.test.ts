@@ -350,7 +350,8 @@ describe("feed photo frame", () => {
       createElement(PostPhotoGrid, { images: ["only"], onOpen: () => undefined }),
     );
     assert.match(html, /aspect-\[4\/5\]/);
-    assert.match(html, /object-cover/);
+    assert.match(html, /object-contain/);
+    assert.doesNotMatch(html, /object-cover/);
     assert.match(html, /loading="lazy"/);
     assert.doesNotMatch(html, /aspect-square/);
     assert.doesNotMatch(html, /max-h-80/);
@@ -380,7 +381,7 @@ describe("feed photo frame", () => {
       assert.doesNotMatch(html, /aspect-\[4\/5\]/);
       assert.match(html, /bg-transparent/);
       assert.match(html, /decoding="sync"/);
-      // The feed keeps its 4:5 crop either way.
+      // The feed keeps its 4:5 box either way.
       const feed = renderToStaticMarkup(createElement(PostPhotoGrid, { images: ["seen.jpg"], onOpen: () => undefined }));
       assert.match(feed, /aspect-\[4\/5\]/);
     } finally {

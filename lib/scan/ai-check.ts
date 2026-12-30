@@ -1,7 +1,7 @@
 import { parallelMatchKey } from "@/lib/cards/parallels";
 import type { ProductParallel } from "@/lib/cards/product-data";
 import type { ScanMatch } from "./match";
-import type { ScanCapture } from "./session";
+import { photoToRead, type ScanCapture } from "./session";
 import { versionChoicesFor, versionFromSerial } from "./version-list";
 
 /**
@@ -108,7 +108,7 @@ export function aiCheckChoices(match: ScanMatch): ProductParallel[] {
 export function aiCheckRequestFor(capture: ScanCapture, match: ScanMatch | null | undefined): AiCheckRequest | null {
   if (!match) return null;
   if (capture.kind === "slab" || match.grade || capture.versionLine || capture.gradeLine || capture.labelOnly) return null;
-  const image = capture.image ?? "";
+  const image = photoToRead(capture) ?? "";
   if (!image.startsWith("data:image/jpeg;base64,") && !image.startsWith("data:image/png;base64,")) return null;
   if (image.length > AI_CHECK_MAX_IMAGE_LENGTH) return null;
   if (match.parallel || versionFromSerial(match)) return null;

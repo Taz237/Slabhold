@@ -46,14 +46,14 @@ public class SlabholdScannerPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    /// Reads a photo the web already has (a library pick) the same way.
+    /// Reads a photo the web already has (a library pick) the same way. The photo comes back as picked.
     @objc func recognize(_ call: CAPPluginCall) {
         guard let input = call.getString("image"), let image = CardTextReader.decode(input) else {
             call.reject("That photo couldn't be read.")
             return
         }
         DispatchQueue.global(qos: .userInitiated).async {
-            call.resolve(CardTextReader.read(image: image).jsObject)
+            call.resolve(CardTextReader.read(image: image, picked: true).jsObject)
         }
     }
 }

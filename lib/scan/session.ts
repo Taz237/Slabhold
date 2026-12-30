@@ -21,8 +21,13 @@ export type ScanCapture = {
   lines: string[];
   /** A raw card's back, when the scanner asked for it. */
   backLines: string[] | null;
-  /** The straightened crop as a data URL. */
+  /** The photo that is saved and shown, as a data URL: whole, never cut into the card or its slab. */
   image: string | null;
+  /**
+   * The tight crop to read a color or a match from, when the phone sent one (photoToRead). `image`
+   * can have a table or a toploader around the card. Never saved, never shown.
+   */
+  readImage?: string | null;
   /** The back's straightened crop, when the camera took the back too. Only the reveal shows it. */
   backImage?: string | null;
   /** The phone's camera asked for the back (front then back), and it was taken or skipped. */
@@ -35,7 +40,7 @@ export type ScanCapture = {
   pickedLines?: string[] | null;
   /** The border's color name from the photo (pink, red, purple...), read on the phone. Null when unclear. */
   border?: string | null;
-  /** The photo's look (border color, rainbow sheen), read from `image` on the phone. Null when unclear. */
+  /** The photo's look (border color, rainbow sheen), read from `photoToRead` on the phone. Null when unclear. */
   look?: PhotoLook | null;
   /** Each line's next best readings, same order as `lines`. Only ever used to fill an open field (alternates.ts). */
   alternates?: string[][] | null;
@@ -72,6 +77,11 @@ export type ScanCapture = {
   /** A slab's grader, grade and cert as the picture match read them. They win over the label's own read, which stays as the backup. */
   slabRead?: PictureGrade | null;
 };
+
+/** The picture to read a color or a match from: the phone's tight crop, else the card's own photo (an older app build, the web). */
+export function photoToRead(capture: Pick<ScanCapture, "image" | "readImage">): string | null {
+  return capture.readImage ?? capture.image;
+}
 
 /**
  * A slab's label as this capture reads it. The label is gold: the line that names a player we

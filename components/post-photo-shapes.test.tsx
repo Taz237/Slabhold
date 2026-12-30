@@ -135,11 +135,11 @@ describe("Photos that already show the real slab", () => {
     }
   });
 
-  it("a screenshot fills the box, so only its top and bottom bars are lost, with nothing drawn around it", () => {
+  it("a screenshot is shown whole, with nothing drawn around it", () => {
     postTile(publicCard({ conditionType: "graded", grade: "PSA 9", grader: "PSA", photoDataUrl: TIGHT }));
     load(host.querySelector("img")!, 1179, 2556);
     assert.equal(host.querySelector("[data-kind='slab']")!.getAttribute("data-photo"), "photo");
-    assert.match(host.querySelector("img")!.className, /object-cover/);
+    assert.match(host.querySelector("img")!.className, /object-contain/);
     assert.equal(host.querySelector("[data-photo-fill]"), null);
   });
 
@@ -147,7 +147,7 @@ describe("Photos that already show the real slab", () => {
     postTile(publicCard({ conditionType: "raw", photoDataUrl: TIGHT }));
     load(host.querySelector("img")!, 3024, 4032);
     assert.equal(host.querySelector("[data-photo-fill]"), null);
-    assert.match(host.querySelector("img")!.className, /object-cover/);
+    assert.match(host.querySelector("img")!.className, /object-contain/);
   });
 
   it("draws the real slab alone in the same 3:5 box: no drawn case, label or glare over it", () => {
@@ -162,10 +162,8 @@ describe("Photos that already show the real slab", () => {
   });
 
   it("never crops it: the photo is contained, not covered", () => {
-    assert.match(photoClass({ eager: true, status: "loaded", shape: "slab", whole: true }), /object-contain/);
-    assert.doesNotMatch(photoClass({ eager: true, status: "loaded", shape: "slab", whole: true }), /object-cover/);
-    // The same tall photo anywhere else still covers its window, as before.
-    assert.match(photoClass({ eager: true, status: "loaded", shape: "slab" }), /object-cover/);
+    assert.match(photoClass({ eager: true, status: "loaded" }), /object-contain/);
+    assert.doesNotMatch(photoClass({ eager: true, status: "loaded" }), /object-cover/);
   });
 
   it("an old post whose stored photo holds the real label shows the whole slab once it loads, without moving", () => {
@@ -198,14 +196,14 @@ describe("Photos that already show the real slab", () => {
     const slab = host.querySelector("[data-kind='slab']")!;
     assert.equal(slab.getAttribute("data-photo"), null);
     assert.match(slab.textContent ?? "", /PSA/);
-    assert.match(host.querySelector("img")!.className, /object-cover/);
+    assert.match(host.querySelector("img")!.className, /object-contain/);
   });
 
   it("a raw card's tall photo is as before, and the grid shows a whole slab like a post does", () => {
     postTile(publicCard({ conditionType: "raw", photoDataUrl: WHOLE_SLAB }));
     load(host.querySelector("img")!, 749, 1280);
     assert.match(host.querySelector("[data-kind='card']")!.className, /aspect-\[5\/7\]/);
-    assert.match(host.querySelector("img")!.className, /object-cover/);
+    assert.match(host.querySelector("img")!.className, /object-contain/);
 
     rememberShape(WHOLE_SLAB, 749, 1280);
     const grid = withImages(

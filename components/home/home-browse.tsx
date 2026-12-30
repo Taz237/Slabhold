@@ -103,7 +103,7 @@ function BrowseTile({ card }: { card: FeedCard }) {
               width={112}
               height={157}
               onError={() => setFailed(true)}
-              className="absolute inset-0 h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-contain"
             />
           ) : (
             // No photo: ink and a quiet mark, never a broken image (and never a card accent, which can be teal).

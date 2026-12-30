@@ -47,7 +47,7 @@ import { versionRereadSheet } from "@/lib/scan/version-reread";
 import { matchIsSure, type RevealRead } from "@/lib/scan/reveal";
 import { showsRealSolds } from "@/lib/scan/review-ask";
 import { scanSureHowFrom, type ScanSureHow } from "@/lib/scan/scan-sure";
-import { HUB_COPY, scanReadFrom, sheetStateFrom, withGradeLine, withVersionLine, type ScanCapture } from "@/lib/scan/session";
+import { HUB_COPY, photoToRead, scanReadFrom, sheetStateFrom, withGradeLine, withVersionLine, type ScanCapture } from "@/lib/scan/session";
 
 export type ScanHubDeps = {
   /** Async so no plugin code ships in /scan's first load. */
@@ -599,7 +599,8 @@ export function ScanHub({
       // A new scan (not a re-read of the one on the sheet) asks the picture match once, on its front photo.
       const fresh = source !== null && options.picture !== false && !scanned.named;
       if (fresh) pictured.current = null;
-      const picturing = fresh && scanned.image ? deps.picture(scanned.image, controller.signal).catch(() => null) : null;
+      const reading = photoToRead(scanned);
+      const picturing = fresh && reading ? deps.picture(reading, controller.signal).catch(() => null) : null;
       saveScanMiss(null);
       deps.holdFinish(null);
       if (!scanned.pickedLines?.length) {
@@ -627,7 +628,7 @@ export function ScanHub({
       );
       // A raw card's photo look orders "Which version?". A slab's photo is mostly its case and label.
       // Read once per photo: a front kept for "Flip it over" carries its look (or null) back in.
-      const look = settled.look === undefined && settled.image && settled.kind !== "slab" ? await deps.look(settled.image).catch(() => null) : (settled.look ?? null);
+      const look = settled.look === undefined && reading && settled.kind !== "slab" ? await deps.look(reading).catch(() => null) : (settled.look ?? null);
       if (controller.signal.aborted) return;
       let capture: ScanCapture = look ? { ...settled, look } : settled;
       let step = picturing ? await picturing : null;

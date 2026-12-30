@@ -86,7 +86,7 @@ export function MissFinder({
         <span className={photo === undefined ? "hidden" : "aspect-[5/7] w-14 shrink-0 overflow-hidden rounded-lg bg-zinc-100 ring-1 ring-zinc-900/10 dark:bg-white/[0.06] dark:ring-white/10"}>
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="Your scan" width={56} height={78} decoding="async" className="h-full w-full object-cover" />
+            <img src={photo} alt="Your scan" width={56} height={78} decoding="async" className="h-full w-full object-contain" />
           ) : (
             <span aria-hidden className="grid h-full w-full place-items-center">
               <span className="h-0.5 w-4 rounded-full bg-zinc-300 dark:bg-white/20" />

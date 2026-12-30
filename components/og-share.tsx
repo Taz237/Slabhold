@@ -263,14 +263,11 @@ function Slab({ slab, width }: { slab: ShareSlab | null; width: number }) {
     >
       {label}
       {slab ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={slab.src}
-          alt=""
-          width={inner}
-          height={photoHeight}
-          style={{ objectFit: slab.shape === "landscape" ? "contain" : "cover", borderRadius: width * 0.02 }}
-        />
+        <div style={{ display: "flex", width: inner, height: photoHeight, overflow: "hidden", backgroundColor: C.bg, borderRadius: width * 0.02 }}>
+          {/* The whole photo, never cropped to the case's window. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={slab.src} alt="" width={inner} height={photoHeight} style={{ objectFit: "contain" }} />
+        </div>
       ) : (
         <div
           style={{
@@ -345,12 +342,13 @@ function Photo({ src, width, height }: { src: string; width: number; height: num
         display: "flex",
         borderRadius: 28,
         overflow: "hidden",
+        backgroundColor: C.bg,
         border: "2px solid rgba(255,255,255,0.14)",
         boxShadow: "0 28px 60px rgba(0,0,0,0.6)",
       }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" width={width} height={height} style={{ objectFit: "cover" }} />
+      <img src={src} alt="" width={width} height={height} style={{ objectFit: "contain" }} />
     </div>
   );
 }

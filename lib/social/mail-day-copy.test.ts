@@ -149,7 +149,8 @@ describe("mail day tile markup", () => {
     );
     assert.match(html, /data-mail-day-layout="grid"/);
     assert.match(html, /w-\[72%\]/);
-    assert.match(html, /object-cover/);
+    assert.match(html, /object-contain/);
+    assert.doesNotMatch(html, /object-cover/);
     assert.match(html, /J\.J\. McCarthy/);
     assert.match(html, /\$35\.00/);
     assert.match(html, /Card show/);

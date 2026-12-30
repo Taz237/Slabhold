@@ -18,9 +18,8 @@ export function cardName(card: FaceCard): string {
   return [card.player, card.yearLabel, card.setName, plain ? "" : card.parallel, card.serialRun ? `numbered to ${card.serialRun}` : "", card.grade].filter(Boolean).join(", ");
 }
 
-/** A card photo in a card's shape. A sideways photo keeps its whole width. */
+/** A card photo, whole, in a card-shaped box. */
 export function CardPhoto({ card, className = "", eager = false }: { card: FaceCard; className?: string; eager?: boolean }) {
-  const [wide, setWide] = useState(false);
   const [broken, setBroken] = useState(false);
   return (
     <span className={`relative block aspect-[5/7] overflow-hidden rounded-lg bg-zinc-900 ${className}`}>
@@ -34,12 +33,8 @@ export function CardPhoto({ card, className = "", eager = false }: { card: FaceC
           draggable={false}
           decoding="async"
           loading={eager ? "eager" : "lazy"}
-          ref={(img) => {
-            if (img?.complete && img.naturalWidth > img.naturalHeight && !wide) setWide(true);
-          }}
-          onLoad={(event) => setWide(event.currentTarget.naturalWidth > event.currentTarget.naturalHeight)}
           onError={() => setBroken(true)}
-          className={`h-full w-full select-none [-webkit-touch-callout:none] ${wide ? "object-contain" : "object-cover"}`}
+          className="h-full w-full object-contain select-none [-webkit-touch-callout:none]"
         />
       )}
     </span>
