@@ -339,10 +339,7 @@ function readableShareImage(model: ShareImage): ShareImage {
     chip: text(model.chip),
     slabs: model.slabs.map((slab) => ({
       ...slab,
-      company: text(slab.company),
       grade: text(slab.grade),
-      player: text(slab.player),
-      line: text(slab.line),
     })),
   };
 }

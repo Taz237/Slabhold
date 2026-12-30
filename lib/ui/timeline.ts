@@ -38,7 +38,7 @@ export function gradedLabel(
 
 /**
  * The small label above a card on a post: only "Pickup", on a pickups post.
- * The grade is on the slab itself and Rookie is the tile's RC tag, so no other
+ * The grade is in the card's text line and Rookie is the tile's RC tag, so no other
  * post has a pill.
  */
 export function postPill(post: Pick<Post, "card" | "postType">): string | null {

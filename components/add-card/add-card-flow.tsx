@@ -26,6 +26,7 @@ import { rememberPlayer, useRecentPlayers } from "@/components/add-card/use-rece
 import { YearStep } from "@/components/add-card/year-step";
 import { useCollection } from "@/components/collection-provider";
 import type { ArtCard } from "@/components/card-slab-art";
+import { gradeText } from "@/lib/collection/grid";
 import { searchCatalog, type CatalogCard } from "@/lib/card-catalog";
 import { parseYearLabel } from "@/lib/card-options";
 import {
@@ -443,7 +444,6 @@ export function AddCardFlow(props: AddCardFlowProps) {
     conditionType: grading.conditionType,
     grader: grading.grader ?? undefined,
     gradeQualifier: grading.conditionType === "graded" ? props.gradeQualifier : "",
-    certNumber: grading.conditionType === "graded" ? props.certNumber : "",
     accent: props.accent,
   };
   const run = Number(form.serialRun);
@@ -686,6 +686,7 @@ function DraftStrip({
   ]
     .filter(Boolean)
     .join(" · ");
+  const grade = gradeText(art);
   return (
     <div
       aria-label="Card preview"
@@ -714,6 +715,7 @@ function DraftStrip({
               Auto
             </span>
           ) : null}
+          {grade ? <span className="shrink-0">{grade}</span> : null}
         </p>
       </div>
     </div>

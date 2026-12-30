@@ -76,7 +76,7 @@ describe("founder showcase", () => {
     assert.equal(showcase.cards.length, 1);
   });
 
-  it("sends slab label fields only: no cert, price, or owner id", () => {
+  it("sends only what the card shows: no cert, price, or owner id", () => {
     const [card] = founderShowcase(profile, [row({ grade_qualifier: "OC" })]).cards;
     assert.deepEqual(card, {
       id: "c1",
@@ -87,7 +87,6 @@ describe("founder showcase", () => {
       setBrand: "Prizm",
       grade: "PSA 10",
       gradeQualifier: "OC",
-      certNumber: "",
       accent: "#7c5cff",
       conditionType: "graded",
       grader: "PSA",

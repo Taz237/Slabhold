@@ -5,10 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ChevronDown, X } from "lucide-react";
 import { CardSlabArt } from "@/components/card-slab-art";
-import { tileArtCard, tileFocusRing } from "@/components/card-tile";
+import { SetAndGrade, tileArtCard, tileFocusRing } from "@/components/card-tile";
 import { MoveArrow } from "@/components/move-arrow";
 import { formatPct, type ChangeTone } from "@/lib/chart/range";
-import { photoSource, photoStatusAfter, yearSetLine, type PhotoStatus } from "@/lib/collection/grid";
+import { gradeText, photoSource, photoStatusAfter, tileKind, yearSetLine, type PhotoStatus } from "@/lib/collection/grid";
 import { snapshotDateInNewYork } from "@/lib/collection/totals-shared";
 import { readRecapDays } from "@/lib/collection/value-history-read";
 import { recapCutoff, recapWeekKey, weekRecap, type CardMove, type RecapDay, type WeekRecap } from "@/lib/collection/week-recap";
@@ -104,8 +104,9 @@ function MoverArt({ card, index }: { card: SportsCard; index: number }) {
       status={status}
       onStatus={onStatus}
       sizes="(min-width: 640px) 160px, 40vw"
-      // A raw card hugs its photo, so no empty band sits above it in the strip.
-      fit="hug"
+      // A raw card hugs its photo, so no empty band sits above it in the strip. A graded
+      // card's photo can be slab-tall, so its height is held and the words never move.
+      fit={tileKind(card) === "slab" ? "tile" : "hug"}
     />
   );
 }
@@ -124,6 +125,7 @@ function Mover({
 }) {
   const { move, card } = mover;
   const tone = toneOf(move.delta);
+  const grade = gradeText(card);
   const word = `${tone === "down" ? "down" : "up"} ${formatPct(move.pct, false)} this week`;
   return (
     <Link
@@ -146,7 +148,10 @@ function Mover({
       <span aria-hidden className={`block min-w-0 ${wide ? "flex-1" : "mt-3"}`}>
         <span className={`block text-13 leading-5 ${muted}`}>{label}</span>
         <span className="mt-0.5 block truncate text-15 leading-5 font-semibold tracking-tight">{card.playerName}</span>
-        <span className={`block truncate text-13 leading-5 ${muted}`}>{yearSetLine(card)}</span>
+        {/* One line for a raw card. A graded one wraps, so neither the set nor the grade is cut. */}
+        <span className={`text-13 leading-5 ${muted} ${grade ? "line-clamp-3 break-words" : "block truncate"}`}>
+          <SetAndGrade line={yearSetLine(card)} grade={grade} />
+        </span>
         <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span
             className={`inline-flex h-6 shrink-0 items-center gap-1 rounded-full px-2 font-mono text-xs font-semibold tabular-nums ${PCT_PILL[tone]}`}

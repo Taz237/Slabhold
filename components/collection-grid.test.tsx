@@ -106,13 +106,11 @@ describe("CollectionGrid", () => {
     assert.match(html, /aria-label="Luka Dončić 2018 Prizm, PSA 10, \$412.00, 5 sales"/);
   });
 
-  it("dresses graded cards as slabs with a label strip", () => {
+  it("says a graded card's grade in words under its name, with no label strip", () => {
     const html = render([card({ conditionType: "graded", grade: "PSA 10", certNumber: "81234567" })]);
     assert.match(html, /data-kind="slab"/);
-    assert.match(html, /data-tone="psa"/);
-    assert.match(html, />PSA</);
-    assert.match(html, />10</);
-    assert.match(html, /81234567/);
+    assert.match(html.replace(/<[^>]+>/g, ""), /2018 · Prizm · PSA 10/);
+    assert.doesNotMatch(html, />PSA<|>10<|81234567/);
   });
 
   it("dresses raw cards as cards", () => {

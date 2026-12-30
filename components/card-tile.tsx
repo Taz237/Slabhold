@@ -9,6 +9,7 @@ import type { SlabFit } from "@/components/card-slab-frame";
 import { CountUp } from "@/components/count-up";
 import { TileVisibilityButton, type VisibilitySave } from "@/components/card-visibility";
 import {
+  gradeText,
   photoSource,
   photoStatusAfter,
   showPhotoPlaceholder,
@@ -37,11 +38,21 @@ export type TileCard = {
   conditionType?: "raw" | "graded";
   grader?: string;
   gradeQualifier?: string;
-  certNumber?: string;
   isRookie?: boolean;
   /** The insert the card is in ("Rookie Code"), shown with the set. */
   insertName?: string;
 };
+
+/** "2023 · Prizm · PSA 10". The grade is plain text and never splits over two rows. */
+export function SetAndGrade({ line, grade }: { line: string; grade: string }) {
+  return (
+    <>
+      {line}
+      {line && grade ? " · " : null}
+      {grade ? <span className="whitespace-nowrap">{grade}</span> : null}
+    </>
+  );
+}
 
 /** Fills the fields a PublicCard may not have. */
 export function tileArtCard(card: TileCard): ArtCard {
@@ -54,15 +65,13 @@ export function tileArtCard(card: TileCard): ArtCard {
     conditionType: card.conditionType,
     grader: card.grader,
     gradeQualifier: card.gradeQualifier ?? "",
-    certNumber: card.certNumber ?? "",
     accent: card.accent,
   };
 }
 
 /**
- * The Collection slab tile: grader label, card photo in a slab, then name and
- * RC, year · set, and price with the gain chip. Used on Collection, profiles
- * and posts.
+ * The Collection tile: the card's photo, then name and RC, year · set · grade,
+ * and price with the gain chip. Used on Collection, profiles and posts.
  */
 export function CardTile({
   card,
@@ -163,6 +172,7 @@ export function CardTile({
   );
 
   const art = tileArtCard(card);
+  const grade = gradeText(art);
   const price = noValue || priceLabel ? tilePriceSlot(priceLabel) : null;
   const placeholder = showPhotoPlaceholder(source, status);
   const compact = density === "compact";
@@ -220,9 +230,9 @@ export function CardTile({
               />
             ) : null}
           </div>
-          {/* Wraps to 2 lines instead of cutting off: "2026-27 · Topps Rookie Code" stays whole. */}
-          <p className={`line-clamp-2 break-words ${captionText} text-zinc-500 dark:text-zinc-400`}>
-            {yearSetLine({ ...art, insertName: card.insertName })}
+          {/* Wraps instead of cutting off: "2026-27 · Topps Rookie Code" stays whole, and a long set never hides the grade. */}
+          <p className={`${grade ? "line-clamp-3" : "line-clamp-2"} break-words ${captionText} text-zinc-500 dark:text-zinc-400`}>
+            <SetAndGrade line={yearSetLine({ ...art, insertName: card.insertName })} grade={grade} />
           </p>
           <div
             className={`${compact ? "mt-0.5" : "mt-1"} flex min-h-5 min-w-0 items-center justify-between gap-1.5`}

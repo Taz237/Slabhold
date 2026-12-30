@@ -209,11 +209,9 @@ describe("skeletons, not spinners", () => {
 });
 
 describe("type and color", () => {
-  it("uses Geist weights up to 600: no bold outside the grading slab's printed label", () => {
-    const files = ["components/badges/badge-share-view.tsx", "components/attach-card-field.tsx", "components/leaderboard-view.tsx"];
+  it("uses Geist weights up to 600: no bold", () => {
+    const files = ["components/badges/badge-share-view.tsx", "components/attach-card-field.tsx", "components/leaderboard-view.tsx", "components/card-slab-frame.tsx"];
     for (const path of files) assert.doesNotMatch(read(path), /font-(?:bold|extrabold|black)\b/, path);
-    const slab = read("components/card-slab-frame.tsx");
-    assert.equal((slab.match(/font-extrabold/g) ?? []).length, 2, "only the slab label copies a real grading label");
   });
 
   it("repost, the met requirement ✓ and the invite note are brand purple, never green", () => {

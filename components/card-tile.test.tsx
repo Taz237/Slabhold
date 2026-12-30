@@ -70,7 +70,7 @@ describe("ProfileCardGrid", () => {
     assert.match(html, /class="grid grid-cols-2 gap-3 big:grid-cols-1 sm:grid-cols-3 lg:grid-cols-4/);
     assert.match(html, /href="\/u\/luka77\/cards\/c1"/);
     assert.match(html, /data-kind="slab"/);
-    assert.match(html, />PSA</);
+    assert.match(html, />PSA 10</);
     assert.match(html, />Luka Dončić</);
     assert.match(html, /2018 · Prizm/);
     assert.match(html, /Est\. \$412\.00/);
@@ -87,8 +87,7 @@ describe("ProfileCardGrid", () => {
 
   it("reads the grader column for public cards", () => {
     const html = profileGrid([card({ conditionType: "graded", grader: "BGS", grade: "9.5" })]);
-    assert.match(html, /data-tone="bgs"/);
-    assert.match(html, />9\.5</);
+    assert.match(html, />BGS 9\.5</);
   });
 
   it("adds no search link under a card with no price: its own page has one", () => {
@@ -119,7 +118,7 @@ describe("PostCardTile", () => {
     assert.match(html, /mx-auto[^"]*w-\[68%\][^"]*max-w-\[300px\]/);
     assert.match(html, /href="\/u\/luka77\/cards\/c1"/);
     assert.match(html, /data-kind="slab"/);
-    assert.match(html, /data-tone="sgc"/);
+    assert.match(html, />SGC 9\.5</);
     assert.match(html, /\$412\.00/);
     assert.match(html, /sizes="300px"/);
     assert.match(html, /loading="lazy"/);

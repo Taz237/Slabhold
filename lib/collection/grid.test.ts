@@ -11,12 +11,11 @@ import {
   EAGER_TILES,
   GRID_CLASS,
   TILE_IMAGE_SIZES,
+  gradeText,
   photoSource,
   photoStatusAfter,
   showGhostTile,
   showPhotoPlaceholder,
-  slabLabel,
-  slabTone,
   sortGridCards,
   tileAccessibleName,
   tileGain,
@@ -68,7 +67,7 @@ function ok(median: number): CardValueResult {
   return { status: "ok", median, low: median, high: median, nSales: 5, matchedAt: null };
 }
 
-describe("tileKind and slabLabel", () => {
+describe("tileKind and gradeText", () => {
   it("treats graded cards as slabs", () => {
     assert.equal(tileKind(card({ conditionType: "graded", grade: "PSA 10" })), "slab");
     assert.equal(tileKind(card({ conditionType: "graded", grade: "9" })), "slab");
@@ -81,20 +80,14 @@ describe("tileKind and slabLabel", () => {
     assert.equal(tileKind(card({ conditionType: "raw", grade: "PSA 10" })), "card");
   });
 
-  it("reads the grader and grade off the card", () => {
-    assert.equal(slabLabel(card({ conditionType: "graded", grade: "PSA 10" })), "PSA 10");
-    assert.equal(slabLabel(card({ conditionType: "graded", grade: "BGS 9.5" })), "BGS 9.5");
-    assert.equal(slabLabel(card({ conditionType: "graded", grade: "SGC 9" })), "SGC 9");
-    assert.equal(slabLabel(card({ conditionType: "graded", grade: "9" })), "9");
-    assert.equal(slabLabel(card()), "");
-  });
-
-  it("picks a flat label color per grader", () => {
-    assert.equal(slabTone(card({ conditionType: "graded", grade: "PSA 10" })), "psa");
-    assert.equal(slabTone(card({ conditionType: "graded", grade: "BGS 9.5" })), "bgs");
-    assert.equal(slabTone(card({ conditionType: "graded", grade: "SGC 10" })), "sgc");
-    assert.equal(slabTone(card({ conditionType: "graded", grade: "CGC 9" })), "cgc");
-    assert.equal(slabTone(card({ conditionType: "graded", grade: "TAG 9" })), "neutral");
+  it("says the grade in plain words, and nothing for a raw card", () => {
+    assert.equal(gradeText(card({ conditionType: "graded", grade: "PSA 10" })), "PSA 10");
+    assert.equal(gradeText(card({ conditionType: "graded", grade: "BGS 9.5" })), "BGS 9.5");
+    assert.equal(gradeText(card({ conditionType: "graded", grade: "PSA 8", gradeQualifier: "OC" })), "PSA 8 OC");
+    assert.equal(gradeText(card({ conditionType: "graded", grade: "9" })), "Graded 9");
+    assert.equal(gradeText(card({ conditionType: "graded", grade: "" })), "Graded");
+    assert.equal(gradeText(card()), "");
+    assert.equal(gradeText(card({ conditionType: "raw", grade: "Raw" })), "");
   });
 });
 

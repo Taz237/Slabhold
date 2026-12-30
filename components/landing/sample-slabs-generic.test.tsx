@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PhotoPlaceholder, SlabFrame, type ArtCard } from "@/components/card-slab-frame";
 import { LandingPage } from "@/components/landing-page";
 import { EMPTY_MEDIA } from "@/lib/landing/media";
 import { withLandingContexts } from "@/lib/test/landing-fixtures";
@@ -13,32 +12,11 @@ const GRADERS = /\b(PSA|BGS|SGC|CGC|Beckett)\b/i;
 const GRADER_LOOKS = /#C8102E|#E4E7EB|#B9BEC6|#111113|#1F5FBF|repeating-linear-gradient\(90deg/i;
 const read = (path: string) => readFileSync(join(process.cwd(), path), "utf8");
 
-function slab(card: ArtCard, label?: "grader" | "sample") {
-  return renderToStaticMarkup(
-    <SlabFrame card={card} label={label}>
-      <PhotoPlaceholder card={card} />
-    </SlabFrame>,
-  );
-}
-
-/** A made-up slab: no real player, no grader. */
-const SAMPLE_SLAB: ArtCard = {
-  playerName: "Your grail",
-  year: 2024,
-  yearLabel: "",
-  setBrand: "Sample",
-  grade: "10",
-  gradeQualifier: "",
-  certNumber: "",
-  accent: "#7C3AED",
-  conditionType: "graded",
-};
-
-describe("generic sample slabs", () => {
+describe("no sample slabs", () => {
   it("draws no sample slab on the landing page at all: no teal, no grader look", () => {
     const html = renderToStaticMarkup(withLandingContexts(createElement(LandingPage, { media: EMPTY_MEDIA })));
     assert.match(html, /data-hero-card="none"/);
-    assert.doesNotMatch(html, /data-hero-slabs|data-label="sample"|>Sample slabs</);
+    assert.doesNotMatch(html, /data-hero-slabs|>Sample slabs</);
     for (const title of ["Your grail", "Rookie auto", "Short print"]) assert.doesNotMatch(html, new RegExp(title));
     assert.doesNotMatch(html, GRADERS);
     assert.doesNotMatch(html, GRADER_LOOKS);
@@ -47,26 +25,6 @@ describe("generic sample slabs", () => {
     for (const file of ["components/landing-page.tsx", "components/landing/landing-timeline.tsx", "components/landing/sections.tsx"]) {
       assert.doesNotMatch(read(file), /sample-cards|SAMPLE_SLABS/, file);
     }
-  });
-
-  it("keeps the sample label generic and purple wherever a made-up slab is still drawn", () => {
-    const html = slab(SAMPLE_SLAB, "sample");
-    assert.match(html, /data-label="sample"/);
-    assert.match(html, />Grade</);
-    assert.doesNotMatch(html, GRADERS);
-    assert.doesNotMatch(html, GRADER_LOOKS);
-    assert.match(html, /from-\[#7C3AED\]/);
-    for (const label of html.match(/from-\[#7C3AED\] to-\[#5B21B6\][\s\S]*?h-\[9px\]/g) ?? []) {
-      assert.doesNotMatch(label, /font-extrabold|font-bold/, "the label stays at Geist 600");
-    }
-  });
-
-  it("keeps real cards on the grader label", () => {
-    const real: ArtCard = { ...SAMPLE_SLAB, playerName: "Fixture Player", grader: "PSA" };
-    const html = slab(real);
-    assert.match(html, /data-tone="psa"/);
-    assert.match(html, />PSA</);
-    assert.doesNotMatch(html, /data-label="sample"/);
   });
 
   it("keeps onboarding's sample card generic: no grader, no player, no price, and it says Sample", () => {

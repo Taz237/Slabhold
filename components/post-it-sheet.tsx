@@ -8,7 +8,7 @@ import { tileArtCard } from "@/components/card-tile";
 import { useCollection } from "@/components/collection-provider";
 import { useSocial } from "@/components/social-provider";
 import { readBrowserVisibilityChoice, writeBrowserVisibilityChoice } from "@/lib/cards/visibility-choice";
-import { photoSource, photoStatusAfter, type PhotoStatus } from "@/lib/collection/grid";
+import { gradeText, photoSource, photoStatusAfter, type PhotoStatus } from "@/lib/collection/grid";
 import { haptic } from "@/lib/ios/haptics";
 import { isSaveTimeout } from "@/lib/save/attempt";
 import { isBrandAccount } from "@/lib/leaderboard/brand-accounts";
@@ -93,6 +93,7 @@ export function PostItSheet({
   onClose: () => void;
 }) {
   const { createPost } = useSocial();
+  const grade = gradeText(card);
   const { updateCard } = useCollection();
   const titleId = useId();
   const captionId = useId();
@@ -262,7 +263,8 @@ export function PostItSheet({
             </h2>
             <div className="mt-3 flex items-start gap-3">
               <div className="w-20 shrink-0">
-                <SheetSlab card={card} />
+                <SheetArt card={card} />
+                {grade ? <p className="mt-1 text-center text-11 leading-4 break-words text-zinc-500">{grade}</p> : null}
               </div>
               <div className="min-w-0 flex-1">
                 <label htmlFor={captionId} className="block text-13 font-medium text-zinc-500">
@@ -324,8 +326,8 @@ export function PostItSheet({
   );
 }
 
-/** The card, the same art as its Collection tile: its photo, or the designed slab when there is none. */
-function SheetSlab({ card }: { card: SportsCard }) {
+/** The card, the same art as its Collection tile: its photo, or the designed stand-in when there is none. */
+function SheetArt({ card }: { card: SportsCard }) {
   const source = photoSource(card.photoDataUrl);
   const [state, setState] = useState<{ src: string | null; status: PhotoStatus }>({
     src: card.photoDataUrl,

@@ -129,6 +129,10 @@ export const SPOTLIGHT_CSS = `
     transform: translateY(4px);
   }
 }
+/* A graded card is held to a slab's width (3:5 fits the slot at 84%) unless its photo is card-shaped. */
+.spot-graded:has([data-fit="hug"]:not([data-tall])) {
+  width: 100%;
+}
 /*
  * The space under a centered 7:5 card in the 5:7 slot is (1.4 - 5/7) / 2 of
  * the slide's width. The holder fills it: pinned to the slot's bottom edge, the

@@ -5,7 +5,7 @@
  * colour of the glow. The component is components/profile/spotlight-carousel.tsx.
  */
 import { amountFromStoredCompValue } from "@/lib/comps/stored-value";
-import { slabLabel } from "@/lib/collection/grid";
+import { gradeText } from "@/lib/collection/grid";
 import type { PublicCard } from "@/lib/social/types";
 import { shortPriceText, type PriceRead } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
@@ -195,8 +195,10 @@ export function glowTint(accent: string | null | undefined): string {
 
 export type SpotLabel = {
   title: string;
-  /** "2018 · Prizm · Silver · PSA 10" */
+  /** "2018 · Prizm · Silver" */
   line: string;
+  /** "PSA 10", after the line and never cut with it. Empty for a raw card. */
+  grade: string;
   /** A real value only: "Est. $412.00". Null for no value, $0 or a status. */
   price: string | null;
   openToOffers: boolean;
@@ -219,12 +221,13 @@ function realPrice(read: PriceRead | null | undefined): string | null {
 /** The words on the centered card's label. */
 export function spotLabel(card: LabelCard, read?: PriceRead | null): SpotLabel {
   const year = (card.yearLabel ?? "").trim() || (card.year > 0 ? String(card.year) : "");
-  const line = [year, card.setBrand.trim(), (card.parallel ?? "").trim(), slabLabel(card)]
+  const line = [year, card.setBrand.trim(), (card.parallel ?? "").trim()]
     .filter(Boolean)
     .join(" · ");
   return {
     title: card.playerName,
     line,
+    grade: gradeText(card),
     price: realPrice(read),
     openToOffers: card.openToOffers === true,
   };

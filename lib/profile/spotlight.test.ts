@@ -220,7 +220,8 @@ describe("spotlight label", () => {
       { kind: "estimate", text: "$412.00", isEstimate: true, showEbaySold: false },
     );
     assert.equal(label.title, "Sample Player");
-    assert.equal(label.line, "2018-19 · Prizm · Silver · PSA 10");
+    assert.equal(label.line, "2018-19 · Prizm · Silver");
+    assert.equal(label.grade, "PSA 10");
     assert.equal(label.price, "Est. $412");
     assert.equal(label.openToOffers, false);
   });
@@ -234,6 +235,7 @@ describe("spotlight label", () => {
     assert.equal(spotLabel(raw, { kind: "estimate", text: "$NaN", isEstimate: true, showEbaySold: false }).price, null);
     assert.equal(spotLabel(raw, { kind: "last_sale", text: "Last sold $30.00", isEstimate: false, showEbaySold: false }).price, "Last sold $30");
     assert.equal(spotLabel(raw).line, "2018 · Prizm");
+    assert.equal(spotLabel(raw).grade, "");
   });
 
   it("keeps Open to offers", () => {

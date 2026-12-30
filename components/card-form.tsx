@@ -1897,7 +1897,6 @@ export function CardForm({
     conditionType,
     grader: graded ? gradeCompany : undefined,
     gradeQualifier: graded ? gradeQualifier : "",
-    certNumber: graded ? certNumber : "",
     accent: existing?.accent ?? accent,
   };
   const heroLine = [heroArt.yearLabel || (heroArt.year ? String(heroArt.year) : ""), heroArt.setBrand]

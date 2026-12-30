@@ -32,7 +32,7 @@ import { postOffers, type PostOffer } from "@/lib/social/post-offer";
 import { addCardMayPost, cardPostFailed, shareSessionStore, takeSharedPost, cardPostId } from "@/lib/social/share-to-feed";
 import { isTestAccount } from "@/lib/test-accounts";
 import { pendingCardPost } from "@/lib/social/card-post-queue";
-import { photoSource, photoStatusAfter, type PhotoStatus } from "@/lib/collection/grid";
+import { gradeText, photoSource, photoStatusAfter, type PhotoStatus } from "@/lib/collection/grid";
 import type { SportsCard } from "@/lib/types";
 import type { ConfidenceCopy, MatchConfidence } from "@/lib/value/match-confidence";
 import type { CardValueResult } from "@/lib/value/types";
@@ -122,6 +122,7 @@ export function CardAddedPanel({
 }) {
   const { cards, ready } = useCollection();
   const card = cards.find((item) => item.id === cardId) ?? null;
+  const grade = card ? gradeText(card) : "";
   const valueLine = addedValueLine(value, loading, card);
   const line: AddedRevealLine =
     confidence !== "strong" && copy
@@ -246,7 +247,7 @@ export function CardAddedPanel({
               className="relative h-full w-full [transform-style:preserve-3d] motion-safe:animate-[added-flip_700ms_cubic-bezier(0.2,0.7,0.2,1)_both] motion-reduce:animate-[add-fade_220ms_ease-out_both]"
             >
               <div data-reveal="slab" className="absolute inset-0 [backface-visibility:hidden]">
-                {card ? <RevealSlab card={card} /> : <div className="aspect-[3/5] w-full rounded-xl skeleton-shimmer" />}
+                {card ? <RevealArt card={card} /> : <div className="aspect-[3/5] w-full rounded-xl skeleton-shimmer" />}
               </div>
               <div
                 aria-hidden
@@ -280,7 +281,12 @@ export function CardAddedPanel({
               </>
             )}
           </h2>
-          {card ? <p className="mt-0.5 max-w-full truncate text-sm text-zinc-500">{card.playerName}</p> : null}
+          {card ? (
+            <p className="mt-0.5 flex max-w-full text-sm text-zinc-500">
+              <span className="min-w-0 truncate">{card.playerName}</span>
+              {grade ? <span className="shrink-0 whitespace-pre">{` · ${grade}`}</span> : null}
+            </p>
+          ) : null}
 
           <div aria-live="polite" className="mt-3 w-full">
             {line.kind === "pending" ? (
@@ -560,8 +566,8 @@ function readFailedPost(cardId: string): boolean {
   }
 }
 
-/** The new card's slab, the same art as its Collection tile. */
-function RevealSlab({ card }: { card: SportsCard }) {
+/** The new card, the same art as its Collection tile. */
+function RevealArt({ card }: { card: SportsCard }) {
   const source = photoSource(card.photoDataUrl);
   const [state, setState] = useState<{ src: string | null; status: PhotoStatus }>({
     src: card.photoDataUrl,

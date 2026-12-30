@@ -189,66 +189,31 @@ function Chip({ text, size = 19, maxWidth }: { text: string; size?: number; maxW
   );
 }
 
+/** The grade under a photo: its size, and the room it takes with the gap above it. */
+const gradeSize = (width: number) => Math.max(14, Math.round(width * 0.075));
+const gradeRoom = (width: number) => Math.round(gradeSize(width) * 1.9);
+
 /**
- * The in-app slab: a clear acrylic case, a light label with the grade for
- * graded cards, the photo inside. No grader logos, no team marks.
+ * A card's photo, whole, in a clear case. Nothing is drawn on the photo: a
+ * graded card's grade is a small plain line under it.
  */
 function Slab({ slab, width }: { slab: ShareSlab | null; width: number }) {
+  if (!slab?.grade) return <SlabCase slab={slab} width={width} />;
+  const size = gradeSize(width);
+  return (
+    <div style={{ ...col, width, alignItems: "center" }}>
+      <SlabCase slab={slab} width={width} />
+      <div style={{ display: "flex", height: gradeRoom(width), alignItems: "flex-end", fontSize: size, lineHeight: 1.2, color: C.text }}>
+        {slab.grade}
+      </div>
+    </div>
+  );
+}
+
+function SlabCase({ slab, width }: { slab: ShareSlab | null; width: number }) {
   const pad = Math.round(width * 0.05);
   const inner = width - pad * 2;
   const photoHeight = slabPhotoHeight(inner, slab?.shape);
-  const label = slab?.graded ? (
-    <div
-      style={{
-        ...row,
-        justifyContent: "space-between",
-        marginBottom: pad * 0.8,
-        padding: `${width * 0.03}px ${width * 0.045}px`,
-        borderRadius: width * 0.03,
-        backgroundColor: C.text,
-        color: C.ink,
-      }}
-    >
-      <div style={{ ...col, flex: 1, minWidth: 0, marginRight: width * 0.03 }}>
-        <div
-          style={{
-            display: "block",
-            fontFamily: MONO,
-            fontSize: Math.max(10, width * 0.04),
-            letterSpacing: 0.8,
-            color: "#52525B",
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {(slab.line || "Graded card").toUpperCase()}
-        </div>
-        <div
-          style={{
-            display: "block",
-            marginTop: 2,
-            fontSize: Math.max(12, width * 0.058),
-            fontWeight: 700,
-            letterSpacing: -0.3,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {(slab.player || "Card").toUpperCase()}
-        </div>
-      </div>
-      <div style={{ ...col, alignItems: "flex-end" }}>
-        <div style={{ display: "flex", fontFamily: MONO, fontSize: Math.max(10, width * 0.04), color: C.deep }}>
-          {(slab.company || "GRADED").toUpperCase()}
-        </div>
-        <div style={{ display: "flex", fontSize: width * 0.1, lineHeight: 1, fontWeight: 700, color: C.deep }}>
-          {slab.grade || "—"}
-        </div>
-      </div>
-    </div>
-  ) : null;
   return (
     <div
       style={{
@@ -261,7 +226,6 @@ function Slab({ slab, width }: { slab: ShareSlab | null; width: number }) {
         boxShadow: "0 28px 60px rgba(0,0,0,0.6)",
       }}
     >
-      {label}
       {slab ? (
         <div style={{ display: "flex", width: inner, height: photoHeight, overflow: "hidden", backgroundColor: C.bg, borderRadius: width * 0.02 }}>
           {/* The whole photo, never cropped to the case's window. */}
@@ -292,12 +256,11 @@ export function slabPhotoHeight(inner: number, shape: CardShape | undefined): nu
   return Math.round(shape === "landscape" ? (inner * 5) / 7 : inner * 1.4);
 }
 
-/** Height of a slab drawn at this width, label included. */
+/** Height of a slab drawn at this width, with the grade under it. */
 export function slabHeight(slab: ShareSlab | null, width: number): number {
   const pad = Math.round(width * 0.05);
   const photo = slabPhotoHeight(width - pad * 2, slab?.shape);
-  const label = slab?.graded ? width * 0.06 + width * 0.04 + width * 0.058 + 6 + pad * 0.8 : 0;
-  return pad * 2 + photo + label + 4;
+  return pad * 2 + photo + 4 + (slab?.grade ? gradeRoom(width) : 0);
 }
 
 /** The same slab drawn portrait, for sizing a box the way an unknown photo would. */
@@ -578,9 +541,7 @@ function cardText(model: ShareImage, portrait: boolean) {
         </div>
       ) : null}
       {model.grade ? (
-        <div style={{ display: "flex", marginTop: 18 }}>
-          <Chip text={model.grade.toUpperCase()} size={20 * size} maxWidth={400} />
-        </div>
+        <div style={{ display: "flex", marginTop: 14, fontSize: 28 * size, color: C.text }}>{model.grade}</div>
       ) : null}
       {model.showValue && model.valueLabel ? (
         <div style={{ ...col, marginTop: 28, alignItems: portrait ? "center" : "flex-start" }}>
@@ -651,8 +612,8 @@ function CardPortrait({ model, canvas }: { model: ShareImage; canvas: Canvas }) 
 }
 
 /**
- * One card on a 1080×1920 Story: the photo in the slab frame, the player and
- * set, the latest sold price from the app's own Recent sales, and
+ * One card on a 1080×1920 Story: the photo in a clear case, the player,
+ * set and grade, the latest sold price from the app's own Recent sales, and
  * slabhold.app at the bottom. Dark, purple only. Nothing sits in the top or
  * bottom STORY_SAFE px, where Instagram draws its own chrome.
  */
@@ -717,10 +678,8 @@ function CardStory({ model, canvas }: { model: ShareImage; canvas: Canvas }) {
           >
             {model.player}
           </div>
-          {model.grade && !slab?.graded ? (
-            <div style={{ display: "flex", marginTop: 20 }}>
-              <Chip text={model.grade.toUpperCase()} size={24} maxWidth={420} />
-            </div>
+          {model.grade ? (
+            <div style={{ display: "flex", marginTop: 16, fontSize: 36, color: C.text }}>{model.grade}</div>
           ) : null}
           {story?.sold ? (
             <div style={{ ...col, marginTop: 34, alignItems: "center" }}>
@@ -1150,7 +1109,7 @@ const STORY_PAD = 56;
 /**
  * A post as it looks on Home, on a 1080×1920 Story: the author, the text,
  * the photo or slab large, and the like and reply counts. Flat dark panel,
- * purple accents only, no pill caption (the slab label names the card). The
+ * purple accents only, no pill caption. The
  * strip under it carries the invite link.
  */
 function PostStory({ model, canvas }: { model: ShareImage; canvas: Canvas }) {

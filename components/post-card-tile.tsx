@@ -1,10 +1,10 @@
 "use client";
 
 import { ChevronRight } from "lucide-react";
-import { CardTile } from "@/components/card-tile";
+import { CardTile, SetAndGrade } from "@/components/card-tile";
 import { canonicalParallelName } from "@/lib/cards/parallels";
 import { tidyName } from "@/lib/cards/tidy-name";
-import { EAGER_TILES, slabLabel, tileAccessibleName, tilePriceSlot, yearSetLine } from "@/lib/collection/grid";
+import { EAGER_TILES, gradeText, tileAccessibleName, tileKind, tilePriceSlot, yearSetLine } from "@/lib/collection/grid";
 import type { PublicCard } from "@/lib/social/types";
 import { userHref } from "@/lib/social/user-href";
 
@@ -30,19 +30,18 @@ export function splitTilePrice(text: string): { price: string; day: string | nul
   return dated ? { price: dated[1], day: dated[2] } : { price: text, day: null };
 }
 
-/** What the name and set lines leave out: "Silver", "#12", "PSA 10". */
+/** What the name and set lines leave out: "Silver", "#12". */
 export function postCardFacts(card: PublicCard): string[] {
   const parallel = canonicalParallelName(card.setBrand, card.parallel ?? "").trim();
   const number = card.cardNumber.trim();
   return [
     /^base$/i.test(parallel) ? "" : parallel,
     number && number !== "—" ? `#${number}` : "",
-    slabLabel(card),
   ].filter(Boolean);
 }
 
 /**
- * The card's label on a post: name, year and set, then the price in its own
+ * The card's label on a post: name, year, set and grade, then the price in its own
  * strip. Purple marks a real price and nothing else on the plate. With no
  * sales the strip holds the card's own details, never "No sales yet": the card
  * page says that once. The strip is as tall while the price loads and for
@@ -60,6 +59,7 @@ function PostCaption({
   salesLine?: string | null;
 }) {
   const slot = tilePriceSlot(priceLabel);
+  const grade = gradeText(card);
   const priced = !pending && !slot.muted && slot.text.includes("$");
   const { price, day } = splitTilePrice(slot.text);
   const sales = [salesLine, day].filter(Boolean).join(" · ");
@@ -80,8 +80,8 @@ function PostCaption({
             </span>
           ) : null}
         </div>
-        <p className="mt-0.5 line-clamp-2 text-13 leading-[1.125rem] break-words text-zinc-500 dark:text-zinc-400">
-          {yearSetLine(card)}
+        <p className={`mt-0.5 ${grade ? "line-clamp-3" : "line-clamp-2"} text-13 leading-[1.125rem] break-words text-zinc-500 dark:text-zinc-400`}>
+          <SetAndGrade line={yearSetLine(card)} grade={grade} />
         </p>
       </div>
       <div
@@ -121,7 +121,7 @@ function PostCaption({
   );
 }
 
-/** The card on a post: a Collection slab tile, centered, so it doesn't take over the feed. */
+/** The card on a post: a Collection tile, centered, so it doesn't take over the feed. */
 export function PostCardTile({
   card,
   href,
@@ -152,9 +152,9 @@ export function PostCardTile({
       index={eager ? 0 : EAGER_TILES}
       prefetch={false}
       sizes="300px"
-      // A raw card fits its photo, with no empty band above it. A slab photo
-      // that holds the real case and label is shown whole.
-      artFit="hug"
+      // A raw card fits its photo, with no empty band above it. A graded card's photo can be
+      // slab-tall, so its height is held and the feed never moves when it loads.
+      artFit={tileKind(card) === "slab" ? "tile" : "hug"}
       caption={<PostCaption card={card} priceLabel={label} pending={pending} salesLine={salesLine} />}
       ariaLabel={tileAccessibleName(card, pending || tilePriceSlot(label).muted ? null : (priceName ?? label))}
       priceLabel={null}
