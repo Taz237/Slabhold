@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import { signupPath } from "@/lib/auth/safe-next";
 import {
   CardMessagePreviewBody,
@@ -41,6 +41,10 @@ import {
   showOpenToOffersToggle,
   withOpenToOffersColumn,
 } from "./open-to-offers";
+
+// The sales here are from fall 2026. The clock stands still at that time, so a new year never
+// changes the dates these tests expect.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-28T12:00:00.000Z") });
 
 const CARD = "card-1";
 const OWNER = "owner-1";
