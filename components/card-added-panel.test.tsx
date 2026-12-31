@@ -1,12 +1,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import { act, createElement, type ReactNode } from "react";
 import { installDom } from "@/lib/test/dom";
 import type { SportsCard } from "@/lib/types";
 import type { CardValueResult } from "@/lib/value/types";
 import { NOT_SURE_PARALLEL, confidenceCopy, matchConfidence } from "@/lib/value/match-confidence";
+
+// The sales here are from fall 2026. The clock stands still at that time, so a new year never
+// changes the dates these tests expect.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-28T12:00:00.000Z") });
 
 const { win } = installDom();
 // The tab storage a card's post is recorded in.

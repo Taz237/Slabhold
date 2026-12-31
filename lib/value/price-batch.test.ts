@@ -28,6 +28,8 @@ const CARD: SoldCompCard = {
 const TITLE = "2024 Donruss JJ McCarthy Optic Preview Pink Prizm RC #303";
 const NEWEST = "2026-10-02T12:00:00.000Z";
 const OLDER = "2026-09-01T12:00:00.000Z";
+/** The day these sales are read on. Fixed, so the 90-day rule never ages them out as the calendar moves. */
+const TODAY = new Date("2026-10-05T12:00:00.000Z");
 
 function row(partial: Partial<CachedCompRow> & Pick<CachedCompRow, "item_id" | "price">): CachedCompRow {
   return {
@@ -100,7 +102,7 @@ describe("fallback sales batch", () => {
     const sales = mergeExactSales(subjectFlags, [
       fallbackSales(CARD, own, subjectFlags),
       fallbackSales(CARD, copy, new Set()),
-    ]);
+    ], TODAY);
     assert.equal(sales.some((sale) => sale.price === 44), false);
     assert.deepEqual(sales.map((sale) => sale.price), [42, 40]);
     assert.equal("itemId" in (sales[0] ?? {}), false);
@@ -113,7 +115,7 @@ describe("fallback sales batch", () => {
         { price: 10, soldAt: "2026-10-01T18:00:00.000Z" },
         { itemId: "tiny", price: 0.009, soldAt: "2026-10-04T00:00:00.000Z" },
       ],
-    ]);
+    ], TODAY);
     assert.deepEqual(
       sameDay.map((sale) => sale.price),
       [10, 10, 10],

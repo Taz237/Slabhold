@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import { addedValueLine } from "@/lib/cards/added-panel";
 import { displayedCollectionTotal } from "@/lib/collection/displayed-value";
 import { mapPublicCard } from "@/lib/social/cards";
@@ -14,6 +14,10 @@ import {
   tilePriceText,
 } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
+
+// The sales here are from fall 2026. The clock stands still at that time, so neither the 90-day
+// rule nor a new year changes what these tests expect.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-22T12:00:00.000Z") });
 
 function source(path: string) {
   return readFileSync(join(process.cwd(), path), "utf8");

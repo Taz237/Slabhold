@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import { addedRevealLine, recentSoldPrices } from "@/lib/cards/added-panel";
 import { confidenceCopy, matchConfidence, NOT_SURE_PARALLEL } from "@/lib/value/match-confidence";
 import type { CardValueResult } from "@/lib/value/types";
+
+// The sales here are from fall 2026. The clock stands still at that time, so a new year never
+// changes the dates these tests expect.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-28T12:00:00.000Z") });
 
 const value: CardValueResult = {
   status: "ok",

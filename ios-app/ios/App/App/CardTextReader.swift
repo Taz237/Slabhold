@@ -2,7 +2,7 @@ import CoreImage
 import UIKit
 import Vision
 
-/// What one scan read: the text lines (top to bottom), the straightened crop,
+/// What one scan read: the text lines (top to bottom), the whole photo,
 /// and whether it looks like a raw card or a graded slab. Everything happens on
 /// the phone. Only this goes back to the web page; nothing is sent anywhere else.
 /// One line of text as Vision read it: the best string, the next best readings, how sure Vision
@@ -26,13 +26,14 @@ struct TextLine {
 struct CardRead {
     var lines: [String]
     var backLines: [String]?
-    /// The photo that is saved and shown: the whole slab, toploader, sleeve or card (KeptPhoto),
-    /// or the photo as it was taken or picked. Never cut to the card inside its holder.
+    /// The photo that is saved and shown: the whole photo, exactly as it was taken or picked. Only
+    /// turned the right way up, and scaled down to `maxImageSide` when it is sent. Never cropped,
+    /// never straightened, never trimmed.
     var image: UIImage?
-    /// The tight crop the border color is read from, for the web's own color and picture checks
-    /// only. Never saved and never shown. Nil when it is the same picture as `image`.
+    /// The crop the phone read, for the web's own color and picture checks only. Never saved and
+    /// never shown. Nil when it is the same picture as `image`.
     var readImage: UIImage? = nil
-    /// The back's straightened photo, when the camera took the back too. The web flips the
+    /// The back's photo, whole as well, when the camera took the back too. The web flips the
     /// reveal card to it while the card is read.
     var backImage: UIImage? = nil
     /// The camera asked for the back (front then back), whether it was taken or skipped.
@@ -127,13 +128,13 @@ enum CardTextReader {
 
     /// Reads a photo: the library pick, or the frame the live camera captured. `frames` are
     /// the sharpest recent camera frames (none for a library pick); their text votes line by line.
-    /// `edges` is false for a card's back, which skips the sideways serial pass. `picked` is a photo
-    /// from the library: it is saved exactly as it was picked, only turned the right way up.
-    static func read(image: UIImage, frames: [CGImage] = [], edges: Bool = true, picked: Bool = false) -> CardRead {
+    /// `edges` is false for a card's back, which skips the sideways serial pass and the look for a
+    /// slab's label. Every crop in here is for reading only: the photo that comes back is whole.
+    static func read(image: UIImage, frames: [CGImage] = [], edges: Bool = true) -> CardRead {
         guard let normal = normalized(image), let cgImage = normal.cgImage else {
             return CardRead(lines: [], backLines: nil, image: nil, kind: nil)
         }
-        let started = CFAbsoluteTimeGetCurrent()
+        var started = CFAbsoluteTimeGetCurrent()
         // The other frames are read at the same time as the photo.
         let others = FrameReads()
         let group = DispatchGroup()
@@ -147,19 +148,36 @@ enum CardTextReader {
         let edge = detectCard(in: cgImage)
         var cropped = edge.flatMap { straighten(cgImage, to: $0) } ?? cgImage
         var details = recognizeText(in: cropped)
-        let kind = edge.map { aspect(of: $0, width: cgImage.width, height: cgImage.height) < slabAspectBelow ? "slab" : "card" }
-        // Which way the lines ran before the crop was turned level (see `leveled`). 0: not turned.
-        var turn = 0
-        // A horizontal card turned sideways to fit the guide: the crop is turned back, so the
-        // kept photo is wide and upright, and the text is read again level. Never a slab: a
-        // horizontal card sits sideways in its slab, and that is how the slab is shown.
+        var kind = edge.map { aspect(of: $0, width: cgImage.width, height: cgImage.height) < slabAspectBelow ? "slab" : "card" }
+        // The card finder can lock onto the card inside a slab and miss the case around it. The
+        // label is then outside this crop, so it is looked for in the whole photo. When it is
+        // there, the crop that is read is the whole slab, label and all.
+        var byLabel = false
+        if edges, kind != "slab", !namesGrader(details) {
+            let looked = CFAbsoluteTimeGetCurrent()
+            if let edge {
+                if let slab = slabByLabel(around: CardCorners(edge), in: cgImage), let whole = straighten(cgImage, to: slab) {
+                    cropped = whole
+                    details = recognizeText(in: whole)
+                    kind = "slab"
+                    byLabel = true
+                }
+            } else if SlabLabel.reads(details, besideCard: false) {
+                // No edge at all: the crop is already the whole photo.
+                kind = "slab"
+                byLabel = true
+            }
+            // This look keeps its own time, so a raw card's other reads get as long as they always did.
+            started += CFAbsoluteTimeGetCurrent() - looked
+        }
+        // A horizontal card turned sideways to fit the guide: the crop is turned back, and the
+        // text is read again level. Never a slab: a horizontal card sits sideways in its slab.
         var upright = false
         if kind == "card", cropped.height > cropped.width, !looksLikeLabel(details),
            let clockwise = sidewaysTurn(details), let level = turned(cropped, clockwise: clockwise, scale: 1) {
             cropped = level
             details = recognizeText(in: level)
             upright = true
-            turn = clockwise ? 1 : -1
         }
         // A slab shot sideways or upside down: turned upright by the way its own label lines run.
         if kind == "slab", let way = slabTurn(details), let level = leveled(cropped, run: way) {
@@ -169,11 +187,11 @@ enum CardTextReader {
                 cropped = level
                 details = again
                 upright = true
-                turn = way
             }
         }
-        // The other frames were not turned, so their boxes would not line up: no vote then.
-        if !frames.isEmpty, !upright {
+        // The other frames were not turned, or were cut to the card inside its slab, so their boxes
+        // would not line up: no vote then.
+        if !frames.isEmpty, !upright, !byLabel {
             _ = group.wait(timeout: .now() + voteWaitSeconds)
             details = voted(details, with: others.all())
         }
@@ -192,13 +210,12 @@ enum CardTextReader {
         details = Array(ordered(details).prefix(maxLines))
         let lines = details.map { $0.text }
         // Text is read from the first crop, and the border color from that crop cut tight on the
-        // card, on the phone. Only for a card we found the edges of. Neither is the saved photo.
+        // card, on the phone. Only for a card we found the edges of. Neither is ever saved or shown.
         let tight = edge == nil ? cropped : tighten(cropped, slab: kind == "slab")
         let border = kind == "card" ? borderColor(of: tight) : nil
-        // The saved photo, last: every read above is over, so it takes no time from them.
-        let photo = picked ? cgImage : keptPhoto(cgImage, around: edge, slab: kind == "slab", turn: turn)
-        var out = CardRead(lines: lines, backLines: nil, image: UIImage(cgImage: photo), kind: kind, border: border, details: details, backDetails: nil, cert: cert)
-        out.readImage = edge == nil ? nil : UIImage(cgImage: tight)
+        // The saved photo is the photo itself, whole, only the right way up. No crop goes here.
+        var out = CardRead(lines: lines, backLines: nil, image: UIImage(cgImage: cgImage), kind: kind, border: border, details: details, backDetails: nil, cert: cert)
+        out.readImage = edge == nil && !byLabel ? nil : UIImage(cgImage: tight)
         // A long number alone in the top strip is not enough to skip a raw card's back.
         out.label = kind == "slab" || namesGrader(details) || (label && cert != nil)
         out.labelGlare = out.label && cert == nil && !readsCert(details) && (labelGlare(in: cropped) ?? 0) > labelGlareShare
@@ -636,30 +653,21 @@ enum CardTextReader {
         return [Double(hue), Double(saturation), Double(brightness)]
     }
 
-    // MARK: The saved photo
+    // MARK: A slab found by its label
 
-    /// The photo that is saved and shown: the outermost thing in it, whole. A slab with its case
-    /// and label, a toploader or sleeve, or the bare card. Only the background around it is cut.
-    /// When its outer edge isn't clear (KeptPhoto.cut), the photo is kept as it was taken.
-    static func keptPhoto(_ image: CGImage, around edge: VNRectangleObservation?, slab: Bool, turn: Int) -> CGImage {
-        guard let edge else { return image }
-        let card = CardCorners(edge)
-        let outer = KeptPhoto.outermost(card, among: holderEdges(in: image), width: image.width, height: image.height)
-        let whole = KeptPhoto.isSlab(outer, width: image.width, height: image.height)
-        var out = image
-        var isCut = false
-        if let cut = KeptPhoto.cut(outer, slab: whole, doubt: { labelNear(outer, in: image) }), let straight = straighten(image, to: cut) {
-            out = straight
-            isCut = true
-        }
-        // Turned level the way the read's crop was. A horizontal card sits sideways in its slab,
-        // so a card's turn is never used on a slab, or on a photo that may be of one.
-        guard turn != 0, slab || (isCut && !whole) else { return out }
-        return leveled(out, run: turn) ?? out
+    /// The slab around `card`, found by the grading label past the card's end anywhere in the whole
+    /// photo. For reading only: the saved photo is never cut to it. The case's own edge when a
+    /// softer look finds one that holds the card and the label, else a slab's size around the card.
+    /// Nil when no label is there: a raw card stays one.
+    static func slabByLabel(around card: CardCorners, in image: CGImage) -> CardCorners? {
+        let width = image.width, height = image.height
+        guard let label = SlabLabel.near(card, lines: recognizeText(in: image), width: width, height: height) else { return nil }
+        return SlabLabel.caseEdge(around: card, label: label, among: holderEdges(in: image), width: width, height: height)
+            ?? SlabLabel.slab(around: card, label: label, upright: SlabLabel.isUpright(card, width: width, height: height))
     }
 
-    /// Every rectangle that could be a holder's edge. A softer look than `detectCard`: clear
-    /// plastic makes a faint edge. Used for the saved photo only, never for what is read.
+    /// Every rectangle that could be a slab's case. A softer look than `detectCard`: clear plastic
+    /// makes a faint edge. Used only once a label was read past the card.
     static func holderEdges(in image: CGImage) -> [CardCorners] {
         let request = VNDetectRectanglesRequest()
         request.minimumAspectRatio = 0.4
@@ -677,28 +685,8 @@ enum CardTextReader {
         return (request.results ?? []).map { CardCorners($0) }
     }
 
-    /// A slab's label may sit just outside `edge`: there are words there, or a patch washed out by
-    /// glare at either end of the card, where a label would be. A white table counts too: when in
-    /// doubt the photo is kept as it was taken.
-    static func labelNear(_ edge: CardCorners, in image: CGImage) -> Bool {
-        for end in KeptPhoto.ends(of: edge, width: image.width, height: image.height) {
-            let rect = pixelRect(for: end, in: image, padding: 0)
-            if rect.width >= 8, rect.height >= 8, let strip = image.cropping(to: rect), (washedOut(strip) ?? 0) > labelGlareShare { return true }
-        }
-        return KeptPhoto.outside(edge, words: wordsNear(edge, in: image))
-    }
-
-    /// Where words sit in and around `edge`, as boxes in the whole photo. The words are dropped.
-    static func wordsNear(_ edge: CardCorners, in image: CGImage) -> [CGRect] {
-        let near = pixelRect(for: edge.grown(by: KeptPhoto.wordReach).box, in: image, padding: 0)
-        guard let piece = image.cropping(to: near) else { return [] }
-        return recognizeText(in: piece)
-            .filter { line in line.text.filter { $0.isLetter || $0.isNumber }.count >= KeptPhoto.minWordLetters }
-            .map { cropBox($0.box, from: near, in: image) }
-    }
-
     /// The crop cut tight on the card, for its border color only (`borderColor`, and the web's
-    /// color and picture checks). Never the saved photo: see `keptPhoto`.
+    /// color and picture checks). Never saved, never shown.
     /// A raw card in a toploader or sleeve: the card's own edge inside the first
     /// crop is found and straightened, cutting the plastic away. A slab keeps its
     /// label. Then a thin sliver comes off each side.
@@ -944,11 +932,9 @@ enum CardTextReader {
     /// The long side of the picture the camera shows while the card is read.
     static let previewSide: CGFloat = 1280
 
-    /// What the camera screen shows right after the shutter: the photo, upright and small, where
-    /// the card's corners sit in it, and the card flattened. Only for the screen: it runs beside
-    /// `read`, with the same card finder and the same straightening, and changes nothing `read`
-    /// returns. Corners and the flat card are nil when no card edge was found.
-    static func cropPreview(of image: UIImage) -> CardCropPreview? {
+    /// What the camera screen shows right after the shutter: the whole photo, upright and small.
+    /// Nothing is found in it and nothing is cut from it.
+    static func stillPreview(of image: UIImage) -> CGImage? {
         let long = max(image.size.width, image.size.height)
         guard long > 0 else { return nil }
         let scale = min(1, previewSide / long)
@@ -958,17 +944,9 @@ enum CardTextReader {
         format.scale = 1
         format.opaque = true
         // Drawing the photo turns it the right way up, like `normalized`.
-        let small = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
             image.draw(in: CGRect(origin: .zero, size: size))
-        }
-        guard let still = small.cgImage else { return nil }
-        guard let edge = detectCard(in: still), let flat = straighten(still, to: edge) else {
-            return CardCropPreview(still: still, corners: nil, flat: nil)
-        }
-        // Vision's y runs up from the bottom; the screen's runs down from the top.
-        func screen(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x, y: 1 - point.y) }
-        let corners = [screen(edge.topLeft), screen(edge.topRight), screen(edge.bottomRight), screen(edge.bottomLeft)]
-        return CardCropPreview(still: still, corners: corners, flat: flat)
+        }.cgImage
     }
 }
 
@@ -988,17 +966,6 @@ struct CardCorners {
         return CGRect(x: left, y: bottom, width: (xs.max() ?? 0) - left, height: (ys.max() ?? 0) - bottom)
     }
 
-    /// The corners moved out from the middle, so each side gains this share of the size.
-    func grown(by share: CGFloat) -> CardCorners {
-        let middle = CGPoint(x: points.reduce(0) { $0 + $1.x } / 4, y: points.reduce(0) { $0 + $1.y } / 4)
-        let scale = 1 + 2 * share
-        func out(_ p: CGPoint) -> CGPoint { CGPoint(x: middle.x + (p.x - middle.x) * scale, y: middle.y + (p.y - middle.y) * scale) }
-        return CardCorners(topLeft: out(topLeft), topRight: out(topRight), bottomRight: out(bottomRight), bottomLeft: out(bottomLeft))
-    }
-
-    /// All four corners are inside the photo.
-    var fits: Bool { points.allSatisfy { $0.x >= 0 && $0.x <= 1 && $0.y >= 0 && $0.y <= 1 } }
-
     /// The point is inside the four corners: on the same side of every edge.
     func contains(_ p: CGPoint) -> Bool {
         let sides = points.indices.map { index -> CGFloat in
@@ -1015,20 +982,92 @@ extension CardCorners {
     }
 }
 
-/// Where the saved photo is cut. It only ever cuts away background: never a slab's case or
-/// label, a toploader, a sleeve or the card. When that isn't clear, nothing is cut. Pure.
-enum KeptPhoto {
-    /// Table kept around a slab whose case edge was found: its rounded rim sits a little outside.
-    static let slabRoom: CGFloat = 0.05
-    /// Table kept around a card or a holder's edge: a toploader or sleeve reaches about this far
-    /// past the card in it, and clear plastic often shows no edge at all.
-    static let holderRoom: CGFloat = 0.16
-    /// Words this far outside a card, as a share of its size, are taken for its slab's label.
-    static let wordReach: CGFloat = 0.6
-    /// How far past the card a slab's label reaches, as a share of the card's long side.
-    static let labelReach: CGFloat = 0.42
-    /// Fewer letters than this is a scratch or a wood grain, not a word.
-    static let minWordLetters = 3
+/// A slab's grading label, looked for in the whole photo, and where the slab around it is. It only
+/// decides which part of the photo is read. The saved photo is never cut. Pure.
+enum SlabLabel {
+    /// A label past the card's end, seen from the card: 0...1 is inside it.
+    struct Place {
+        /// Past the far end of the card's long side (its top, on an upright card), or the near end.
+        var far: Bool
+        /// How far past that end the label's words reach, as a share of the card's long side.
+        var reach: CGFloat
+        /// The middle of each of the label's lines, in the photo.
+        var middles: [CGPoint]
+    }
+
+    /// A real slab is about 3.2 x 5.4 in around a 2.5 x 3.5 in card, which sits low in it. The
+    /// room past the card, as shares of the card: each side, the foot, and the head with the label.
+    static let sideRoom: CGFloat = 0.15
+    static let footRoom: CGFloat = 0.1
+    static let headRoom: CGFloat = 0.46
+    /// The head never reaches further than this, whatever is written past the label.
+    static let maxHeadRoom: CGFloat = 0.6
+    /// A label sits within one card of the card's end. Another slab lying above a raw card has its
+    /// label further off than that.
+    static let farthest: CGFloat = 1
+    /// A label is about as wide as its card: its lines' middles sit this close to the card's column.
+    static let columnSlack: CGFloat = 0.2
+
+    static let graderPattern = #"\b(PSA|BGS|SGC|CGC)\b"#
+    static let beckettPattern = #"\bBECKETT\b"#
+    static let certPattern = #"\b\d{7,12}\b"#
+    static let gradePattern = #"\b(GEM[\s-]*(MT|MINT)|PRISTINE|NM[\s-]*MT|EX[\s-]*MT|MINT\s*(9|10))\b"#
+
+    /// These lines are a grading label's: two of a grader's name, a cert-length number and a
+    /// grade. Right past a card's end, PSA, BGS, SGC or CGC is enough by itself. Beckett is a
+    /// player's name too, so it always needs a second sign.
+    static func reads(_ lines: [TextLine], besideCard: Bool) -> Bool {
+        func has(_ pattern: String) -> Bool {
+            lines.contains { $0.text.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
+        }
+        let grader = has(graderPattern)
+        if besideCard, grader { return true }
+        let signs = [grader || has(beckettPattern), has(certPattern), has(gradePattern)]
+        return signs.filter { $0 }.count >= 2
+    }
+
+    /// The card stands on its short side in the photo, by pixels.
+    static func isUpright(_ card: CardCorners, width: Int, height: Int) -> Bool {
+        func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot((a.x - b.x) * CGFloat(width), (a.y - b.y) * CGFloat(height)) }
+        return distance(card.topLeft, card.bottomLeft) >= distance(card.topLeft, card.topRight)
+    }
+
+    /// Where a point sits, seen from the card: x across it, y along its long side, each 0...1 inside it.
+    static func seen(_ point: CGPoint, from card: CardCorners, upright: Bool) -> CGPoint? {
+        let start = card.bottomLeft
+        let acrossEnd = upright ? card.bottomRight : card.topLeft
+        let alongEnd = upright ? card.topLeft : card.bottomRight
+        let ax = acrossEnd.x - start.x, ay = acrossEnd.y - start.y
+        let lx = alongEnd.x - start.x, ly = alongEnd.y - start.y
+        let area = ax * ly - ay * lx
+        guard abs(area) > 0.000001 else { return nil }
+        let dx = point.x - start.x, dy = point.y - start.y
+        return CGPoint(x: (dx * ly - dy * lx) / area, y: (ax * dy - ay * dx) / area)
+    }
+
+    /// The grading label past one end of the card's long side, or nil. Its words must run the way a
+    /// label at that end does: level above an upright card, upside down below it. So the label of
+    /// another slab lying below a raw card is never taken for that card's.
+    static func near(_ card: CardCorners, lines: [TextLine], width: Int, height: Int) -> Place? {
+        let upright = isUpright(card, width: width, height: height)
+        for far in [true, false] {
+            let run = upright ? (far ? 0 : 2) : (far ? -1 : 1)
+            var label: [TextLine] = []
+            var middles: [CGPoint] = []
+            var reach: CGFloat = 0
+            for line in lines where line.run == run {
+                let middle = CGPoint(x: line.box.midX, y: line.box.midY)
+                guard let spot = seen(middle, from: card, upright: upright) else { continue }
+                let past = far ? spot.y - 1 : -spot.y
+                guard past > 0, past <= farthest, spot.x >= -columnSlack, spot.x <= 1 + columnSlack else { continue }
+                label.append(line)
+                middles.append(middle)
+                reach = max(reach, past)
+            }
+            if reads(label, besideCard: true) { return Place(far: far, reach: reach, middles: middles) }
+        }
+        return nil
+    }
 
     /// Short side over long side in pixels, under the slab line.
     static func isSlab(_ edge: CardCorners, width: Int, height: Int) -> Bool {
@@ -1039,57 +1078,47 @@ enum KeptPhoto {
         return long > 0 && Float(min(top, side) / long) < CardTextReader.slabAspectBelow
     }
 
-    /// The outermost edge around `card`: the largest slab-shaped one that holds it, else the
-    /// largest of any shape. One the card fills under slabCardMinShare of is a mat or a table.
-    /// `card` itself when nothing is around it.
-    static func outermost(_ card: CardCorners, among found: [CardCorners], width: Int, height: Int) -> CardCorners {
+    /// The case's own edge: the closest slab-shaped rectangle that holds the card and the label's
+    /// words, with the card about half of it. Nil when the plastic showed none.
+    static func caseEdge(around card: CardCorners, label: Place, among found: [CardCorners], width: Int, height: Int) -> CardCorners? {
         func area(_ edge: CardCorners) -> CGFloat { edge.box.width * edge.box.height }
         let inner = card.box
         let core = inner.insetBy(dx: inner.width * CardTextReader.slabSlack, dy: inner.height * CardTextReader.slabSlack)
-        let around = found.filter { edge in
-            let outer = area(edge)
-            return outer > area(card) && edge.box.contains(core) && area(card) / outer >= CardTextReader.slabCardMinShare
-        } + [card]
-        let slabs = around.filter { isSlab($0, width: width, height: height) }
-        return (slabs.isEmpty ? around : slabs).max { area($0) < area($1) } ?? card
+        let cases = found.filter { edge in
+            guard area(edge) > 0, isSlab(edge, width: width, height: height), edge.box.contains(core) else { return false }
+            let share = area(card) / area(edge)
+            guard share >= CardTextReader.slabCardMinShare, share <= CardTextReader.slabCardMaxShare else { return false }
+            return label.middles.allSatisfy { edge.contains($0) }
+        }
+        return cases.min { area($0) < area($1) }
     }
 
-    /// The space past both ends of the card's long side, where a slab's label sits.
-    static func ends(of edge: CardCorners, width: Int, height: Int) -> [CGRect] {
-        let box = edge.box
-        let upright = box.height * CGFloat(height) >= box.width * CGFloat(width)
-        let whole = CGRect(x: 0, y: 0, width: 1, height: 1)
-        let ends = upright
-            ? [CGRect(x: box.minX, y: box.maxY, width: box.width, height: box.height * labelReach), CGRect(x: box.minX, y: box.minY - box.height * labelReach, width: box.width, height: box.height * labelReach)]
-            : [CGRect(x: box.maxX, y: box.minY, width: box.width * labelReach, height: box.height), CGRect(x: box.minX - box.width * labelReach, y: box.minY, width: box.width * labelReach, height: box.height)]
-        return ends.map { $0.intersection(whole) }.filter { !$0.isNull && !$0.isEmpty }
+    /// A slab's size around the card, with the label at its head, kept inside the photo.
+    static func slab(around card: CardCorners, label: Place, upright: Bool) -> CardCorners {
+        let head = min(max(headRoom, label.reach + 0.04), maxHeadRoom)
+        let start = card.bottomLeft
+        let acrossEnd = upright ? card.bottomRight : card.topLeft
+        let alongEnd = upright ? card.topLeft : card.bottomRight
+        // The card's own lean carries on past its edges, up to the edge of the photo.
+        func along(_ from: CGFloat, _ across: CGFloat, _ up: CGFloat, _ corner: CGFloat, _ x: CGFloat, _ y: CGFloat) -> CGFloat {
+            let lean: CGFloat = corner - across - up + from
+            let level: CGFloat = from + x * (across - from)
+            let value: CGFloat = level + y * (up - from) + x * y * lean
+            return min(max(value, 0), 1)
+        }
+        func at(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+            CGPoint(
+                x: along(start.x, acrossEnd.x, alongEnd.x, card.topRight.x, x, y),
+                y: along(start.y, acrossEnd.y, alongEnd.y, card.topRight.y, x, y)
+            )
+        }
+        let left = -sideRoom, right = 1 + sideRoom
+        let low = label.far ? -footRoom : -head
+        let high = label.far ? 1 + head : 1 + footRoom
+        return upright
+            ? CardCorners(topLeft: at(left, high), topRight: at(right, high), bottomRight: at(right, low), bottomLeft: at(left, low))
+            : CardCorners(topLeft: at(right, low), topRight: at(right, high), bottomRight: at(left, high), bottomLeft: at(left, low))
     }
-
-    /// Some of these words sit outside the edge.
-    static func outside(_ edge: CardCorners, words: [CGRect]) -> Bool {
-        words.contains { !edge.contains(CGPoint(x: $0.midX, y: $0.midY)) }
-    }
-
-    /// The corners to cut the photo to, or nil to keep it as it was taken. A slab's case edge is
-    /// cut to with a little room. Anything else may be a card whose slab or toploader showed no
-    /// edge: it is cut only with room for a holder, and only with no `doubt` that a slab's label
-    /// sits outside it. `doubt` is asked only when it is needed: it reads the photo again.
-    static func cut(_ outer: CardCorners, slab: Bool, doubt: () -> Bool) -> CardCorners? {
-        let kept = outer.grown(by: slab ? slabRoom : holderRoom)
-        guard kept.fits else { return nil }
-        if slab { return kept }
-        return doubt() ? nil : kept
-    }
-}
-
-/// The pictures for the camera's crop animation. Never sent to the web.
-struct CardCropPreview {
-    /// The photo, upright, long side at most `CardTextReader.previewSide`.
-    var still: CGImage
-    /// Top left, top right, bottom right, bottom left, each 0...1 of the still, origin top left.
-    var corners: [CGPoint]?
-    /// The card straightened from those corners.
-    var flat: CGImage?
 }
 
 /// How sharp and how washed out one camera frame is, from its brightness plane. Used for the

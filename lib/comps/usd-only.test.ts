@@ -1,6 +1,6 @@
 import "@/lib/test/server-only-stub";
 import assert from "node:assert/strict";
-import { after, before, beforeEach, describe, it } from "node:test";
+import { after, before, beforeEach, describe, it, mock } from "node:test";
 import type { CacheFn } from "@/lib/quick-comp/cache";
 import { installFakeCompsBackend, trawlRow, type FakeCompsBackend } from "@/lib/test/fake-comps-backend";
 import { cardSales } from "./card-sales";
@@ -8,6 +8,10 @@ import { matchComps, type MatchCard } from "./match";
 import { buildQueryKey } from "./query-key";
 import { sharedCompValue } from "./shared-value";
 import type { SoldCompCard, TrawlSoldResult } from "./types";
+
+// The sales here are from fall 2026. The clock stands still at that time, so neither the 90-day
+// rule nor a new year changes what these tests expect.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-22T12:00:00.000Z") });
 
 /**
  * A sold price that is not in US dollars is never counted or shown as US dollars. It is left out,

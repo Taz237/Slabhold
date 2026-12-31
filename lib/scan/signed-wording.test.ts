@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mock, test } from "node:test";
 
 import { loadChecklistsFor } from "@/lib/cards/checklist-load";
 import { loadProductData } from "@/lib/cards/product-data";
@@ -9,6 +9,9 @@ import { lookupLiveSolds, type LiveSoldsDeps } from "./live-solds";
 import { rankScanMatches, scanChecklistKey, type ScanMatch } from "./match";
 import { saysSignedTitle } from "./raw-text";
 import { scanReadFrom, type ScanCapture } from "./session";
+
+// Which seasons a search tries depends on the year it is run in, so the clock stands still here.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-28T12:00:00.000Z") });
 
 /**
  * A signed card that says so with SIGNATURES, SIGNATURE or SIGNED on its own title or label line

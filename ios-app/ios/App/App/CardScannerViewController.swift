@@ -10,8 +10,8 @@ import UIKit
 /// tap targets, a light tap of haptics on the shutter, and no flash or snap animation when
 /// Reduce Motion is on.
 ///
-/// Right after the shutter the photo holds on screen and the card is cropped flat in front of
-/// the collector (CropRevealView), while the read runs. It never adds a wait of its own.
+/// Right after the shutter the whole photo holds on screen (PhotoHoldView) while the read runs.
+/// It is never cropped to the card, here or anywhere after, and it never adds a wait of its own.
 ///
 /// Front, then back: after the front of a raw card, "Now flip it over", then a second tap (or a
 /// photo) for the back, or Skip. The back's photo comes back too, for the reveal on the web side.
@@ -32,7 +32,7 @@ final class CardScannerViewController: UIViewController {
     }
 
     enum Hint: String {
-        case frame = "Line the card up in the box, then tap"
+        case frame = "Line up the card or the whole slab, then tap"
         case reading = "Reading the card"
         case flip = "Now flip it over"
         case steady = "Hold steady"
@@ -45,9 +45,10 @@ final class CardScannerViewController: UIViewController {
     static let background = UIColor(red: 9 / 255, green: 9 / 255, blue: 11 / 255, alpha: 1)
     static let offWhite = UIColor(red: 244 / 255, green: 244 / 255, blue: 245 / 255, alpha: 1)
     static let purple = UIColor(red: 124 / 255, green: 58 / 255, blue: 237 / 255, alpha: 1)
-    /// The guide box: a card's shape (2.5 x 3.5 in), this share of the screen's width.
+    /// The guide box: a whole slab's shape (3.2 x 5.4 in), this share of the screen's width. A
+    /// raw card fills its width, and a slab fits inside it with its label.
     static let guideWidthShare: CGFloat = 0.78
-    static let guideAspect: CGFloat = 3.5 / 2.5
+    static let guideAspect: CGFloat = 5.4 / 3.2
 
     static let minTapTarget: CGFloat = 44
     static let shutterSize: CGFloat = 76
@@ -100,22 +101,18 @@ final class CardScannerViewController: UIViewController {
 
     private let captureHaptic = UIImpactFeedbackGenerator(style: .light)
     private let doneHaptic = UINotificationFeedbackGenerator()
-    /// One firm tap when the cropped card lands flat.
+    /// One firm tap when the whole photo has settled on screen.
     private let lockHaptic = UIImpactFeedbackGenerator(style: .rigid)
 
-    /// The photo held on screen while it is read, with the card cropped flat. Main thread only.
-    private var reveal: CropRevealView?
-    /// True once the crop animation is over (or was never shown). Main thread only.
+    /// The whole photo, held on screen while it is read. Main thread only.
+    private var reveal: PhotoHoldView?
+    /// True once the photo has settled (or was never shown). Main thread only.
     private var revealDone = true
-    /// A read that came back while the crop animation was still playing. Main thread only.
+    /// A read that came back while the photo was still settling. Main thread only.
     private var waitingRead: CardRead?
     /// Counts the shots, so a late callback from an earlier one is ignored. Main thread only.
     private var revealShot = 0
-    /// The card moves from where it sat in the photo to flat and centered in this long.
-    static let cropSeconds: TimeInterval = 0.45
-    /// The back's crop is shorter.
-    static let backCropSeconds: TimeInterval = 0.3
-    /// A read that is already in waits for the animation no longer than this.
+    /// A read that is already in waits for the photo to settle no longer than this.
     static let revealWaitSeconds: TimeInterval = 0.5
 
     init(finish: @escaping (Outcome) -> Void) {
@@ -369,7 +366,7 @@ final class CardScannerViewController: UIViewController {
             flashView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             flashView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
 
-            // The card's shape, centered a little above the middle, clear of the hint and shutter.
+            // A slab's shape, centered a little above the middle, clear of the hint and shutter.
             guides.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             guides.centerYAnchor.constraint(equalTo: safe.centerYAnchor, constant: -36),
             guides.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, multiplier: Self.guideWidthShare),
@@ -549,12 +546,10 @@ final class CardScannerViewController: UIViewController {
         voteFrames = []
         // The sideways serial pass is for a card's front only.
         let isFront = front == nil
-        // A library photo is saved as it was picked, never cut.
-        let picked = fromLibrary
-        // The crop animation plays beside the read, never before it.
-        beginReveal(of: image, seconds: isFront ? Self.cropSeconds : Self.backCropSeconds)
+        // The photo settles on screen beside the read, never before it.
+        beginReveal(of: image)
         DispatchQueue.global(qos: .userInitiated).async {
-            let read = CardTextReader.read(image: image, frames: frames, edges: isFront, picked: picked)
+            let read = CardTextReader.read(image: image, frames: frames, edges: isFront)
             DispatchQueue.main.async { self.readArrived(read) }
         }
     }
@@ -630,61 +625,54 @@ final class CardScannerViewController: UIViewController {
         }
     }
 
-    // MARK: Crop reveal
+    // MARK: The photo, held
 
-    /// Holds the photo on screen and crops the card flat, off the main thread first: the
-    /// small upright copy and the card's corners are found beside the read.
-    private func beginReveal(of image: UIImage, seconds: TimeInterval) {
+    /// Holds the whole photo on screen. Its small upright copy is made off the main thread, beside
+    /// the read.
+    private func beginReveal(of image: UIImage) {
         revealShot += 1
         let shot = revealShot
         revealDone = false
         waitingRead = nil
         lockHaptic.prepare()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let preview = CardTextReader.cropPreview(of: image)
+            let still = CardTextReader.stillPreview(of: image)
             DispatchQueue.main.async {
                 guard let self, shot == self.revealShot, !self.finished, !self.revealDone else { return }
-                guard let preview else {
+                guard let still else {
                     self.revealEnded(shot)
                     return
                 }
-                self.playReveal(preview, seconds: seconds, shot: shot)
+                self.playReveal(still, shot: shot)
             }
         }
     }
 
-    private func playReveal(_ preview: CardCropPreview, seconds: TimeInterval, shot: Int) {
+    private func playReveal(_ still: CGImage, shot: Int) {
         reveal?.removeFromSuperview()
-        let cover = CropRevealView(still: preview.still)
+        let cover = PhotoHoldView(still: still)
         cover.frame = view.bounds
         cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         // Over the live preview and the guides, under the hint and the buttons.
         view.insertSubview(cover, aboveSubview: guides)
         reveal = cover
-        let found = preview.corners != nil && preview.flat != nil
+        // Clear of the top buttons and the hint, so no part of the photo is covered.
+        let top = closeButton.frame.maxY + 12
+        let box = CGRect(x: 0, y: top, width: view.bounds.width, height: max(1, hintLabel.frame.minY - 16 - top))
         cover.play(
-            corners: preview.corners,
-            flat: preview.flat,
-            cardBox: guides.frame,
-            seconds: seconds,
-            reduceMotion: UIAccessibility.isReduceMotionEnabled,
-            lock: { [weak self] in
-                guard let self, shot == self.revealShot, self.reveal != nil, !self.finished else { return }
-                // Flat and centered: one firm tap. No card edge: a light one, as the shutter's.
-                if found {
-                    self.lockHaptic.impactOccurred()
-                } else {
-                    self.captureHaptic.impactOccurred()
-                }
-            },
-            done: { [weak self] in
-                self?.revealEnded(shot)
+            in: box,
+            // A picked photo was never in the live preview, so it has nothing to settle from.
+            fade: fromLibrary || UIAccessibility.isReduceMotionEnabled,
+            settled: { [weak self] in
+                guard let self else { return }
+                if shot == self.revealShot, self.reveal != nil, !self.finished { self.lockHaptic.impactOccurred() }
+                self.revealEnded(shot)
             }
         )
     }
 
-    /// The read is in. It goes on at once when the animation is over; otherwise it waits for
-    /// the animation, and never longer than revealWaitSeconds.
+    /// The read is in. It goes on at once when the photo has settled; otherwise it waits
+    /// for that, and never longer than revealWaitSeconds.
     private func readArrived(_ read: CardRead) {
         if revealDone {
             finishRead(read)
@@ -697,7 +685,7 @@ final class CardScannerViewController: UIViewController {
         }
     }
 
-    /// The animation is over (or its time is up): a read that was waiting goes on. Once per shot.
+    /// The photo has settled (or its time is up): a read that was waiting goes on. Once per shot.
     private func revealEnded(_ shot: Int) {
         guard shot == revealShot, !revealDone else { return }
         revealDone = true
@@ -841,7 +829,7 @@ final class FrameWatch: @unchecked Sendable {
     }
 }
 
-/// Four purple corner brackets in a card's shape: where the card goes. Drawn only, never a
+/// Four purple corner brackets in a slab's shape: where the card or slab goes. Drawn only, never a
 /// trigger: the picture is taken when the collector taps. A tap brightens them for a moment, and
 /// the flip to the back gives them one small turn; neither moves with Reduce Motion on.
 final class CardGuideView: UIView {
@@ -929,77 +917,33 @@ final class CardGuideView: UIView {
     }
 }
 
-/// The photo held full screen right after the shutter, and the card cropped out of it: the
-/// rest dims, the card's four corners move from where they sat in the photo to a flat, centered
-/// card with rounded corners and a soft shadow, then one white glare crosses it. Drawn only: it
-/// reads nothing and takes nothing. With no card edge the photo simply scales in; with Reduce
-/// Motion on, everything fades in at once and nothing moves.
-final class CropRevealView: UIView {
-    /// How dark the photo around the card gets.
-    static let shade: CGFloat = 0.85
-    /// A real card's corner: this share of its width.
-    static let cornerShare: CGFloat = 0.035
-    static let glareSeconds: TimeInterval = 0.35
-    static let quickSeconds: TimeInterval = 0.2
-    /// The crop is drawn as this many small moves, so each corner travels a straight line.
-    static let steps = 18
+/// The whole photo, held on screen right after the shutter while it is read. It starts right where
+/// the live preview was, which fills the screen and hides the photo's sides, and settles back
+/// until every edge of the photo shows. Drawn only: it reads nothing, finds nothing and cuts
+/// nothing. With Reduce Motion on, or for a library photo, it fades in whole and nothing moves.
+final class PhotoHoldView: UIView {
+    static let settleSeconds: TimeInterval = 0.3
+    static let fadeSeconds: TimeInterval = 0.2
 
     private let stillView = UIImageView()
-    private let shadeView = UIView()
-    private let cardHolder = UIView()
-    private let cardView = UIImageView()
-    private let glare = CAGradientLayer()
 
     init(still: CGImage) {
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         isAccessibilityElement = false
         clipsToBounds = true
-        backgroundColor = .clear
-
+        backgroundColor = CardScannerViewController.background
         stillView.image = UIImage(cgImage: still)
-        // The same fill as the live preview, so the photo sits where the preview was.
-        stillView.contentMode = .scaleAspectFill
-        stillView.clipsToBounds = true
+        // Its frame always has the photo's own shape, so nothing is cut and nothing stretches.
+        stillView.contentMode = .scaleAspectFit
         addSubview(stillView)
-
-        shadeView.backgroundColor = .black
-        shadeView.alpha = 0
-        addSubview(shadeView)
-
-        cardHolder.isHidden = true
-        cardHolder.layer.shadowColor = UIColor.black.cgColor
-        cardHolder.layer.shadowOpacity = 0
-        cardHolder.layer.shadowRadius = 18
-        cardHolder.layer.shadowOffset = CGSize(width: 0, height: 10)
-        addSubview(cardHolder)
-
-        cardView.contentMode = .scaleToFill
-        cardView.clipsToBounds = true
-        cardHolder.addSubview(cardView)
-
-        // A soft white band, tilted, parked off the card until the card is flat.
-        let clear = UIColor.white.withAlphaComponent(0).cgColor
-        glare.colors = [clear, UIColor.white.withAlphaComponent(0.55).cgColor, clear]
-        glare.startPoint = CGPoint(x: 0, y: 0.35)
-        glare.endPoint = CGPoint(x: 1, y: 0.65)
-        glare.locations = [-0.5, -0.25, 0.0]
-        cardView.layer.addSublayer(glare)
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        // Bounds and center, not frame: the photo may be mid scale-in.
-        stillView.bounds = bounds
-        stillView.center = CGPoint(x: bounds.midX, y: bounds.midY)
-        shadeView.frame = bounds
-    }
-
-    /// `size` scaled to cover `box`, centered: where an aspect-fill picture sits.
+    /// `size` scaled to cover `box`, centered: where the live preview showed it.
     static func filling(_ size: CGSize, in box: CGRect) -> CGRect {
         guard size.width > 0, size.height > 0 else { return box }
         let scale = max(box.width / size.width, box.height / size.height)
@@ -1007,7 +951,7 @@ final class CropRevealView: UIView {
         return CGRect(x: box.midX - width / 2, y: box.midY - height / 2, width: width, height: height)
     }
 
-    /// `size` scaled to sit inside `box`, centered.
+    /// `size` scaled to sit whole inside `box`, centered.
     static func fitting(_ size: CGSize, in box: CGRect) -> CGRect {
         guard size.width > 0, size.height > 0 else { return box }
         let scale = min(box.width / size.width, box.height / size.height)
@@ -1015,145 +959,21 @@ final class CropRevealView: UIView {
         return CGRect(x: box.midX - width / 2, y: box.midY - height / 2, width: width, height: height)
     }
 
-    /// The transform that puts a layer of this size (anchored at its top left corner) onto the
-    /// four points: top left, top right, bottom right, bottom left, measured from the layer's own
-    /// resting top left corner. The unit square to a quadrilateral, as a projective map.
-    static func homography(width: CGFloat, height: CGFloat, onto quad: [CGPoint]) -> CATransform3D {
-        guard quad.count == 4, width > 0, height > 0 else { return CATransform3DIdentity }
-        let x0 = quad[0].x, y0 = quad[0].y
-        let x1 = quad[1].x, y1 = quad[1].y
-        let x2 = quad[2].x, y2 = quad[2].y
-        let x3 = quad[3].x, y3 = quad[3].y
-        let dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3
-        let dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3
-        let bottom = dx1 * dy2 - dx2 * dy1
-        guard abs(bottom) > 0.000001 else { return CATransform3DIdentity }
-        let g = (dx3 * dy2 - dx2 * dy3) / bottom
-        let h = (dx1 * dy3 - dx3 * dy1) / bottom
-        let a = x1 - x0 + g * x1
-        let b = x3 - x0 + h * x3
-        let d = y1 - y0 + g * y1
-        let e = y3 - y0 + h * y3
-        var out = CATransform3DIdentity
-        out.m11 = a / width
-        out.m12 = d / width
-        out.m14 = g / width
-        out.m21 = b / height
-        out.m22 = e / height
-        out.m24 = h / height
-        out.m41 = x0
-        out.m42 = y0
-        return out
-    }
-
-    /// Plays once. `corners` are 0...1 of the photo (origin top left) and `flat` is the card
-    /// straightened; with either missing the photo only scales in. `cardBox` is where the flat
-    /// card lands. `lock` runs when the card is flat (or the photo is in), `done` when it's all over.
-    func play(corners: [CGPoint]?, flat: CGImage?, cardBox: CGRect, seconds: TimeInterval, reduceMotion: Bool, lock: @escaping () -> Void, done: @escaping () -> Void) {
-        layoutIfNeeded()
-        guard let corners, corners.count == 4, let flat, let still = stillView.image else {
-            // No card edge: the whole photo comes in, and that's all.
+    /// Plays once: the photo ends up whole inside `box`, then `settled` runs.
+    func play(in box: CGRect, fade: Bool, settled: @escaping () -> Void) {
+        let size = stillView.image?.size ?? .zero
+        let whole = Self.fitting(size, in: box)
+        if fade {
+            stillView.frame = whole
             alpha = 0
-            if !reduceMotion { stillView.transform = CGAffineTransform(scaleX: 1.05, y: 1.05) }
-            UIView.animate(withDuration: Self.quickSeconds, delay: 0, options: [.curveEaseOut], animations: {
-                self.alpha = 1
-                self.stillView.transform = .identity
-            }, completion: { _ in
-                lock()
-                done()
-            })
-            return
+        } else {
+            stillView.frame = Self.filling(size, in: bounds)
         }
-
-        // Where the card sits in the photo on screen, and where it lands.
-        let photo = Self.filling(still.size, in: bounds)
-        let start = corners.map { CGPoint(x: photo.minX + $0.x * photo.width, y: photo.minY + $0.y * photo.height) }
-        let target = Self.fitting(CGSize(width: flat.width, height: flat.height), in: cardBox).integral
-        let radius = target.width * Self.cornerShare
-
-        cardView.image = UIImage(cgImage: flat)
-        cardHolder.layer.anchorPoint = .zero
-        cardHolder.layer.bounds = CGRect(origin: .zero, size: target.size)
-        cardHolder.layer.position = target.origin
-        cardView.frame = cardHolder.bounds
-        glare.frame = cardView.bounds
-        cardView.layer.cornerRadius = radius
-        cardHolder.layer.shadowPath = UIBezierPath(roundedRect: cardHolder.bounds, cornerRadius: radius).cgPath
-        cardHolder.layer.shadowOpacity = 0.45
-        cardHolder.isHidden = false
-
-        guard !reduceMotion else {
-            // Nothing moves: the photo, the shade and the flat card fade in together.
-            alpha = 0
-            shadeView.alpha = Self.shade
-            UIView.animate(withDuration: Self.quickSeconds, delay: 0, options: [.curveEaseOut], animations: {
-                self.alpha = 1
-            }, completion: { _ in
-                lock()
-                done()
-            })
-            return
-        }
-
-        // Each corner eases out along a straight line from the photo to the flat card. No bounce.
-        let rest = [CGPoint(x: 0, y: 0), CGPoint(x: target.width, y: 0), CGPoint(x: target.width, y: target.height), CGPoint(x: 0, y: target.height)]
-        let from = start.map { CGPoint(x: $0.x - target.minX, y: $0.y - target.minY) }
-        var values: [NSValue] = []
-        for step in 0...Self.steps {
-            let time = CGFloat(step) / CGFloat(Self.steps)
-            let eased = 1 - pow(1 - time, 3)
-            var quad: [CGPoint] = []
-            for index in 0..<4 {
-                quad.append(CGPoint(x: from[index].x + (rest[index].x - from[index].x) * eased, y: from[index].y + (rest[index].y - from[index].y) * eased))
-            }
-            values.append(NSValue(caTransform3D: Self.homography(width: target.width, height: target.height, onto: quad)))
-        }
-
-        CATransaction.begin()
-        CATransaction.setCompletionBlock { [weak self] in
-            lock()
-            if let self {
-                self.sweep(done: done)
-            } else {
-                done()
-            }
-        }
-        let morph = CAKeyframeAnimation(keyPath: "transform")
-        morph.values = values
-        morph.duration = seconds
-        morph.calculationMode = .linear
-        cardHolder.layer.add(morph, forKey: "crop")
-
-        let rounding = CABasicAnimation(keyPath: "cornerRadius")
-        rounding.fromValue = 0
-        rounding.toValue = radius
-        rounding.duration = seconds
-        rounding.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        cardView.layer.add(rounding, forKey: "round")
-
-        let lift = CABasicAnimation(keyPath: "shadowOpacity")
-        lift.fromValue = 0
-        lift.toValue = 0.45
-        lift.duration = seconds
-        lift.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        cardHolder.layer.add(lift, forKey: "lift")
-        CATransaction.commit()
-
-        UIView.animate(withDuration: seconds * 0.7, delay: 0, options: [.curveEaseOut]) {
-            self.shadeView.alpha = Self.shade
-        }
-    }
-
-    /// One white glare across the flat card: it reads as taken.
-    private func sweep(done: @escaping () -> Void) {
-        CATransaction.begin()
-        CATransaction.setCompletionBlock(done)
-        let pass = CABasicAnimation(keyPath: "locations")
-        pass.fromValue = [-0.5, -0.25, 0.0]
-        pass.toValue = [1.0, 1.25, 1.5]
-        pass.duration = Self.glareSeconds
-        pass.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        glare.add(pass, forKey: "glare")
-        CATransaction.commit()
+        UIView.animate(withDuration: fade ? Self.fadeSeconds : Self.settleSeconds, delay: 0, options: [.curveEaseOut], animations: {
+            self.alpha = 1
+            self.stillView.frame = whole
+        }, completion: { _ in
+            settled()
+        })
     }
 }

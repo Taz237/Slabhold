@@ -10,6 +10,10 @@ import { PRIVATE_OG_CACHE_CONTROL } from "../../components/og-frame";
 import { cardOgImagePath, previewMetadata, withCardOgImage } from "./link-preview";
 import { cardShareImage, postShareImage, type ShareImage } from "./share-image";
 
+// The sales here are from fall 2026. The clock stands still at that time, so a new year never
+// changes the dates these tests expect.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-28T12:00:00.000Z") });
+
 const nodeRequire = createRequire(import.meta.url);
 const serverOnlyEmpty = pathToFileURL(
   nodeRequire.resolve("server-only").replace(/index\.js$/, "empty.js"),

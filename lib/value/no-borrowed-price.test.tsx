@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, it } from "node:test";
+import { describe, it, mock } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ImageConfigContext } from "next/dist/shared/lib/image-config-context.shared-runtime";
@@ -21,6 +21,10 @@ import {
   tilePriceText,
 } from "@/lib/value/price-fallback";
 import type { CardValueResult, CardValueSimilar } from "@/lib/value/types";
+
+// The sales here are from fall 2026. The clock stands still at that time, so neither the 90-day
+// rule nor a new year changes what these tests expect.
+mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-22T12:00:00.000Z") });
 
 /** The same card in another grade. Its sales are not this card's value. */
 const PSA_10_COPY: CardValueSimilar = {
