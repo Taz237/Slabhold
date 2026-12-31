@@ -35,6 +35,7 @@ export function seededSocialValue(outer: SocialContextValue, seed: HomeSeed): So
   );
   return {
     ...outer,
+    tapsHeld: true,
     ready: true,
     hasFullSnapshot: false,
     mode: "supabase",

@@ -341,10 +341,10 @@ async function previewFind(query: string): Promise<ScanMatch[]> {
 
 /** "reveal": what the sheet is handed over a slow read. Each field as the phone read it, then the match. */
 const REVEAL_STEPS: ConfirmSheetState[] = [
-  { kind: "matching" },
-  { kind: "matching", read: { player: "Luka Doncic" } },
-  { kind: "matching", read: { player: "Luka Doncic", set: "2018-19 Panini Prizm" } },
-  { kind: "matching", read: { player: "Luka Doncic", set: "2018-19 Panini Prizm", number: "#280" } },
+  { kind: "matching", step: "label" },
+  { kind: "matching", step: "label", read: { player: "Luka Doncic" } },
+  { kind: "matching", step: "set", read: { player: "Luka Doncic", set: "2018-19 Panini Prizm" } },
+  { kind: "matching", step: "sales", read: { player: "Luka Doncic", set: "2018-19 Panini Prizm", number: "#280" } },
   { kind: "ready", matches: [PREVIEW_SLAB], solds: PREVIEW_SOLDS },
 ];
 

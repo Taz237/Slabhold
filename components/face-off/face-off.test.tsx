@@ -71,6 +71,31 @@ describe("Face-off on screen", () => {
     assert.match(host.textContent!, /2 days in a row/);
   });
 
+  it("loads the next pair's two photos while this pair is on screen, and nothing past it", async () => {
+    const asked: string[] = [];
+    const make = document.createElement.bind(document);
+    const src = Object.getOwnPropertyDescriptor(window.HTMLImageElement.prototype, "src")!;
+    document.createElement = ((tag: string, options?: ElementCreationOptions) => {
+      const node = make(tag, options);
+      // Photos React draws are given their address with setAttribute. These are the ones asked for ahead.
+      if (tag === "img") Object.defineProperty(node, "src", { configurable: true, get: () => src.get!.call(node), set: (value: string) => { asked.push(value); src.set!.call(node, value); } });
+      return node;
+    }) as typeof document.createElement;
+    const photo = (n: number, extra: Partial<Matchup> = {}) => pair(n, { a: card(n * 2 - 1, { imageUrl: `a${n}.jpg` }), b: card(n * 2, { imageUrl: `b${n}.jpg` }), ...extra });
+    try {
+      await show(day({ matchups: [photo(1), photo(2, { mine: "a", votes: { a: 1, b: 0 } }), photo(3), photo(4)] }));
+      const ahead = () => asked.filter((url) => !/[ab]1\.jpg$/.test(url));
+      assert.deepEqual(ahead(), ["a3.jpg", "b3.jpg"], "the next pair to play, not one already picked");
+      await tap("Pick Player 1");
+      assert.deepEqual(ahead(), ["a3.jpg", "b3.jpg"], "asked for once");
+      await wait(500);
+      await tap("Next pair");
+      assert.ok(ahead().includes("a4.jpg") && ahead().includes("b4.jpg"));
+    } finally {
+      document.createElement = make;
+    }
+  });
+
   it("a second tap can't change a pick or skip the result", async () => {
     await show(day());
     await tap("Pick Player 1");

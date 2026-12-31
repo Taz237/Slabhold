@@ -44,7 +44,7 @@ import { downgradesPin, keepPinned, pinOf } from "@/lib/scan/pin";
 import { nameKey } from "@/lib/scan/player-lookup";
 import type { PhotoLook } from "@/lib/scan/photo-look";
 import { versionRereadSheet } from "@/lib/scan/version-reread";
-import { matchIsSure, type RevealRead } from "@/lib/scan/reveal";
+import { matchIsSure, type RevealRead, type ScanStep } from "@/lib/scan/reveal";
 import { showsRealSolds } from "@/lib/scan/review-ask";
 import { scanSureHowFrom, type ScanSureHow } from "@/lib/scan/scan-sure";
 import { HUB_COPY, photoToRead, scanReadFrom, sheetStateFrom, withGradeLine, withVersionLine, type ScanCapture } from "@/lib/scan/session";
@@ -509,6 +509,8 @@ export function ScanHub({
         const listed = withParallelHint(pickListRows(first.matches), pictured.current?.hints ?? []);
         setSheet({ ...first, matches: listed, solds: { status: "looking" }, how: sheetHow(listed) });
       }
+      // No card to show yet: its sold titles are what may still name it.
+      if (!pickFirst) setSheet((now) => (now?.kind === "matching" ? { ...now, step: "sales" } : now));
       const solds = pickFirst ? null : await deps.solds(capture, result.matches, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
       // Later steps only add to a pinned card (an insert and its #), never replace or drop it. An
@@ -615,14 +617,16 @@ export function ScanHub({
       setError(null);
       setPhoto(scanned.image);
       setBackPhoto(scanned.backImage ?? null);
-      setSheet({ kind: "matching" });
+      // The title says what the scan is doing, as it gets there. Words only: nothing waits on them.
+      const showStep = (now: ScanStep) => setSheet((sheet) => (sheet?.kind === "matching" ? { ...sheet, step: now } : sheet));
+      setSheet(scanned.kind === "slab" ? { kind: "matching", step: "label" } : { kind: "matching" });
       // Alternates are settled once, here, so the phone and the server read the same lines.
       const settled = await deps.settle(scanned).catch(() => scanned);
       if (controller.signal.aborted) return;
       // What the phone itself read shows under the card while the match is looked up. Never waited on.
       void deps.peek(settled).then(
         (read) => {
-          if (read && !controller.signal.aborted) setSheet((now) => (now?.kind === "matching" ? { kind: "matching", read } : now));
+          if (read && !controller.signal.aborted) setSheet((now) => (now?.kind === "matching" ? { ...now, read } : now));
         },
         () => {},
       );
@@ -662,6 +666,7 @@ export function ScanHub({
         }
         told = step.use;
       }
+      showStep("set");
       let result: ScanMatchResult | null = null;
       if (told) {
         // The scan is read as the card it was told; our checklist and the printed serial still decide the rest.

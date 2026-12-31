@@ -15,6 +15,11 @@ export const REVEAL_COPY = {
   front: "Your card's front",
   noPhoto: "No photo",
   reading: "Reading your card",
+  readingLabel: "Reading the label",
+  checkingSet: "Checking the set",
+  findingSales: "Finding recent sales",
+  /** Read and priced: the card is on its way to its slot. */
+  found: "Got it",
   pickTitle: "Pick your card",
   /** The price screen's title in the add flow. */
   yourCard: "Your card",
@@ -27,6 +32,17 @@ export const REVEAL_COPY = {
   parallelOpen: "Version not picked",
   pickAnother: "Not this one? Pick another",
 } as const;
+
+/** What the scan is doing right now. Set by the scan as it gets there, never by a clock. */
+export type ScanStep = "label" | "set" | "sales";
+
+/** The step in the sheet's title while the card is read. None yet: the card itself is being read. */
+export function scanStepTitle(step: ScanStep | null | undefined): string {
+  if (step === "label") return REVEAL_COPY.readingLabel;
+  if (step === "set") return REVEAL_COPY.checkingSet;
+  if (step === "sales") return REVEAL_COPY.findingSales;
+  return REVEAL_COPY.reading;
+}
 
 /** One line of the reveal's label, typed in like a slab label being read. */
 export type RevealLine = { field: RevealField | "cert" | "grade"; text: string };

@@ -3,9 +3,11 @@ import { describe, it } from "node:test";
 import {
   REFRESH_MAX_PAGES,
   TIMELINE_MEMORY_MS,
+  TIMELINE_STALE_MS,
   fetchFreshHead,
   hasNewerItems,
   memoryFresh,
+  memoryState,
   mergeFreshPage,
 } from "./feed-refresh";
 
@@ -57,6 +59,12 @@ describe("pull to refresh merge", () => {
     assert.equal(memoryFresh(1000, 1000 + TIMELINE_MEMORY_MS - 1), true);
     assert.equal(memoryFresh(1000, 1000 + TIMELINE_MEMORY_MS), false);
     assert.equal(memoryFresh(5000, 1000), false);
+    // Longer away: drawn at once and read again. Much longer: a new load.
+    assert.equal(memoryState(1000, 1000 + TIMELINE_MEMORY_MS - 1), "fresh");
+    assert.equal(memoryState(1000, 1000 + TIMELINE_MEMORY_MS), "stale");
+    assert.equal(memoryState(1000, 1000 + TIMELINE_STALE_MS - 1), "stale");
+    assert.equal(memoryState(1000, 1000 + TIMELINE_STALE_MS), "gone");
+    assert.equal(memoryState(5000, 1000), "gone", "a clock set back");
   });
 });
 

@@ -207,6 +207,27 @@ describe("scan reveal", () => {
     }
   });
 
+  it("the small title names the step the scan is on, and the card never moves for it", async () => {
+    const view = await mount({ kind: "matching", step: "label" }, fixtures.PREVIEW_PHOTO);
+    try {
+      const title = () => win.document.getElementById(view.host.querySelector('[role="dialog"]')!.getAttribute("aria-labelledby") ?? "")?.textContent;
+      const card = view.host.querySelector("[data-motion]");
+      assert.equal(title(), "Reading the label");
+      await view.update({ kind: "matching", step: "set", read: { player: "Sam LaPorta" } });
+      assert.equal(title(), "Checking the set");
+      assert.ok((view.host.textContent ?? "").includes("Sam LaPorta"), "what was read stays under the card");
+      await view.update({ kind: "matching", step: "sales" });
+      assert.equal(title(), "Finding recent sales");
+      assert.equal(view.host.querySelector("[data-motion]"), card, "the same card, not drawn again");
+      await view.update({ kind: "ready", matches: [fixtures.PREVIEW_SLAB], solds: { status: "looking" } });
+      assert.equal(title(), "Finding recent sales", "the card is read, its sales are on the way");
+      await view.update({ kind: "matching" });
+      assert.equal(title(), "Reading your card", "a raw card has no label");
+    } finally {
+      view.unmount();
+    }
+  });
+
   it("once matched: the same card (never snapped in twice), a last brighter pass or the first one finished, then it turns and glides to its slot", async () => {
     const view = await mount({ kind: "matching" }, fixtures.PREVIEW_PHOTO, fixtures.PREVIEW_PHOTO);
     try {

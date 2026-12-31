@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { fadeInWhenLoaded } from "@/lib/ui/fade-in-image";
 import type { LightboxOptions } from "@/components/image-lightbox";
 import { knownPhotoSize, rememberPhotoSize } from "@/lib/social/photo-sizes";
@@ -39,9 +40,14 @@ export function PostPhotoGrid({
   fit?: "feed" | "full";
 }) {
   const photos = imagesFromPost({ images });
+  // Settled when this photo first draws. Its size is remembered once it loads,
+  // so reading it again on a later redraw (a like) would reshape the box.
+  const single = photos.length === 1 && fit === "full" ? photos[0] : null;
+  const [drawn, setDrawn] = useState(() => ({ src: single, size: single ? knownPhotoSize(single) : null }));
+  if (drawn.src !== single) setDrawn({ src: single, size: single ? knownPhotoSize(single) : null });
   if (!photos.length) return null;
   if (photos.length === 1) {
-    const known = fit === "full" ? knownPhotoSize(photos[0]) : null;
+    const known = drawn.src === single ? drawn.size : null;
     return (
       <button
         type="button"

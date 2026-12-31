@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 import { clearPendingNav, installTapFeedback } from "@/lib/ui/tap-feedback";
+import { clearNavWait } from "@/lib/ui/nav-wait";
 import { isNativeApp } from "@/lib/ios/platform";
 import {
   RESTORE_TIMEOUT_MS,
@@ -229,6 +230,7 @@ export function NavMotion({ ownUsername = null }: { ownUsername?: string | null 
     currentRef.current = next;
     // The tap-time skeleton already slid in. The page takes its place now.
     const pending = clearPendingNav(document);
+    clearNavWait(document);
     if (!stackRef.current || previous === null) {
       stackRef.current = startStack(next);
       liveStack = stackRef.current;

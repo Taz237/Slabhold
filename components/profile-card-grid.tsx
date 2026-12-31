@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { CardTile } from "@/components/card-tile";
 import { OpenToOffersBadge } from "@/components/open-to-offers";
 import { GRID_CLASS, slabRows, tileAccessibleName, tileKind } from "@/lib/collection/grid";
+import { heldHeight, watchTiles } from "@/lib/ui/tile-heights";
 import type { PublicCard } from "@/lib/social/types";
 import { userHref } from "@/lib/social/user-href";
 import { resolvePriceRead, tileNameWithSales, tilePriceName, tilePriceText, tileSalesText } from "@/lib/value/price-fallback";
@@ -19,8 +21,11 @@ export function ProfileCardGrid({
   values: Map<string, CardValueResult>;
 }) {
   const kinds = cards.map(tileKind);
+  // Off screen, a tile skips its layout and paint and holds its height (globals.css).
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => (list.current ? watchTiles(list.current) : undefined), [cards]);
   return (
-    <ul className={`${GRID_CLASS} art-grid`}>
+    <ul ref={list} className={`${GRID_CLASS} art-grid profile-cards`}>
       {cards.map((card, index) => {
         const stored = values.get(card.id);
         const priceInput = {
@@ -39,6 +44,7 @@ export function ProfileCardGrid({
             href={`${userHref(username)}/cards/${encodeURIComponent(card.id)}`}
             index={index}
             slabRow={slabRows(kinds, index)}
+            style={heldHeight(card.id)}
             ariaLabel={tileAccessibleName(card, tileNameWithSales(tilePriceName(priceRead, true), priceRead, salesLine))}
             priceLabel={priceText}
             salesLine={salesLine}

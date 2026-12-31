@@ -562,14 +562,15 @@ html[data-photo-viewer] [data-app-chrome] {
 }
 
 /*
- * Collection tiles: off screen, a tile skips style, layout and paint, like a
- * feed row. It holds its last drawn height (set per tile), or this estimate:
+ * Collection tiles, and the tiles on a collector's full card page: off
+ * screen, a tile skips style, layout and paint, like a feed row. It holds its last drawn height (set per tile), or this estimate:
  * columns 12px apart inside 16px margins, the row's art, then 5rem of text under it.
  * A tile being pressed, focused or pointed at draws whole, so its glow, ring
  * and lift are never cut off. The rest are clipped at their edge, so each one
  * reaches halfway into the gap beside it, and an outside one to the edge of
  * the page: room for the card's soft shadow.
  */
+.profile-cards > [data-tile],
 .collection-grid > [data-tile] {
   --room-left: 0.375rem;
   --room-right: 0.375rem;
@@ -581,15 +582,18 @@ html[data-photo-viewer] [data-app-chrome] {
   contain-intrinsic-block-size: auto calc((100vw - 2.75rem) / 2 * var(--art-tall) + 5rem);
 }
 
+[data-big-text] .profile-cards > [data-tile],
 [data-big-text] .collection-grid > [data-tile] {
   contain-intrinsic-block-size: auto calc((100vw - 2rem) * var(--art-tall) + 5rem);
 }
 
 @media (width < 40rem) {
+  .profile-cards > [data-tile]:nth-child(odd),
   .collection-grid > [data-tile]:nth-child(odd) {
     --room-left: 1rem;
   }
 
+  .profile-cards > [data-tile]:nth-child(even),
   .collection-grid > [data-tile]:nth-child(even) {
     --room-right: 1rem;
   }
@@ -600,10 +604,17 @@ html[data-photo-viewer] [data-app-chrome] {
     contain-intrinsic-block-size: auto calc((100vw - 3.5rem) / 3 * var(--art-tall) + 5rem);
   }
 
+  /* That page keeps the timeline's width: 32rem. */
+  .profile-cards > [data-tile] {
+    contain-intrinsic-block-size: auto calc(28.5rem / 3 * var(--art-tall) + 5rem);
+  }
+
+  .profile-cards > [data-tile]:nth-child(3n + 1),
   .collection-grid > [data-tile]:nth-child(3n + 1) {
     --room-left: 1rem;
   }
 
+  .profile-cards > [data-tile]:nth-child(3n),
   .collection-grid > [data-tile]:nth-child(3n) {
     --room-right: 1rem;
   }
@@ -614,21 +625,30 @@ html[data-photo-viewer] [data-app-chrome] {
     contain-intrinsic-block-size: auto 30rem;
   }
 
+  .profile-cards > [data-tile] {
+    contain-intrinsic-block-size: auto calc(27.75rem / 4 * var(--art-tall) + 5rem);
+  }
+
+  .profile-cards > [data-tile]:nth-child(4n + 1),
   .collection-grid > [data-tile]:nth-child(4n + 1) {
     --room-left: 1rem;
   }
 
+  .profile-cards > [data-tile]:nth-child(4n),
   .collection-grid > [data-tile]:nth-child(4n) {
     --room-right: 1rem;
   }
 }
 
 /* The lock and Add photo stay over the art, not over the shadow's room. */
+.profile-cards > [data-tile] > .inset-x-0,
 .collection-grid > [data-tile] > .inset-x-0 {
   right: var(--room-right);
   left: var(--room-left);
 }
 
+.profile-cards > [data-tile]:is(:hover, :active, :focus-within),
+.profile-cards > [data-tile]:has([data-pressed]),
 .collection-grid > [data-tile]:is(:hover, :active, :focus-within),
 .collection-grid > [data-tile]:has([data-pressed]) {
   content-visibility: visible;
@@ -1397,6 +1417,41 @@ html[data-nav-pending="profile"] [data-pending-kind="profile"] {
   }
 
   html[data-nav-pending] [data-nav-pending-skeleton] {
+    animation: none;
+  }
+}
+
+/*
+ * A page that takes a moment and has no skeleton of its own: the old page
+ * stays up, and the header's bottom line fills (lib/ui/nav-wait.ts). It eases
+ * toward the end and never gets there, since nobody knows how long is left.
+ */
+@keyframes nav-wait {
+  from {
+    transform: scaleX(0.08);
+  }
+  to {
+    transform: scaleX(0.94);
+  }
+}
+
+html[data-nav-wait]::before {
+  content: "";
+  position: fixed;
+  top: calc(var(--app-header-h) - 2px);
+  right: 0;
+  left: 0;
+  z-index: 60;
+  height: 2px;
+  background: #7c3aed;
+  pointer-events: none;
+  transform-origin: 0 50%;
+  animation: nav-wait 8s cubic-bezier(0.05, 0.7, 0.1, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-nav-wait]::before {
+    transform: none;
     animation: none;
   }
 }

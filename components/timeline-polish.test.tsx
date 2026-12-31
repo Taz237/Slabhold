@@ -38,6 +38,8 @@ beforeEach(() => {
   document.body.append(host);
   root = createRoot(host);
   state.reducedMotion = false;
+  taps.fail = false;
+  taps.held = false;
   state.scrollY = 0;
   state.scrolls.length = 0;
 });
@@ -103,6 +105,9 @@ const router = {
   forward: () => {},
 };
 
+/** How a like goes in these tests: refused at once, or held until the app is ready. */
+const taps = { fail: false, held: false };
+
 /** The parts of useSocial a feed post reads, with likes kept in state. */
 function Providers({
   children,
@@ -131,7 +136,15 @@ function Providers({
     isReposted: () => false,
     likeCount: (id: string) => likes[id] ?? 2,
     repostCount: () => 0,
+    tapsHeld: taps.held,
     toggleLike: (id: string) => {
+      if (taps.fail) {
+        // Painted, then taken back before the feed had drawn it: a save that failed at once.
+        setMine((current) => new Set(current).add(id));
+        queueMicrotask(() => setMine((current) => new Set([...current].filter((item) => item !== id))));
+        return;
+      }
+      if (taps.held) return;
       const on = !mine.has(id);
       setMine((current) => {
         const next = new Set(current);
@@ -240,6 +253,21 @@ describe("2. Like", () => {
     const unliked = document.querySelector<HTMLButtonElement>("button[aria-label^='Like']");
     assert.ok(unliked);
     assert.match(unliked.textContent ?? "", /2/);
+  });
+
+  it("a like that fails at once doesn't stay on, and one still waiting to be sent does", async () => {
+    taps.fail = true;
+    mount(feedPost());
+    await act(async () => document.querySelector<HTMLButtonElement>("button[aria-label^='Like']")!.click());
+    const back = document.querySelector("button[aria-label^='Like']");
+    assert.ok(back, "the heart is off again");
+    assert.match(back.textContent ?? "", /2/);
+    taps.fail = false;
+    taps.held = true;
+    mount(null);
+    mount(feedPost());
+    await act(async () => document.querySelector<HTMLButtonElement>("button[aria-label^='Like']")!.click());
+    assert.ok(document.querySelector("button[aria-label^='Unlike']"), "held until the app is ready");
   });
 
   it("skips the pop under reduced motion", () => {

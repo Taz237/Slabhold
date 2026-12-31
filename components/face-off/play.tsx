@@ -26,6 +26,7 @@ import { isNativeApp } from "@/lib/ios/platform";
 import { nativeShare } from "@/lib/ios/share";
 import { postSharePayload, shareOrCopy } from "@/lib/share/sheet";
 import { emitSocialAction } from "@/lib/social/action-signal";
+import { useWarmPhotos } from "@/lib/ui/warm-photos";
 
 /** A tap this soon after a pair or a result appears is the end of the last tap, not a new one. */
 const TAP_GUARD_MS = 450;
@@ -179,6 +180,9 @@ function Today({ day, active, onReload, onBoards }: { day: FaceOffDay; active: b
 
   const at = matchups.findIndex((item) => item.id === currentId);
   const current = at >= 0 ? matchups[at] : undefined;
+  // The pair "Next pair" opens. Both photos load while this one is on screen.
+  const upcoming = current ? matchups.find((item) => item.id !== current.id && !done(item, watched)) : undefined;
+  useWarmPhotos(upcoming?.a.imageUrl, upcoming?.b.imageUrl);
 
   const pick = useCallback(
     (side: Side) => {
