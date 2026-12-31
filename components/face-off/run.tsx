@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { CardPhoto, cardName, FOCUS, PRIMARY, SECONDARY, Stage, Tape } from "@/components/face-off/stage";
 import type { FaceCard, Side } from "@/lib/face-off/game";
 import { haptic } from "@/lib/ios/haptics";
+import { useWarmPhotos } from "@/lib/ui/warm-photos";
 
 /** The loser fades, then the next challenger slides into its place. */
 const HANDOFF_MS = 360;
@@ -58,12 +59,7 @@ export function WinnerStays({ active, note, onBack }: { active: boolean; note: s
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   // The next challenger's photo is ready before it slides in.
-  const upcoming = run?.rest[0]?.imageUrl;
-  useEffect(() => {
-    if (!upcoming) return;
-    const image = document.createElement("img");
-    image.src = upcoming;
-  }, [upcoming]);
+  useWarmPhotos(run?.rest[0]?.imageUrl);
 
   const again = useCallback(() => {
     setStatus("loading");

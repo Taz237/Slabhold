@@ -134,6 +134,21 @@ export function hasNewerItems(loadedKeys: readonly string[], freshKeys: readonly
 /** A timeline left and reopened within this window shows instantly from memory. */
 export const TIMELINE_MEMORY_MS = 5 * 60 * 1000;
 
+/**
+ * Home opened again after a longer gap: the last posts still draw at once,
+ * then a new read lands on top. Past this, they are too old to be worth a look.
+ */
+export const TIMELINE_STALE_MS = 60 * 60 * 1000;
+
+/** "fresh": draw it. "stale": draw it and read again. "gone": load as if new. */
+export function memoryState(savedAt: number, now: number): "fresh" | "stale" | "gone" {
+  if (memoryFresh(savedAt, now)) return "fresh";
+  return now - savedAt >= 0 && now - savedAt < TIMELINE_STALE_MS ? "stale" : "gone";
+}
+
+/** Reading the top of the list: new posts may land there. Further down, nothing moves. */
+export const AT_TOP_PX = 80;
+
 export function memoryFresh(savedAt: number, now: number): boolean {
   return now - savedAt >= 0 && now - savedAt < TIMELINE_MEMORY_MS;
 }

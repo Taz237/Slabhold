@@ -20,6 +20,7 @@ import { ebaySoldSearchUrlForCard } from "@/lib/value/ebay-sold";
 import { resolvePriceRead, tileNameWithSales, tilePriceName, tilePriceText, tileSalesText, wholeDollars } from "@/lib/value/price-fallback";
 import type { CardValueResult } from "@/lib/value/types";
 import { pressTick } from "@/lib/ui/press-tick";
+import { heldHeight, watchTiles } from "@/lib/ui/tile-heights";
 
 /** Tiles that fade in: a phone's first screen and a little past it. */
 const STAGGER_MS = 35;
@@ -29,32 +30,6 @@ const STAGGER_CAP = 12;
 export const LONG_PRESS_MS = 450;
 /** A finger that moves this far is scrolling, not pressing. */
 const LONG_PRESS_SLOP = 10;
-
-/**
- * How tall each tile has been drawn, by card. Tiles off screen skip their
- * layout and paint (globals.css) and hold this height, so Back lands on the
- * same row. A tile never drawn holds the stylesheet's estimate.
- */
-const tileHeights = new Map<string, number>();
-let tileObserver: ResizeObserver | null = null;
-
-function watchTiles(list: HTMLElement): () => void {
-  if (typeof ResizeObserver === "undefined") return () => {};
-  tileObserver ??= new ResizeObserver((entries) => {
-    for (const entry of entries) {
-      const id = (entry.target as HTMLElement).dataset.tile;
-      const height = entry.borderBoxSize?.[0]?.blockSize ?? 0;
-      // Not rounded: a third of a pixel a row adds up over a long collection.
-      if (id && height > 0) tileHeights.set(id, height);
-    }
-  });
-  const observer = tileObserver;
-  const tiles = [...list.querySelectorAll<HTMLElement>(":scope > [data-tile]")];
-  for (const tile of tiles) observer.observe(tile);
-  return () => {
-    for (const tile of tiles) observer.unobserve(tile);
-  };
-}
 
 /** Redraws only when the cards, prices or handlers change, not when search or a sheet opens. */
 export const CollectionGrid = memo(function CollectionGrid({
@@ -173,10 +148,9 @@ function staggerStyle(index: number): CSSProperties {
 }
 
 function tileStyle(index: number, id: string): CSSProperties {
-  const height = tileHeights.get(id);
   return {
     ...(index < STAGGER_CAP ? staggerStyle(index) : null),
-    ...(height ? { containIntrinsicBlockSize: `auto ${height}px` } : null),
+    ...heldHeight(id),
   };
 }
 

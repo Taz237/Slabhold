@@ -4,7 +4,7 @@ import { scrollBehavior } from "@/lib/ui/scroll-behavior";
 import Link from "next/link";
 import { ReadRetry } from "@/components/read-retry";
 import { usePathname, useRouter } from "next/navigation";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Compass, ImagePlus, Plus } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { LazyMentionTextarea } from "@/components/mention-textarea-lazy";
@@ -73,6 +73,7 @@ import {
 } from "@/lib/social/get-started";
 import { toPublicAttachment } from "@/lib/social/card-posts";
 import { followingAuthorIds, homeHead, showsNewPosts } from "@/lib/social/feed-page";
+import { AT_TOP_PX, TIMELINE_MEMORY_MS } from "@/lib/social/feed-refresh";
 import { getStartedHintScript, type HomeSeed } from "@/lib/social/home-seed";
 import { presentFollowingFeed, presentForYouFeed } from "@/lib/social/for-you-display";
 import { addUnblockedProfiles, presentPagedItems } from "@/lib/social/paged-items";
@@ -144,6 +145,7 @@ export function FeedView({
     refresh,
     mode,
     postCardValuesMessage,
+    rereadPostCardValues,
     rememberPosts,
     removedPostIds,
     blockedIds,
@@ -269,6 +271,7 @@ export function FeedView({
     mutedIds,
     rememberPosts,
     initial: seed?.lane === "foryou" ? seed.page : null,
+    keepStale: true,
   });
   const followingPage = usePagedTimeline({
     enabled: paging && Boolean(user),
@@ -280,6 +283,7 @@ export function FeedView({
     mutedIds,
     rememberPosts,
     initial: seed?.lane === "following" ? seed.page : null,
+    keepStale: true,
   });
   // The seeded first screen has no site-wide head yet. "New posts" starts from the full snapshot.
   if (paging && hasFullSnapshot && !forYouPage.loading && (capturedHead === null || capturedHead.key !== headEpoch)) {
@@ -304,7 +308,25 @@ export function FeedView({
   // Back on Home: quietly ask whether newer posts are in. A yes shows the
   // "New posts" pill. The list and the scroll spot stay as they are.
   const checkActiveNewer = activePage.checkNewer;
+  // Posts from before a longer gap draw at once. Their prices don't: ones that
+  // old show as loading, from the first frame, until they are read again.
+  const drawnFromMemory = activePage.fromMemory;
+  useLayoutEffect(() => {
+    if (drawnFromMemory) rereadPostCardValues(TIMELINE_MEMORY_MS);
+  }, [drawnFromMemory, rereadPostCardValues]);
+  /** The lanes this mount drew from old posts. Read again once, on arrival. */
+  const staleLanes = useRef({ foryou: forYouPage.stale, following: followingPage.stale });
   const onReturn = useCallback(() => {
+    rereadPostCardValues(TIMELINE_MEMORY_MS);
+    // At the top of old posts: the newest land on top of them, as on pull to
+    // refresh. Further down the list the pill offers them, so nothing moves.
+    const { foryou, following: followed } = staleLanes.current;
+    staleLanes.current = { foryou: false, following: false };
+    if ((lane === "following" ? followed : foryou) && window.scrollY <= AT_TOP_PX) {
+      if (foryou) void refreshForYou();
+      if (followed) void refreshFollowing();
+      return;
+    }
     const checkedLane = lane;
     const gen = refreshGenRef.current;
     void checkActiveNewer()
@@ -312,7 +334,7 @@ export function FeedView({
         if (newer && refreshGenRef.current === gen) setReturnNewer(checkedLane);
       })
       .catch(() => {});
-  }, [checkActiveNewer, lane]);
+  }, [checkActiveNewer, lane, refreshFollowing, refreshForYou, rereadPostCardValues]);
   useReturnRecheck({
     enabled: paging && !activePage.loading,
     fromMemory: activePage.fromMemory,

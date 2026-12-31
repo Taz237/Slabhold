@@ -13,11 +13,11 @@ import type { ScanMatch } from "@/lib/scan/match";
 import type { ScanSureHow } from "@/lib/scan/scan-sure";
 import { EMPTY_MISS_READ, MISS_COPY, hasMissRead, type MissRead } from "@/lib/scan/miss-finder";
 import { NOT_THIS_COPY } from "@/lib/scan/not-this-card";
-import { REVEAL_COPY, type RevealRead } from "@/lib/scan/reveal";
+import { REVEAL_COPY, scanStepTitle, type RevealRead, type ScanStep } from "@/lib/scan/reveal";
 
 export type ConfirmSheetState =
   /** read: what the phone's own read gave so far, shown under the card as each field is known. */
-  | { kind: "matching"; read?: RevealRead }
+  | { kind: "matching"; read?: RevealRead; /** What the scan is doing now, for the title. */ step?: ScanStep }
   /** "Flip it over": the front alone couldn't pin the year, set or card #. Its read waits here. */
   | { kind: "back"; matches: ScanMatch[] }
   /**
@@ -150,7 +150,12 @@ export function ConfirmSheet({ photo, backPhoto = null, lookup = NO_LOOKUP, stat
         ? REVEAL_COPY.pickTitle
         : steps.view === "card"
           ? REVEAL_COPY.yourCard
-          : REVEAL_COPY.reading;
+          : state.kind === "matching"
+            ? scanStepTitle(state.step)
+            : // Read. Its sales are still on the way, or it is just landing.
+              state.kind === "ready" && state.solds?.status === "looking"
+              ? scanStepTitle("sales")
+              : REVEAL_COPY.found;
   return (
     <SheetFrame title={title} busy={state.kind === "matching"} variant="scene" onClose={onClose}>
       {state.kind === "matching" || state.kind === "ready" ? (

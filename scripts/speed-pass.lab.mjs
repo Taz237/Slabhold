@@ -4,6 +4,7 @@
  *
  *   node scripts/speed-pass.lab.mjs build [app-dir]        one production build, wired to the stand-in
  *   node scripts/speed-pass.lab.mjs run [app-dir] [out.json]   the measurements (about a minute)
+ *   node scripts/speed-pass.lab.mjs feel [app-dir] [out.json]  taps in a phone-size browser (scripts/instant-feel.lab.mjs)
  *
  * The database is a stand-in in this file: made-up people and cards over
  * https on 127.0.0.1. Every answer waits DB_MS, and every call is counted.
@@ -235,8 +236,18 @@ function select(name, params) {
 }
 
 let calls = [];
+/** Set by `feel`: answers it takes over, and the page's own address for the browser's cross-site rules. */
+let browserLab = null;
 async function answer(request, response) {
   const url = new URL(request.url, DB_URL);
+  if (browserLab) {
+    response.setHeader("access-control-allow-origin", request.headers.origin ?? "*");
+    response.setHeader("access-control-allow-headers", request.headers["access-control-request-headers"] ?? "*");
+    response.setHeader("access-control-allow-methods", "*");
+    response.setHeader("access-control-expose-headers", "content-range");
+    if (request.method === "OPTIONS") return response.writeHead(204).end();
+    if (await browserLab.answer(url, request, response)) return;
+  }
   const chunks = [];
   for await (const chunk of request) chunks.push(chunk);
   const name = url.pathname.replace("/rest/v1/", "").replace("/auth/v1/", "auth:");
@@ -258,6 +269,7 @@ async function answer(request, response) {
   if (name.startsWith("rpc/")) return send(200, []);
   if (request.method === "POST") { (TABLES[name] ?? []).push(body); return send(201); }
   const rows = select(name, url.searchParams);
+  if (request.method === "DELETE") { const gone = new Set(rows); TABLES[name] = (TABLES[name] ?? []).filter((row) => !gone.has(row)); return send(204); }
   if (request.method === "PATCH") { for (const row of rows) Object.assign(row, body); return send(200, rows); }
   if (request.method === "HEAD") return send(200, undefined, { "content-range": `*/${rows.length}` });
   return send(200, rows);
@@ -357,6 +369,16 @@ try {
 
   // Every run starts with the data cache a new deployment has: none.
   if (existsSync(join(APP, ".next/cache/fetch-cache"))) rmSync(join(APP, ".next/cache/fetch-cache"), { recursive: true });
+  if (MODE === "feel") {
+    browserLab = await import("./instant-feel.lab.mjs");
+    browserLab.setup({ TABLES, people, posts, post, cards, addCard, uuid, ME, at, DB_URL, DB_MS });
+    await startApp();
+    const felt = await browserLab.run({ BASE, RUNS, session, middle });
+    console.log(JSON.stringify(felt, null, 1));
+    if (OUT) writeFileSync(OUT, JSON.stringify(felt, null, 1));
+    app.kill();
+    process.exit(0);
+  }
   await startApp();
   const results = {};
   const answers = {};

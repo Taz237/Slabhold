@@ -125,6 +125,7 @@ import type {
 } from "@/lib/social/types";
 import { draftPostPhotos, type PostWrite } from "@/lib/social/post-photos";
 import { profileReplies, profileWithPin } from "@/lib/social/profile-tabs";
+import { createHeartLedger } from "@/lib/social/heart-ledger";
 import { isOptimisticReply, optimisticReply, withoutOptimisticReply } from "@/lib/social/reply-images";
 import { createStartupWatch } from "@/lib/startup/boot";
 import { CONNECT_ERROR, NOT_READY, friendlyError } from "@/lib/errors/friendly";
@@ -157,6 +158,8 @@ export type SocialContextValue = {
   screenPending: boolean;
   /** True after the site snapshot is in memory. A cold post page leaves this false. */
   hasFullSnapshot: boolean;
+  /** Taps on this screen wait until the provider is ready, then go out (SeededSocial). Left out: they go now. */
+  tapsHeld?: boolean;
   /** Set while a post screen is fetching a post that is not in memory yet. */
   loadingPostId: string | null;
   mode: "local" | "supabase";
@@ -296,6 +299,8 @@ export type SocialContextValue = {
   postCardValuesLoading: boolean;
   /** Set when the home feed's price check is rate-limited. */
   postCardValuesMessage: string | null;
+  /** Prices on posts read longer ago than `ms`: read them again. They show as loading meanwhile, never as an old number. */
+  rereadPostCardValues: (ms: number) => void;
 };
 
 export const SocialContext = createContext<SocialContextValue | null>(null);
@@ -454,6 +459,8 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
   const likeQueue = useRef(Promise.resolve());
   const likeGeneration = useRef(new Map<string, number>());
   const pendingLikes = useRef(new Map<string, number>());
+  /** What is really saved for each heart with taps on the way: where a failed save goes back to. */
+  const [savedHearts] = useState(() => createHeartLedger<{ liked: boolean; count: number }>());
   const snapshotRef = useRef(emptySnapshot);
   const repostQueue = useRef(Promise.resolve());
   const rememberedRef = useRef(createRememberedPosts());
@@ -1259,6 +1266,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     values: postCardValues,
     loading: postCardValuesLoading,
     errorMessage: postCardValuesMessage,
+    rereadOlderThan: rereadPostCardValues,
   } = useCardValues(postCardIds);
 
   const rememberActivity = useCallback((db: LocalDb) => {
@@ -1605,25 +1613,34 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       if (ids.length === 0) return {};
       const client = supabaseRef.current;
       if (mode === "supabase" && client) {
+        const viewerId = current.user.id;
+        // Every button flips now. `ids` holds only people not followed yet, so a
+        // failed save takes back exactly these and nobody else.
+        const paintFollows = (on: boolean) => {
+          const at = new Date().toISOString();
+          const change = (follows: SocialSnapshot["follows"]) =>
+            ids.reduce((edges, id) => withFollowEdge(edges, viewerId, id, on, at), follows);
+          snapshotRef.current = { ...snapshotRef.current, follows: change(snapshotRef.current.follows) };
+          setRemote((existing) => ({ ...existing, follows: change(existing.follows) }));
+        };
+        paintFollows(true);
+        let saved = false;
         try {
-          const result = await (await loadRemote()).remoteFollowAll(client, current.user.id, ids);
+          const result = await (await loadRemote()).remoteFollowAll(client, viewerId, ids);
+          saved = !result.error;
           if (result.error) {
+            paintFollows(false);
             setStatus(result.error);
             return result;
           }
           pingBadgeCheck();
           emitSocialAction("follow");
-          // In place: add the new edges, then read those people for the viewer's following list.
-          const viewerId = current.user.id;
-          const at = new Date().toISOString();
-          setRemote((existing) => ({
-            ...existing,
-            follows: ids.reduce((edges, id) => withFollowEdge(edges, viewerId, id, true, at), existing.follows),
-          }));
+          // The edges are already painted. Those people, for the viewer's own following list.
           requestProfiles(profileKeys({ ids }));
           setStatus(result.notice ?? null);
           return result;
         } catch (error) {
+          if (!saved) paintFollows(false);
           const message = friendlyError(error, "Could not follow those collectors.");
           setStatus(message);
           return { error: message };
@@ -2059,6 +2076,13 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
           setReplyHeart(nextLiked);
           if (!reply) return;
           pendingReplyLikes.current.add(postId);
+          savedHearts.tap(postId, { liked: wasLiked, count: 0 });
+          const settleReplyHeart = (saved: boolean) => {
+            const now = savedHearts.answer(postId, saved ? () => ({ liked: nextLiked, count: 0 }) : null);
+            if (!now) return;
+            pendingReplyLikes.current.delete(postId);
+            if (now.liked !== nextLiked) setReplyHeart(now.liked);
+          };
           const client = supabaseRef.current;
           likeQueue.current = likeQueue.current
             .catch(() => undefined)
@@ -2066,12 +2090,19 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
               try {
                 const { syncReplyLike } = await import("@/lib/social/like-action");
                 const result = await syncReplyLike({ commentId: postId, liked: nextLiked, authorId: reply.authorId });
+                settleReplyHeart(result.ok);
                 if (!result.ok) {
                   setStatus(result.error);
-                  setReplyHeart(wasLiked);
                   return;
                 }
-                if (!client) return;
+              } catch (error) {
+                setStatus(friendlyError(error, "Could not update that like."));
+                settleReplyHeart(false);
+                return;
+              }
+              // The heart is saved. A notice that fails doesn't undo it.
+              if (!client) return;
+              try {
                 const notice = await (await loadRemote()).remoteSyncLikeNotification(client, {
                   actorId: userId,
                   recipientId: reply.authorId,
@@ -2082,9 +2113,6 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
                 if (notice.error) setStatus(notice.error);
               } catch (error) {
                 setStatus(friendlyError(error, "Could not update that like."));
-                setReplyHeart(wasLiked);
-              } finally {
-                pendingReplyLikes.current.delete(postId);
               }
             });
           return;
@@ -2133,17 +2161,27 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
         };
 
         paint(nextLiked, nextCount);
+        savedHearts.tap(postId, { liked: wasLiked, count: baseCount });
         likeQueue.current = likeQueue.current
           .catch(() => undefined)
           .then(async () => {
             try {
               const { syncPostLike } = await import("@/lib/social/like-action");
               const result = await syncPostLike({ postId, liked: nextLiked, authorId: knownPost.authorId });
+              const saved = savedHearts.answer(
+                postId,
+                result.ok
+                  ? (before) => ({
+                      liked: result.liked,
+                      count: result.likeCount ?? (before.liked === result.liked ? before.count : optimisticLikeCount(before.count, result.liked)),
+                    })
+                  : null,
+              );
               if (likeGeneration.current.get(postId) !== generation) return;
               pendingLikes.current.delete(postId);
               if (!result.ok) {
                 setStatus(result.error);
-                paint(wasLiked, baseCount);
+                if (saved) paint(saved.liked, saved.count);
                 return;
               }
               // Table is not installed yet. Keep the device heart already painted.
@@ -2151,10 +2189,11 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
               if (result.liked) emitSocialAction("like");
               if (typeof result.likeCount === "number") paint(result.liked, result.likeCount);
             } catch (error) {
+              const saved = savedHearts.answer(postId, null);
               if (likeGeneration.current.get(postId) !== generation) return;
               pendingLikes.current.delete(postId);
               setStatus(friendlyError(error, "Could not update that like."));
-              paint(wasLiked, baseCount);
+              if (saved) paint(saved.liked, saved.count);
             }
           });
         return;
@@ -2162,7 +2201,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       if (!localRef.current) return;
       commitLocal(localLib().localToggleLike(localRef.current, postId));
     },
-    [activityShell, commitLocal, mode, rememberActivity],
+    [activityShell, commitLocal, mode, rememberActivity, savedHearts],
   );
 
   const toggleRepost = useCallback(
@@ -3055,6 +3094,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       postCardValues,
       postCardValuesLoading,
       postCardValuesMessage,
+      rereadPostCardValues,
     }),
     [
       
@@ -3098,6 +3138,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
       postCardValues,
       postCardValuesLoading,
       postCardValuesMessage,
+      rereadPostCardValues,
       ready,
       inboxReady,
       screenReady,

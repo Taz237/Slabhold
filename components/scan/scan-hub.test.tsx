@@ -175,6 +175,41 @@ describe("ScanHub with the native scanner", () => {
     }
   });
 
+  it("the title follows the scan: the label, then the set, then its sales, each only once that work starts", async () => {
+    const gates: Record<string, () => void> = {};
+    const gate = (name: string) => new Promise<void>((open) => (gates[name] = open));
+    const settling = gate("settle");
+    const matching = gate("identify");
+    const selling = gate("solds");
+    const asked: ScanCapture[] = [];
+    const view = await mount("add", nativeDeps({
+      settle: async (capture) => (await settling, capture),
+      identify: async (capture) => (asked.push(capture), await matching, result([])),
+      solds: async () => (await selling, null),
+    }));
+    const title = () => {
+      const dialog = win.document.querySelector('[role="dialog"]');
+      return dialog ? win.document.getElementById(dialog.getAttribute("aria-labelledby") ?? "")?.textContent : null;
+    };
+    const soon = async (want: string) => {
+      for (let i = 0; i < 60 && title() !== want; i += 1) await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+      assert.equal(title(), want);
+    };
+    try {
+      await soon("Reading the label");
+      assert.equal(asked.length, 0);
+      gates.settle();
+      await soon("Checking the set");
+      assert.equal(asked.length, 1);
+      gates.identify();
+      await soon("Finding recent sales");
+      gates.solds();
+      await waitFor(() => !text().includes("Finding recent sales"));
+    } finally {
+      view.unmount();
+    }
+  });
+
   it("goes from snap to sold prices with no tap in comp mode", async () => {
     const view = await mount("comp", nativeDeps());
     try {

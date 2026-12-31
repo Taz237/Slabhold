@@ -158,6 +158,22 @@ export function useCardValues(
     setAttempt((current) => current + 1);
   }, []);
 
+  /** When the values in hand were read. Null: nothing read yet, or a read is on its way. */
+  const readAt = useRef<number | null>(null);
+
+  /**
+   * Values read longer ago than this are too old to show as the price: drop
+   * them and read again. They show as loading until the new read, and a read
+   * that fails leaves no price, not the old one.
+   */
+  const rereadOlderThan = useCallback((ms: number) => {
+    if (readAt.current === null || Date.now() - readAt.current < ms) return;
+    readAt.current = null;
+    setValues(emptyMap);
+    setPending(true);
+    setAttempt((current) => current + 1);
+  }, []);
+
   useEffect(() => {
     valuesRef.current = values;
   }, [values]);
@@ -187,6 +203,9 @@ export function useCardValues(
 
     session.done.then((result) => {
       if (cancelled) return;
+      // A failed read keeps what it had. Nothing in hand counts as old, so the next return asks again.
+      if (!result.error) readAt.current = Date.now();
+      else if (valuesRef.current.size === 0) readAt.current = 0;
       if (!result.error) {
         rememberCardValues(result.values);
         if (keep) lastRead = { key, values: result.values, at: Date.now() };
@@ -230,6 +249,7 @@ export function useCardValues(
     error,
     errorMessage,
     retry,
+    rereadOlderThan,
   };
 }
 

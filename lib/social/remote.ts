@@ -781,6 +781,8 @@ export async function remoteToggleFollow(
     follower_id: followerId,
     following_id: followingId,
   });
+  // Already following, from another device: that is what was asked for. No second notice.
+  if (error?.code === "23505") return {};
   if (error) {
     return {
       error: isPermissionError(error)

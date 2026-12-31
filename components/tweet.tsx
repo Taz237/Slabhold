@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { memo, startTransition, useRef, useState } from "react";
+import { memo, useRef, useState, useTransition } from "react";
 import { BadgeCheck, Ellipsis, Heart, MessageCircle, Pencil, Pin, PinOff, Quote, Repeat2, Send, Trash2 } from "lucide-react";
 import { MenuSheet, MenuSheetIcon, menuSheetItem } from "@/components/menu-sheet";
 import { Avatar } from "@/components/avatar";
@@ -594,13 +594,18 @@ export function Engagement({
     isReposted,
     likeCount,
     repostCount,
+    tapsHeld,
   } = useSocial();
   // A tap shows its heart and count at once; the feed-wide update that follows
   // runs as a transition so it never holds up the tap (it was ~1s on a slow phone).
   const [likeTap, setLikeTap] = useState<{ liked: boolean; count: number } | null>(null);
+  const [likeLanding, startTransition] = useTransition();
   const storedLiked = isLiked(targetId);
   const storedLikes = likeCount(targetId);
-  if (likeTap && likeTap.liked === storedLiked) setLikeTap(null);
+  // Once that update has landed, the stored heart is the truth, even when it
+  // didn't change: a save that failed at once was already taken back. A tap
+  // held for later (tapsHeld) hasn't been sent yet, so it keeps its heart.
+  if (likeTap && (likeTap.liked === storedLiked || (!likeLanding && tapsHeld !== true))) setLikeTap(null);
   const liked = likeTap?.liked ?? storedLiked;
   const likes = likeTap?.count ?? storedLikes;
   const reposted = isReposted(targetId);

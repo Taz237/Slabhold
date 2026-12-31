@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FEED_PAGE_SIZE, type FeedCursor } from "@/lib/social/feed-page";
-import { fetchFreshHead, hasNewerItems, memoryFresh, mergeFreshPage } from "@/lib/social/feed-refresh";
+import { fetchFreshHead, hasNewerItems, memoryState, mergeFreshPage } from "@/lib/social/feed-refresh";
 import { loadFeedPage, type FeedPageScope } from "@/lib/social/load-feed-page";
 import type { HomeSeedPage } from "@/lib/social/home-seed";
 import type { TimelineItem } from "@/lib/social/timeline";
@@ -28,6 +28,7 @@ const idle: PageState = {
 };
 
 type Remembered = { page: PageState; cursor: FeedCursor | null; seen: Set<string>; at: number };
+type Restored = Remembered & { stale: boolean };
 
 /**
  * Timelines you just left, so Back draws the same posts at once and the
@@ -59,14 +60,15 @@ export function loadError(reason: unknown): string {
   return "Could not load posts.";
 }
 
-function recall(key: string): Remembered | null {
+function recall(key: string): Restored | null {
   const saved = remembered.get(key);
   if (!saved) return null;
-  if (!memoryFresh(saved.at, Date.now())) {
+  const state = memoryState(saved.at, Date.now());
+  if (state === "gone") {
     remembered.delete(key);
     return null;
   }
-  return saved;
+  return { ...saved, stale: state === "stale" };
 }
 
 function remember(key: string, saved: Remembered) {
@@ -92,6 +94,8 @@ export function usePagedTimeline(input: {
   rememberPosts?: (posts: Post[], profiles?: Profile[], likes?: PostLike[] | null) => void;
   /** Page 1 read on the server for this request. Drawn at once instead of loading it again. */
   initial?: HomeSeedPage | null;
+  /** Draw this timeline from memory even after a longer gap. The caller must then refresh it (`stale`). */
+  keepStale?: boolean;
 }) {
   const authorKey = input.authorIds?.join(",") ?? "";
   const memoryKey = [
@@ -107,7 +111,7 @@ export function usePagedTimeline(input: {
 
   // Coming back to a timeline within a few minutes: draw it from memory.
   // Otherwise the page the server read for this request, if there is one.
-  const [restored] = useState(() => (input.enabled ? (recall(memoryKey) ?? fromInitial(input.initial)) : null));
+  const [restored] = useState(() => (input.enabled ? freshest(recall(memoryKey), fromInitial(input.initial), input.keepStale === true) : null));
   const [seededPage] = useState(() => (restored && input.initial && restored.page.items === input.initial.items ? input.initial : null));
   const [page, setPage] = useState<PageState>(() => restored?.page ?? idle);
   const [loading, setLoading] = useState(input.enabled && !restored);
@@ -204,9 +208,10 @@ export function usePagedTimeline(input: {
       page,
       cursor: cursorRef.current,
       seen: new Set(seenRef.current),
-      at: Date.now(),
+      // Old posts put back on screen are still as old as they were.
+      at: restored?.stale && page === restored.page ? restored.at : Date.now(),
     });
-  }, [input.enabled, loading, memoryKey, page]);
+  }, [input.enabled, loading, memoryKey, page, restored]);
 
   /**
    * Pull to refresh: fetch the newest pages again and lay them over the list
@@ -365,10 +370,18 @@ export function usePagedTimeline(input: {
     restored: Boolean(restored),
     /** Drawn from what this tab saw before (Back), not from the server's first page. */
     fromMemory: Boolean(restored) && !seededPage,
+    /** Drawn from memory after a longer gap: on screen at once, but read it again. */
+    stale: restored?.stale === true,
   };
 }
 
-function fromInitial(initial: HomeSeedPage | null | undefined): Remembered | null {
+/** What this tab saw a moment ago, then the server's page for this request, then (`keepStale`) older memory. */
+function freshest(memory: Restored | null, server: Restored | null, keepStale: boolean): Restored | null {
+  if (memory && !memory.stale) return memory;
+  return server ?? (keepStale ? memory : null);
+}
+
+function fromInitial(initial: HomeSeedPage | null | undefined): Restored | null {
   if (!initial || initial.items.length === 0 || drawnSeeds.has(initial.token)) return null;
   return {
     page: {
@@ -382,6 +395,7 @@ function fromInitial(initial: HomeSeedPage | null | undefined): Remembered | nul
     cursor: initial.nextCursor,
     seen: new Set(initial.items.map((item) => item.post.id)),
     at: Date.now(),
+    stale: false,
   };
 }
 

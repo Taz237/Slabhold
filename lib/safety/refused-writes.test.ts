@@ -47,6 +47,19 @@ describe("a refused write only names a block when one exists", () => {
     assert.equal((await remoteToggleFollow(refusingClient("late"), "u1", "u2", false)).error, BLOCKED_INTERACTION);
   });
 
+  it("follow: already following, from another phone, is a success and sends no second notice", async () => {
+    const tables: string[] = [];
+    const supabase = {
+      rpc: async () => ({ data: true, error: null }),
+      from(table: string) {
+        tables.push(table);
+        return { insert: async () => ({ error: { code: "23505", message: "duplicate key value" } }) };
+      },
+    } as unknown as SupabaseClient;
+    assert.deepEqual(await remoteToggleFollow(supabase, "u1", "u2", false), {});
+    assert.deepEqual(tables, ["follows"]);
+  });
+
   it("follow: a block check that fails is not shown as a block", async () => {
     const result = await remoteToggleFollow(refusingClient("failed"), "u1", "u2", false);
     assert.equal(result.error, TRY_AGAIN);

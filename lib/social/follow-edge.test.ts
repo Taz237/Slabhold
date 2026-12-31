@@ -27,4 +27,21 @@ describe("optimistic follow", () => {
     assert.match(toggle, /if \(result\.error\) \{\s*paintFollow\(following\);/);
     assert.match(toggle, /catch \(error\) \{\s*if \(!saved\) paintFollow\(following\);/);
   });
+
+  it("Follow all flips every button first too, and a failed save takes back only those people", () => {
+    const provider = readFileSync(join(process.cwd(), "components/social-provider.tsx"), "utf8");
+    const start = provider.indexOf("const followMany = useCallback");
+    const many = provider.slice(start, provider.indexOf("const db = localRef.current", start));
+    const paint = many.indexOf("paintFollows(true)");
+    assert.ok(paint > -1 && many.indexOf("remoteFollowAll(") > paint, "paints before the request");
+    // Only people not followed yet are in the list, so nobody followed before is dropped, and a second tap sends nothing.
+    assert.match(many, /const ids = followAllIds\(/);
+    assert.match(many, /if \(ids\.length === 0\) return \{\};/);
+    assert.match(many, /if \(result\.error\) \{\s*paintFollows\(false\);/);
+    assert.match(many, /catch \(error\) \{\s*if \(!saved\) paintFollows\(false\);/);
+    const before = [{ followerId: "me", followingId: "old", createdAt: AT }];
+    const on = ["a", "b"].reduce((edges, id) => withFollowEdge(edges, "me", id, true, AT), before);
+    assert.equal(on.length, 3);
+    assert.deepEqual(["a", "b"].reduce((edges, id) => withFollowEdge(edges, "me", id, false, AT), on), before);
+  });
 });
