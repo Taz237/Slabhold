@@ -71,3 +71,15 @@ Sports cards only. **No Pokemon or other TCG** anywhere in the product or assets
 10. **Never delete the `slabholdapp@gmail.com` or `tazsprints@gmail.com` auth accounts.**
 11. **Sports cards only.** No Pokemon/TCG, and no team, league or NFL logos.
 12. **When unsure, ask in the PR description** instead of guessing. Keep PR descriptions plain: what changed, screenshots at 390px for UI, the tests added, and "No SQL" or the SQL flag.
+
+## Standing rules from Donnie
+- **Never crop a user's card photo** (raw, slab or toploader). The photo they take or upload is exactly what gets saved and shown. Crops are only allowed internally, for reading text, color and matching.
+- **No drawn grade labels, slab logos or clear slab edges** on card photos or share images. Show the grade as plain text. Let the card photo and the card name do the talking.
+- **Scanner: open beats wrong.** If it isn't sure, show the choices instead of guessing. The bake-off must stay at 0 wrong. Keep tap-to-take.
+- **Don't change these without Donnie's explicit OK in the prompt:** the Add flow, anything in `ios-app/`, SQL or the database, or package versions.
+- **No new packages, no feature flags, no version bumps,** and no paid or AI calls in tests. No secrets or user data.
+- **Keep the current sold-price search.** Don't add new Trawl calls.
+- **Card breaks stay completely separate from Slabhold.**
+- **Always open a draft PR.** Never merge until Donnie says "merge".
+- **Explain every PR in plain words:** what changed and what Donnie will notice on his phone.
+- **Measure before and after** when changing how something feels or performs, and put the numbers in the PR.
